@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.output/
+.vinxi/
+.tanstack/
+.turbo/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
