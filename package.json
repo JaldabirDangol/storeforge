@@ -1,5 +1,5 @@
 {
-  "name": "business-platform",
+  "name": "storeforge",
   "private": true,
   "description": "Modular business platform, e-commerce first",
   "packageManager": "bun@1.4.4",
@@ -22,7 +22,7 @@
     "db:down": "docker compose -f infrastructure/compose/compose.dev.yml down"
   },
   "devDependencies": {
-    "@business-platform/config": "workspace:*",
+    "@storeforge/config": "workspace:*",
     "prettier": "3.10.3",
     "turbo": "2.11.17",
     "typescript": "6.0.3"
