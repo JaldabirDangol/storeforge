@@ -1,0 +1,265 @@
+# storeforge production stack: one business per VPS (DEPLOYMENT_MODE=single), or the
+# hosted multi-store mode with the same file (DEPLOYMENT_MODE=multi).
+#
+# Settings come from .env next to this file (copy the repository's .env.example,
+# fill it in, chmod 600). Nothing secret is baked into an image.
+#
+#   docker compose up -d                                 start caddy, web, api, worker, postgres
+#   docker compose run --rm migrate                      run database migrations (one-off)
+#   docker compose --profile storage up -d               also run MinIO for product images
+#   ../scripts/backup.sh                                 nightly backup (cron), see the script
+#
+# Networks (architecture section 11):
+#   edge      caddy, web, api. Only caddy publishes ports.
+#   internal  api, worker, migrate, postgres, minio, backup. Nothing on it is published.
+# internal is a plain bridge network, not `internal: true`, because the worker
+# sends email over SMTP and restic copies backups off-site; marking it internal
+# would cut that outbound traffic. Nothing outside the host can reach it.
+#
+# Database credentials are passed per service, never with a shared env_file, so
+# each container sees only its own role (architecture Issue 2): api app_user,
+# worker app_worker, migrate app_migrate, backup app_backup.
+
+name: storeforge
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '5'
+
+x-node-service: &node-service
+  restart: unless-stopped
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp:size=64m
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  logging: *logging
+
+services:
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      ADMIN_HOST: ${ADMIN_HOST:?set ADMIN_HOST in .env}
+      API_HOST: ${API_HOST:-}
+    volumes:
+      - ../caddy:/etc/caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    networks: [edge]
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    logging: *logging
+
+  web:
+    <<: *node-service
+    image: ghcr.io/${IMAGE_OWNER:?set IMAGE_OWNER in .env}/storeforge-web:${IMAGE_TAG:?set IMAGE_TAG in .env}
+    environment:
+      NODE_ENV: production
+      PORT: '3000'
+      # Server-side rendering calls the api on the internal hop, never through caddy.
+      API_INTERNAL_URL: http://api:3000
+      ADMIN_HOST: ${ADMIN_HOST}
+      STORE_HOST: ${STORE_HOST:?set STORE_HOST in .env}
+      DEPLOYMENT_MODE: ${DEPLOYMENT_MODE:-single}
+    networks: [edge]
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    <<: *node-service
+    image: ghcr.io/${IMAGE_OWNER}/storeforge-api:${IMAGE_TAG}
+    environment:
+      NODE_ENV: production
+      PORT: '3000'
+      DEPLOYMENT_MODE: ${DEPLOYMENT_MODE:-single}
+      ADMIN_HOST: ${ADMIN_HOST}
+      STORE_HOST: ${STORE_HOST}
+      API_HOST: ${API_HOST:-}
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_REGION: ${S3_REGION:-auto}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-false}
+    networks: [edge, internal]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  worker:
+    <<: *node-service
+    image: ghcr.io/${IMAGE_OWNER}/storeforge-api:${IMAGE_TAG}
+    command: ['node', 'dist/worker.js']
+    environment:
+      NODE_ENV: production
+      DEPLOYMENT_MODE: ${DEPLOYMENT_MODE:-single}
+      ADMIN_HOST: ${ADMIN_HOST}
+      STORE_HOST: ${STORE_HOST}
+      # The worker's own role (app_worker), under the name the app reads.
+      DATABASE_URL: ${WORKER_DATABASE_URL:?set WORKER_DATABASE_URL in .env}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_REGION: ${S3_REGION:-auto}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-false}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+    # The worker serves no HTTP, so the image's HTTP health check does not apply.
+    healthcheck:
+      disable: true
+    networks: [internal]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  migrate:
+    <<: *node-service
+    image: ghcr.io/${IMAGE_OWNER}/storeforge-api:${IMAGE_TAG}
+    profiles: [tools]
+    restart: 'no'
+    working_dir: /app/packages/db
+    command: ['node', 'dist/migrate.js']
+    environment:
+      NODE_ENV: production
+      # app_migrate logs in and switches to app_owner for schema changes (Issue 2).
+      MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:?set MIGRATION_DATABASE_URL in .env}
+    healthcheck:
+      disable: true
+    networks: [internal]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18.7-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-storeforge}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=peer
+      # Read once by the init script on the first start, to set login passwords.
+      APP_MIGRATE_PASSWORD: ${APP_MIGRATE_PASSWORD:?set APP_MIGRATE_PASSWORD in .env}
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD:?set APP_USER_PASSWORD in .env}
+      APP_WORKER_PASSWORD: ${APP_WORKER_PASSWORD:?set APP_WORKER_PASSWORD in .env}
+      APP_BACKUP_PASSWORD: ${APP_BACKUP_PASSWORD:?set APP_BACKUP_PASSWORD in .env}
+    volumes:
+      # PostgreSQL 18 images keep data in /var/lib/postgresql/18/docker; mount the parent.
+      - pgdata:/var/lib/postgresql
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+      # Role SQL from packages/db. A release tarball ships it as db-sql/ and sets DB_SQL_DIR.
+      - ${DB_SQL_DIR:-../../packages/db/sql}:/storeforge-sql:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+      - /var/run/postgresql:size=1m
+    shm_size: 256m
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d "$${POSTGRES_DB}" -h 127.0.0.1']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    networks: [internal]
+    logging: *logging
+
+  # pg_dump runs in this container (same PostgreSQL major as the server) as app_backup.
+  # It does nothing on its own: infrastructure/scripts/backup.sh runs
+  #   docker compose --profile backup run --rm backup <pg_dump ...>
+  backup:
+    image: postgres:18.7-trixie
+    profiles: [backup]
+    restart: 'no'
+    entrypoint: ['sh', '-c']
+    command:
+      ['echo "Run infrastructure/scripts/backup.sh from the host; see its header." >&2; exit 64']
+    environment:
+      BACKUP_DATABASE_URL: ${BACKUP_DATABASE_URL:-}
+      BACKUP_LOCAL_KEEP_DAYS: ${BACKUP_LOCAL_KEEP_DAYS:-3}
+    volumes:
+      - backups:/backups
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    security_opt: [no-new-privileges:true]
+    networks: [internal]
+    logging: *logging
+
+  # restic copies /backups (and MinIO's data, when it runs) to the off-site repository.
+  # backup.sh and restore.sh run it; the entrypoint is the restic binary.
+  restic:
+    image: restic/restic:0.20.0
+    profiles: [backup]
+    restart: 'no'
+    # A fixed hostname so `restic snapshots --host storeforge` finds every run.
+    hostname: storeforge
+    environment:
+      RESTIC_REPOSITORY: ${BACKUP_REPOSITORY:-}
+      RESTIC_PASSWORD: ${BACKUP_PASSWORD:-}
+      AWS_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY:-}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_KEY:-}
+      AWS_DEFAULT_REGION: ${BACKUP_S3_REGION:-auto}
+    volumes:
+      - backups:/backups:ro
+      - minio_data:/minio-data:ro
+      - restic_cache:/root/.cache/restic
+    networks: [internal]
+    logging: *logging
+
+  minio:
+    # MinIO no longer publishes images to Docker Hub. Set MINIO_IMAGE to an image
+    # you have checked, pinned by tag or digest, or use R2 / B2 / S3 instead.
+    image: ${MINIO_IMAGE:-quay.io/minio/minio:latest}
+    profiles: [storage]
+    restart: unless-stopped
+    command: ['server', '/data', '--console-address', ':9001']
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-}
+    volumes:
+      - minio_data:/data
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ['CMD', 'mc', 'ready', 'local']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks: [internal]
+    logging: *logging
+
+networks:
+  edge:
+  internal:
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
+  minio_data:
+  backups:
+  restic_cache:

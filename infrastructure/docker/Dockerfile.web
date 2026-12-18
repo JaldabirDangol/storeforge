@@ -1,0 +1,81 @@
+# syntax=docker/dockerfile:1
+#
+# storeforge web image: TanStack Start (storefront and dashboard), server-side rendering.
+# It holds no database credentials and talks to the api only.
+#
+# Build from the repository root:
+#   docker build -f infrastructure/docker/Dockerfile.web -t storeforge-web .
+#
+# Base images are pinned by version tag here. The release workflow pins them by
+# digest (image@sha256:...) before it builds the images it publishes.
+
+ARG BUN_IMAGE=oven/bun:1.4.4
+ARG NODE_IMAGE=node:26.15.0-trixie-slim
+
+# WEB OUTPUT: the files under apps/web that the server needs at runtime, and the
+# file node starts. Today `vite build` writes dist/server/server.js (fetch handler)
+# and dist/client (assets), and apps/web/server.mjs serves both with srvx.
+# If the web build changes (for example a Nitro .output/server/index.mjs), change
+# these two lines and nothing else.
+ARG WEB_RUNTIME_FILES="dist server.mjs"
+ARG WEB_SERVER_ENTRY=server.mjs
+
+# ---------------------------------------------------------------------------
+# 1. build
+# ---------------------------------------------------------------------------
+FROM ${BUN_IMAGE} AS build
+WORKDIR /repo
+ENV TURBO_TELEMETRY_DISABLED=1 \
+    DO_NOT_TRACK=1
+# NODE_ENV stays unset here: with NODE_ENV=production, bun install skips devDependencies.
+COPY . .
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile
+RUN bunx turbo run build --filter=@storeforge/web
+
+# Stage the files that ship: the root manifest and lockfile, every workspace
+# package.json, each package's dist/ and the web runtime files listed above.
+ARG WEB_RUNTIME_FILES
+RUN set -eu; \
+    mkdir -p /deploy; \
+    cp package.json bun.lock /deploy/; \
+    for ws in apps/* packages/*; do \
+      if [ ! -f "$ws/package.json" ]; then continue; fi; \
+      mkdir -p "/deploy/$ws"; \
+      cp "$ws/package.json" "/deploy/$ws/package.json"; \
+      if [ -d "$ws/dist" ]; then cp -R "$ws/dist" "/deploy/$ws/dist"; fi; \
+    done; \
+    for f in $WEB_RUNTIME_FILES; do \
+      if [ ! -e "apps/web/$f" ]; then echo "missing web runtime file: apps/web/$f" >&2; exit 1; fi; \
+      cp -R "apps/web/$f" /deploy/apps/web/; \
+    done
+
+# ---------------------------------------------------------------------------
+# 2. prod-deps: production dependencies of @storeforge/web only (srvx, react, ...)
+# ---------------------------------------------------------------------------
+FROM ${BUN_IMAGE} AS prod-deps
+WORKDIR /repo
+COPY --from=build /deploy/ ./
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile --production --filter=@storeforge/web
+
+# ---------------------------------------------------------------------------
+# 3. runtime
+# ---------------------------------------------------------------------------
+FROM ${NODE_IMAGE} AS runtime
+ARG WEB_SERVER_ENTRY
+ENV NODE_ENV=production \
+    HOST=0.0.0.0 \
+    PORT=3000 \
+    WEB_SERVER_ENTRY=${WEB_SERVER_ENTRY}
+WORKDIR /app
+# Files stay owned by root so the node user cannot change the code it runs.
+COPY --from=prod-deps /repo/ /app/
+USER node
+WORKDIR /app/apps/web
+EXPOSE 3000
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/healthz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+# Exec form through sh so the entry path comes from WEB_SERVER_ENTRY; exec keeps
+# node as the process that receives signals.
+CMD ["sh", "-c", "exec node \"$WEB_SERVER_ENTRY\""]

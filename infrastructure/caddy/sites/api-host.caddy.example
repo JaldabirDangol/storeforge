@@ -1,0 +1,18 @@
+# API host for mobile apps, integrations and payment webhooks (architecture Issue 3).
+# Enable it only once a mobile app or integration needs it:
+#   1. set API_HOST in .env (for example api.example.com) and point its DNS here;
+#   2. copy this file to api-host.caddy in this folder;
+#   3. docker compose up -d caddy  (or: docker compose restart caddy)
+# Bearer tokens and API keys only: Caddy strips the Cookie header, so a browser
+# cannot use this host as a cookie-authenticated side door.
+
+{$API_HOST} {
+	import common
+	request_header -Cookie
+	handle /api/v1/* {
+		reverse_proxy api:3000
+	}
+	handle {
+		respond 404
+	}
+}
