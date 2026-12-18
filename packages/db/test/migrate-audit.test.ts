@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import pg from 'pg';
 import { describe, expect, inject, it } from 'vitest';
 import { runAudit } from '../src/audit.js';
@@ -6,6 +7,9 @@ import { testPasswords } from './support/env.js';
 import { asSuperuser } from './support/seed.js';
 
 const urls = inject('testDb');
+const journal = JSON.parse(
+  readFileSync(new URL('../migrations/meta/_journal.json', import.meta.url), 'utf8'),
+) as { entries: unknown[] };
 
 describe('migrations', () => {
   it('created every table owned by app_owner, tenant tables with RLS enabled and forced', async () => {
@@ -16,9 +20,16 @@ describe('migrations', () => {
         WHERE n.nspname = 'app' AND c.relkind = 'r' ORDER BY c.relname`,
     );
     expect(r.rows).toEqual([
+      { relname: 'account', owner: 'app_owner', enabled: false, forced: false },
       { relname: 'audit_log', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'invitation', owner: 'app_owner', enabled: false, forced: false },
+      { relname: 'member', owner: 'app_owner', enabled: false, forced: false },
       { relname: 'organization', owner: 'app_owner', enabled: false, forced: false },
+      { relname: 'rate_limit', owner: 'app_owner', enabled: false, forced: false },
+      { relname: 'session', owner: 'app_owner', enabled: false, forced: false },
       { relname: 'tenant_settings', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'user', owner: 'app_owner', enabled: false, forced: false },
+      { relname: 'verification', owner: 'app_owner', enabled: false, forced: false },
     ]);
   });
 
@@ -31,7 +42,7 @@ describe('migrations', () => {
         )
       ).rows[0]!.n;
     const before = await count();
-    expect(before).toBe(4);
+    expect(before).toBe(journal.entries.length);
     await applyRoles(urls.superuser, testPasswords);
     await applyMigrations(urls.migrate);
     expect(await count()).toBe(before);
