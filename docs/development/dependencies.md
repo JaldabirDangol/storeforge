@@ -21,9 +21,11 @@ This page lists the libraries, tools and runtimes the platform depends on in a w
 | Turborepo | Runs tasks (build, lint, typecheck, test) across the monorepo with caching | 2.6 or later; exact version pinned at Phase 1 setup | 2.6 is the first release with stable Bun support. |
 | TypeScript | Language for every package | 6.x; 6.0.3 tested | The NestJS Better Auth module's TypeScript peer range stops at 6 while npm `latest` is 7, so stay on 6.x until that module supports 7. |
 | PostgreSQL | All data, RLS policies, job queue | 18 at launch | 19 was released 19 November 2026; move after its first minor releases. The proofs of concept ran on PostgreSQL 16.15 with `uuidv7()` stubbed (it is built in from 18). |
-| Caddy | Reverse proxy, automatic HTTPS, local certificates for `.localhost` hosts in development | 2 (exact version pinned at Phase 1 setup) | One site block per host kind (dashboard, store, api). |
+| Caddy | Reverse proxy, automatic HTTPS, local certificates for `.localhost` hosts in development | `caddy:2.11.9-alpine` | One site block per host kind (dashboard, store, api). Production (`Caddyfile`) and development (`Caddyfile.dev`) share the routes in `infrastructure/caddy/snippets/routes.caddy`. |
 | PgBouncer | Optional connection pooler in transaction mode | Not part of the default install | The RLS spike passed through PgBouncer 1.22.0. The default plan uses the in-process `pg` pool. |
-| MinIO | Optional bundled S3-compatible storage (`storage` Compose profile) and local file storage in development | Pin at Phase 1 setup | Installs default to an external bucket (R2, B2 or S3), approved decision 6. |
+| MinIO | Optional bundled S3-compatible storage (`storage` Compose profile) | Not pinned: set `MINIO_IMAGE` | Installs default to an external bucket (R2, B2 or S3), approved decision 6. MinIO no longer publishes container images (Docker Hub and quay.io pulls failed at Phase 1b setup), so development uses RustFS instead (next row). Replacing the `storage` profile's image is still open. |
+| RustFS | Local S3-compatible file storage in development (`storage` service in `compose.dev.yml`) | `rustfs/rustfs:1.0.7` | Development only, never in a production image or the production Compose file. Chosen at Phase 1b because MinIO images are no longer published; the app speaks plain S3 (path-style), so any S3-compatible server can replace it. Apache-2.0. |
+| Mailpit | Mail catcher in development: local SMTP plus a web inbox | `axllent/mailpit:v1.35.1` | Development only. |
 | restic | Encrypted off-site backups in the `backup` container | Pin at Phase 3 setup | See [../deployment/backup-and-restore.md](../deployment/backup-and-restore.md). |
 
 ## Backend (apps/api, packages/db, packages/contracts)
@@ -74,8 +76,8 @@ The shopper sign-in module (email codes, sessions, guest cart, claiming) is our 
 | Lighthouse CI | Performance, accessibility, best-practice and SEO budgets in `lighthouserc` | Pin when storefront pages exist | See [../performance/strategy.md](../performance/strategy.md). |
 | k6 | Load tests in `tests/load` | Pin at Phase 3 setup | |
 | Dependabot | Dependency update pull requests | GitHub service | |
-| OSV-Scanner | Known-vulnerability scan of `bun.lock` in CI | Pin the CI action version at Phase 1 setup | |
-| gitleaks (or GitHub secret scanning) | Secret scanning on every push | Pin the CI action version at Phase 1 setup | |
+| OSV-Scanner | Known-vulnerability scan of `bun.lock` in CI | `ghcr.io/google/osv-scanner:v2.8.0`, pinned by digest in `ci.yml` | Recorded exceptions in `osv-scanner.toml`. |
+| gitleaks | Secret scanning of the full git history on every push and pull request | `ghcr.io/gitleaks/gitleaks:v8.30.1`, pinned by digest in `ci.yml` | Run as a container, not through `gitleaks-action` (which needs a licence key for organisation accounts). Configuration in `.gitleaks.toml`. GitHub secret scanning can be turned on as well. |
 | Trivy | Image vulnerability scan; SBOM generation in the release workflow | Pin the CI action version at release-workflow setup | Base images pinned by digest. |
 
 ## Explanation record for a new significant dependency
