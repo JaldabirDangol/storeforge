@@ -32,7 +32,7 @@ MIGRATION_DATABASE_URL=postgres://app_migrate:app_migrate_dev@127.0.0.1:5432/sto
 bun run dev                       # turbo runs the dev tasks in watch mode
 ```
 
-`db:seed` (sample business, staff accounts and products) is planned and does not exist yet. So far only `apps/web` has a `dev` task (Vite on port 3001); run the api with `bun run --filter @storeforge/api build && bun run --filter @storeforge/api start` (port 3000) until it gets a watch task.
+`db:seed` (sample business, staff accounts and products) is planned and does not exist yet. `bun run dev` starts `apps/web` (Vite on port 3001) and `apps/api` (port 3000). The api's watch task (`apps/api/scripts/dev.mjs`) builds once, then runs `tsc --watch` and `node --watch`, which restarts the server on every rebuild; it reads the repository root `.env` if one exists. It runs on Node, so use Node 26 (`nvm use`). Packages under `packages/` are built once when `dev` starts; rebuild one (`bunx turbo run build --filter=@storeforge/ui`) to pick up its changes.
 
 Then open `https://app.localhost` (dashboard) and `https://shop.localhost` (storefront). Trust Caddy's local certificate authority once: copy its root certificate out of the container (the command is next to the `caddy` service in `compose.dev.yml`) and import it into the browser or the OS trust store.
 
