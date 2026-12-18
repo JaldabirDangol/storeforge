@@ -3,3 +3,4 @@ export { organization } from './organization.js';
 export { tenantIdColumn, tenantIsolationPolicy, tenantTable } from './tenant-table.js';
 export { tenantSettings } from './tenant-settings.js';
 export { auditLog } from './audit-log.js';
+export { account, invitation, member, rateLimit, session, user, verification } from './auth.js';

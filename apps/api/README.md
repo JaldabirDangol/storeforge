@@ -8,6 +8,7 @@ NestJS 12 api for every client: the web app, the future Expo apps and integratio
 | --- | --- | --- |
 | `src/main.ts` | `dist/main.js` | `api` container, `node dist/main.js` |
 | `src/worker.ts` | `dist/worker.js` | `worker` container, same image. Placeholder for now: the outbox and job worker land later |
+| `src/cli.ts` | `dist/cli.js` | Operator commands: `node dist/cli.js create-admin --email … --name … --business …` (first-owner setup, prints a one-time set-password link) |
 | `src/openapi-emit.ts` | `dist/openapi-emit.js` | `bun run openapi:emit`, writes `openapi.json` without a database or a listening port |
 
 ## Layout
@@ -19,6 +20,8 @@ src/
     config/            env parsed with Zod at startup, fails fast
     db/                the pg Pool (TenantDb from @storeforge/db goes here)
     http/              request id, problem+json filter, Zod pipe, Origin guard, OpenAPI
+    auth/              staff auth: Better Auth at /api/v1/auth, StaffAuthGuard, @Public,
+                       @RequirePermission, role rules, GET /api/v1/admin/me, first-owner setup
   modules/
     health/            GET /api/v1/health/live, GET /api/v1/health/ready
 test/                  vitest + supertest through the real Nest app
@@ -30,6 +33,7 @@ openapi.json           generated, committed; packages/api-client is generated fr
 - **One facade per module.** Each module under `src/modules/<name>/` exposes one public `<name>.service.ts`. Other modules import only that service, never another module's controllers, repositories or tables. Dependencies point down to the platform layer; only checkout orchestrates (architecture section 4).
 - **Only apps/api imports `@storeforge/db`.** The web app never reaches the database. Inside the api, modules get the tenant-scoped `TenantDb`, not the raw pool.
 - **Contracts come from `@storeforge/contracts`.** Validate with `@Body({ schema: X })`, `@Query({ schema: X })` or `@Param('id', { schema: X })`. The global `ZodValidationPipe` validates them and @nestjs/swagger documents them, so one Zod schema drives validation, docs and the typed client. Give a response contract `.meta({ id: 'Name' })` to make it a named OpenAPI component.
+- **Every route needs a staff session unless it says otherwise.** The global `StaffAuthGuard` denies by default: mark public routes `@Public()`, and give every `/admin` route `@RequirePermission('resource:action')` (permissions are listed in `@storeforge/contracts`). Read the tenant with `@CurrentTenant()` and run lookups inside `TenantDb`, so another business's id is a 404. See `docs/security/authentication.md`.
 - **Errors are problem details.** Throw `ProblemException({ status, code, detail })` for errors clients should see. Anything else becomes a generic 500; stack traces, SQL and error messages stay in the server log, tied to the response by `requestId`.
 - **Cookies need the dashboard origin.** A POST, PUT, PATCH or DELETE that carries a cookie needs `Sec-Fetch-Site: same-origin`, or, from a browser that sends no `Sec-Fetch-Site`, `Origin` equal to `https://$ADMIN_HOST`. Otherwise it gets 403 `ORIGIN_NOT_ALLOWED`. Requests without cookies (bearer tokens, API keys) are not affected.
 - No business modules yet. Add them one at a time when their phase starts, not as empty scaffolds.
@@ -45,6 +49,7 @@ openapi.json           generated, committed; packages/api-client is generated fr
 | `ADMIN_HOST` | required | Dashboard host, for example `admin.example.com`. The admin origin is `https://$ADMIN_HOST` |
 | `STORE_HOST` | required | Shop host |
 | `API_HOST` | empty | Set when a mobile app ships |
+| `BETTER_AUTH_SECRET` | required | 32+ characters (`openssl rand -base64 32`). Signs staff sessions; changing it signs everyone out |
 
 Settings fixed in code: `x-powered-by` off, JSON bodies only, 1 MB limit, `trust proxy` for loopback and private addresses (Caddy on the internal network).
 
@@ -53,6 +58,7 @@ Settings fixed in code: `x-powered-by` off, JSON bodies only, 1 MB limit, `trust
 ```sh
 bun run build          # tsc -> dist/
 bun run test           # needs PostgreSQL; TEST_DATABASE_ADMIN_URL, default postgres://postgres@127.0.0.1:5432/postgres
+                       # (the auth suites apply the roles file and migrations to their own databases)
 bun run openapi:emit   # rewrite openapi.json, then run `bun run generate` in packages/api-client
 ```
 

@@ -5,6 +5,7 @@ const minimal = {
   DATABASE_URL: 'postgres://app_user:secret@postgres:5432/app',
   ADMIN_HOST: 'admin.example.com',
   STORE_HOST: 'shop.example.com',
+  BETTER_AUTH_SECRET: 'x'.repeat(32),
 };
 
 describe('loadConfig', () => {
@@ -18,6 +19,7 @@ describe('loadConfig', () => {
       storeHost: 'shop.example.com',
       apiHost: undefined,
       adminOrigin: 'https://admin.example.com',
+      authSecret: 'x'.repeat(32),
     });
   });
 
@@ -51,16 +53,25 @@ describe('loadConfig', () => {
         ADMIN_HOST: 'https://admin.example.com/',
         PORT: 'eighty',
         DEPLOYMENT_MODE: 'cluster',
+        BETTER_AUTH_SECRET: 'too-short-secret',
       });
     } catch (err) {
       error = err;
     }
     expect(error).toBeInstanceOf(ConfigError);
     const message = (error as Error).message;
-    for (const name of ['DATABASE_URL', 'ADMIN_HOST', 'STORE_HOST', 'PORT', 'DEPLOYMENT_MODE']) {
+    for (const name of [
+      'DATABASE_URL',
+      'ADMIN_HOST',
+      'STORE_HOST',
+      'PORT',
+      'DEPLOYMENT_MODE',
+      'BETTER_AUTH_SECRET',
+    ]) {
       expect(message).toContain(name);
     }
     expect(message).toContain('STORE_HOST: is required');
     expect(message).not.toContain('hunter2');
+    expect(message).not.toContain('too-short-secret');
   });
 });

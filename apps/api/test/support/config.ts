@@ -15,6 +15,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     storeHost: 'shop.test.example',
     apiHost: undefined,
     adminOrigin: ADMIN_ORIGIN,
+    authSecret: 'test-only-secret-test-only-secret-0123456789',
     ...overrides,
   };
 }

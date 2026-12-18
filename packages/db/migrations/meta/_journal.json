@@ -29,6 +29,13 @@
       "when": 1797533862652,
       "tag": "0003_force_rls_and_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797635918102,
+      "tag": "0004_staff_auth",
+      "breakpoints": true
     }
   ]
 }
