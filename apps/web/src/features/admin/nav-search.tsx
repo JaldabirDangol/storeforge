@@ -66,7 +66,7 @@ export function NavSearch({ query, onQueryChange, onSubmit, matches }: NavSearch
         autoComplete="off"
         className="h-8 w-full rounded-md border border-border bg-surface pr-14 pl-8 text-sm text-text-primary placeholder:text-text-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent pointer-coarse:h-10 pointer-coarse:text-md"
       />
-      <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded-sm border border-border bg-surface-sunken px-1 text-xs text-text-secondary">
+      <kbd className="font-sans pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded-sm border border-border bg-surface-sunken px-1 text-xs text-text-secondary">
         Ctrl K
       </kbd>
       <p className="sr-only" aria-live="polite">

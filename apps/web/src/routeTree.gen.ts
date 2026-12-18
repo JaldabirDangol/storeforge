@@ -8,144 +8,144 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from './routes/__root';
-import { Route as AdminRouteRouteImport } from './routes/admin/route';
-import { Route as HealthzRouteImport } from './routes/healthz';
-import { Route as storeStoreRouteImport } from './routes/(store)/_store';
-import { Route as AdminAuthRouteImport } from './routes/admin/_auth';
-import { Route as AdminDashboardRouteImport } from './routes/admin/_dashboard';
-import { Route as storeStoreIndexRouteImport } from './routes/(store)/_store/index';
-import { Route as AdminAuthForgotPasswordRouteImport } from './routes/admin/_auth/forgot-password';
-import { Route as AdminAuthResetPasswordRouteImport } from './routes/admin/_auth/reset-password';
-import { Route as AdminAuthSignInRouteImport } from './routes/admin/_auth/sign-in';
-import { Route as AdminDashboardIndexRouteImport } from './routes/admin/_dashboard/index';
-import { Route as AdminDashboardCustomersRouteImport } from './routes/admin/_dashboard/customers';
-import { Route as AdminDashboardOrdersRouteImport } from './routes/admin/_dashboard/orders';
-import { Route as AdminDashboardProductsRouteImport } from './routes/admin/_dashboard/products';
-import { Route as AdminDashboardSettingsRouteImport } from './routes/admin/_dashboard/settings';
-import { Route as AdminAuthAcceptInvitationInvitationIdRouteImport } from './routes/admin/_auth/accept-invitation.$invitationId';
+import { Route as rootRouteImport } from './routes/__root'
+import { Route as AdminRouteRouteImport } from './routes/admin/route'
+import { Route as HealthzRouteImport } from './routes/healthz'
+import { Route as storeStoreRouteImport } from './routes/(store)/_store'
+import { Route as AdminAuthRouteImport } from './routes/admin/_auth'
+import { Route as AdminDashboardRouteImport } from './routes/admin/_dashboard'
+import { Route as storeStoreIndexRouteImport } from './routes/(store)/_store/index'
+import { Route as AdminAuthForgotPasswordRouteImport } from './routes/admin/_auth/forgot-password'
+import { Route as AdminAuthResetPasswordRouteImport } from './routes/admin/_auth/reset-password'
+import { Route as AdminAuthSignInRouteImport } from './routes/admin/_auth/sign-in'
+import { Route as AdminDashboardIndexRouteImport } from './routes/admin/_dashboard/index'
+import { Route as AdminDashboardCustomersRouteImport } from './routes/admin/_dashboard/customers'
+import { Route as AdminDashboardOrdersRouteImport } from './routes/admin/_dashboard/orders'
+import { Route as AdminDashboardProductsRouteImport } from './routes/admin/_dashboard/products'
+import { Route as AdminDashboardSettingsRouteImport } from './routes/admin/_dashboard/settings'
+import { Route as AdminAuthAcceptInvitationInvitationIdRouteImport } from './routes/admin/_auth/accept-invitation.$invitationId'
 
 const AdminRouteRoute = AdminRouteRouteImport.update({
   id: '/admin',
   path: '/admin',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const HealthzRoute = HealthzRouteImport.update({
   id: '/healthz',
   path: '/healthz',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const storeStoreRoute = storeStoreRouteImport.update({
   id: '/(store)/_store',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const AdminAuthRoute = AdminAuthRouteImport.update({
   id: '/_auth',
   getParentRoute: () => AdminRouteRoute,
-} as any);
+} as any)
 const AdminDashboardRoute = AdminDashboardRouteImport.update({
   id: '/_dashboard',
   getParentRoute: () => AdminRouteRoute,
-} as any);
+} as any)
 const storeStoreIndexRoute = storeStoreIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => storeStoreRoute,
-} as any);
+} as any)
 const AdminAuthForgotPasswordRoute = AdminAuthForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
   getParentRoute: () => AdminAuthRoute,
-} as any);
+} as any)
 const AdminAuthResetPasswordRoute = AdminAuthResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
   getParentRoute: () => AdminAuthRoute,
-} as any);
+} as any)
 const AdminAuthSignInRoute = AdminAuthSignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
   getParentRoute: () => AdminAuthRoute,
-} as any);
+} as any)
 const AdminDashboardIndexRoute = AdminDashboardIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AdminDashboardRoute,
-} as any);
+} as any)
 const AdminDashboardCustomersRoute = AdminDashboardCustomersRouteImport.update({
   id: '/customers',
   path: '/customers',
   getParentRoute: () => AdminDashboardRoute,
-} as any);
+} as any)
 const AdminDashboardOrdersRoute = AdminDashboardOrdersRouteImport.update({
   id: '/orders',
   path: '/orders',
   getParentRoute: () => AdminDashboardRoute,
-} as any);
+} as any)
 const AdminDashboardProductsRoute = AdminDashboardProductsRouteImport.update({
   id: '/products',
   path: '/products',
   getParentRoute: () => AdminDashboardRoute,
-} as any);
+} as any)
 const AdminDashboardSettingsRoute = AdminDashboardSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
   getParentRoute: () => AdminDashboardRoute,
-} as any);
+} as any)
 const AdminAuthAcceptInvitationInvitationIdRoute =
   AdminAuthAcceptInvitationInvitationIdRouteImport.update({
     id: '/accept-invitation/$invitationId',
     path: '/accept-invitation/$invitationId',
     getParentRoute: () => AdminAuthRoute,
-  } as any);
+  } as any)
 
 export interface FileRoutesByFullPath {
-  '/admin': typeof AdminRouteRouteWithChildren;
-  '/healthz': typeof HealthzRoute;
-  '/': typeof storeStoreIndexRoute;
-  '/admin/forgot-password': typeof AdminAuthForgotPasswordRoute;
-  '/admin/reset-password': typeof AdminAuthResetPasswordRoute;
-  '/admin/sign-in': typeof AdminAuthSignInRoute;
-  '/admin/customers': typeof AdminDashboardCustomersRoute;
-  '/admin/orders': typeof AdminDashboardOrdersRoute;
-  '/admin/products': typeof AdminDashboardProductsRoute;
-  '/admin/settings': typeof AdminDashboardSettingsRoute;
-  '/admin/': typeof AdminDashboardIndexRoute;
-  '/admin/accept-invitation/$invitationId': typeof AdminAuthAcceptInvitationInvitationIdRoute;
+  '/admin': typeof AdminRouteRouteWithChildren
+  '/healthz': typeof HealthzRoute
+  '/': typeof storeStoreIndexRoute
+  '/admin/forgot-password': typeof AdminAuthForgotPasswordRoute
+  '/admin/reset-password': typeof AdminAuthResetPasswordRoute
+  '/admin/sign-in': typeof AdminAuthSignInRoute
+  '/admin/customers': typeof AdminDashboardCustomersRoute
+  '/admin/orders': typeof AdminDashboardOrdersRoute
+  '/admin/products': typeof AdminDashboardProductsRoute
+  '/admin/settings': typeof AdminDashboardSettingsRoute
+  '/admin/': typeof AdminDashboardIndexRoute
+  '/admin/accept-invitation/$invitationId': typeof AdminAuthAcceptInvitationInvitationIdRoute
 }
 export interface FileRoutesByTo {
-  '/admin': typeof AdminDashboardIndexRoute;
-  '/healthz': typeof HealthzRoute;
-  '/admin/forgot-password': typeof AdminAuthForgotPasswordRoute;
-  '/admin/reset-password': typeof AdminAuthResetPasswordRoute;
-  '/admin/sign-in': typeof AdminAuthSignInRoute;
-  '/admin/customers': typeof AdminDashboardCustomersRoute;
-  '/admin/orders': typeof AdminDashboardOrdersRoute;
-  '/admin/products': typeof AdminDashboardProductsRoute;
-  '/admin/settings': typeof AdminDashboardSettingsRoute;
-  '/': typeof storeStoreIndexRoute;
-  '/admin/accept-invitation/$invitationId': typeof AdminAuthAcceptInvitationInvitationIdRoute;
+  '/admin': typeof AdminDashboardIndexRoute
+  '/healthz': typeof HealthzRoute
+  '/admin/forgot-password': typeof AdminAuthForgotPasswordRoute
+  '/admin/reset-password': typeof AdminAuthResetPasswordRoute
+  '/admin/sign-in': typeof AdminAuthSignInRoute
+  '/admin/customers': typeof AdminDashboardCustomersRoute
+  '/admin/orders': typeof AdminDashboardOrdersRoute
+  '/admin/products': typeof AdminDashboardProductsRoute
+  '/admin/settings': typeof AdminDashboardSettingsRoute
+  '/': typeof storeStoreIndexRoute
+  '/admin/accept-invitation/$invitationId': typeof AdminAuthAcceptInvitationInvitationIdRoute
 }
 export interface FileRoutesById {
-  __root__: typeof rootRouteImport;
-  '/admin': typeof AdminRouteRouteWithChildren;
-  '/healthz': typeof HealthzRoute;
-  '/(store)/_store': typeof storeStoreRouteWithChildren;
-  '/admin/_auth': typeof AdminAuthRouteWithChildren;
-  '/admin/_dashboard': typeof AdminDashboardRouteWithChildren;
-  '/admin/_auth/forgot-password': typeof AdminAuthForgotPasswordRoute;
-  '/admin/_auth/reset-password': typeof AdminAuthResetPasswordRoute;
-  '/admin/_auth/sign-in': typeof AdminAuthSignInRoute;
-  '/admin/_dashboard/customers': typeof AdminDashboardCustomersRoute;
-  '/admin/_dashboard/orders': typeof AdminDashboardOrdersRoute;
-  '/admin/_dashboard/products': typeof AdminDashboardProductsRoute;
-  '/admin/_dashboard/settings': typeof AdminDashboardSettingsRoute;
-  '/(store)/_store/': typeof storeStoreIndexRoute;
-  '/admin/_dashboard/': typeof AdminDashboardIndexRoute;
-  '/admin/_auth/accept-invitation/$invitationId': typeof AdminAuthAcceptInvitationInvitationIdRoute;
+  __root__: typeof rootRouteImport
+  '/admin': typeof AdminRouteRouteWithChildren
+  '/healthz': typeof HealthzRoute
+  '/(store)/_store': typeof storeStoreRouteWithChildren
+  '/admin/_auth': typeof AdminAuthRouteWithChildren
+  '/admin/_dashboard': typeof AdminDashboardRouteWithChildren
+  '/admin/_auth/forgot-password': typeof AdminAuthForgotPasswordRoute
+  '/admin/_auth/reset-password': typeof AdminAuthResetPasswordRoute
+  '/admin/_auth/sign-in': typeof AdminAuthSignInRoute
+  '/admin/_dashboard/customers': typeof AdminDashboardCustomersRoute
+  '/admin/_dashboard/orders': typeof AdminDashboardOrdersRoute
+  '/admin/_dashboard/products': typeof AdminDashboardProductsRoute
+  '/admin/_dashboard/settings': typeof AdminDashboardSettingsRoute
+  '/(store)/_store/': typeof storeStoreIndexRoute
+  '/admin/_dashboard/': typeof AdminDashboardIndexRoute
+  '/admin/_auth/accept-invitation/$invitationId': typeof AdminAuthAcceptInvitationInvitationIdRoute
 }
 export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath;
+  fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/admin'
     | '/healthz'
@@ -158,8 +158,8 @@ export interface FileRouteTypes {
     | '/admin/products'
     | '/admin/settings'
     | '/admin/'
-    | '/admin/accept-invitation/$invitationId';
-  fileRoutesByTo: FileRoutesByTo;
+    | '/admin/accept-invitation/$invitationId'
+  fileRoutesByTo: FileRoutesByTo
   to:
     | '/admin'
     | '/healthz'
@@ -171,7 +171,7 @@ export interface FileRouteTypes {
     | '/admin/products'
     | '/admin/settings'
     | '/'
-    | '/admin/accept-invitation/$invitationId';
+    | '/admin/accept-invitation/$invitationId'
   id:
     | '__root__'
     | '/admin'
@@ -188,147 +188,150 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/settings'
     | '/(store)/_store/'
     | '/admin/_dashboard/'
-    | '/admin/_auth/accept-invitation/$invitationId';
-  fileRoutesById: FileRoutesById;
+    | '/admin/_auth/accept-invitation/$invitationId'
+  fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  AdminRouteRoute: typeof AdminRouteRouteWithChildren;
-  HealthzRoute: typeof HealthzRoute;
-  storeStoreRoute: typeof storeStoreRouteWithChildren;
+  AdminRouteRoute: typeof AdminRouteRouteWithChildren
+  HealthzRoute: typeof HealthzRoute
+  storeStoreRoute: typeof storeStoreRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
     '/admin': {
-      id: '/admin';
-      path: '/admin';
-      fullPath: '/admin';
-      preLoaderRoute: typeof AdminRouteRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/healthz': {
-      id: '/healthz';
-      path: '/healthz';
-      fullPath: '/healthz';
-      preLoaderRoute: typeof HealthzRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/healthz'
+      path: '/healthz'
+      fullPath: '/healthz'
+      preLoaderRoute: typeof HealthzRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/(store)/_store': {
-      id: '/(store)/_store';
-      path: '';
-      fullPath: '/';
-      preLoaderRoute: typeof storeStoreRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/(store)/_store'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof storeStoreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/_auth': {
-      id: '/admin/_auth';
-      path: '';
-      fullPath: '/admin';
-      preLoaderRoute: typeof AdminAuthRouteImport;
-      parentRoute: typeof AdminRouteRoute;
-    };
+      id: '/admin/_auth'
+      path: ''
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminAuthRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/_dashboard': {
-      id: '/admin/_dashboard';
-      path: '';
-      fullPath: '/admin';
-      preLoaderRoute: typeof AdminDashboardRouteImport;
-      parentRoute: typeof AdminRouteRoute;
-    };
+      id: '/admin/_dashboard'
+      path: ''
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminDashboardRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/(store)/_store/': {
-      id: '/(store)/_store/';
-      path: '/';
-      fullPath: '/';
-      preLoaderRoute: typeof storeStoreIndexRouteImport;
-      parentRoute: typeof storeStoreRoute;
-    };
+      id: '/(store)/_store/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof storeStoreIndexRouteImport
+      parentRoute: typeof storeStoreRoute
+    }
     '/admin/_auth/forgot-password': {
-      id: '/admin/_auth/forgot-password';
-      path: '/forgot-password';
-      fullPath: '/admin/forgot-password';
-      preLoaderRoute: typeof AdminAuthForgotPasswordRouteImport;
-      parentRoute: typeof AdminAuthRoute;
-    };
+      id: '/admin/_auth/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/admin/forgot-password'
+      preLoaderRoute: typeof AdminAuthForgotPasswordRouteImport
+      parentRoute: typeof AdminAuthRoute
+    }
     '/admin/_auth/reset-password': {
-      id: '/admin/_auth/reset-password';
-      path: '/reset-password';
-      fullPath: '/admin/reset-password';
-      preLoaderRoute: typeof AdminAuthResetPasswordRouteImport;
-      parentRoute: typeof AdminAuthRoute;
-    };
+      id: '/admin/_auth/reset-password'
+      path: '/reset-password'
+      fullPath: '/admin/reset-password'
+      preLoaderRoute: typeof AdminAuthResetPasswordRouteImport
+      parentRoute: typeof AdminAuthRoute
+    }
     '/admin/_auth/sign-in': {
-      id: '/admin/_auth/sign-in';
-      path: '/sign-in';
-      fullPath: '/admin/sign-in';
-      preLoaderRoute: typeof AdminAuthSignInRouteImport;
-      parentRoute: typeof AdminAuthRoute;
-    };
+      id: '/admin/_auth/sign-in'
+      path: '/sign-in'
+      fullPath: '/admin/sign-in'
+      preLoaderRoute: typeof AdminAuthSignInRouteImport
+      parentRoute: typeof AdminAuthRoute
+    }
     '/admin/_dashboard/': {
-      id: '/admin/_dashboard/';
-      path: '/';
-      fullPath: '/admin/';
-      preLoaderRoute: typeof AdminDashboardIndexRouteImport;
-      parentRoute: typeof AdminDashboardRoute;
-    };
+      id: '/admin/_dashboard/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminDashboardIndexRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
     '/admin/_dashboard/customers': {
-      id: '/admin/_dashboard/customers';
-      path: '/customers';
-      fullPath: '/admin/customers';
-      preLoaderRoute: typeof AdminDashboardCustomersRouteImport;
-      parentRoute: typeof AdminDashboardRoute;
-    };
+      id: '/admin/_dashboard/customers'
+      path: '/customers'
+      fullPath: '/admin/customers'
+      preLoaderRoute: typeof AdminDashboardCustomersRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
     '/admin/_dashboard/orders': {
-      id: '/admin/_dashboard/orders';
-      path: '/orders';
-      fullPath: '/admin/orders';
-      preLoaderRoute: typeof AdminDashboardOrdersRouteImport;
-      parentRoute: typeof AdminDashboardRoute;
-    };
+      id: '/admin/_dashboard/orders'
+      path: '/orders'
+      fullPath: '/admin/orders'
+      preLoaderRoute: typeof AdminDashboardOrdersRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
     '/admin/_dashboard/products': {
-      id: '/admin/_dashboard/products';
-      path: '/products';
-      fullPath: '/admin/products';
-      preLoaderRoute: typeof AdminDashboardProductsRouteImport;
-      parentRoute: typeof AdminDashboardRoute;
-    };
+      id: '/admin/_dashboard/products'
+      path: '/products'
+      fullPath: '/admin/products'
+      preLoaderRoute: typeof AdminDashboardProductsRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
     '/admin/_dashboard/settings': {
-      id: '/admin/_dashboard/settings';
-      path: '/settings';
-      fullPath: '/admin/settings';
-      preLoaderRoute: typeof AdminDashboardSettingsRouteImport;
-      parentRoute: typeof AdminDashboardRoute;
-    };
+      id: '/admin/_dashboard/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AdminDashboardSettingsRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
     '/admin/_auth/accept-invitation/$invitationId': {
-      id: '/admin/_auth/accept-invitation/$invitationId';
-      path: '/accept-invitation/$invitationId';
-      fullPath: '/admin/accept-invitation/$invitationId';
-      preLoaderRoute: typeof AdminAuthAcceptInvitationInvitationIdRouteImport;
-      parentRoute: typeof AdminAuthRoute;
-    };
+      id: '/admin/_auth/accept-invitation/$invitationId'
+      path: '/accept-invitation/$invitationId'
+      fullPath: '/admin/accept-invitation/$invitationId'
+      preLoaderRoute: typeof AdminAuthAcceptInvitationInvitationIdRouteImport
+      parentRoute: typeof AdminAuthRoute
+    }
   }
 }
 
 interface AdminAuthRouteChildren {
-  AdminAuthForgotPasswordRoute: typeof AdminAuthForgotPasswordRoute;
-  AdminAuthResetPasswordRoute: typeof AdminAuthResetPasswordRoute;
-  AdminAuthSignInRoute: typeof AdminAuthSignInRoute;
-  AdminAuthAcceptInvitationInvitationIdRoute: typeof AdminAuthAcceptInvitationInvitationIdRoute;
+  AdminAuthForgotPasswordRoute: typeof AdminAuthForgotPasswordRoute
+  AdminAuthResetPasswordRoute: typeof AdminAuthResetPasswordRoute
+  AdminAuthSignInRoute: typeof AdminAuthSignInRoute
+  AdminAuthAcceptInvitationInvitationIdRoute: typeof AdminAuthAcceptInvitationInvitationIdRoute
 }
 
 const AdminAuthRouteChildren: AdminAuthRouteChildren = {
   AdminAuthForgotPasswordRoute: AdminAuthForgotPasswordRoute,
   AdminAuthResetPasswordRoute: AdminAuthResetPasswordRoute,
   AdminAuthSignInRoute: AdminAuthSignInRoute,
-  AdminAuthAcceptInvitationInvitationIdRoute: AdminAuthAcceptInvitationInvitationIdRoute,
-};
+  AdminAuthAcceptInvitationInvitationIdRoute:
+    AdminAuthAcceptInvitationInvitationIdRoute,
+}
 
-const AdminAuthRouteWithChildren = AdminAuthRoute._addFileChildren(AdminAuthRouteChildren);
+const AdminAuthRouteWithChildren = AdminAuthRoute._addFileChildren(
+  AdminAuthRouteChildren,
+)
 
 interface AdminDashboardRouteChildren {
-  AdminDashboardCustomersRoute: typeof AdminDashboardCustomersRoute;
-  AdminDashboardOrdersRoute: typeof AdminDashboardOrdersRoute;
-  AdminDashboardProductsRoute: typeof AdminDashboardProductsRoute;
-  AdminDashboardSettingsRoute: typeof AdminDashboardSettingsRoute;
-  AdminDashboardIndexRoute: typeof AdminDashboardIndexRoute;
+  AdminDashboardCustomersRoute: typeof AdminDashboardCustomersRoute
+  AdminDashboardOrdersRoute: typeof AdminDashboardOrdersRoute
+  AdminDashboardProductsRoute: typeof AdminDashboardProductsRoute
+  AdminDashboardSettingsRoute: typeof AdminDashboardSettingsRoute
+  AdminDashboardIndexRoute: typeof AdminDashboardIndexRoute
 }
 
 const AdminDashboardRouteChildren: AdminDashboardRouteChildren = {
@@ -337,48 +340,52 @@ const AdminDashboardRouteChildren: AdminDashboardRouteChildren = {
   AdminDashboardProductsRoute: AdminDashboardProductsRoute,
   AdminDashboardSettingsRoute: AdminDashboardSettingsRoute,
   AdminDashboardIndexRoute: AdminDashboardIndexRoute,
-};
+}
 
 const AdminDashboardRouteWithChildren = AdminDashboardRoute._addFileChildren(
   AdminDashboardRouteChildren,
-);
+)
 
 interface AdminRouteRouteChildren {
-  AdminAuthRoute: typeof AdminAuthRouteWithChildren;
-  AdminDashboardRoute: typeof AdminDashboardRouteWithChildren;
+  AdminAuthRoute: typeof AdminAuthRouteWithChildren
+  AdminDashboardRoute: typeof AdminDashboardRouteWithChildren
 }
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminAuthRoute: AdminAuthRouteWithChildren,
   AdminDashboardRoute: AdminDashboardRouteWithChildren,
-};
+}
 
-const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(AdminRouteRouteChildren);
+const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
+  AdminRouteRouteChildren,
+)
 
 interface storeStoreRouteChildren {
-  storeStoreIndexRoute: typeof storeStoreIndexRoute;
+  storeStoreIndexRoute: typeof storeStoreIndexRoute
 }
 
 const storeStoreRouteChildren: storeStoreRouteChildren = {
   storeStoreIndexRoute: storeStoreIndexRoute,
-};
+}
 
-const storeStoreRouteWithChildren = storeStoreRoute._addFileChildren(storeStoreRouteChildren);
+const storeStoreRouteWithChildren = storeStoreRoute._addFileChildren(
+  storeStoreRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   AdminRouteRoute: AdminRouteRouteWithChildren,
   HealthzRoute: HealthzRoute,
   storeStoreRoute: storeStoreRouteWithChildren,
-};
+}
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
-  ._addFileTypes<FileRouteTypes>();
+  ._addFileTypes<FileRouteTypes>()
 
-import type { getRouter } from './router.tsx';
-import type { createStart } from '@tanstack/react-start';
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
 declare module '@tanstack/react-start' {
   interface Register {
-    ssr: true;
-    router: Awaited<ReturnType<typeof getRouter>>;
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
   }
 }
