@@ -3,3 +3,4 @@ export { organization } from './organization.js';
 export { tenantIdColumn, tenantIsolationPolicy, tenantTable } from './tenant-table.js';
 export { tenantSettings } from './tenant-settings.js';
 export { auditLog } from './audit-log.js';
+export { idempotencyKey } from './idempotency-key.js';

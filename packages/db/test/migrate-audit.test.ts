@@ -17,6 +17,7 @@ describe('migrations', () => {
     );
     expect(r.rows).toEqual([
       { relname: 'audit_log', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'idempotency_key', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'organization', owner: 'app_owner', enabled: false, forced: false },
       { relname: 'tenant_settings', owner: 'app_owner', enabled: true, forced: true },
     ]);
@@ -31,7 +32,7 @@ describe('migrations', () => {
         )
       ).rows[0]!.n;
     const before = await count();
-    expect(before).toBe(4);
+    expect(before).toBe(5);
     await applyRoles(urls.superuser, testPasswords);
     await applyMigrations(urls.migrate);
     expect(await count()).toBe(before);

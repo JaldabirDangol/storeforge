@@ -35,3 +35,38 @@ export function pageOf<Item extends z.ZodType>(item: Item) {
     page: PageInfo,
   });
 }
+
+export type SortDirection = 'asc' | 'desc';
+
+/** A parsed `?sort=` value: `-createdAt` -> `{ field: 'createdAt', direction: 'desc' }`. */
+export interface Sort<Field extends string> {
+  field: Field;
+  direction: SortDirection;
+}
+
+/**
+ * The `sort` query parameter of a list endpoint, limited to an allowlist of fields:
+ * `field` sorts ascending, `-field` descending. Anything else fails validation, so a
+ * client can never sort by a column the endpoint did not choose to expose.
+ *
+ * ```ts
+ * const ProductListQuery = PageQuery.extend({ sort: sortParam(['createdAt', 'title'], '-createdAt') });
+ * ```
+ */
+export function sortParam<const Field extends string>(
+  fields: readonly [Field, ...Field[]],
+  defaultSort: Field | `-${Field}`,
+) {
+  const values = fields.flatMap((f) => [f, `-${f}`] as const) as [
+    Field | `-${Field}`,
+    ...(Field | `-${Field}`)[],
+  ];
+  return z
+    .enum(values)
+    .default(defaultSort)
+    .transform((value): Sort<Field> =>
+      value.startsWith('-')
+        ? { field: value.slice(1) as Field, direction: 'desc' }
+        : { field: value as Field, direction: 'asc' },
+    );
+}
