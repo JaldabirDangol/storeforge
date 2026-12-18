@@ -1,15 +1,26 @@
-import { Outlet, createFileRoute } from '@tanstack/react-router';
+import { Outlet, createFileRoute, notFound } from '@tanstack/react-router';
+import { StoreNotFound, StoreUnavailable } from '../../features/store/store-errors';
 import { StoreShell } from '../../features/store/store-shell';
+import { getStorefront } from '../../server/storefront';
 
-/** Pathless layout for every storefront page (server-rendered for SEO). */
+/** Pathless layout for every storefront page, server-rendered for SEO. */
 export const Route = createFileRoute('/(store)/_store')({
+  loader: async () => {
+    const result = await getStorefront();
+    if (result.status === 'not-found') throw notFound();
+    if (result.status === 'unavailable') throw new Error('storefront unavailable');
+    return result.store;
+  },
+  head: ({ loaderData }) => ({ meta: [{ title: loaderData?.name ?? 'Shop' }] }),
+  // Store settings change rarely; do not refetch on every client navigation.
+  staleTime: 5 * 60_000,
+  notFoundComponent: StoreNotFound,
+  errorComponent: StoreUnavailable,
   component: StoreLayout,
 });
 
-// Placeholder until store settings are read from the API by host.
-const store = { name: 'Your store' };
-
 function StoreLayout() {
+  const store = Route.useLoaderData();
   return (
     <StoreShell store={store}>
       <Outlet />

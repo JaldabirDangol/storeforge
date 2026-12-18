@@ -54,6 +54,8 @@
   --color-surface-raised: var(--surface-raised);
   --color-overlay: var(--overlay);
   --color-skeleton: var(--skeleton);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
 
   --font-*: initial;
   --font-sans: var(--font-family-sans);

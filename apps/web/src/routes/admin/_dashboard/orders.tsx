@@ -1,8 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { PageHeader } from '../../features/admin/admin-shell';
-import { EmptyState } from '../../features/empty-state';
+import { EmptyState, PageHeader } from '@storeforge/ui';
 
-export const Route = createFileRoute('/admin/orders')({
+export const Route = createFileRoute('/admin/_dashboard/orders')({
   head: () => ({ meta: [{ title: 'Orders · StoreForge' }] }),
   component: OrdersPage,
 });

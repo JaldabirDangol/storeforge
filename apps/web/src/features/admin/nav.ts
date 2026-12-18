@@ -1,20 +1,50 @@
 import type { ComponentType, SVGProps } from 'react';
 import { CustomersIcon, HomeIcon, OrdersIcon, ProductsIcon, SettingsIcon } from '../icons';
 
+export type AdminPath =
+  '/admin' | '/admin/orders' | '/admin/products' | '/admin/customers' | '/admin/settings';
+
 export interface AdminNavItem {
   label: string;
-  to: '/admin' | '/admin/orders' | '/admin/products' | '/admin/customers' | '/admin/settings';
+  to: AdminPath;
   icon: ComponentType<SVGProps<SVGSVGElement>>;
+  /** Extra words the navigation search matches, e.g. settings sub-pages. */
+  keywords?: readonly string[];
+  /** Shown in the phone tab bar (the four sections an owner opens most). */
+  tab?: boolean;
 }
 
 /** Main dashboard navigation (section 10: one skeleton for every view). */
 export const adminNav: readonly AdminNavItem[] = [
-  { label: 'Overview', to: '/admin', icon: HomeIcon },
-  { label: 'Orders', to: '/admin/orders', icon: OrdersIcon },
-  { label: 'Products', to: '/admin/products', icon: ProductsIcon },
-  { label: 'Customers', to: '/admin/customers', icon: CustomersIcon },
+  { label: 'Overview', to: '/admin', icon: HomeIcon, keywords: ['home', 'dashboard'], tab: true },
+  { label: 'Orders', to: '/admin/orders', icon: OrdersIcon, keywords: ['sales'], tab: true },
+  {
+    label: 'Products',
+    to: '/admin/products',
+    icon: ProductsIcon,
+    keywords: ['catalog'],
+    tab: true,
+  },
+  { label: 'Customers', to: '/admin/customers', icon: CustomersIcon, tab: true },
 ];
 
 export const adminSecondaryNav: readonly AdminNavItem[] = [
-  { label: 'Settings', to: '/admin/settings', icon: SettingsIcon },
+  {
+    label: 'Settings',
+    to: '/admin/settings',
+    icon: SettingsIcon,
+    keywords: ['team', 'branding', 'payments', 'delivery', 'account', 'business'],
+  },
 ];
+
+export const allAdminNav: readonly AdminNavItem[] = [...adminNav, ...adminSecondaryNav];
+
+/** Pages whose name or keywords contain the query (case-insensitive). Empty query: all. */
+export function filterNav(items: readonly AdminNavItem[], query: string): AdminNavItem[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [...items];
+  return items.filter(
+    (item) =>
+      item.label.toLowerCase().includes(q) || item.keywords?.some((k) => k.includes(q)) === true,
+  );
+}
