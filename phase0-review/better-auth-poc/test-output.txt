@@ -1,0 +1,173 @@
+
+> test
+> node --test --test-concurrency=1 dist/test/auth.test.js
+
+TAP version 13
+# Subtest: 1a sign-in is refused until the email is verified
+ok 1 - 1a sign-in is refused until the email is verified
+  ---
+  duration_ms: 367.259595
+  type: 'test'
+  ...
+# Subtest: 1b verification link works, then sign-in sets a __Host- cookie with the right attributes
+ok 2 - 1b verification link works, then sign-in sets a __Host- cookie with the right attributes
+  ---
+  duration_ms: 67.131991
+  type: 'test'
+  ...
+# Subtest: 1c password is stored as Argon2id
+ok 3 - 1c password is stored as Argon2id
+  ---
+  duration_ms: 1.817924
+  type: 'test'
+  ...
+# Subtest: 1d sign-out revokes the session server-side (old cookie and old bearer stop working)
+ok 4 - 1d sign-out revokes the session server-side (old cookie and old bearer stop working)
+  ---
+  duration_ms: 63.016041
+  type: 'test'
+  ...
+# Subtest: 1e unauthenticated request to a protected route is 401 (global guard)
+ok 5 - 1e unauthenticated request to a protected route is 401 (global guard)
+  ---
+  duration_ms: 3.496534
+  type: 'test'
+  ...
+# Subtest: 2a owner creates org A; bob creates org B
+ok 6 - 2a owner creates org A; bob creates org B
+  ---
+  duration_ms: 91.003798
+  type: 'test'
+  ...
+# Subtest: 2b set-active works for own org, is refused for someone else's, and the refusal clears the active org
+ok 7 - 2b set-active works for own org, is refused for someone else's, and the refusal clears the active org
+  ---
+  duration_ms: 40.574424
+  type: 'test'
+  ...
+# Subtest: 2c membership guard: own org 200, other org 404
+ok 8 - 2c membership guard: own org 200, other org 404
+  ---
+  duration_ms: 13.189685
+  type: 'test'
+  ...
+# Subtest: 4a invite as manager, accept, role applied
+ok 9 - 4a invite as manager, accept, role applied
+  ---
+  duration_ms: 105.69843
+  type: 'test'
+  ...
+# Subtest: 4b a cancelled invitation cannot be accepted
+ok 10 - 4b a cancelled invitation cannot be accepted
+  ---
+  duration_ms: 93.824184
+  type: 'test'
+  ...
+# Subtest: 4c an expired invitation cannot be accepted
+ok 11 - 4c an expired invitation cannot be accepted
+  ---
+  duration_ms: 99.730591
+  type: 'test'
+  ...
+# Subtest: 4d an invitation cannot be accepted by a different signed-in user
+ok 12 - 4d an invitation cannot be accepted by a different signed-in user
+  ---
+  duration_ms: 28.458762
+  type: 'test'
+  ...
+# Subtest: 4e a staff member cannot invite (no invitation:create)
+ok 13 - 4e a staff member cannot invite (no invitation:create)
+  ---
+  duration_ms: 115.326632
+  type: 'test'
+  ...
+# Subtest: 4f a manager cannot invite an owner or an admin, but can invite staff (rank rule)
+ok 14 - 4f a manager cannot invite an owner or an admin, but can invite staff (rank rule)
+  ---
+  duration_ms: 55.136531
+  type: 'test'
+  ...
+# Subtest: 3a RequirePermission: staff denied refund, manager and owner allowed, staff can read orders
+ok 15 - 3a RequirePermission: staff denied refund, manager and owner allowed, staff can read orders
+  ---
+  duration_ms: 50.567135
+  type: 'test'
+  ...
+# Subtest: 3b permission checks follow the active org: bob (owner of B) gets a refund scoped to B, never A
+ok 16 - 3b permission checks follow the active org: bob (owner of B) gets a refund scoped to B, never A
+  ---
+  duration_ms: 24.61952
+  type: 'test'
+  ...
+# Subtest: 3c a removed member loses access on the next request
+ok 17 - 3c a removed member loses access on the next request
+  ---
+  duration_ms: 41.544059
+  type: 'test'
+  ...
+# Subtest: 5a bearer token from sign-in works with no cookie
+ok 18 - 5a bearer token from sign-in works with no cookie
+  ---
+  duration_ms: 6.96736
+  type: 'test'
+  ...
+# [2m2026-12-17T18:12:33.669Z[0m [31mERROR[0m [1m[Better Auth]:[0m Failed to validate API key: [APIError: API Key not found] {
+#   status: 'UNAUTHORIZED',
+#   body: { message: 'API Key not found', code: 'KEY_NOT_FOUND' },
+#   headers: {},
+#   statusCode: 401
+# }
+# [2m2026-12-17T18:12:33.686Z[0m [31mERROR[0m [1m[Better Auth]:[0m Failed to validate API key: [APIError: Invalid API key.] {
+#   status: 'UNAUTHORIZED',
+#   body: { message: 'Invalid API key.', code: 'INVALID_API_KEY' },
+#   headers: {},
+#   statusCode: 401
+# }
+# Subtest: 5b org-scoped API key: created by owner, works, cannot act as a user, dies on delete
+ok 19 - 5b org-scoped API key: created by owner, works, cannot act as a user, dies on delete
+  ---
+  duration_ms: 58.240194
+  type: 'test'
+  ...
+# Subtest: 5c a staff-level member cannot mint an org API key
+ok 20 - 5c a staff-level member cannot mint an org API key
+  ---
+  duration_ms: 16.926809
+  type: 'test'
+  ...
+# [2m2026-12-17T18:12:33.708Z[0m [31mERROR[0m [1m[Better Auth]:[0m Invalid origin: https://evil.test
+# [2m2026-12-17T18:12:33.711Z[0m [31mERROR[0m [1m[Better Auth]:[0m Invalid origin: https://evil.test
+# Subtest: 5d CSRF: Better Auth refuses a cookie-bearing auth POST from an untrusted Origin
+ok 21 - 5d CSRF: Better Auth refuses a cookie-bearing auth POST from an untrusted Origin
+  ---
+  duration_ms: 8.366392
+  type: 'test'
+  ...
+# Subtest: 5e CSRF on our own routes: Better Auth does not cover them; our middleware does
+ok 22 - 5e CSRF on our own routes: Better Auth does not cover them; our middleware does
+  ---
+  duration_ms: 11.261977
+  type: 'test'
+  ...
+# OBSERVED {"setActiveForeign":403,"managerInvitesOwner":"403 YOU_ARE_NOT_ALLOWED_TO_INVITE_USER_WITH_THIS_ROLE","permDeniedCode":"KEY_NOT_FOUND","managerInvitesAdmin":"403 ROLE_ABOVE_INVITER","removedMemberOrders":403,"unprotectedDemo":201,"authNoOrigin":403,"cookie":"__Host-staff_session=<redacted>; Max-Age=604800; Path=/; HttpOnly; Secure; SameSite=Lax"}
+# Subtest: 5f auth POST with a cookie and no Origin header (what does Better Auth do?)
+ok 23 - 5f auth POST with a cookie and no Origin header (what does Better Auth do?)
+  ---
+  duration_ms: 4.115681
+  type: 'test'
+  ...
+# Subtest: zz summary of observed statuses
+ok 24 - zz summary of observed statuses
+  ---
+  duration_ms: 0.44831
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2122.317292
