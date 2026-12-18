@@ -194,7 +194,9 @@ Staff auth is built in `apps/api/src/platform/auth/` on the versions pinned abov
 - Sign-in gives the same 401 for a wrong password and an unknown account. Sign-up for an existing address gives the same answer as a new one (Better Auth's enumeration protection, which is on when verification is required).
 - Bearer tokens must be signed (`bearer({ requireSignature: true })`).
 
-**First owner.** `node dist/cli.js create-admin --email … --name … --business …` creates the business in one transaction: the verified owner, the organization, the owner membership, `tenant_settings` and an audit row. It then prints a one-time link, valid 1 hour, where the owner sets a password. In single mode it refuses a second run (`ALREADY_SET_UP`). `infrastructure/scripts/create-admin.sh` still has to be switched to call it. That script belongs to the infrastructure work, not this task.
+**First owner.** `node dist/cli.js create-admin --email … --name … --business …` creates the business in one transaction: the verified owner, the organization, the owner membership, `tenant_settings` and an audit row. It then prints a one-time link, valid 1 hour, where the owner sets a password. In single mode it refuses a second run (`ALREADY_SET_UP`). `infrastructure/scripts/create-admin.sh` wraps it: it runs the CLI in the api image with `docker compose run --rm`.
+
+**Host check behind the web server.** The auth handler answers only for `ADMIN_HOST`, read through Express's `trust proxy` (loopback and private addresses only). The web server's SSR calls reach the api on its internal address and name the dashboard host in `X-Forwarded-Host`; Caddy overwrites any `X-Forwarded-Host` a client sends. Test 5h covers both cases.
 
 **Deviations from the plan above, and why**
 

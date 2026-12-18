@@ -23,6 +23,7 @@ import {
 import type { AppConfig } from '../../src/platform/config/index.js';
 import { PG_POOL } from '../../src/platform/db/index.js';
 import { ProblemException, configureApp } from '../../src/platform/http/index.js';
+import { Idempotent } from '../../src/platform/idempotency/index.js';
 import { testConfig } from './config.js';
 
 const ADMIN_URL =
@@ -71,6 +72,9 @@ async function withRetry<T>(fn: () => Promise<T>, attempts = 5): Promise<T> {
   }
 }
 
+/** How many times the capture handler ran, across the test file. */
+export let captureRuns = 0;
+
 /** Routes that exist only in tests: stand-ins for Phase 2's permission-checked routes. */
 @Controller('admin/__test')
 class PermissionTestController {
@@ -86,6 +90,15 @@ class PermissionTestController {
   @RequirePermission('orders:refund')
   refund(@Param('id') id: string, @CurrentTenant() tenant: TenantContextOf) {
     return { refunded: id, orgId: tenant.tenantId };
+  }
+
+  /** A retry-safe write behind the permission guard: the guard supplies the tenant for its key. */
+  @Post('orders/:id/capture')
+  @RequirePermission('orders:refund')
+  @Idempotent()
+  capture(@Param('id') id: string, @CurrentTenant() tenant: TenantContextOf) {
+    captureRuns += 1;
+    return { captured: id, orgId: tenant.tenantId, run: captureRuns };
   }
 
   /** The IDOR pattern every Phase 2 route follows: look up by id inside TenantDb, 404 if absent. */

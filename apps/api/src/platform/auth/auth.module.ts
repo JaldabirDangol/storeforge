@@ -22,7 +22,10 @@ import { STAFF_AUTH, STAFF_STORE } from './tokens.js';
  */
 export function dashboardHostOnly(config: Pick<AppConfig, 'adminHost'>) {
   return (req: Request, res: Response, next: NextFunction): void => {
-    const host = (req.headers.host ?? '').toLowerCase();
+    // req.hostname honours 'trust proxy' (loopback and private addresses only): the web server's
+    // SSR calls reach the api on its internal address and name the dashboard host in
+    // X-Forwarded-Host. Caddy overwrites any X-Forwarded-Host a client sends.
+    const host = (req.hostname ?? '').toLowerCase();
     if (host === config.adminHost) {
       next();
       return;

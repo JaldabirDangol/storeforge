@@ -3,6 +3,7 @@ import { Reflector } from '@nestjs/core';
 import type { Permission } from '@storeforge/contracts';
 import { fromNodeHeaders } from 'better-auth/node';
 import { ProblemException } from '../http/problem.exception.js';
+import { setRequestTenant } from '../http/request-context.js';
 import { isStaffRole, roleHasPermissions } from './access-control.js';
 import type { StaffAuth } from './better-auth.js';
 import { PUBLIC_ROUTE, REQUIRED_PERMISSIONS, type StaffRequest } from './decorators.js';
@@ -82,6 +83,8 @@ export class StaffAuthGuard implements CanActivate {
       memberId: membership.memberId,
       role: membership.role,
     };
+    // Logs, and @Idempotent() routes (which store keys per tenant), read the tenant from here.
+    setRequestTenant(req, businessId, req.staff.userId);
     return true;
   }
 }

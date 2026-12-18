@@ -19,6 +19,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { AppModule } from '../src/app.module.js';
+import { Public } from '../src/platform/auth/decorators.js';
 import { configureApp, setRequestTenant } from '../src/platform/http/index.js';
 import {
   CLOCK,
@@ -46,6 +47,8 @@ const calls = { orders: 0, refunds: 0, failures: 0 };
 let gate: Promise<void> | undefined;
 
 @UseGuards(TestTenantGuard)
+/** Test-only routes, public: they exercise the platform layer without a staff session. */
+@Public()
 @Controller('__test/idem')
 class IdempotentTestController {
   @Post('orders')

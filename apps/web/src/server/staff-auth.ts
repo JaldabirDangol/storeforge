@@ -13,6 +13,7 @@ import { createServerFn } from '@tanstack/react-start';
 import {
   appendResponseHeader,
   getRequestHeader,
+  getRequestHost,
   getRequestIP,
   getRequestUrl,
 } from '@tanstack/react-start/server';
@@ -32,6 +33,10 @@ async function callAuth<T>(path: string, body?: unknown): Promise<AuthResult<T>>
   if (origin) headers.set('origin', origin);
   const forwardedFor = getRequestHeader('x-forwarded-for') ?? getRequestIP();
   if (forwardedFor) headers.set('x-forwarded-for', forwardedFor);
+  // The API answers auth calls only for the dashboard host; this call reaches it on the
+  // internal address, so the dashboard host travels in X-Forwarded-Host.
+  const host = getRequestHost();
+  if (host) headers.set('x-forwarded-host', host);
   if (body !== undefined) headers.set('content-type', 'application/json');
 
   const request = buildApiRequest(path, {

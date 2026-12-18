@@ -5,6 +5,7 @@ import { PageQuery, ProblemDetails, pageOf, sortParam } from '@storeforge/contra
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { Public } from '../src/platform/auth/decorators.js';
 import { ProblemException, buildPage, cursorCodec } from '../src/platform/http/index.js';
 import { createTestApp } from './support/app.js';
 import { testConfig } from './support/config.js';
@@ -20,6 +21,8 @@ const itemCursors = cursorCodec(
 );
 
 /** A list endpoint over an in-memory table, written the way a real one is. */
+/** Test-only routes, public: they exercise the platform layer without a staff session. */
+@Public()
 @Controller('__test/items')
 class ListTestController {
   @Get()

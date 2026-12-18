@@ -434,4 +434,24 @@ describe('5. access without cookies, and CSRF', () => {
     expect(r.status).toBe(404);
     expect(r.setCookies).toEqual([]);
   });
+
+  it('5h the web server reaches the auth handler on the internal address with X-Forwarded-Host', async () => {
+    const ok = await env.call('POST', '/api/v1/auth/sign-in/email', {
+      host: 'api:3000',
+      headers: { 'X-Forwarded-Host': env.config.adminHost },
+      body: { email: 'alice@a.test', password: PASSWORD },
+      ip: nextIp(),
+    });
+    expect(ok.status).toBe(200);
+    expect(sessionCookie(ok.setCookies)).toBeDefined();
+
+    const store = await env.call('POST', '/api/v1/auth/sign-in/email', {
+      host: 'api:3000',
+      headers: { 'X-Forwarded-Host': env.config.storeHost },
+      body: { email: 'alice@a.test', password: PASSWORD },
+      ip: nextIp(),
+    });
+    expect(store.status).toBe(404);
+    expect(store.setCookies).toEqual([]);
+  });
 });
