@@ -1,0 +1,39 @@
+# storeforge reverse proxy for local development (compose.dev.yml, caddy service).
+#
+# Same routes as production: both files import snippets/routes.caddy. Differences:
+#   - fixed .localhost hosts with certificates from Caddy's local CA (tls internal),
+#     instead of public certificates and on-demand TLS for store hosts;
+#   - the api and web run on the host (API_UPSTREAM, WEB_UPSTREAM from compose.dev.yml);
+#   - Caddy listens on 127.0.0.1 only, and its admin endpoint is off.
+{
+	local_certs
+	default_bind 127.0.0.1 [::1]
+	admin off
+	# Keep 80 and 443: the api checks Origin against https://$ADMIN_HOST with no port.
+	# Change these only to smoke-test the config when 80 or 443 is taken.
+	http_port {$CADDY_HTTP_PORT:80}
+	https_port {$CADDY_HTTPS_PORT:443}
+	# Caddy cannot install its root certificate into the host's trust store from a
+	# container; copy it out instead (see compose.dev.yml).
+	skip_install_trust
+}
+
+import snippets/routes.caddy
+
+# Dashboard.
+{$ADMIN_HOST:app.localhost} {
+	import common
+	import admin_routes
+}
+
+# Storefront.
+{$STORE_HOST:shop.localhost} {
+	import common
+	import store_routes
+}
+
+# API host for bearer tokens and API keys (mobile apps, integrations).
+{$API_HOST:api.localhost} {
+	import common
+	import api_routes
+}

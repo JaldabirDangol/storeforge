@@ -1,23 +1,34 @@
-# storeforge local development: PostgreSQL 18 only (plus optional Mailpit).
-# The api and web run on the host with `bun run dev`.
+# storeforge local development stack: PostgreSQL 18, Mailpit (mail catcher), RustFS
+# (S3-compatible file storage) and Caddy (HTTPS for app.localhost, shop.localhost and
+# api.localhost). The api and web run on the host with `bun run dev`; Caddy forwards to
+# them (api 127.0.0.1:3000, web 127.0.0.1:3001).
 #
-#   bun run db:up                         start PostgreSQL on 127.0.0.1:5432
-#   docker compose -f infrastructure/compose/compose.dev.yml --profile mail up -d
-#                                         also start Mailpit (SMTP 127.0.0.1:1025, UI http://127.0.0.1:8025)
-#   bun run db:down                       stop (data stays in the pgdata-dev volume)
+#   bun run dev:services                  start everything
+#   bun run db:up                         start PostgreSQL only
+#   bun run db:down                       stop (data stays in the volumes)
 #   docker compose -f infrastructure/compose/compose.dev.yml down -v
 #                                         stop and wipe the data, so the role init runs again
+#
+# Host ports (all on 127.0.0.1). Override any of them from the shell when a port is taken,
+# for example `POSTGRES_PORT=55433 bun run dev:services`, and use the same port in .env:
+#   POSTGRES_PORT        5432   PostgreSQL
+#   MAILPIT_SMTP_PORT    1025   SMTP for the worker
+#   MAILPIT_UI_PORT      8025   Mailpit inbox, http://127.0.0.1:8025
+#   STORAGE_PORT         9000   S3 API, http://127.0.0.1:9000
+#   STORAGE_CONSOLE_PORT 9001   RustFS console, http://127.0.0.1:9001/rustfs/console/
+# Caddy uses host networking and binds 127.0.0.1:80 and :443 itself (see the caddy service).
 #
 # On the first start, postgres-init/10-storeforge-roles.sh runs packages/db/sql/*.sql
 # as the superuser and sets the dev passwords below. If packages/db/sql did not exist
 # yet, wipe the volume (down -v) and start again.
 #
-# Dev-only credentials (never use them anywhere else):
+# Dev-only credentials (never use them anywhere else; 5432 is the default POSTGRES_PORT):
 #   superuser  postgres://postgres:postgres@127.0.0.1:5432/postgres   (TEST_DATABASE_ADMIN_URL)
 #   api        postgres://app_user:app_user_dev@127.0.0.1:5432/storeforge
 #   worker     postgres://app_worker:app_worker_dev@127.0.0.1:5432/storeforge
 #   migrate    postgres://app_migrate:app_migrate_dev@127.0.0.1:5432/storeforge
 #   backup     postgres://app_backup:app_backup_dev@127.0.0.1:5432/storeforge
+#   storage    access key storeforge, secret key storeforge_dev_secret, bucket storeforge-media
 
 name: storeforge-dev
 
@@ -26,7 +37,7 @@ services:
     image: postgres:18.7-trixie
     restart: unless-stopped
     ports:
-      - '127.0.0.1:5432:5432'
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -45,13 +56,75 @@ services:
       timeout: 5s
       retries: 10
 
+  # Mail catcher: every email the app sends in development lands in this inbox.
   mailpit:
     image: axllent/mailpit:v1.35.1
-    profiles: [mail]
     restart: unless-stopped
     ports:
-      - '127.0.0.1:1025:1025'
-      - '127.0.0.1:8025:8025'
+      - '127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025'
+      - '127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025'
+
+  # S3-compatible storage for product images and invoices. RustFS stands in for MinIO in
+  # development because MinIO no longer publishes container images; the app only speaks
+  # the S3 API (path-style), so any S3-compatible server works.
+  storage:
+    image: rustfs/rustfs:1.0.7
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${STORAGE_PORT:-9000}:9000'
+      - '127.0.0.1:${STORAGE_CONSOLE_PORT:-9001}:9001'
+    environment:
+      RUSTFS_ACCESS_KEY: storeforge
+      RUSTFS_SECRET_KEY: storeforge_dev_secret
+      RUSTFS_CONSOLE_ENABLE: 'true'
+    volumes:
+      - storage-dev:/data
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:9000/health']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # One-off: creates the storeforge-media bucket (idempotent), then exits.
+  storage-init:
+    image: rustfs/rustfs:1.0.7
+    restart: 'no'
+    entrypoint: ['sh', '-c']
+    command:
+      - >-
+        curl -fsS -X PUT --aws-sigv4 aws:amz:us-east-1:s3
+        --user storeforge:storeforge_dev_secret http://storage:9000/storeforge-media
+        && echo 'bucket storeforge-media ready'
+    depends_on:
+      storage:
+        condition: service_healthy
+
+  # HTTPS on app.localhost (dashboard), shop.localhost (storefront) and api.localhost with
+  # Caddy's local certificate authority, so __Host- cookies and the Origin check behave as
+  # in production. Same routes as production (caddy/snippets/routes.caddy).
+  # Host networking lets Caddy reach the api and web dev servers on 127.0.0.1; on Docker
+  # Desktop (macOS, Windows) turn on host networking under Settings > Resources > Network.
+  # Trust the local CA once:  docker compose -f infrastructure/compose/compose.dev.yml \
+  #   cp caddy:/data/caddy/pki/authorities/local/root.crt ./caddy-local-root.crt
+  # then import that file into your browser or OS trust store.
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    network_mode: host
+    command: ['caddy', 'run', '--config', '/etc/caddy/Caddyfile.dev', '--adapter', 'caddyfile']
+    environment:
+      ADMIN_HOST: app.localhost
+      STORE_HOST: shop.localhost
+      API_HOST: api.localhost
+      API_UPSTREAM: 127.0.0.1:3000
+      WEB_UPSTREAM: 127.0.0.1:3001
+    volumes:
+      - ../caddy:/etc/caddy:ro
+      - caddy-data-dev:/data
+      - caddy-config-dev:/config
 
 volumes:
   pgdata-dev:
+  storage-dev:
+  caddy-data-dev:
+  caddy-config-dev:

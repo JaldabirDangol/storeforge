@@ -1,0 +1,67 @@
+# Shared snippets for Caddyfile (production) and Caddyfile.dev (local development).
+# Both files import this one, so the dashboard, store and api hosts route the same
+# paths in development as in production. Only the upstreams differ:
+#   API_UPSTREAM  default api:3000 (the api container); dev: 127.0.0.1:3000
+#   WEB_UPSTREAM  default web:3000 (the web container); dev: 127.0.0.1:3001
+
+(common) {
+	encode zstd gzip
+	request_body {
+		max_size 10MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+		-X-Powered-By
+	}
+	# Internal endpoints (TLS ask, metrics) are reachable only on the internal hop.
+	handle /internal/* {
+		respond 404
+	}
+}
+
+# Dashboard host: auth, admin and health under /api/v1, everything else to web.
+(admin_routes) {
+	handle /api/v1/auth/* {
+		reverse_proxy {$API_UPSTREAM:api:3000}
+	}
+	handle /api/v1/admin/* {
+		reverse_proxy {$API_UPSTREAM:api:3000}
+	}
+	handle /api/v1/health/* {
+		reverse_proxy {$API_UPSTREAM:api:3000}
+	}
+	handle /api/* {
+		respond 404
+	}
+	handle {
+		reverse_proxy {$WEB_UPSTREAM:web:3000}
+	}
+}
+
+# Storefront hosts: only /api/v1/store goes to the api.
+(store_routes) {
+	handle /api/v1/store/* {
+		reverse_proxy {$API_UPSTREAM:api:3000}
+	}
+	handle /api/* {
+		respond 404
+	}
+	handle {
+		reverse_proxy {$WEB_UPSTREAM:web:3000}
+	}
+}
+
+# API host (bearer tokens and API keys only): Caddy strips the Cookie header, so a
+# browser cannot use this host as a cookie-authenticated side door.
+(api_routes) {
+	request_header -Cookie
+	handle /api/v1/* {
+		reverse_proxy {$API_UPSTREAM:api:3000}
+	}
+	handle {
+		respond 404
+	}
+}
