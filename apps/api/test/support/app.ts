@@ -5,6 +5,7 @@ import { Test } from '@nestjs/testing';
 import { Money, PageQuery } from '@storeforge/contracts';
 import { z } from 'zod';
 import { AppModule } from '../../src/app.module.js';
+import { Public } from '../../src/platform/auth/index.js';
 import type { AppConfig } from '../../src/platform/config/index.js';
 import { configureApp } from '../../src/platform/http/index.js';
 
@@ -14,7 +15,8 @@ export const EchoBody = z.object({
   items: z.array(z.object({ quantity: z.number().int().min(1).max(10) })),
 });
 
-/** Routes that exist only in tests, to exercise the platform layer. */
+/** Routes that exist only in tests, to exercise the platform layer. Public: no staff session. */
+@Public()
 @Controller('__test')
 export class PlatformTestController {
   @Post('echo')
