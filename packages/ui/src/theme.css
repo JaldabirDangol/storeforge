@@ -50,6 +50,10 @@
   --color-info: var(--info);
   --color-info-subtle: var(--info-subtle);
   --color-neutral-subtle: var(--neutral-subtle);
+  --color-on-danger: var(--on-danger);
+  --color-surface-raised: var(--surface-raised);
+  --color-overlay: var(--overlay);
+  --color-skeleton: var(--skeleton);
 
   --font-*: initial;
   --font-sans: var(--font-family-sans);
@@ -94,6 +98,50 @@
   /* Spinner: appears after 150 ms so quick actions never flash it. */
   --animate-spinner: sf-spin 800ms linear infinite, sf-appear 1ms linear 150ms forwards;
 
+  /* Overlays: only transform and opacity move; distance is 0 under reduced motion. */
+  --animate-fade-in: sf-fade-in var(--motion-duration-menu) var(--motion-ease-out);
+  --animate-pop-in: sf-pop-in var(--motion-duration-menu) var(--motion-ease-out);
+  --animate-sheet-left: sf-sheet-left var(--motion-duration-sheet) var(--motion-ease-out);
+  --animate-sheet-right: sf-sheet-right var(--motion-duration-sheet) var(--motion-ease-out);
+  --animate-sheet-bottom: sf-sheet-bottom var(--motion-duration-sheet) var(--motion-ease-out);
+  /* Skeletons pulse slowly; no shimmer gradient. Stopped with motion-reduce:animate-none. */
+  --animate-pulse: sf-pulse 1.6s ease-in-out infinite;
+
+  @keyframes sf-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes sf-pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(calc(4px * var(--motion-distance)))
+        scale(calc(1 - 0.02 * var(--motion-distance)));
+    }
+  }
+  @keyframes sf-sheet-left {
+    from {
+      opacity: 0;
+      transform: translateX(calc(-100% * var(--motion-distance)));
+    }
+  }
+  @keyframes sf-sheet-right {
+    from {
+      opacity: 0;
+      transform: translateX(calc(100% * var(--motion-distance)));
+    }
+  }
+  @keyframes sf-sheet-bottom {
+    from {
+      opacity: 0;
+      transform: translateY(calc(100% * var(--motion-distance)));
+    }
+  }
+  @keyframes sf-pulse {
+    50% {
+      opacity: 0.55;
+    }
+  }
   @keyframes sf-spin {
     to {
       transform: rotate(360deg);

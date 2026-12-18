@@ -1,5 +1,6 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import type { InputHTMLAttributes, ReactNode, Ref } from 'react';
 import { cn } from '../lib/cn.js';
+import { FieldHint, FieldLabel, controlClass, useField } from './field.js';
 
 export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> {
   /** Visible label above the field. Required: placeholders are not labels. */
@@ -21,46 +22,28 @@ export function Input({
   id,
   className,
   wrapperClassName,
+  required,
   'aria-describedby': describedBy,
   ...props
 }: InputProps) {
-  const autoId = useId();
-  const inputId = id ?? `input-${autoId}`;
-  const hintId = `${inputId}-hint`;
-  const hasError = error !== undefined && error !== null && error !== false && error !== '';
-  const hint = hasError ? error : helper;
-  const describedByIds = [describedBy, hint ? hintId : undefined].filter(Boolean).join(' ');
+  const field = useField({ id, prefix: 'input', helper, error, describedBy });
 
   return (
     <div className={cn('flex flex-col gap-1.5', wrapperClassName)}>
-      <label htmlFor={inputId} className="text-base font-medium text-text-primary">
+      <FieldLabel htmlFor={field.controlId} required={required}>
         {label}
-      </label>
+      </FieldLabel>
       <input
-        id={inputId}
-        aria-invalid={hasError || undefined}
-        aria-describedby={describedByIds || undefined}
-        className={cn(
-          'h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-md text-text-primary',
-          'sm:h-8 sm:text-base',
-          'placeholder:text-text-muted',
-          'hover:border-text-muted',
-          'focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent',
-          'disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-text-muted',
-          'aria-invalid:border-danger aria-invalid:focus-visible:outline-danger',
-          className,
-        )}
+        id={field.controlId}
+        required={required}
+        aria-invalid={field.invalid || undefined}
+        aria-describedby={field.describedBy}
+        className={cn(controlClass, 'h-10 px-3 sm:h-8', className)}
         {...props}
       />
-      {hint ? (
-        <p
-          id={hintId}
-          className={cn('text-sm', hasError ? 'text-danger' : 'text-text-secondary')}
-          data-slot={hasError ? 'error' : 'helper'}
-        >
-          {hint}
-        </p>
-      ) : null}
+      <FieldHint id={field.hintId} invalid={field.invalid}>
+        {field.hint}
+      </FieldHint>
     </div>
   );
 }
