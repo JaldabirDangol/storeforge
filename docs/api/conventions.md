@@ -49,3 +49,38 @@ Stack traces and SQL never leave the server; `requestId` ties the response to th
 - OpenAPI 3.1 generated from the Zod contracts, served at `/api/v1/docs` (staff-only in production) and published as a static file with each release.
 - Rate limits per audience: auth endpoints strict per IP and per account, `/store` moderate per IP, `/admin` per user, `/integrations` per key. Limits are stored in PostgreSQL at first (a small counter table), moved to Redis only if measured load needs it.
 
+
+### As built (Phase 1b, roadmap task 11)
+
+What the plan above left open, and where the code settles it. Code: `apps/api/src/platform/` (`http/`, `logging/`, `idempotency/`), `packages/contracts/src/`, `packages/db/src/idempotency.ts`.
+
+**Validation**
+
+- Every route argument declared with `@Body({ schema })`, `@Query({ schema })` or `@Param(name, { schema })` is parsed by the global Zod pipe. Failure is **422** `VALIDATION_FAILED` with one `errors[]` entry per field (`path` like `items[0].quantity`, `code` from Zod). Malformed JSON stays **400** `BAD_REQUEST`; a body over 1 MB is **413**.
+- Unknown fields are rejected, not stripped: any key in the body or query that the schema does not declare, at any depth, is a 422 with `code: "unrecognized_keys"` at that key's path. This covers mass assignment (`tenantId`, `role`, `status`) and unknown filter params. A schema that really takes free-form keys says so with `z.looseObject`. Request schemas must not rename keys in a transform.
+
+**Lists**
+
+- `PageQuery` (`limit` 1 to 100, default 25, `cursor` up to 512 characters) plus `sortParam([...fields], default)` from `@storeforge/contracts`: `?sort=field` ascending, `?sort=-field` descending, anything off the allowlist is a 422.
+- Cursors are opaque base64url JSON holding a version, the list's scope (for example `admin.orders`) and the keyset values of the last row. `cursorCodec(scope, keySchema)` encodes and checks them; a malformed cursor, an edited one or one from another list is **422** `INVALID_CURSOR`. They are not signed: they hold only values the client has seen, and RLS limits any query to the caller's tenant. `buildPage(rows, limit, keyOf, codec)` takes rows fetched with `limit + 1` and returns `{ data, page: { nextCursor, hasMore } }`.
+
+**Idempotency keys**
+
+- Mark the route `@Idempotent()`. The route must run with a tenant set (`setRequestTenant`); otherwise it fails closed with a 500.
+- `Idempotency-Key`: 1 to 255 visible ASCII characters, UUID recommended. Missing: **400** `IDEMPOTENCY_KEY_REQUIRED` (this settles the "exact status" left open in `SEC-INPUT-07`); malformed: **400** `IDEMPOTENCY_KEY_INVALID`. Status codes follow the IETF `Idempotency-Key` header draft.
+- The key is stored per tenant in `app.idempotency_key` (RLS enabled and forced) with a SHA-256 of method, URL and the body as canonical JSON (keys sorted), so whitespace and key order do not matter but another endpoint or resource id does.
+- A repeat of a completed request returns the stored status and body, byte for byte, with `Idempotent-Replayed: true`, and the handler does not run. Same key with a different method, URL or body: **422** `IDEMPOTENCY_KEY_REUSED`. Same key while the first request still runs: **409** `IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After: 1`.
+- Only successful responses are stored. If validation or the handler fails, the key is released and the client may retry with it.
+- Keys live 24 hours from the first request, then the next request with that key starts fresh. A claim whose process died is taken over by the same request after 5 minutes.
+- The claim is its own short transaction, separate from the handler's. Checkout (task 21) still writes the order in one transaction; if it needs the key and the order to commit together, it can call `IdempotencyService` itself inside that work.
+
+**Request ids and logs**
+
+- `X-Request-Id`: an incoming value of 8 to 64 characters from `[A-Za-z0-9._:-]` is kept, anything else is replaced with a UUID. It is echoed on every response and is the `requestId` of every problem body.
+- Logs are one JSON object per line on stdout: `time`, `level`, `context`, `msg`, `requestId`, `tenantId` (once the tenancy layer sets it), plus any fields passed as an object. One `request completed` line per request with method, path (no query string), status and duration. Successful health probes are not logged. Headers and bodies are never logged.
+- Every log entry is redacted before it is written: values under names such as password, token, secret, cookie, authorization, session, code, otp, api key, hash, signature, email, phone and address become `[REDACTED]`, and free text is searched for bearer tokens, `sk_` keys, credentials in URLs, `__Host-`/`__Secure-` cookies, `token=`/`password=` pairs, emails and phone numbers.
+- Unexpected errors are logged at `error` with message and stack (redacted), under the request's `requestId`. The response is a bare 500 problem.
+
+**OpenAPI**
+
+- `apps/api/openapi.json` is generated (`bun run openapi:emit`) and committed. A test fails when it differs from what the routes and contracts produce, so any API change, breaking or not, shows up in review. `@Idempotent()` adds the required `Idempotency-Key` header and the 409 and 422 responses to the route's document.

@@ -158,3 +158,52 @@ The separate shopper sign-in holds up: a test build on real PostgreSQL passed al
 - **Wrong email at checkout.** A guest who types someone else’s email puts that order, address included, into the other person’s account once they sign in. That person already received the order emails, so it reveals little more.
 - **Phone sign-in.** SMS codes can come later as a second channel on the same tables and limits. Each SMS costs money and needs an SMS provider that delivers in Nepal, so it waits until a merchant asks for it.
 
+
+## Phase 1b: what was built (roadmap task 10)
+
+Staff auth is built in `apps/api/src/platform/auth/` on the versions pinned above: better-auth 1.7.30, @thallesp/nestjs-better-auth 2.8.1 and @node-rs/argon2 2.2.2, on Node 26 and PostgreSQL 18. The 24 Phase 0 cases run in CI as `apps/api/test/auth/staff-auth.test.ts`, against the real schema and the real `app_user` role. `privilege.test.ts`, `abuse.test.ts`, `single-store.test.ts` and `rules.test.ts` sit next to it.
+
+**How it fits together**
+
+- The community module only mounts Better Auth's handler at `/api/v1/auth`. Its global guard, its CORS setup and its body parsers are switched off. The handler answers only on `ADMIN_HOST`; any other host gets 404, so the staff cookie is never set on a store host.
+- Our `StaffAuthGuard` is global and denies by default. A route needs `@Public()` to skip it, so health checks and test routes carry that marker. Every other route needs a session, from the `__Host-staff_session` cookie or a signed bearer token. `@RequirePermission('orders:refund', ...)` also needs an active business and a current membership in it (403 `NO_ACTIVE_BUSINESS` or `NOT_A_MEMBER`), plus a role that holds every listed permission (403 `PERMISSION_DENIED`). It puts `{ tenantId, userId, role }` on the request for `TenantDb`.
+- Lookups by id run inside `TenantDb`, so another business's id returns the same 404 as a random id (case 2c).
+- Roles are **owner, admin, manager and staff**, as in the authorization model above. The role-to-permission map and the permission list live in `packages/contracts` (`ROLE_PERMISSIONS`, `PERMISSIONS`), so the dashboard can hide what a role cannot use. Better Auth's organization roles are built from the same map: `team:manage` becomes its member and invitation rights, and a manager may invite.
+- `GET /api/v1/admin/me` returns the user, the active business, the role and its permissions. It is the only Nest route this task adds. Better Auth's own routes (`/api/v1/auth/*`) are not in `openapi.json`; their request bodies are in `packages/contracts` (`StaffSignInRequest`, `StaffSignUpRequest`, `InviteStaffRequest`).
+
+**Rules our code adds to Better Auth**
+
+| Rule | Where |
+| --- | --- |
+| An inviter grants at most their own role. Nobody is invited as owner. Refusals are audited (`staff.privilege_refused`) | `beforeCreateInvitation` hook, `role-rules.ts` |
+| To change a member's role you must outrank them. The new role must be at or below yours. Nobody changes their own role. The owner role is never granted by a role change | before hook on `/organization/update-member-role` (Better Auth's `beforeUpdateMemberRole` does not receive the actor) |
+| To remove a member you must outrank them | before hook on `/organization/remove-member` |
+| Only one built-in role per member. Role lists such as `staff,admin` are refused | `role-rules.ts`, database check constraints |
+| Ids in auth request bodies and queries must be UUIDs. Anything else is a 400 `INVALID_ID`, not a database error | before hook |
+| A password change always revokes the other sessions, whatever the client sends | before hook on `/change-password` |
+| A business is created only by the first-owner setup. `organization/create` is refused over HTTP in both modes, and organization deletion is off | `allowUserToCreateOrganization: false`, `disableOrganizationDeletion: true` |
+| In a single-store install, sign-up needs a pending, unexpired invitation for that address (403 `SIGN_UP_REQUIRES_INVITATION`) | before hook on `/sign-up/email` |
+| Audit rows are written for invitation created, canceled and accepted, member removed, role changed, privilege refused and business created | organization hooks, `staff-store.ts` |
+
+**Settings as built**
+
+- Sessions are database sessions with a 7-day expiry, refreshed daily. The cookie cache is off, so sign-out and removal take effect on the next request.
+- Every cookie Better Auth can set has a `__Host-` name: `__Host-staff_session`, `__Host-staff_session_data` and `__Host-staff_dont_remember`. Each is `Secure`, `HttpOnly`, `SameSite=Lax` and `Path=/`, with no `Domain`. The suite checks that every `Set-Cookie` starts with `__Host-`.
+- Verification links last 24 hours and reset links 1 hour. Both are single use. A reset revokes every session. Invitations last 48 hours, a new invitation cancels the address's pending one, and acceptance needs a verified email.
+- Rate limits are counted in the `rate_limit` table, so every api instance shares them. Better Auth limits each client IP (from `X-Forwarded-For`, which Caddy sets). Defaults: 100 per minute on any auth route; sign-in 30, password reset 10, change-password 10 and resend-verification 5 per 15 minutes; sign-up 10 and reset requests 5 per hour. Our own limit allows 10 sign-in attempts per account per 15 minutes from any IP. That counter is keyed by a SHA-256 of the email and answers 429 with `Retry-After`.
+- Sign-in gives the same 401 for a wrong password and an unknown account. Sign-up for an existing address gives the same answer as a new one (Better Auth's enumeration protection, which is on when verification is required).
+- Bearer tokens must be signed (`bearer({ requireSignature: true })`).
+
+**First owner.** `node dist/cli.js create-admin --email … --name … --business …` creates the business in one transaction: the verified owner, the organization, the owner membership, `tenant_settings` and an audit row. It then prints a one-time link, valid 1 hour, where the owner sets a password. In single mode it refuses a second run (`ALREADY_SET_UP`). `infrastructure/scripts/create-admin.sh` wraps it: it runs the CLI in the api image with `docker compose run --rm`.
+
+**Host check behind the web server.** The auth handler answers only for `ADMIN_HOST`, read through Express's `trust proxy` (loopback and private addresses only). The web server's SSR calls reach the api on its internal address and name the dashboard host in `X-Forwarded-Host`; Caddy overwrites any `X-Forwarded-Host` a client sends. Test 5h covers both cases.
+
+**Deviations from the plan above, and why**
+
+1. **API keys are not built.** `@better-auth/api-key` is not installed. `docs/product/features.md` schedules business API keys for Phase 4 with integrations. The spike's API-key cases 5b and 5c are ported as checks that nothing can mint or accept a key, and that a manager or a non-member cannot act on the business.
+2. **The permission guard does not call `hasPermission`.** It reads the membership once and checks it against our own role map, which is also what Better Auth's roles are built from. That costs one query, cannot throw for a removed member (Phase 0 finding 3), and keeps one source of truth.
+3. **Better Auth switches its own Origin and CSRF checks off when it detects a test runner** (`isTest()` in 1.7.30). The suite caught this: cases 5d and 5f passed only after `disableOriginCheck: false` and `disableCSRFCheck: false` were set explicitly. Keep both lines.
+4. **Errors from `/api/v1/auth/*` keep Better Auth's shape** (`{ code, message }`), not problem details, and its per-IP 429 sends `X-Retry-After` rather than `Retry-After`. Our routes, our guard and our per-account limit use problem details or `Retry-After`.
+5. **No mail transport yet.** Verification, reset and invitation emails go through an `AuthMailer` port. In development it logs the link. In any other environment it refuses with an error, so a missing transport fails loudly instead of silently dropping invitations. The outbox and SMTP come with the notifications work. The tests use an in-memory mailer.
+6. **Not audited yet:** sign-in failures, which have no business to file them under (they need a platform-level security log), and the IP address. The organization hooks don't receive the request.
+7. **The api host is not wired for auth yet.** The handler answers on `ADMIN_HOST` only. Bearer sign-in on `API_HOST` comes with the mobile app.

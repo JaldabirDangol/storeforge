@@ -2,7 +2,7 @@
 
 This page lists the libraries, tools and runtimes the platform depends on in a way that matters: the ones that hold security, tenant isolation, data or the build together, or that would be expensive to replace. For each one it gives the purpose, the version, and why it was chosen. A version appears here only when the approved [Phase 0 architecture proposal](../_source/phase0-architecture-proposal.md) states it; every other entry says "pin at Phase 1 setup", and the exact version is filled in here when the repo is set up. The rule for adding a new significant dependency is in [workflow.md](workflow.md#explaining-significant-dependencies).
 
-> Status: not built yet. No package below is installed in the Phase 1 repo at the time of writing. Versions marked "tested" were run in the Phase 0 proofs of concept on 17 December 2026 (`phase0-review/better-auth-poc`, `phase0-review/rls`, `phase0-review/shopper-auth-poc`); those builds were throwaway code, not Phase 1 code.
+> Status: written before Phase 1. Rows marked "installed" were updated when the package went in; for the others, `package.json` and `bun.lock` are the record of what is installed. Versions marked "tested" were run in the Phase 0 proofs of concept on 17 December 2026 (`phase0-review/better-auth-poc`, `phase0-review/rls`, `phase0-review/shopper-auth-poc`); those builds were throwaway code, not Phase 1 code.
 
 ## Pinning policy
 
@@ -21,9 +21,11 @@ This page lists the libraries, tools and runtimes the platform depends on in a w
 | Turborepo | Runs tasks (build, lint, typecheck, test) across the monorepo with caching | 2.6 or later; exact version pinned at Phase 1 setup | 2.6 is the first release with stable Bun support. |
 | TypeScript | Language for every package | 6.x; 6.0.3 tested | The NestJS Better Auth module's TypeScript peer range stops at 6 while npm `latest` is 7, so stay on 6.x until that module supports 7. |
 | PostgreSQL | All data, RLS policies, job queue | 18 at launch | 19 was released 19 November 2026; move after its first minor releases. The proofs of concept ran on PostgreSQL 16.15 with `uuidv7()` stubbed (it is built in from 18). |
-| Caddy | Reverse proxy, automatic HTTPS, local certificates for `.localhost` hosts in development | 2 (exact version pinned at Phase 1 setup) | One site block per host kind (dashboard, store, api). |
+| Caddy | Reverse proxy, automatic HTTPS, local certificates for `.localhost` hosts in development | `caddy:2.11.9-alpine` | One site block per host kind (dashboard, store, api). Production (`Caddyfile`) and development (`Caddyfile.dev`) share the routes in `infrastructure/caddy/snippets/routes.caddy`. |
 | PgBouncer | Optional connection pooler in transaction mode | Not part of the default install | The RLS spike passed through PgBouncer 1.22.0. The default plan uses the in-process `pg` pool. |
-| MinIO | Optional bundled S3-compatible storage (`storage` Compose profile) and local file storage in development | Pin at Phase 1 setup | Installs default to an external bucket (R2, B2 or S3), approved decision 6. |
+| MinIO | Optional bundled S3-compatible storage (`storage` Compose profile) | Not pinned: set `MINIO_IMAGE` | Installs default to an external bucket (R2, B2 or S3), approved decision 6. MinIO no longer publishes container images (Docker Hub and quay.io pulls failed at Phase 1b setup), so development uses RustFS instead (next row). Replacing the `storage` profile's image is still open. |
+| RustFS | Local S3-compatible file storage in development (`storage` service in `compose.dev.yml`) | `rustfs/rustfs:1.0.7` | Development only, never in a production image or the production Compose file. Chosen at Phase 1b because MinIO images are no longer published; the app speaks plain S3 (path-style), so any S3-compatible server can replace it. Apache-2.0. |
+| Mailpit | Mail catcher in development: local SMTP plus a web inbox | `axllent/mailpit:v1.35.1` | Development only. |
 | restic | Encrypted off-site backups in the `backup` container | Pin at Phase 3 setup | See [../deployment/backup-and-restore.md](../deployment/backup-and-restore.md). |
 
 ## Backend (apps/api, packages/db, packages/contracts)
@@ -36,10 +38,10 @@ This page lists the libraries, tools and runtimes the platform depends on in a w
 | `drizzle-kit` | Generates and runs migrations | **0.31.11, exact** | Runs only on developer machines and in CI, never in the API image. `npm audit` reports four moderate warnings, all from an old `esbuild` dev-server advisory; record them as an accepted exception in CI. |
 | `pg` (node-postgres) | PostgreSQL driver and in-process connection pool | 8.x; 8.23.1 used in the RLS spike | Pool of about 10 to 20 connections per api instance, sized from load tests. |
 | `drizzle-zod` | Derive Zod schemas from Drizzle tables where useful | Pin at Phase 1 setup (a release compatible with drizzle-orm 0.45) | Phase 0 confirmed it still works on 0.45. |
-| `better-auth` | Staff authentication: sessions, email verification, organizations (tenants), roles, invitations, bearer tokens | **1.7.30, exact** | Staff only, behind our own auth layer (membership, permission and API-key guards, Origin middleware, invitation and role-change hooks). Passed 24 of 24 tests after three fixes in our own code (`phase0-review/better-auth-poc`). Cookies configured as `__Host-` names explicitly. 1.8 is in beta; every upgrade must pass the auth suite. |
-| `@better-auth/api-key` | Hashed, per-business API keys (`sk_org_…`) for integrations | **1.7.30, exact** | Keys need `permissions.defaultPermissions` set. |
-| `@thallesp/nestjs-better-auth` | Mounts the Better Auth handler in NestJS and reads the session | **2.8.1, exact** | Community package with one maintainer (MIT, 31 releases). Do not move to 3.0 (rc.4 on 13 December 2026) until it is final and tested. Kept thin so it can be replaced without touching modules. |
-| `@node-rs/argon2` | Argon2id password hashing for staff (and later shopper passwords) | 2.2.2 tested; pin exactly at Phase 1 setup | Parameters start at the OWASP floor (19 MiB, 2 iterations, 1 lane) and are tuned on the target VPS. |
+| `better-auth` | Staff authentication: sessions, email verification, organizations (tenants), roles, invitations, bearer tokens | **1.7.30, exact** (installed in `apps/api`, Phase 1b) | 1.7.31 was out by then; 1.7.30 is the version the Phase 0 suite passed on, so the upgrade waits for its own task. Its Drizzle adapter (`@better-auth/drizzle-adapter` 1.7.30, pulled in by better-auth) maps it onto `packages/db`'s schema. Staff only, behind our own auth layer (membership, permission and API-key guards, Origin middleware, invitation and role-change hooks). Passed 24 of 24 tests after three fixes in our own code (`phase0-review/better-auth-poc`). Cookies configured as `__Host-` names explicitly. 1.8 is in beta; every upgrade must pass the auth suite. |
+| `@better-auth/api-key` | Hashed, per-business API keys (`sk_org_…`) for integrations | **1.7.30, exact**, not installed yet | Business API keys are Phase 4 ([features](../product/features.md)), so Phase 1b did not install it. Keys need `permissions.defaultPermissions` set. |
+| `@thallesp/nestjs-better-auth` | Mounts the Better Auth handler in NestJS | **2.8.1, exact** (installed, Phase 1b) | Used only to mount the handler: its global guard, CORS setup and body parsers are switched off, and our `StaffAuthGuard` reads the session. Community package with one maintainer (MIT, 31 releases). Do not move to 3.0 (rc.4 on 13 December 2026) until it is final and tested. Kept thin so it can be replaced without touching modules. |
+| `@node-rs/argon2` | Argon2id password hashing for staff (and later shopper passwords) | **2.2.2, exact** (installed, Phase 1b) | Parameters start at the OWASP floor (19 MiB, 2 iterations, 1 lane) and are tuned on the target VPS. |
 | Zod | Request and response schemas in `packages/contracts`; validation pipe in Nest; source for the OpenAPI document | Pin at Phase 1 setup | One definition drives validation, docs and the typed client. |
 | OpenAPI generator from Zod | Produces the committed OpenAPI 3.1 file and the typed `packages/api-client` | Library chosen and pinned at Phase 1 setup | Phase 0 fixes the approach, not the library. |
 | Job queue: pg-boss, or our own `job` table with `FOR UPDATE SKIP LOCKED` | Background jobs and the transactional outbox, without Redis | Choice made at Phase 1 setup | Phase 0 left both options open. Either must work with the worker role that has no `BYPASSRLS`. |
@@ -58,6 +60,10 @@ The shopper sign-in module (email codes, sessions, guest cart, claiming) is our 
 | Tailwind CSS | Styling against the design tokens | Pin at Phase 1 setup | Default breakpoints (640, 768, 1024, 1280, 1536). |
 | shadcn/ui | Component source copied into `packages/ui` and restyled | Not a runtime dependency; record the copy date and source version in `packages/ui` | Its underlying primitives (for example Radix) become dependencies of `packages/ui` and are pinned at Phase 1 setup. |
 | TanStack Query | Data fetching and caching with per-resource `staleTime` | Pin at Phase 1 setup | |
+| `@radix-ui/react-dropdown-menu` | Menu button pattern (account menu, row actions, "More"): arrow keys, typeahead, focus return | **2.3.1, exact** | Phase 1b (task 12). Chosen over hand-writing the WAI-ARIA menu pattern; it is the primitive shadcn/ui's dropdown menu wraps. Dashboard bundle only. MIT, WorkOS-maintained. Exit: copy the menu pattern into `packages/ui` (about 2 days). Covered by `packages/ui` overlay tests. |
+| `@radix-ui/react-tooltip` | Tooltips on dashboard icon buttons (hover and focus) | **1.5.1, exact** | Phase 1b. Shares Radix's positioning code with the menu and popover, so the three cost about one library. Dashboard only; the storefront has no tooltips. |
+| `@radix-ui/react-popover` | Non-modal anchored panels (filters, pickers in Phase 2) | **1.4.1, exact** | Phase 1b. Same reasons and exit plan as the menu. |
+| `@testing-library/user-event` (apps/web, dev only) | Realistic typing and clicking in web component tests | **14.6.15, exact** | Already used by `packages/ui`; added to `apps/web` for the sign-in and navigation tests. |
 | TanStack Table | Dashboard data tables | Pin at Phase 1 setup | |
 | web-vitals | LCP, INP and CLS beacon in production | Pin when the beacon is added | |
 | Inter (font) | UI typeface; a Devanagari font is in the tokens for later Nepali support | Self-hosted, subset and preloaded | See [../design/design-system.md](../design/design-system.md). |
@@ -74,8 +80,8 @@ The shopper sign-in module (email codes, sessions, guest cart, claiming) is our 
 | Lighthouse CI | Performance, accessibility, best-practice and SEO budgets in `lighthouserc` | Pin when storefront pages exist | See [../performance/strategy.md](../performance/strategy.md). |
 | k6 | Load tests in `tests/load` | Pin at Phase 3 setup | |
 | Dependabot | Dependency update pull requests | GitHub service | |
-| OSV-Scanner | Known-vulnerability scan of `bun.lock` in CI | Pin the CI action version at Phase 1 setup | |
-| gitleaks (or GitHub secret scanning) | Secret scanning on every push | Pin the CI action version at Phase 1 setup | |
+| OSV-Scanner | Known-vulnerability scan of `bun.lock` in CI | `ghcr.io/google/osv-scanner:v2.8.0`, pinned by digest in `ci.yml` | Recorded exceptions in `osv-scanner.toml`. |
+| gitleaks | Secret scanning of the full git history on every push and pull request | `ghcr.io/gitleaks/gitleaks:v8.30.1`, pinned by digest in `ci.yml` | Run as a container, not through `gitleaks-action` (which needs a licence key for organisation accounts). Configuration in `.gitleaks.toml`. GitHub secret scanning can be turned on as well. |
 | Trivy | Image vulnerability scan; SBOM generation in the release workflow | Pin the CI action version at release-workflow setup | Base images pinned by digest. |
 
 ## Explanation record for a new significant dependency

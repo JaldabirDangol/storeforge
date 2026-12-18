@@ -30,5 +30,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     storeHost: e.STORE_HOST,
     apiHost: e.API_HOST,
     adminOrigin: `https://${e.ADMIN_HOST}`,
+    authSecret: e.BETTER_AUTH_SECRET,
   };
 }

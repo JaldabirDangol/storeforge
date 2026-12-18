@@ -2,3 +2,11 @@ export * from './schema/index.js';
 export { createDb, createTenantDb, InvalidTenantContextError } from './tenant-db.js';
 export type { Db, TenantContext, TenantDb, TenantTx } from './tenant-db.js';
 export { isUuid, uuidv7 } from './uuidv7.js';
+export {
+  IDEMPOTENCY_KEY_TTL_MS,
+  IDEMPOTENCY_LOCK_MS,
+  claimIdempotencyKey,
+  completeIdempotencyKey,
+  releaseIdempotencyKey,
+} from './idempotency.js';
+export type { ClaimOptions, IdempotencyClaim, IdempotencyKeyRef } from './idempotency.js';

@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
   HealthStatus,
+  IDEMPOTENCY_KEY_PATTERN,
   MAX_PAGE_LIMIT,
   Money,
   PageQuery,
   ProblemDetails,
   pageOf,
+  sortParam,
   type Page,
 } from '../src/index.js';
 
@@ -89,5 +91,42 @@ describe('HealthStatus', () => {
     };
     expect(schema.$ref).toBe('#/$defs/HealthStatus');
     expect(Object.keys(schema.$defs?.HealthStatus?.properties ?? {})).toEqual(['status', 'checks']);
+  });
+});
+
+describe('sortParam', () => {
+  const Sort = sortParam(['createdAt', 'total'], '-createdAt');
+
+  it('parses field and -field into a direction, with a default', () => {
+    expect(Sort.parse('total')).toEqual({ field: 'total', direction: 'asc' });
+    expect(Sort.parse('-total')).toEqual({ field: 'total', direction: 'desc' });
+    expect(Sort.parse(undefined)).toEqual({ field: 'createdAt', direction: 'desc' });
+  });
+
+  it('rejects fields off the allowlist and malformed values', () => {
+    for (const bad of ['password', '-tenantId', '--total', 'total,createdAt', '', '+total']) {
+      expect(Sort.safeParse(bad).success, bad).toBe(false);
+    }
+  });
+
+  it('extends PageQuery for a list endpoint', () => {
+    const Query = PageQuery.extend({ sort: Sort });
+    expect(Query.parse({ limit: '10', sort: '-total' })).toEqual({
+      limit: 10,
+      sort: { field: 'total', direction: 'desc' },
+    });
+  });
+});
+
+describe('IDEMPOTENCY_KEY_PATTERN', () => {
+  it('accepts UUIDs and visible ASCII up to 255 characters', () => {
+    expect(IDEMPOTENCY_KEY_PATTERN.test('0193f9a0-0000-7000-8000-000000000001')).toBe(true);
+    expect(IDEMPOTENCY_KEY_PATTERN.test('k'.repeat(255))).toBe(true);
+  });
+
+  it('rejects empty, too long, spaces, control and non-ASCII characters', () => {
+    for (const bad of ['', 'k'.repeat(256), 'a b', 'a\nb', 'clé']) {
+      expect(IDEMPOTENCY_KEY_PATTERN.test(bad), bad).toBe(false);
+    }
   });
 });

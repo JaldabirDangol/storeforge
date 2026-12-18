@@ -1,0 +1,15 @@
+# gitleaks configuration for the audit job in .github/workflows/ci.yml.
+# Starts from gitleaks' default rules and only skips files that hold no secrets but
+# look like them (lockfile integrity hashes, generated files).
+# Never allow-list a real secret: rotate it and remove it from the history instead.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Lockfile integrity hashes and generated API files"
+paths = [
+  '''(^|/)bun\.lock$''',
+  '''^apps/api/openapi\.json$''',
+  '''^packages/api-client/src/schema\.d\.ts$''',
+]

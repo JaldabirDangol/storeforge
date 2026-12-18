@@ -1,8 +1,12 @@
 import { HeadContent, Outlet, Scripts, createRootRoute } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { getPreferences } from '../server/preferences';
 import appCss from '../styles.css?url';
 
 export const Route = createRootRoute({
+  // Read on the server from the request's cookies, so the first paint already
+  // has the chosen theme (no flash) and the sidebar in its remembered width.
+  beforeLoad: () => ({ preferences: getPreferences() }),
   head: () => ({
     meta: [
       { charSet: 'utf-8' },
@@ -17,8 +21,10 @@ export const Route = createRootRoute({
 });
 
 function RootDocument({ children }: { children: ReactNode }) {
+  const { preferences } = Route.useRouteContext();
+  const theme = preferences.theme === 'system' ? undefined : preferences.theme;
   return (
-    <html lang="en">
+    <html lang="en" data-theme={theme}>
       <head>
         <HeadContent />
       </head>

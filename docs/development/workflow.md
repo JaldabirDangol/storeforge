@@ -2,7 +2,7 @@
 
 This page explains how code moves from a developer's machine to the `main` branch and into a release: the local development setup (Bun, a Docker Compose dev environment, Turborepo tasks), the branching and pull request flow, the GitHub Actions CI pipeline, the code quality checklist every pull request must meet, the rule for explaining significant dependencies, and the report written at the end of every phase. It is written for one developer who reviews AI-drafted code, so every step is meant to be checkable by one person.
 
-> Status: planned, not built yet. The monorepo, the dev Compose file, `turbo.json` and `.github/workflows/ci.yml` are created in Phase 1b (roadmap tasks 6, 7 and 15, see [../roadmap/roadmap.md](../roadmap/roadmap.md)). Command and task names below are the planned names; update this page when the repo is set up.
+> Status: built in Phase 1b (roadmap tasks 6, 7 and 15, see [../roadmap/roadmap.md](../roadmap/roadmap.md)): the monorepo, `turbo.json`, the dev Compose stack, `.github/workflows/ci.yml`, the pull request template and the staging deploy workflow exist. Items still marked "planned" below (`db:seed`, `test:integration`, `test:e2e`, the bundle budgets, the release workflow) do not exist yet. The staging deploy has not run: it needs a server and the GitHub settings in [../deployment/staging.md](../deployment/staging.md).
 
 ## Local development setup
 
@@ -19,20 +19,22 @@ Exact versions of everything else are in [dependencies.md](dependencies.md).
 
 Bun installs and runs scripts in development; every Docker image runs on Node 26 (approved in the [folder structure](../architecture/folder-structure.md)). The Phase 0 proofs of concept ran on Node, not on the Bun runtime, so the API and its test suites should run on Node 26 locally and in CI. Whether Vite's dev server for the web app runs under Bun or Node is settled at Phase 1 setup and written here.
 
-### First run (planned)
+### First run
 
 ```sh
 git clone https://github.com/JaldabirDangol/storeforge.git
 cd storeforge
 bun install                       # uses the committed bun.lock
-cp .env.example .env              # local-only values; never commit .env
+# create .env with local-only values (see README.md); never commit .env
 bun run dev:services              # starts the dev Compose stack (below)
-bun run db:migrate                # applies migrations as the migration role
-bun run db:seed                   # sample business, staff accounts and products (sample data only)
-bun run dev                       # turbo runs api, worker and web in watch mode
+MIGRATION_DATABASE_URL=postgres://app_migrate:app_migrate_dev@127.0.0.1:5432/storeforge \
+  bun run db:migrate              # applies migrations as the migration role
+bun run dev                       # turbo runs the dev tasks in watch mode
 ```
 
-Then open `https://app.localhost` (dashboard) and `https://shop.localhost` (storefront). The first visit asks the browser to trust Caddy's local certificate authority.
+`db:seed` (sample business, staff accounts and products) is planned and does not exist yet. `bun run dev` starts `apps/web` (Vite on port 3001) and `apps/api` (port 3000). The api's watch task (`apps/api/scripts/dev.mjs`) builds once, then runs `tsc --watch` and `node --watch`, which restarts the server on every rebuild; it reads the repository root `.env` if one exists. It runs on Node, so use Node 26 (`nvm use`). Packages under `packages/` are built once when `dev` starts; rebuild one (`bunx turbo run build --filter=@storeforge/ui`) to pick up its changes.
+
+Then open `https://app.localhost` (dashboard) and `https://shop.localhost` (storefront). Trust Caddy's local certificate authority once: copy its root certificate out of the container (the command is next to the `caddy` service in `compose.dev.yml`) and import it into the browser or the OS trust store.
 
 ### The dev Compose stack
 
@@ -40,10 +42,12 @@ The dev stack lives in `infrastructure/compose/compose.dev.yml`. It runs the bac
 
 | Service | Purpose in development |
 | --- | --- |
-| `postgres` | PostgreSQL 18 with the same six roles as production (`app_owner`, `app_migrate`, `app_user`, `app_worker`, `app_xtenant`, `app_backup`). The api connects as `app_user`, never as a superuser, so RLS behaves as it will in production. |
-| mail catcher | A local SMTP server with a web inbox. Staff verification emails, invitations and shopper sign-in codes land here, never in a real inbox. Tool chosen at setup. |
-| `minio` | Local S3-compatible storage for product images and invoices. |
-| `caddy` | Runs the same Caddyfile as production with `app.localhost`, `shop.localhost` and `api.localhost`. Caddy issues certificates from its own local authority for `.localhost` names, so `__Host-` cookies, which need HTTPS, behave as in production. |
+| `postgres` | PostgreSQL 18 with the same six roles as production (`app_owner`, `app_migrate`, `app_user`, `app_worker`, `app_xtenant`, `app_backup`). The api connects as `app_user`, never as a superuser, so RLS behaves as it will in production. Host port `POSTGRES_PORT`, default 5432. |
+| `mailpit` | Mail catcher: [Mailpit](https://mailpit.axllent.org) (settled at Phase 1b), SMTP on 127.0.0.1:1025, inbox at http://127.0.0.1:8025. Staff verification emails, invitations and shopper sign-in codes land here, never in a real inbox. |
+| `storage` (and `storage-init`) | Local S3-compatible storage for product images and invoices: RustFS (settled at Phase 1b, because MinIO no longer publishes container images), S3 API on http://127.0.0.1:9000 (path-style, access key `storeforge`), console on http://127.0.0.1:9001/rustfs/console/. `storage-init` creates the `storeforge-media` bucket and exits. |
+| `caddy` | Serves `app.localhost`, `shop.localhost` and `api.localhost` with `infrastructure/caddy/Caddyfile.dev`, which imports the same route snippets as the production Caddyfile (`infrastructure/caddy/snippets/routes.caddy`) and forwards to the api (127.0.0.1:3000) and web (127.0.0.1:3001) on the host. Caddy issues certificates from its own local authority for `.localhost` names, so `__Host-` cookies, which need HTTPS, behave as in production. It uses host networking and binds 127.0.0.1:80 and :443 (on Docker Desktop, turn on host networking). |
+
+Every published port binds to 127.0.0.1 and can be moved when it is taken (`POSTGRES_PORT`, `MAILPIT_SMTP_PORT`, `MAILPIT_UI_PORT`, `STORAGE_PORT`, `STORAGE_CONSOLE_PORT`, set in the shell; see the top of `compose.dev.yml`). Keep Caddy on 443: the api's Origin check compares against `https://$ADMIN_HOST` with no port. `bun run db:up` starts PostgreSQL alone.
 
 Why this matters: the staff session cookie (`__Host-staff_session`) and the shopper cookies (`__Host-store_session`, `__Host-store_cart`) only work over HTTPS on the right host. Running the dashboard on `http://localhost:3000` would hide cookie and Origin-check bugs until staging. See [../security/authentication.md](../security/authentication.md) and [../architecture/multi-tenancy.md](../architecture/multi-tenancy.md).
 
@@ -53,25 +57,26 @@ Local rules:
 - Never connect the app to the database as `postgres` or as a role with `BYPASSRLS`. If a query returns no rows in development, check the tenant context before anything else.
 - The seed creates sample data only. Never load a copy of a real shop's database onto a laptop.
 
-### Turborepo tasks (planned)
+### Turborepo tasks
 
-All tasks run from the repo root through `bun run <task>`, which calls `turbo run <task>`. Turborepo caches results, so unchanged packages are skipped.
+Tasks run from the repo root through `bun run <task>`. Most call `turbo run <task>`, which caches results so unchanged packages are skipped; `dev:services`, `db:*` and `openapi` are plain root scripts.
 
 | Task | What it does | Runs in CI |
 | --- | --- | --- |
-| `dev` | Watch mode for `apps/api` (HTTP entry), the worker entry and `apps/web` | No |
+| `dev` | Watch mode; today only `apps/web` (Vite). Planned: `apps/api` (HTTP entry) and the worker entry | No |
 | `dev:services` | `docker compose -f infrastructure/compose/compose.dev.yml up -d` | No |
-| `lint` | ESLint with the shared preset, the module-boundaries rule and the ban on session-level `set_config(..., false)` and `SET`; Prettier check | Yes |
-| `format` | Prettier write | No |
+| `lint` | ESLint with the shared preset, the module-boundaries rule and the ban on session-level `set_config(..., false)` and `SET`. Prettier runs separately as `format:check` | Yes |
+| `format` / `format:check` | Prettier write / check | `format:check`: yes |
 | `typecheck` | `tsc --noEmit` in every package | Yes |
-| `test` | Unit tests in every package | Yes |
-| `test:integration` | API integration, auth, shopper-auth, RLS and security suites against a real PostgreSQL | Yes |
-| `test:e2e` | Playwright journeys in `tests/e2e` | Yes, once journeys exist |
+| `test` | Unit tests in every package, and for now also the integration suites (API, RLS, roles and audit) against a real PostgreSQL at `TEST_DATABASE_ADMIN_URL` | Yes |
+| `test:integration` | Planned: split the API integration, auth, shopper-auth, RLS and security suites out of `test` once they are slow enough to matter | Not yet |
+| `test:e2e` | Planned: Playwright journeys in `tests/e2e` | Yes, once journeys exist |
 | `build` | Builds every package and app (`vite build` for web, Nest build for api) | Yes |
-| `db:generate` | `drizzle-kit generate` from the schema in `packages/db` | No (CI checks that nothing is left ungenerated) |
-| `db:migrate` | Applies migrations as the migration role | Yes, on an empty database |
-| `db:seed` | Loads sample data | Yes, for integration and e2e tests |
-| `openapi` | Generates the OpenAPI 3.1 file from the Zod contracts | Yes (CI diffs it against the committed file) |
+| `db:up` / `db:down` | Start the dev PostgreSQL only / stop the dev stack (data kept) | No |
+| `db:generate` | `drizzle-kit generate` from the schema in `packages/db` | No (CI runs it and fails if it writes a migration) |
+| `db:migrate` | Builds `packages/db`, then applies migrations as the migration role (`MIGRATION_DATABASE_URL`) | Yes, on an empty database, twice |
+| `db:seed` | Planned: loads sample data | Yes, for integration and e2e tests, once it exists |
+| `openapi` | Writes `apps/api/openapi.json` from the Zod contracts and regenerates `packages/api-client` from it | Yes (the api test fails when `openapi.json` is stale; CI fails when the client is) |
 
 ## Branching and pull requests
 
@@ -80,7 +85,7 @@ The flow is trunk-based and kept small on purpose, because one developer does al
 - **`main` is always releasable.** It is protected: no direct pushes, no force pushes, a pull request with a green CI run is required to merge.
 - **Short-lived branches.** One branch per change, named by type: `feat/…`, `fix/…`, `chore/…`, `docs/…`, `security/…`. Aim to merge within a few days; split anything larger.
 - **Commit messages** follow Conventional Commits (`feat(catalog): add variant options`), which makes release notes easier to write. Recommended, not enforced by CI at first.
-- **Every pull request** uses the template in `.github/pull_request_template.md` (created in Phase 1b), which contains the [code quality checklist](#code-quality-checklist) below, plus:
+- **Every pull request** uses the template in `.github/pull_request_template.md`, which contains the [code quality checklist](#code-quality-checklist) below, plus:
   - what changed and why, in a few sentences;
   - migrations included, and whether any is not additive (see the migration rules in [../deployment/upgrades.md](../deployment/upgrades.md));
   - new or changed `.env` variables;
@@ -92,7 +97,7 @@ The flow is trunk-based and kept small on purpose, because one developer does al
 
 ## CI pipeline (GitHub Actions)
 
-`.github/workflows/ci.yml` runs on every pull request and on every push to `main`. A pull request cannot merge unless every required job passes. The five core jobs are lint, typecheck, test, build and audit; the checks the Phase 0 design puts in CI are attached to the job where they belong.
+`.github/workflows/ci.yml` runs on every pull request and on every push to `main`. A pull request cannot merge unless every required job passes. The table is the design; "Built as" says where each part lives in `ci.yml` today, which runs three jobs: **checks** (install, format, build, typecheck, lint, test, migrations, generated-file and compose checks), **audit** and **docker** (both images built, not pushed).
 
 | Job | Steps | Required from |
 | --- | --- | --- |
@@ -105,9 +110,18 @@ The flow is trunk-based and kept small on purpose, because one developer does al
 | e2e and quality budgets | Playwright journeys, axe accessibility checks, Lighthouse CI budgets from `lighthouserc` (Performance 90+, Accessibility 95+, Best Practices 95+, SEO 95+ on storefront pages) | Once storefront and dashboard pages exist (Phase 2); full journeys in Phase 3 |
 | staging deploy | Deploy `main` to the staging VPS | Phase 1b gate (roadmap task 15) |
 
+Built as (Phase 1b):
+
+- **install, lint, typecheck, test, build** run in the `checks` job: `bun install --frozen-lockfile`, `format:check`, then `turbo run build typecheck lint test` on Node 26 with a PostgreSQL 18 service container. The test task includes the RLS, roles, audit and API suites. The Turborepo cache is not restored between runs yet.
+- **Migrations**: the `checks` job creates an empty database, applies the roles and every migration with the real CLI (`db:migrate`) twice (the second run must be a no-op), then runs the RLS audit (`db:audit`, the six queries in `packages/db/sql/audit.sql`). Then `drizzle-kit generate` must write nothing.
+- **OpenAPI**: the api's test suite fails when `apps/api/openapi.json` differs from the routes (any diff, not only breaking ones; there is no breaking-change classifier yet), and the `checks` job fails when `packages/api-client/src/schema.d.ts` is stale. Bundle budgets are not built yet.
+- **Compose and Caddy**: both Compose files render with `docker compose config`, `check-compose-credentials.sh` checks the credential separation and that only Caddy publishes ports, both Caddyfiles pass `caddy validate`, and shellcheck checks the scripts.
+- **audit** job: OSV-Scanner 2.8.0 on `bun.lock` fails on any advisory rated high or critical (CVSS 7.0 or more) or unrated (for example a malicious-package entry) that has no exception in `osv-scanner.toml`; lower ones are printed. gitleaks 8.30.1 scans the full git history (`.gitleaks.toml` skips only the lockfile and generated API files). Both run as containers pinned by digest. Dependabot is not configured yet.
+- **staging deploy**: `.github/workflows/deploy-staging.yml` runs after a green CI run on `main` (or by hand on `main`); see [../deployment/staging.md](../deployment/staging.md). It has not run yet.
+
 Notes:
 
-- **Recorded exceptions.** `drizzle-kit` 0.31.11 brings four moderate `esbuild` dev-server advisories. It runs only on developer machines and in CI, never in an image, so these go in the exception list with that reason. Every exception names the package, the advisory, why it is acceptable and a date to look at it again.
+- **Recorded exceptions** live in `osv-scanner.toml`. `drizzle-kit` 0.31.11 brings `esbuild` 0.18.20 (through `@esbuild-kit/core-utils`), which has the moderate dev-server advisory GHSA-67mh-4wv8-2f99; `npm audit` counts it four times, once per dependency path. It runs only on developer machines and in CI and never starts esbuild's server, never in an image, so it is recorded with that reason and a review date (2027-03-31). Every exception names the package, the advisory, why it is acceptable and a date to look at it again; after that date it counts again.
 - **The release workflow** (`release.yml`) is separate: it builds multi-stage images (Bun builds, a slim Node 26 stage runs), pins base images by digest, generates an SBOM, scans with Trivy and publishes to GitHub Container Registry. See [../deployment/upgrades.md](../deployment/upgrades.md).
 - **Performance runs** (k6 load tests) run before releases, not on every pull request. Results are written to `docs/performance/YYYY-MM-DD.md`; see [../performance/strategy.md](../performance/strategy.md).
 

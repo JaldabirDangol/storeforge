@@ -9,5 +9,18 @@ export {
 export { OriginGuard, isOriginAllowed } from './origin.guard.js';
 export { ProblemException, type ProblemInit } from './problem.exception.js';
 export { ProblemDetailsFilter } from './problem.filter.js';
+export { buildPage, cursorCodec, invalidCursor, type CursorCodec } from './pagination.js';
+export {
+  currentRequestContext,
+  requestContextMiddleware,
+  requestContextOf,
+  setRequestTenant,
+  type RequestContext,
+} from './request-context.js';
 export { REQUEST_ID_HEADER, requestIdMiddleware, resolveRequestId } from './request-id.js';
-export { ZodValidationPipe, formatIssuePath, validationProblem } from './zod-validation.pipe.js';
+export {
+  ZodValidationPipe,
+  formatIssuePath,
+  unknownKeyPaths,
+  validationProblem,
+} from './zod-validation.pipe.js';

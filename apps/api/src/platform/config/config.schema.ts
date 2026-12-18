@@ -38,6 +38,13 @@ export const EnvSchema = z.object({
   STORE_HOST: host,
   /** Host for mobile apps and integrations; empty until a mobile app ships. */
   API_HOST: optionalHost,
+  /**
+   * Signs staff session cookies and tokens (Better Auth). 32+ random bytes, for example
+   * `openssl rand -base64 32`. Changing it signs every staff member out.
+   */
+  BETTER_AUTH_SECRET: z
+    .string()
+    .min(32, 'must be at least 32 characters (openssl rand -base64 32)'),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
@@ -56,4 +63,6 @@ export interface AppConfig {
    * behind Caddy with `.localhost` certificates (Issue 3).
    */
   adminOrigin: string;
+  /** BETTER_AUTH_SECRET. Never logged or sent to clients. */
+  authSecret: string;
 }

@@ -160,10 +160,11 @@ The `migrate` container connects as `app_owner` through `MIGRATION_DATABASE_URL`
 ## Step 8: Create the first administrator
 
 ```bash
-docker compose run --rm api node dist/cli.js create-admin
+../scripts/create-admin.sh --email owner@example.com --name "Owner Name" --business "Shop Name"
+# same as: docker compose run --rm api node dist/cli.js create-admin --email ... --name ... --business ...
 ```
 
-The command asks for the owner's name and email and creates the store owner account. Planned behaviour: it prints no password to the terminal; it either prompts for one (hidden input) or emails a one-time set-password link. More staff are invited later from the dashboard.
+The command creates the business and its owner in one transaction and prints a one-time link, valid for 1 hour, on `https://$ADMIN_HOST` where the owner sets a password. No password is printed or typed on the server. In a single-store install it runs once; a second run is refused. More staff are invited later from the dashboard.
 
 ## Step 9: Verify
 

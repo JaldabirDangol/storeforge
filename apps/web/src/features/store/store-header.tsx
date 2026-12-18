@@ -1,0 +1,122 @@
+import { IconButton, Sheet } from '@storeforge/ui';
+import { Link } from '@tanstack/react-router';
+import { useState } from 'react';
+import type { Storefront } from '../../server/storefront';
+import { BagIcon, MenuIcon, SearchIcon } from '../icons';
+
+/** Logo image if the merchant has one, otherwise their initial on the brand colour. */
+export function StoreMark({ store }: { store: Pick<Storefront, 'name' | 'logoUrl'> }) {
+  if (store.logoUrl) {
+    return (
+      <img
+        src={store.logoUrl}
+        alt=""
+        width={28}
+        height={28}
+        className="size-7 shrink-0 rounded-md object-contain"
+      />
+    );
+  }
+  return (
+    <span
+      aria-hidden="true"
+      className="flex size-7 shrink-0 items-center justify-center rounded-md bg-brand text-sm font-semibold text-on-brand"
+    >
+      {store.name.trim().charAt(0).toUpperCase()}
+    </span>
+  );
+}
+
+function bagLabel(count: number) {
+  return `Bag, ${count} ${count === 1 ? 'item' : 'items'}`;
+}
+
+/**
+ * Storefront header: optional promo bar, menu (phones, when there are
+ * categories), the merchant's mark and name, categories from 1024 px, search
+ * and bag. 56 px on phones, 64 px from 1024 px; 44 px touch targets.
+ */
+export function StoreHeader({ store, bagCount = 0 }: { store: Storefront; bagCount?: number }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const hasCategories = store.categories.length > 0;
+
+  return (
+    <>
+      {store.promo ? (
+        <p className="bg-brand px-4 py-2 text-center text-sm text-on-brand">{store.promo}</p>
+      ) : null}
+      <header className="border-b border-border bg-surface">
+        <div className="mx-auto flex h-14 max-w-310 items-center gap-1 px-1.5 lg:h-16 lg:gap-10 lg:px-8">
+          {hasCategories ? (
+            <IconButton
+              label="Menu"
+              size="lg"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(true)}
+              className="text-text-primary lg:hidden"
+            >
+              <MenuIcon />
+            </IconButton>
+          ) : null}
+          <Link
+            to="/"
+            className="flex min-w-0 items-center gap-2 px-1 text-lg font-semibold whitespace-nowrap text-text-primary no-underline lg:px-0"
+          >
+            <StoreMark store={store} />
+            <span className="truncate">{store.name}</span>
+          </Link>
+          {hasCategories ? (
+            <nav aria-label="Categories" className="hidden self-stretch lg:flex">
+              <ul className="flex gap-7">
+                {store.categories.map((category) => (
+                  <li key={category.href} className="flex">
+                    <a
+                      href={category.href}
+                      className="flex items-center border-b-2 border-transparent pt-0.5 text-base font-medium whitespace-nowrap text-text-secondary no-underline hover:text-text-primary"
+                    >
+                      {category.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ) : null}
+          <div className="ml-auto flex items-center lg:-mr-2.5">
+            <IconButton label="Search" size="lg" className="text-text-primary">
+              <SearchIcon />
+            </IconButton>
+            <IconButton label={bagLabel(bagCount)} size="lg" className="relative text-text-primary">
+              <BagIcon />
+              {bagCount > 0 ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-1 right-0.5 min-w-4 rounded-full bg-accent px-1 text-xs leading-4 font-semibold text-on-accent tabular"
+                >
+                  {bagCount}
+                </span>
+              ) : null}
+            </IconButton>
+          </div>
+        </div>
+      </header>
+      {hasCategories ? (
+        <Sheet side="left" open={menuOpen} onOpenChange={setMenuOpen} title={store.name}>
+          <nav aria-label="Categories" className="-mx-2 pb-4">
+            <ul className="flex flex-col">
+              {store.categories.map((category) => (
+                <li key={category.href}>
+                  <a
+                    href={category.href}
+                    className="flex h-11 items-center rounded-md px-2 text-md text-text-primary no-underline hover:bg-surface-sunken"
+                  >
+                    {category.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </Sheet>
+      ) : null}
+    </>
+  );
+}

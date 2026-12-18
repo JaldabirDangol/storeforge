@@ -1,20 +1,24 @@
 #!/usr/bin/env bash
-# storeforge: create the first dashboard administrator.
+# storeforge: create the first dashboard administrator (the business owner).
 #
-# Placeholder. Staff sign-in (Better Auth, staff only, behind the api's own auth
-# layer) is not built yet, so there is no administrator to create. When it lands,
-# this script will run the api image's CLI against the running stack:
+# Runs the api image's CLI against the running stack. It creates the business, the owner and
+# the owner's membership in one transaction, then prints a one-time link (valid 1 hour) on the
+# admin host where the owner sets a password. In a single-store install it runs once.
 #
-#   docker compose run --rm api node dist/cli.js create-admin --email <address>
+# Usage, from infrastructure/compose (where compose.yml and .env live):
+#   ../scripts/create-admin.sh --email owner@example.com --name "Owner Name" --business "Shop Name" \
+#     [--slug shop-name] [--currency NPR] [--timezone Asia/Kathmandu]
 #
-# and print a one-time sign-in link for the admin host. Until then it does nothing
-# and exits with status 2 so that install scripts do not mistake it for success.
+# Exit codes: 0 done, 1 failed, 2 usage error (passed through from the CLI).
 
 set -euo pipefail
 
-cat >&2 <<'MSG'
-create-admin: not available yet.
-The first administrator can be created once staff sign-in (Better Auth) ships.
-Nothing was changed.
-MSG
-exit 2
+if [[ $# -eq 0 || "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' >&2
+  exit 2
+fi
+
+compose_dir="${COMPOSE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../compose" && pwd)}"
+
+exec docker compose --project-directory "$compose_dir" -f "$compose_dir/compose.yml" \
+  run --rm --no-deps api node dist/cli.js create-admin "$@"

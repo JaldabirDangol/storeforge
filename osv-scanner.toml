@@ -1,0 +1,18 @@
+# Recorded exceptions for the OSV-Scanner step in .github/workflows/ci.yml (audit job).
+# Every entry names the package, the advisory, why it is acceptable and a date to look
+# at it again (ignoreUntil: after that date the advisory counts again and CI reports it).
+# See docs/development/workflow.md (CI pipeline, recorded exceptions).
+
+# esbuild 0.18.20, pulled in by drizzle-kit 0.31.11 through @esbuild-kit/core-utils
+# (npm audit counts it four times, once per dependency path: drizzle-kit,
+# @esbuild-kit/esm-loader, @esbuild-kit/core-utils, esbuild).
+# Moderate: esbuild's development server (`esbuild --serve`) answers cross-origin
+# requests, so a website can read files it serves. Acceptable: drizzle-kit only
+# generates migrations on developer machines and in CI and never starts esbuild's
+# server; drizzle-kit is a devDependency of packages/db and is not in any image.
+# The other esbuild copies (0.25.12, 0.28.2) are outside the affected range.
+# Look again when drizzle-kit 1.0 is stable (it drops @esbuild-kit).
+[[IgnoredVulns]]
+id = "GHSA-67mh-4wv8-2f99"
+ignoreUntil = 2027-03-31T00:00:00Z
+reason = "esbuild <=0.24.2 dev-server CORS (via drizzle-kit 0.31.11 -> @esbuild-kit/core-utils). drizzle-kit runs only on developer machines and in CI and never starts esbuild's server; not in any image. Review 2027-03-31."

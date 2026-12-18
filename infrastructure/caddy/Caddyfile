@@ -20,42 +20,13 @@
 	}
 }
 
-(common) {
-	encode zstd gzip
-	request_body {
-		max_size 10MB
-	}
-	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		X-Content-Type-Options nosniff
-		Referrer-Policy strict-origin-when-cross-origin
-		-Server
-		-X-Powered-By
-	}
-	# Internal endpoints (TLS ask, metrics) are reachable only on the internal hop.
-	handle /internal/* {
-		respond 404
-	}
-}
+# Snippets (common, admin_routes, store_routes, api_routes), shared with Caddyfile.dev.
+import snippets/routes.caddy
 
 # Dashboard: admin.example.com, or app.<platform>.com when hosted.
 {$ADMIN_HOST} {
 	import common
-	handle /api/v1/auth/* {
-		reverse_proxy api:3000
-	}
-	handle /api/v1/admin/* {
-		reverse_proxy api:3000
-	}
-	handle /api/v1/health/* {
-		reverse_proxy api:3000
-	}
-	handle /api/* {
-		respond 404
-	}
-	handle {
-		reverse_proxy web:3000
-	}
+	import admin_routes
 }
 
 # Optional extra sites. sites/api-host.caddy.example holds the API_HOST block;
@@ -68,13 +39,5 @@ https:// {
 	tls {
 		on_demand
 	}
-	handle /api/v1/store/* {
-		reverse_proxy api:3000
-	}
-	handle /api/* {
-		respond 404
-	}
-	handle {
-		reverse_proxy web:3000
-	}
+	import store_routes
 }
