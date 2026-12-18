@@ -14,11 +14,18 @@ export const EchoBody = z.object({
   items: z.array(z.object({ quantity: z.number().int().min(1).max(10) })),
 });
 
+export const LooseBody = z.object({ name: z.string(), metadata: z.looseObject({}) });
+
 /** Routes that exist only in tests, to exercise the platform layer. */
 @Controller('__test')
 export class PlatformTestController {
   @Post('echo')
   echo(@Body({ schema: EchoBody }) body: z.infer<typeof EchoBody>) {
+    return body;
+  }
+
+  @Post('loose')
+  loose(@Body({ schema: LooseBody }) body: z.infer<typeof LooseBody>) {
     return body;
   }
 

@@ -57,10 +57,7 @@ export function sortParam<const Field extends string>(
   fields: readonly [Field, ...Field[]],
   defaultSort: Field | `-${Field}`,
 ) {
-  const values = fields.flatMap((f) => [f, `-${f}`] as const) as [
-    Field | `-${Field}`,
-    ...(Field | `-${Field}`)[],
-  ];
+  const values = fields.flatMap((f) => [f, `-${f}`]) as [string, ...string[]];
   return z
     .enum(values)
     .default(defaultSort)

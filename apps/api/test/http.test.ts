@@ -90,11 +90,11 @@ describe('problem details', () => {
 });
 
 describe('Zod validation pipe', () => {
-  it('returns a 400 problem with field errors', async () => {
+  it('returns a 422 problem with field errors', async () => {
     const res = await http()
       .post('/api/v1/__test/echo')
       .send({ name: '', price: { amount: 12.5, currency: 'npr' }, items: [{ quantity: 99 }] });
-    const problem = expectProblem(res, 400, 'VALIDATION_FAILED');
+    const problem = expectProblem(res, 422, 'VALIDATION_FAILED');
     expect(problem.errors).toEqual(
       expect.arrayContaining([
         { path: 'name', code: 'too_small' },
@@ -111,18 +111,46 @@ describe('Zod validation pipe', () => {
       price: { amount: 125000, currency: 'NPR' },
       items: [{ quantity: 2 }],
     };
-    const res = await http()
-      .post('/api/v1/__test/echo')
-      .send({ ...body, extra: 'stripped' });
+    const res = await http().post('/api/v1/__test/echo').send(body);
     expect(res.status).toBe(201);
     expect(res.body).toEqual(body);
+  });
+
+  it('rejects unknown fields at any depth (mass assignment) instead of dropping them', async () => {
+    const body = {
+      name: 'Tea',
+      price: { amount: 125000, currency: 'NPR', paidAt: '2026-12-01' },
+      items: [{ quantity: 2 }, { quantity: 1, role: 'owner' }],
+      tenantId: '0193f9a0-0000-7000-8000-000000000000',
+    };
+    const res = await http().post('/api/v1/__test/echo').send(body);
+    expect(expectProblem(res, 422, 'VALIDATION_FAILED').errors).toEqual([
+      { path: 'price.paidAt', code: 'unrecognized_keys' },
+      { path: 'items[1].role', code: 'unrecognized_keys' },
+      { path: 'tenantId', code: 'unrecognized_keys' },
+    ]);
+  });
+
+  it('accepts extra keys only where the schema says so with z.looseObject', async () => {
+    const res = await http()
+      .post('/api/v1/__test/loose')
+      .send({ name: 'x', metadata: { anything: true } });
+    expect(res.status).toBe(201);
+    expect(res.body).toEqual({ name: 'x', metadata: { anything: true } });
+  });
+
+  it('rejects unknown query parameters', async () => {
+    const res = await http().get('/api/v1/__test/page?limit=5&status=paid');
+    expect(expectProblem(res, 422, 'VALIDATION_FAILED').errors).toEqual([
+      { path: 'status', code: 'unrecognized_keys' },
+    ]);
   });
 
   it('coerces and limits query parameters', async () => {
     await http().get('/api/v1/__test/page?limit=50').expect(200, { limit: 50 });
     await http().get('/api/v1/__test/page').expect(200, { limit: 25 });
     const res = await http().get('/api/v1/__test/page?limit=101');
-    expect(expectProblem(res, 400, 'VALIDATION_FAILED').errors).toEqual([
+    expect(expectProblem(res, 422, 'VALIDATION_FAILED').errors).toEqual([
       { path: 'limit', code: 'too_big' },
     ]);
   });
