@@ -18,7 +18,10 @@ src/
   platform/            cross-cutting, knows nothing about commerce
     config/            env parsed with Zod at startup, fails fast
     db/                the pg Pool (TenantDb from @storeforge/db goes here)
-    http/              request id, problem+json filter, Zod pipe, Origin guard, OpenAPI
+    http/              request id and context, problem+json filter, Zod pipe, Origin guard,
+                       cursor pagination helpers, OpenAPI
+    idempotency/       @Idempotent() routes: Idempotency-Key claims, replays, conflicts
+    logging/           JSON logger with redaction, access log
   modules/
     health/            GET /api/v1/health/live, GET /api/v1/health/ready
 test/                  vitest + supertest through the real Nest app
@@ -30,6 +33,10 @@ openapi.json           generated, committed; packages/api-client is generated fr
 - **One facade per module.** Each module under `src/modules/<name>/` exposes one public `<name>.service.ts`. Other modules import only that service, never another module's controllers, repositories or tables. Dependencies point down to the platform layer; only checkout orchestrates (architecture section 4).
 - **Only apps/api imports `@storeforge/db`.** The web app never reaches the database. Inside the api, modules get the tenant-scoped `TenantDb`, not the raw pool.
 - **Contracts come from `@storeforge/contracts`.** Validate with `@Body({ schema: X })`, `@Query({ schema: X })` or `@Param('id', { schema: X })`. The global `ZodValidationPipe` validates them and @nestjs/swagger documents them, so one Zod schema drives validation, docs and the typed client. Give a response contract `.meta({ id: 'Name' })` to make it a named OpenAPI component.
+- **Unknown fields are refused.** The pipe answers 422 `VALIDATION_FAILED` for invalid input and for any field the schema does not declare (`unrecognized_keys`), at any depth.
+- **Lists use cursors.** `PageQuery.extend({ sort: sortParam([...], '-createdAt') })` for the query, `cursorCodec(scope, keySchema)` for the cursor, `buildPage(rows, limit, keyOf, codec)` for the response.
+- **Retry-safe writes are `@Idempotent()`.** Checkout, payment and refund routes. The route needs a tenant set with `setRequestTenant`. Details in `docs/api/conventions.md`.
+- **Logs are JSON and redacted.** Use Nest's `Logger`; pass an object for structured fields. Never log headers or bodies yourself.
 - **Errors are problem details.** Throw `ProblemException({ status, code, detail })` for errors clients should see. Anything else becomes a generic 500; stack traces, SQL and error messages stay in the server log, tied to the response by `requestId`.
 - **Cookies need the dashboard origin.** A POST, PUT, PATCH or DELETE that carries a cookie needs `Sec-Fetch-Site: same-origin`, or, from a browser that sends no `Sec-Fetch-Site`, `Origin` equal to `https://$ADMIN_HOST`. Otherwise it gets 403 `ORIGIN_NOT_ALLOWED`. Requests without cookies (bearer tokens, API keys) are not affected.
 - No business modules yet. Add them one at a time when their phase starts, not as empty scaffolds.

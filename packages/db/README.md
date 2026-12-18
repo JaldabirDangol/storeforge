@@ -53,6 +53,7 @@ owned by `app_owner`. Pending migrations run in one transaction.
 | `0001_tenant_context_functions` | hand-written: `app.current_tenant_id()`, `app.current_user_id()`, schema and organization grants |
 | `0002_tenant_settings_and_audit_log` | generated: tables, ENABLE RLS, `tenant_isolation` policies |
 | `0003_force_rls_and_grants` | hand-written: FORCE RLS and grants (drizzle-kit emits neither) |
+| `0005_idempotency_key` | generated table, ENABLE RLS and policy, then hand-written FORCE and `app_user` grants in the same file |
 
 Under FORCE, a data backfill run as `app_owner` silently updates 0 rows. Cross-tenant backfills
 run as `app_xtenant` with a grant made for that migration only.
@@ -109,6 +110,14 @@ as `app_user`. Keep every query parameterised.
 4. Add a test that tenant A cannot list, get, update or delete tenant B rows, and that a row with
    another tenant's id is rejected. A restrictive policy may narrow the permissive one, never
    replace it: alone it hides every row.
+
+## Idempotency keys
+
+`src/idempotency.ts`: `claimIdempotencyKey`, `completeIdempotencyKey` and `releaseIdempotencyKey` on
+`app.idempotency_key`, each called inside `TenantDb.run`. The current time is a parameter, so expiry
+(24 hours) and the abandoned-claim lock (5 minutes) are tested without waiting. Expired rows are
+ignored and overwritten by the next claim; nothing purges them yet (that will be a reviewed
+cross-tenant function for the worker).
 
 ## CI audit
 
