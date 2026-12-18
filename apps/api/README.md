@@ -1,0 +1,59 @@
+# @storeforge/api
+
+NestJS 12 api for every client: the web app, the future Expo apps and integrations. It owns every business rule and every database write. Routes live under `/api/v1`.
+
+## Entry points
+
+| File | Built to | Runs as |
+| --- | --- | --- |
+| `src/main.ts` | `dist/main.js` | `api` container, `node dist/main.js` |
+| `src/worker.ts` | `dist/worker.js` | `worker` container, same image. Placeholder for now: the outbox and job worker land later |
+| `src/openapi-emit.ts` | `dist/openapi-emit.js` | `bun run openapi:emit`, writes `openapi.json` without a database or a listening port |
+
+## Layout
+
+```text
+src/
+  main.ts, worker.ts, app.module.ts, create-app.ts
+  platform/            cross-cutting, knows nothing about commerce
+    config/            env parsed with Zod at startup, fails fast
+    db/                the pg Pool (TenantDb from @storeforge/db goes here)
+    http/              request id, problem+json filter, Zod pipe, Origin guard, OpenAPI
+  modules/
+    health/            GET /api/v1/health/live, GET /api/v1/health/ready
+test/                  vitest + supertest through the real Nest app
+openapi.json           generated, committed; packages/api-client is generated from it
+```
+
+## Rules
+
+- **One facade per module.** Each module under `src/modules/<name>/` exposes one public `<name>.service.ts`. Other modules import only that service, never another module's controllers, repositories or tables. Dependencies point down to the platform layer; only checkout orchestrates (architecture section 4).
+- **Only apps/api imports `@storeforge/db`.** The web app never reaches the database. Inside the api, modules get the tenant-scoped `TenantDb`, not the raw pool.
+- **Contracts come from `@storeforge/contracts`.** Validate with `@Body({ schema: X })`, `@Query({ schema: X })` or `@Param('id', { schema: X })`. The global `ZodValidationPipe` validates them and @nestjs/swagger documents them, so one Zod schema drives validation, docs and the typed client. Give a response contract `.meta({ id: 'Name' })` to make it a named OpenAPI component.
+- **Errors are problem details.** Throw `ProblemException({ status, code, detail })` for errors clients should see. Anything else becomes a generic 500; stack traces, SQL and error messages stay in the server log, tied to the response by `requestId`.
+- **Cookies need the dashboard origin.** A POST, PUT, PATCH or DELETE that carries a cookie needs `Sec-Fetch-Site: same-origin`, or, from a browser that sends no `Sec-Fetch-Site`, `Origin` equal to `https://$ADMIN_HOST`. Otherwise it gets 403 `ORIGIN_NOT_ALLOWED`. Requests without cookies (bearer tokens, API keys) are not affected.
+- No business modules yet. Add them one at a time when their phase starts, not as empty scaffolds.
+
+## Environment
+
+| Variable | Default | Notes |
+| --- | --- | --- |
+| `NODE_ENV` | `development` | `development`, `test` or `production`. Swagger UI at `/api/v1/docs` is off in production |
+| `PORT` | `3000` | |
+| `DEPLOYMENT_MODE` | `single` | `single` or `multi` |
+| `DATABASE_URL` | required | Runtime role `app_user` |
+| `ADMIN_HOST` | required | Dashboard host, for example `admin.example.com`. The admin origin is `https://$ADMIN_HOST` |
+| `STORE_HOST` | required | Shop host |
+| `API_HOST` | empty | Set when a mobile app ships |
+
+Settings fixed in code: `x-powered-by` off, JSON bodies only, 1 MB limit, `trust proxy` for loopback and private addresses (Caddy on the internal network).
+
+## Scripts
+
+```sh
+bun run build          # tsc -> dist/
+bun run test           # needs PostgreSQL; TEST_DATABASE_ADMIN_URL, default postgres://postgres@127.0.0.1:5432/postgres
+bun run openapi:emit   # rewrite openapi.json, then run `bun run generate` in packages/api-client
+```
+
+The tests create and drop their own `sf_api_test_*` databases. A test fails when `openapi.json` is out of date with the routes.

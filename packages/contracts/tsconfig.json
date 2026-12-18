@@ -1,0 +1,9 @@
+{
+  "extends": "@storeforge/config/tsconfig/library.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "noEmit": true,
+    "types": []
+  },
+  "include": ["src", "test", "vitest.config.ts"]
+}

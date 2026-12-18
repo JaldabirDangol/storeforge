@@ -1,0 +1,8 @@
+{
+  "extends": "@storeforge/config/tsconfig/nest.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "noEmit": true
+  },
+  "include": ["src", "test", "vitest.config.ts"]
+}
