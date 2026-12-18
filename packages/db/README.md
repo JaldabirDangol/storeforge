@@ -53,6 +53,7 @@ owned by `app_owner`. Pending migrations run in one transaction.
 | `0001_tenant_context_functions` | hand-written: `app.current_tenant_id()`, `app.current_user_id()`, schema and organization grants |
 | `0002_tenant_settings_and_audit_log` | generated: tables, ENABLE RLS, `tenant_isolation` policies |
 | `0003_force_rls_and_grants` | hand-written: FORCE RLS and grants (drizzle-kit emits neither) |
+| `0004_staff_auth` | generated, plus hand-written grants at the end: Better Auth's staff tables (`user`, `session`, `account`, `verification`, `member`, `invitation`, `rate_limit`) and `organization.logo`/`metadata`. Global tables, no RLS; only `app_user` gets rights |
 
 Under FORCE, a data backfill run as `app_owner` silently updates 0 rows. Cross-tenant backfills
 run as `app_xtenant` with a grant made for that migration only.
@@ -81,7 +82,7 @@ The shared ESLint preset bans both.
 With no tenant set, `app.current_tenant_id()` is NULL (also for the empty string a reused
 connection holds), so reads return zero rows and writes are rejected: forgetting the wrapper
 fails closed. `createDb(pool)` is unscoped and is for platform/global tables only
-(`organization`, later Better Auth's tables).
+(`organization` and Better Auth's staff tables).
 
 RLS stops a query that forgot its tenant filter; it does not stop code that can run arbitrary SQL
 as `app_user`. Keep every query parameterised.
