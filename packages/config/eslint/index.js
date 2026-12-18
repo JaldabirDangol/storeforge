@@ -10,21 +10,30 @@ import tseslint from 'typescript-eslint';
  */
 const bannedTenantSettings = [
   {
-    selector: "Literal[value=/set_config\\([^)]*,\\s*false\\s*\\)/i]",
+    selector: 'Literal[value=/set_config\\([^)]*,\\s*false\\s*\\)/i]',
     message: 'Use set_config(..., true): session-level settings leak tenant ids between requests.',
   },
   {
-    selector: "TemplateElement[value.raw=/set_config\\([^)]*,\\s*false\\s*\\)/i]",
+    selector: 'TemplateElement[value.raw=/set_config\\([^)]*,\\s*false\\s*\\)/i]',
     message: 'Use set_config(..., true): session-level settings leak tenant ids between requests.',
   },
   {
-    selector: "Literal[value=/^\\s*set\\s+(session\\s+)?app\\./i]",
+    selector: 'Literal[value=/^\\s*set\\s+(session\\s+)?app\\./i]',
     message: 'Do not SET app.* settings: use the TenantDb wrapper (transaction-local).',
   },
 ];
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/.output/**', '**/node_modules/**', '**/.turbo/**', '**/coverage/**', '**/routeTree.gen.ts'] },
+  {
+    ignores: [
+      '**/dist/**',
+      '**/.output/**',
+      '**/node_modules/**',
+      '**/.turbo/**',
+      '**/coverage/**',
+      '**/routeTree.gen.ts',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -33,7 +42,10 @@ export default tseslint.config(
     },
     rules: {
       'no-restricted-syntax': ['error', ...bannedTenantSettings],
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
       '@typescript-eslint/consistent-type-imports': 'off',
     },
   },

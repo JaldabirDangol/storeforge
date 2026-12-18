@@ -19,12 +19,16 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:up": "docker compose -f infrastructure/compose/compose.dev.yml up -d postgres",
-    "db:down": "docker compose -f infrastructure/compose/compose.dev.yml down"
+    "db:down": "docker compose -f infrastructure/compose/compose.dev.yml down",
+    "db:migrate": "turbo run build --filter=@storeforge/db && bun run --filter @storeforge/db db:migrate"
   },
   "devDependencies": {
     "@storeforge/config": "workspace:*",
     "prettier": "3.10.3",
     "turbo": "2.11.17",
     "typescript": "6.0.3"
-  }
+  },
+  "trustedDependencies": [
+    "@swc/core"
+  ]
 }

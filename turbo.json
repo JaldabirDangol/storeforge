@@ -6,7 +6,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**", ".output/**"]
+      "outputs": ["dist/**"]
     },
     "typecheck": {
       "dependsOn": ["^build"]
@@ -16,11 +16,32 @@
     },
     "test": {
       "dependsOn": ["^build"],
-      "env": ["DATABASE_URL", "MIGRATION_DATABASE_URL", "TEST_DATABASE_ADMIN_URL"]
+      "env": [
+        "DATABASE_URL",
+        "MIGRATION_DATABASE_URL",
+        "TEST_DATABASE_ADMIN_URL",
+        "TEST_APP_MIGRATE_PASSWORD",
+        "TEST_APP_USER_PASSWORD",
+        "TEST_APP_WORKER_PASSWORD",
+        "TEST_APP_BACKUP_PASSWORD",
+        "BOOTSTRAP_DATABASE_URL",
+        "AUDIT_DATABASE_URL"
+      ]
     },
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "MIGRATION_DATABASE_URL",
+        "ADMIN_HOST",
+        "STORE_HOST",
+        "API_HOST",
+        "DEPLOYMENT_MODE",
+        "BETTER_AUTH_SECRET",
+        "API_INTERNAL_URL",
+        "PORT"
+      ]
     }
   }
 }
