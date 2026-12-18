@@ -1,5 +1,16 @@
 import 'reflect-metadata';
-import { Body, Controller, Delete, Get, Patch, Post, Put, Query, type Type } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  type LoggerService,
+  Patch,
+  Post,
+  Put,
+  Query,
+  type Type,
+} from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { Money, PageQuery } from '@storeforge/contracts';
@@ -57,7 +68,8 @@ export class PlatformTestController {
   @Get('boom')
   boom(): never {
     const err = new Error(
-      'relation "secret_customer_table" does not exist: select * from secret_customer_table',
+      'relation "secret_customer_table" does not exist: select * from secret_customer_table' +
+        " where token = 'tok-in-sql-0006'",
     );
     Object.assign(err, { code: '42P01', detail: 'SQL internals' });
     throw err;
@@ -71,6 +83,7 @@ export class PlatformTestController {
 export async function createTestApp(
   config: AppConfig,
   controllers: Type[] = [],
+  options: { logger?: LoggerService | false } = {},
 ): Promise<NestExpressApplication> {
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule.forRoot(config)],
@@ -78,7 +91,7 @@ export async function createTestApp(
   }).compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({
     bodyParser: false,
-    logger: false,
+    logger: options.logger ?? false,
   });
   configureApp(app, config);
   await app.init();
