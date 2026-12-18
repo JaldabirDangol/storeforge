@@ -1,0 +1,9 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter/wght.css';
+@import '@storeforge/ui/theme.css';
+
+@layer base {
+  body {
+    min-height: 100dvh;
+  }
+}

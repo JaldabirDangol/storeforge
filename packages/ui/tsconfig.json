@@ -1,0 +1,11 @@
+{
+  "extends": "@storeforge/config/tsconfig/library.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "rootDir": ".",
+    "noEmit": true
+  },
+  "include": ["src", "scripts", "vitest.config.ts"]
+}

@@ -1,0 +1,176 @@
+/*
+ * StoreForge design tokens (architecture proposal, section 10).
+ *
+ * Plain CSS custom properties, usable without Tailwind. `theme.css` maps them
+ * into Tailwind v4 utilities. Color values are OKLCH. Light values live on
+ * :root; dark values apply under [data-theme="dark"], or under the system dark
+ * preference when no data-theme attribute forces light.
+ *
+ * The two dark blocks below must stay identical: contrast.test.ts checks that.
+ * Contrast is verified by src/lib/contrast.test.ts (the "contrast script").
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces and lines */
+  --bg: oklch(0.985 0.003 80);
+  --surface: oklch(1 0 0);
+  --surface-sunken: oklch(0.965 0.004 80);
+  --border: oklch(0.9 0.005 80);
+  --border-strong: oklch(0.82 0.006 80);
+
+  /* Text */
+  --text-primary: oklch(0.22 0.01 250);
+  --text-secondary: oklch(0.45 0.01 250);
+  --text-muted: oklch(0.54 0.01 250);
+
+  /* Accent: primary action, selected nav, links, focus rings */
+  --accent: oklch(0.5 0.1 210);
+  --accent-hover: oklch(0.45 0.1 210);
+  --accent-subtle: oklch(0.95 0.025 210);
+  --on-accent: oklch(1 0 0);
+
+  /* Status: never shown by color alone, badges always carry a word */
+  --success: oklch(0.52 0.12 150);
+  --success-subtle: oklch(0.95 0.035 150);
+  /* Section 10 started at L 0.55; lowered to 0.53 so warning badges pass 4.5:1 (4.29 -> 4.68). */
+  --warning: oklch(0.53 0.13 70);
+  --warning-subtle: oklch(0.95 0.045 80);
+  --danger: oklch(0.53 0.17 27);
+  --danger-hover: oklch(0.48 0.17 27);
+  --danger-subtle: oklch(0.95 0.03 27);
+  --info: oklch(0.52 0.11 250);
+  --info-subtle: oklch(0.95 0.025 250);
+  --neutral-subtle: oklch(0.95 0.004 250);
+
+  /* Elevation: dashboard panels use borders; these are for menus and dialogs */
+  --elevation-popover: 0 1px 2px oklch(0.2 0.01 250 / 0.06), 0 8px 24px oklch(0.2 0.01 250 / 0.1);
+  --elevation-dialog: 0 2px 4px oklch(0.2 0.01 250 / 0.06), 0 16px 40px oklch(0.2 0.01 250 / 0.14);
+
+  /* Typography: Inter, Noto Sans Devanagari for Nepali text */
+  --font-family-sans:
+    'Inter Variable', Inter, 'Noto Sans Devanagari', system-ui, -apple-system, 'Segoe UI', Roboto,
+    sans-serif;
+  --font-size-xs: 12px;
+  --line-height-xs: 16px;
+  --font-size-sm: 13px;
+  --line-height-sm: 20px;
+  --font-size-base: 14px;
+  --line-height-base: 20px;
+  --font-size-md: 16px;
+  --line-height-md: 24px;
+  --font-size-lg: 18px;
+  --line-height-lg: 28px;
+  --font-size-xl: 24px;
+  --line-height-xl: 32px;
+  --font-size-2xl: 32px;
+  --line-height-2xl: 40px;
+  --font-size-3xl: 44px;
+  --line-height-3xl: 48px;
+  --tracking-display: -0.01em; /* sizes of 24 px and up */
+
+  /* Spacing: 4 px base */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+
+  /* Radius */
+  --radius-badge: 6px; /* badges, checkboxes */
+  --radius-control: 8px; /* buttons, inputs */
+  --radius-card: 12px; /* dialogs, popovers, product cards */
+  --radius-pill: 9999px; /* status badges only */
+
+  /* Motion: ease-out, under 300 ms, exits about 25% faster */
+  --motion-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --motion-duration-press: 150ms; /* hover and press */
+  --motion-duration-menu: 200ms; /* menus and popovers */
+  --motion-duration-sheet: 250ms; /* sheets and drawers */
+  --motion-duration-press-exit: 110ms;
+  --motion-duration-menu-exit: 150ms;
+  --motion-duration-sheet-exit: 190ms;
+  --motion-distance: 1; /* multiply translate distances by this; 0 under reduced motion */
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: oklch(0.17 0.006 250);
+  --surface: oklch(0.21 0.006 250);
+  --surface-sunken: oklch(0.15 0.006 250);
+  --border: oklch(0.3 0.008 250);
+  --border-strong: oklch(0.4 0.01 250);
+  --text-primary: oklch(0.96 0.004 250);
+  --text-secondary: oklch(0.75 0.008 250);
+  --text-muted: oklch(0.62 0.008 250);
+  --accent: oklch(0.72 0.11 210);
+  --accent-hover: oklch(0.77 0.11 210);
+  --accent-subtle: oklch(0.28 0.04 210);
+  --on-accent: oklch(0.17 0.01 250);
+  --success: oklch(0.74 0.14 150);
+  --success-subtle: oklch(0.28 0.04 150);
+  --warning: oklch(0.8 0.13 80);
+  --warning-subtle: oklch(0.28 0.04 80);
+  --danger: oklch(0.72 0.15 25);
+  --danger-hover: oklch(0.77 0.15 25);
+  --danger-subtle: oklch(0.28 0.05 25);
+  --info: oklch(0.74 0.11 250);
+  --info-subtle: oklch(0.28 0.04 250);
+  --neutral-subtle: oklch(0.26 0.006 250);
+  --elevation-popover: 0 0 0 1px var(--border), 0 8px 24px oklch(0 0 0 / 0.4);
+  --elevation-dialog: 0 0 0 1px var(--border), 0 16px 40px oklch(0 0 0 / 0.5);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: oklch(0.17 0.006 250);
+    --surface: oklch(0.21 0.006 250);
+    --surface-sunken: oklch(0.15 0.006 250);
+    --border: oklch(0.3 0.008 250);
+    --border-strong: oklch(0.4 0.01 250);
+    --text-primary: oklch(0.96 0.004 250);
+    --text-secondary: oklch(0.75 0.008 250);
+    --text-muted: oklch(0.62 0.008 250);
+    --accent: oklch(0.72 0.11 210);
+    --accent-hover: oklch(0.77 0.11 210);
+    --accent-subtle: oklch(0.28 0.04 210);
+    --on-accent: oklch(0.17 0.01 250);
+    --success: oklch(0.74 0.14 150);
+    --success-subtle: oklch(0.28 0.04 150);
+    --warning: oklch(0.8 0.13 80);
+    --warning-subtle: oklch(0.28 0.04 80);
+    --danger: oklch(0.72 0.15 25);
+    --danger-hover: oklch(0.77 0.15 25);
+    --danger-subtle: oklch(0.28 0.05 25);
+    --info: oklch(0.74 0.11 250);
+    --info-subtle: oklch(0.28 0.04 250);
+    --neutral-subtle: oklch(0.26 0.006 250);
+    --elevation-popover: 0 0 0 1px var(--border), 0 8px 24px oklch(0 0 0 / 0.4);
+    --elevation-dialog: 0 0 0 1px var(--border), 0 16px 40px oklch(0 0 0 / 0.5);
+  }
+}
+
+/* Reduced motion: movement becomes a 100 ms fade. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration-press: 100ms;
+    --motion-duration-menu: 100ms;
+    --motion-duration-sheet: 100ms;
+    --motion-duration-press-exit: 100ms;
+    --motion-duration-menu-exit: 100ms;
+    --motion-duration-sheet-exit: 100ms;
+    --motion-distance: 0;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+}
