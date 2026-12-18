@@ -6,6 +6,7 @@ import { bearer } from "better-auth/plugins/bearer";
 import { createAccessControl } from "better-auth/plugins/access";
 import { apiKey } from "@better-auth/api-key";
 import { hash, verify, Algorithm } from "@node-rs/argon2";
+import { randomBytes } from "node:crypto";
 import pg from "pg";
 
 export const DATABASE_URL = process.env.DATABASE_URL ?? "postgres://postgres@127.0.0.1:5443/poc";
@@ -50,7 +51,9 @@ const argonOpts = { algorithm: Algorithm.Argon2id, memoryCost: 19456, timeCost: 
 export const auth = betterAuth({
   appName: "poc",
   baseURL: `${ADMIN_ORIGIN}/api/auth`,
-  secret: "poc-secret-poc-secret-poc-secret-0123456789",
+  // From the environment, never from source. A test run without one gets a random secret,
+  // which is enough here: sessions only have to outlive the run.
+  secret: process.env.BETTER_AUTH_SECRET ?? randomBytes(32).toString("hex"),
   trustedOrigins: [ADMIN_ORIGIN],
   database: pool,
   emailAndPassword: {

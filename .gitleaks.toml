@@ -14,16 +14,10 @@ paths = [
   '''^packages/api-client/src/schema\.d\.ts$''',
 ]
 
-# Known sample values, each allowed only in its own file (both conditions must match), so a
-# real secret added to these files is still reported.
+# The dev stack's sample login, allowed only in compose.dev.yml (both conditions must match), so
+# a real secret added to that file is still reported. Dev-only: the storage listens on 127.0.0.1.
 [[allowlists]]
-description = "Dev-only RustFS login (local stack, bound to 127.0.0.1) and the Phase 0 spike's made-up auth secret"
+description = "Dev-only RustFS login in the local stack"
 condition = "AND"
-paths = [
-  '''^infrastructure/compose/compose\.dev\.yml$''',
-  '''^phase0-review/better-auth-poc/src/auth\.ts$''',
-]
-regexes = [
-  '''storeforge_dev_secret''',
-  '''poc-secret-poc-secret-poc-secret-0123456789''',
-]
+paths = ['''^infrastructure/compose/compose\.dev\.yml$''']
+regexes = ['''storeforge_dev_secret''']

@@ -1,0 +1,7 @@
+# Findings gitleaks may skip, by fingerprint (commit:file:rule:line). Each one names a single
+# commit, so the same value anywhere else is still reported. Never list a real secret here:
+# rotate it instead.
+#
+# Phase 0 spike's made-up auth secret in its original commit (already on main). The file now
+# reads BETTER_AUTH_SECRET from the environment.
+f7f6f97771f80f00517538a5f7a6b4eba8c2485d:phase0-review/better-auth-poc/src/auth.ts:generic-api-key:53
