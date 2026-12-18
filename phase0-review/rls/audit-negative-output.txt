@@ -1,0 +1,55 @@
+== negative test: break things on purpose, audit must flag each ==
+          problem          |  rolname   
+---------------------------+------------
+ unexpected BYPASSRLS role | app_worker
+(1 row)
+
+ problem | rolname 
+---------+---------
+(0 rows)
+
+          problem           |     relname     | enabled | forced |   owner   | permissive_policies 
+----------------------------+-----------------+---------+--------+-----------+---------------------
+ tenant table not protected | bad_restrictive | t       | t      | app_owner |                   0
+ tenant table not protected | bad_unforced    | t       | f      | app_owner |                   1
+(2 rows)
+
+            problem            |   relname    
+-------------------------------+--------------
+ view without security_invoker | demo_definer
+(1 row)
+
+             problem              |   proname   |   owner   
+----------------------------------+-------------+-----------
+ unsafe SECURITY DEFINER function | bad_definer | app_owner
+(1 row)
+
+ problem | rolname 
+---------+---------
+(0 rows)
+
+== after cleanup ==
+ problem | rolname 
+---------+---------
+(0 rows)
+
+ problem | rolname 
+---------+---------
+(0 rows)
+
+ problem | relname | enabled | forced | owner | permissive_policies 
+---------+---------+---------+--------+-------+---------------------
+(0 rows)
+
+ problem | relname 
+---------+---------
+(0 rows)
+
+ problem | proname | owner 
+---------+---------+-------
+(0 rows)
+
+ problem | rolname 
+---------+---------
+(0 rows)
+

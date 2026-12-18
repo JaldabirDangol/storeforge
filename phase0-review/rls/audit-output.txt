@@ -1,0 +1,25 @@
+ problem | rolname 
+---------+---------
+(0 rows)
+
+ problem | rolname 
+---------+---------
+(0 rows)
+
+ problem | relname | enabled | forced | owner | permissive_policies 
+---------+---------+---------+--------+-------+---------------------
+(0 rows)
+
+            problem            |   relname    
+-------------------------------+--------------
+ view without security_invoker | demo_definer
+(1 row)
+
+ problem | proname | owner 
+---------+---------+-------
+(0 rows)
+
+ problem | rolname 
+---------+---------
+(0 rows)
+

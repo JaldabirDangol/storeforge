@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# storeforge nightly backup (architecture section 11, "Backups and restore").
+#
+#   1. pg_dump -Fc of the database as app_backup (read-only role), written to the
+#      `backups` volume as storeforge-<UTC timestamp>.dump. The dump is written to a
+#      .partial file, checked with pg_restore --list, then renamed.
+#   2. Local dumps older than BACKUP_LOCAL_KEEP_DAYS (default 3) are deleted.
+#   3. restic copies the backups volume and MinIO's data volume (empty when MinIO
+#      is not used) to the off-site repository BACKUP_REPOSITORY, encrypted with
+#      BACKUP_PASSWORD.
+#   4. restic keeps 14 daily and 8 weekly snapshots and prunes the rest.
+#
+# Usage (on the server, from any directory):
+#   infrastructure/scripts/backup.sh            run a backup
+#   infrastructure/scripts/backup.sh --init     create the restic repository (once)
+#   infrastructure/scripts/backup.sh --check    verify the restic repository
+#
+# Cron example (02:30 every night, log kept by the system):
+#   30 2 * * *  /opt/storeforge/scripts/backup.sh >>/var/log/storeforge-backup.log 2>&1
+#
+# Settings come from the .env next to compose.yml (read by docker compose, not by
+# this script). Override the compose file with STOREFORGE_COMPOSE_FILE.
+#
+# A backup counts as working only after a restore from it has succeeded: run
+# restore.sh on a scratch server monthly and log it in docs/operations/restore-log.md.
+
+set -euo pipefail
+
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+compose_file="${STOREFORGE_COMPOSE_FILE:-$script_dir/../compose/compose.yml}"
+
+log() { printf '%s backup: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >&2; }
+die() {
+  log "ERROR: $*"
+  exit 1
+}
+
+[[ -f "$compose_file" ]] || die "compose file not found: $compose_file"
+
+dc() { docker compose -f "$compose_file" --profile backup "$@"; }
+# restic runs in its own container; the image's entrypoint is the restic binary.
+restic_run() { dc run --rm -T restic "$@"; }
+
+usage() {
+  sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+}
+
+case "${1:-}" in
+  '') ;;
+  --init)
+    log "creating the restic repository (fails safely if it already exists)"
+    restic_run init
+    exit 0
+    ;;
+  --check)
+    restic_run check
+    exit 0
+    ;;
+  -h | --help)
+    usage
+    exit 0
+    ;;
+  *) die "unknown argument: $1 (see --help)" ;;
+esac
+
+# The repository must exist already: creating it here could hide a wrong
+# BACKUP_REPOSITORY or BACKUP_PASSWORD behind a fresh, empty repository.
+if ! restic_run cat config >/dev/null 2>&1; then
+  die "restic repository not reachable or not initialised; check BACKUP_* in .env, then run: $0 --init"
+fi
+
+timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+dump_name="storeforge-${timestamp}.dump"
+
+log "dumping the database to ${dump_name}"
+# Runs inside the backup container. $1 is the file name; BACKUP_DATABASE_URL and
+# BACKUP_LOCAL_KEEP_DAYS come from that container's environment.
+# shellcheck disable=SC2016 # the script expands inside the container, not here
+dc run --rm -T backup '
+  set -eu
+  name="$1"
+  : "${BACKUP_DATABASE_URL:?BACKUP_DATABASE_URL is not set in .env}"
+  partial="/backups/.${name}.partial"
+  pg_dump --format=custom --create --no-password --file="$partial" --dbname="$BACKUP_DATABASE_URL"
+  pg_restore --list "$partial" >/dev/null
+  mv "$partial" "/backups/${name}"
+  keep="${BACKUP_LOCAL_KEEP_DAYS:-3}"
+  case "$keep" in "" | *[!0-9]*) echo "BACKUP_LOCAL_KEEP_DAYS must be a whole number" >&2; exit 1 ;; esac
+  find /backups -maxdepth 1 -type f -name "storeforge-*.dump" -mtime "+${keep}" -print -delete
+  find /backups -maxdepth 1 -type f -name ".storeforge-*.dump.partial" -mmin +720 -print -delete
+' sh "$dump_name"
+
+log "copying to the off-site restic repository"
+restic_run backup --host storeforge --tag storeforge --tag nightly /backups /minio-data
+
+log "applying retention: 14 daily, 8 weekly"
+restic_run forget --host storeforge --tag storeforge --keep-daily 14 --keep-weekly 8 --prune
+
+log "done: ${dump_name}"

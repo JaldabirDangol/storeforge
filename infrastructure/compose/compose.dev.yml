@@ -1,0 +1,57 @@
+# storeforge local development: PostgreSQL 18 only (plus optional Mailpit).
+# The api and web run on the host with `bun run dev`.
+#
+#   bun run db:up                         start PostgreSQL on 127.0.0.1:5432
+#   docker compose -f infrastructure/compose/compose.dev.yml --profile mail up -d
+#                                         also start Mailpit (SMTP 127.0.0.1:1025, UI http://127.0.0.1:8025)
+#   bun run db:down                       stop (data stays in the pgdata-dev volume)
+#   docker compose -f infrastructure/compose/compose.dev.yml down -v
+#                                         stop and wipe the data, so the role init runs again
+#
+# On the first start, postgres-init/10-storeforge-roles.sh runs packages/db/sql/*.sql
+# as the superuser and sets the dev passwords below. If packages/db/sql did not exist
+# yet, wipe the volume (down -v) and start again.
+#
+# Dev-only credentials (never use them anywhere else):
+#   superuser  postgres://postgres:postgres@127.0.0.1:5432/postgres   (TEST_DATABASE_ADMIN_URL)
+#   api        postgres://app_user:app_user_dev@127.0.0.1:5432/storeforge
+#   worker     postgres://app_worker:app_worker_dev@127.0.0.1:5432/storeforge
+#   migrate    postgres://app_migrate:app_migrate_dev@127.0.0.1:5432/storeforge
+#   backup     postgres://app_backup:app_backup_dev@127.0.0.1:5432/storeforge
+
+name: storeforge-dev
+
+services:
+  postgres:
+    image: postgres:18.7-trixie
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:5432:5432'
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: storeforge
+      APP_MIGRATE_PASSWORD: app_migrate_dev
+      APP_USER_PASSWORD: app_user_dev
+      APP_WORKER_PASSWORD: app_worker_dev
+      APP_BACKUP_PASSWORD: app_backup_dev
+    volumes:
+      - pgdata-dev:/var/lib/postgresql
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+      - ../../packages/db/sql:/storeforge-sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d storeforge -h 127.0.0.1']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    profiles: [mail]
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'
+
+volumes:
+  pgdata-dev:

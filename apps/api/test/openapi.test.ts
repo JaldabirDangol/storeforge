@@ -1,0 +1,62 @@
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { readFile } from 'node:fs/promises';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createApp } from '../src/create-app.js';
+import { OPENAPI_EMIT_CONFIG, buildOpenApiDocument } from '../src/platform/http/index.js';
+import { createTestApp } from './support/app.js';
+import { testConfig } from './support/config.js';
+
+describe('OpenAPI document', () => {
+  let app: NestExpressApplication;
+
+  beforeAll(async () => {
+    app = await createApp(OPENAPI_EMIT_CONFIG, { logger: false });
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  it('is OpenAPI 3.1 with the health routes and problem responses', () => {
+    const doc = buildOpenApiDocument(app);
+    expect(doc.openapi).toBe('3.1.0');
+    expect(Object.keys(doc.paths)).toEqual(['/api/v1/health/live', '/api/v1/health/ready']);
+    expect(doc.components?.schemas).toHaveProperty('ProblemDetails');
+    expect(doc.components?.schemas).toHaveProperty('HealthStatus');
+    expect(JSON.stringify(doc)).not.toContain('#/$defs/');
+  });
+
+  it('matches the committed apps/api/openapi.json (run `bun run openapi:emit`)', async () => {
+    const committed = JSON.parse(
+      await readFile(new URL('../openapi.json', import.meta.url), 'utf8'),
+    ) as unknown;
+    expect(JSON.parse(JSON.stringify(buildOpenApiDocument(app)))).toEqual(committed);
+  });
+});
+
+describe('/api/v1/docs', () => {
+  it('serves Swagger UI and the JSON document outside production', async () => {
+    const app = await createTestApp(testConfig({ nodeEnv: 'development' }));
+    try {
+      const ui = await request(app.getHttpServer()).get('/api/v1/docs/').expect(200);
+      expect(ui.text).toContain('swagger');
+      const json = await request(app.getHttpServer()).get('/api/v1/docs/openapi.json').expect(200);
+      expect(json.body.openapi).toBe('3.1.0');
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('is not served in production', async () => {
+    const app = await createTestApp(testConfig({ nodeEnv: 'production' }));
+    try {
+      const res = await request(app.getHttpServer()).get('/api/v1/docs/');
+      expect(res.status).toBe(404);
+      expect(res.headers['content-type']).toMatch(/^application\/problem\+json/);
+    } finally {
+      await app.close();
+    }
+  });
+});

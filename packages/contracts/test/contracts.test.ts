@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import {
+  HealthStatus,
+  MAX_PAGE_LIMIT,
+  Money,
+  PageQuery,
+  ProblemDetails,
+  pageOf,
+  type Page,
+} from '../src/index.js';
+
+describe('ProblemDetails', () => {
+  it('accepts the example from the API conventions', () => {
+    const parsed = ProblemDetails.parse({
+      type: 'https://docs.example.com/errors/insufficient-stock',
+      title: 'Not enough stock',
+      status: 409,
+      code: 'INSUFFICIENT_STOCK',
+      detail: 'Only 2 left of Blue / M',
+      errors: [{ path: 'items[0].quantity', code: 'too_big' }],
+      requestId: '01JF0000000000000000000000',
+    });
+    expect(parsed.errors).toHaveLength(1);
+  });
+
+  it('rejects a success status and a lower-case code', () => {
+    const base = { type: 'about:blank', title: 'x', requestId: 'r' };
+    expect(ProblemDetails.safeParse({ ...base, status: 200, code: 'OK' }).success).toBe(false);
+    expect(ProblemDetails.safeParse({ ...base, status: 400, code: 'bad' }).success).toBe(false);
+  });
+});
+
+describe('Money', () => {
+  it('accepts integer minor units with a 3-letter currency', () => {
+    expect(Money.parse({ amount: 125000, currency: 'NPR' })).toEqual({
+      amount: 125000,
+      currency: 'NPR',
+    });
+  });
+
+  it('rejects fractions and bad currency codes', () => {
+    expect(Money.safeParse({ amount: 12.5, currency: 'NPR' }).success).toBe(false);
+    expect(Money.safeParse({ amount: 1, currency: 'npr' }).success).toBe(false);
+    expect(Money.safeParse({ amount: 1, currency: 'NPRS' }).success).toBe(false);
+  });
+});
+
+describe('PageQuery', () => {
+  it('defaults the limit and coerces strings from the query string', () => {
+    expect(PageQuery.parse({})).toEqual({ limit: 25 });
+    expect(PageQuery.parse({ limit: '50', cursor: 'abc' })).toEqual({ limit: 50, cursor: 'abc' });
+  });
+
+  it('caps the limit at 100', () => {
+    expect(PageQuery.safeParse({ limit: String(MAX_PAGE_LIMIT) }).success).toBe(true);
+    expect(PageQuery.safeParse({ limit: '101' }).success).toBe(false);
+    expect(PageQuery.safeParse({ limit: '0' }).success).toBe(false);
+  });
+});
+
+describe('pageOf', () => {
+  it('builds a list response schema', () => {
+    const MoneyPage = pageOf(Money);
+    const body: Page<Money> = {
+      data: [{ amount: 1, currency: 'USD' }],
+      page: { nextCursor: null, hasMore: false },
+    };
+    expect(MoneyPage.parse(body)).toEqual(body);
+    expect(
+      MoneyPage.safeParse({ data: [{ amount: 1.5, currency: 'USD' }], page: body.page }).success,
+    ).toBe(false);
+  });
+});
+
+describe('HealthStatus', () => {
+  it('accepts live and ready bodies', () => {
+    expect(HealthStatus.parse({ status: 'ok' })).toEqual({ status: 'ok' });
+    expect(HealthStatus.parse({ status: 'ok', checks: { database: 'ok' } }).checks).toEqual({
+      database: 'ok',
+    });
+    expect(HealthStatus.safeParse({ status: 'down' }).success).toBe(false);
+  });
+
+  it('converts to JSON Schema for the OpenAPI document', () => {
+    const schema = z.toJSONSchema(HealthStatus) as {
+      $ref?: string;
+      $defs?: Record<string, { properties?: Record<string, unknown> }>;
+    };
+    expect(schema.$ref).toBe('#/$defs/HealthStatus');
+    expect(Object.keys(schema.$defs?.HealthStatus?.properties ?? {})).toEqual(['status', 'checks']);
+  });
+});

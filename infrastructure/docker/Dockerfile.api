@@ -1,0 +1,79 @@
+# syntax=docker/dockerfile:1
+#
+# storeforge api image: the HTTP api, the job worker and the database migration job.
+#
+#   api      node dist/main.js           (WORKDIR /app/apps/api, the default CMD)
+#   worker   node dist/worker.js         (compose overrides the command)
+#   migrate  node dist/migrate.js        (compose sets working_dir /app/packages/db)
+#
+# Build from the repository root:
+#   docker build -f infrastructure/docker/Dockerfile.api -t storeforge-api .
+#
+# Base images are pinned by version tag here. The release workflow pins them by
+# digest (image@sha256:...) before it builds the images it publishes.
+
+ARG BUN_IMAGE=oven/bun:1.4.4
+ARG NODE_IMAGE=node:26.15.0-trixie-slim
+
+# ---------------------------------------------------------------------------
+# 1. build: install every dependency and build the api and the packages it uses
+# ---------------------------------------------------------------------------
+FROM ${BUN_IMAGE} AS build
+WORKDIR /repo
+ENV TURBO_TELEMETRY_DISABLED=1 \
+    DO_NOT_TRACK=1
+# NODE_ENV stays unset here: with NODE_ENV=production, bun install skips devDependencies.
+COPY . .
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile
+# turbo builds @storeforge/api, @storeforge/db (the migrate entry) and every
+# workspace package they depend on (^build). Package scripts run under Bun's node
+# shim; switch this stage to a Node image with bun copied in if a build tool ever
+# needs the real Node runtime.
+RUN bunx turbo run build --filter=@storeforge/api --filter=@storeforge/db
+
+# Stage the files that ship: the root manifest and lockfile, every workspace
+# package.json, and each workspace's build output. This list is the one place
+# that decides what goes into the runtime image.
+#   dist/        compiled JavaScript (apps/api, packages/*)
+#   sql/         packages/db role and policy SQL
+#   migrations/  packages/db migration files (drizzle/ is accepted as well)
+RUN set -eu; \
+    mkdir -p /deploy; \
+    cp package.json bun.lock /deploy/; \
+    for ws in apps/* packages/*; do \
+      if [ ! -f "$ws/package.json" ]; then continue; fi; \
+      mkdir -p "/deploy/$ws"; \
+      cp "$ws/package.json" "/deploy/$ws/package.json"; \
+      for out in dist sql migrations drizzle; do \
+        if [ -d "$ws/$out" ]; then cp -R "$ws/$out" "/deploy/$ws/$out"; fi; \
+      done; \
+    done
+
+# ---------------------------------------------------------------------------
+# 2. prod-deps: production dependencies of @storeforge/api and @storeforge/db only
+#    (no devDependencies, nothing the web app needs)
+# ---------------------------------------------------------------------------
+FROM ${BUN_IMAGE} AS prod-deps
+WORKDIR /repo
+COPY --from=build /deploy/ ./
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile --production --filter=@storeforge/api --filter=@storeforge/db
+
+# ---------------------------------------------------------------------------
+# 3. runtime: slim Node 26, non-root, read-only friendly
+# ---------------------------------------------------------------------------
+FROM ${NODE_IMAGE} AS runtime
+ENV NODE_ENV=production \
+    PORT=3000
+WORKDIR /app
+# Files stay owned by root so the node user cannot change the code it runs.
+COPY --from=prod-deps /repo/ /app/
+USER node
+WORKDIR /app/apps/api
+EXPOSE 3000
+# Liveness only (process up). Readiness (/api/v1/health/ready) checks the database
+# and migrations; compose and operators use it, a restart loop should not.
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/v1/health/live').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+CMD ["node", "dist/main.js"]

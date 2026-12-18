@@ -1,0 +1,78 @@
+import pg from 'pg';
+import { describe, expect, inject, it } from 'vitest';
+import { runAudit } from '../src/audit.js';
+import { applyMigrations, applyRoles } from '../src/migrate.js';
+import { testPasswords } from './support/env.js';
+import { asSuperuser } from './support/seed.js';
+
+const urls = inject('testDb');
+
+describe('migrations', () => {
+  it('created every table owned by app_owner, tenant tables with RLS enabled and forced', async () => {
+    const r = await asSuperuser(
+      urls.superuser,
+      `SELECT c.relname, pg_get_userbyid(c.relowner) AS owner, c.relrowsecurity AS enabled, c.relforcerowsecurity AS forced
+         FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'app' AND c.relkind = 'r' ORDER BY c.relname`,
+    );
+    expect(r.rows).toEqual([
+      { relname: 'audit_log', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'organization', owner: 'app_owner', enabled: false, forced: false },
+      { relname: 'tenant_settings', owner: 'app_owner', enabled: true, forced: true },
+    ]);
+  });
+
+  it('can run again: roles and migrations are idempotent', async () => {
+    const count = async () =>
+      (
+        await asSuperuser<{ n: number }>(
+          urls.superuser,
+          'SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations',
+        )
+      ).rows[0]!.n;
+    const before = await count();
+    expect(before).toBe(4);
+    await applyRoles(urls.superuser, testPasswords);
+    await applyMigrations(urls.migrate);
+    expect(await count()).toBe(before);
+  });
+
+  it('refuses to apply the roles file without a password', async () => {
+    await expect(applyRoles(urls.superuser, { ...testPasswords, appWorker: '' })).rejects.toThrow(
+      /password for role app_worker is missing/,
+    );
+  });
+});
+
+describe('CI audit', () => {
+  it('returns zero rows on the migrated database', async () => {
+    expect(await runAudit(urls.superuser)).toEqual([]);
+  });
+
+  it('catches a tenant table created without FORCE ROW LEVEL SECURITY or a policy', async () => {
+    const client = new pg.Client({ connectionString: urls.migrate });
+    await client.connect();
+    try {
+      await client.query('SET ROLE app_owner');
+      await client.query('CREATE TABLE app.audit_plant (tenant_id uuid NOT NULL)');
+      await client.query('ALTER TABLE app.audit_plant ENABLE ROW LEVEL SECURITY');
+      const problems = await runAudit(urls.superuser);
+      expect(problems).toEqual([
+        {
+          problem: 'tenant table not protected',
+          detail: {
+            relname: 'audit_plant',
+            enabled: true,
+            forced: false,
+            owner: 'app_owner',
+            permissive_policies: '0',
+          },
+        },
+      ]);
+    } finally {
+      await client.query('DROP TABLE IF EXISTS app.audit_plant');
+      await client.end();
+    }
+    expect(await runAudit(urls.superuser)).toEqual([]);
+  });
+});

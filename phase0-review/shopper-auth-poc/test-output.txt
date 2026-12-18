@@ -1,0 +1,36 @@
+
+> test
+> node --test --test-reporter=spec test/shopper-auth.test.js
+
+✔ same email at two stores is two separate customers (97.057158ms)
+✔ email is unique per store regardless of case (10.114023ms)
+✔ one-time code happy path sets a host-only, secure session cookie (12.900331ms)
+✔ the code and session token are never stored in plain form (11.14503ms)
+✔ five wrong codes lock the challenge; the right code then fails (30.023073ms)
+✔ an expired code is rejected (5.438481ms)
+✔ a code works once (12.674141ms)
+✔ a new code replaces the old one (17.585557ms)
+✔ a code from store A does not sign in on store B (7.463471ms)
+✔ asking for a code gives the same answer for known and unknown emails (18.693695ms)
+median ms known=2.82 unknown=3.28
+✔ timing of the code request does not reveal whether an account exists (20.511052ms)
+✔ the per-email limit holds the mail back but the answer does not change (15.695532ms)
+✔ the per-IP limit returns 429 after 10 code requests (31.226631ms)
+✔ a session token from store A is rejected on store B, by cookie and by bearer (24.208216ms)
+✔ a native app gets a bearer token instead of a cookie (12.710029ms)
+✔ signing in rotates the session: a planted session cookie is revoked (19.002471ms)
+✔ idle and absolute session expiry (38.949874ms)
+✔ logout revokes the session on the server, not only the cookie (18.029798ms)
+✔ guest checkout creates an order with no customer; the status link works only with its token (17.600909ms)
+✔ a cart cookie from store A is useless on store B (11.167965ms)
+✔ claiming: only after verification, only same store and same email (41.764192ms)
+✔ a signed-in checkout is tied to the account email, not the email in the form (11.266325ms)
+✔ RLS: cross-store reads return zero rows; no tenant set returns zero rows and blocks writes (9.592168ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 655.203534

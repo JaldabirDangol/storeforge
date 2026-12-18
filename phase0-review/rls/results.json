@@ -1,0 +1,233 @@
+[
+  {
+    "id": "1a",
+    "name": "Restrictive policy alone, tenant A set",
+    "expected": "0 rows (no permissive policy, so nothing is granted)",
+    "actual": "0 rows",
+    "pass": true
+  },
+  {
+    "id": "1b",
+    "name": "Permissive tenant policy, tenant A set",
+    "expected": "5 rows (tenant A only, of 10)",
+    "actual": "5 rows",
+    "pass": true
+  },
+  {
+    "id": "1c",
+    "name": "Permissive tenant policy plus restrictive extra rule",
+    "expected": "3 rows (tenant A AND not hidden)",
+    "actual": "3 rows",
+    "pass": true
+  },
+  {
+    "id": "2a",
+    "name": "set_config(..., true) inside a transaction, then COMMIT",
+    "expected": "10 rows inside; setting empty and 0 rows after",
+    "actual": "10 inside; after: setting=\"\", 0 rows",
+    "pass": true
+  },
+  {
+    "id": "2b",
+    "name": "Same, ending in ROLLBACK",
+    "expected": "setting empty after rollback",
+    "actual": "setting=\"\"",
+    "pass": true
+  },
+  {
+    "id": "2c",
+    "name": "Next request on the same pooled connection, no tenant set",
+    "expected": "0 rows (fails closed)",
+    "actual": "0 rows, same backend: true",
+    "pass": true
+  },
+  {
+    "id": "2d",
+    "name": "Insert with no tenant set",
+    "expected": "rejected by WITH CHECK",
+    "actual": "new row violates row-level security policy for table \"product\"",
+    "pass": true
+  },
+  {
+    "id": "2e",
+    "name": "Tenant A context inserts a tenant B row",
+    "expected": "rejected by WITH CHECK",
+    "actual": "new row violates row-level security policy for table \"product\"",
+    "pass": true
+  },
+  {
+    "id": "2f",
+    "name": "Tenant A context updates tenant B rows by id",
+    "expected": "0 rows updated",
+    "actual": "0 rows updated",
+    "pass": true
+  },
+  {
+    "id": "2g",
+    "name": "Session-level set_config(..., false), next request sets nothing",
+    "expected": "leaks: next request sees tenant A (this is the bug the design avoids)",
+    "actual": "10 rows visible",
+    "pass": true
+  },
+  {
+    "id": "3a",
+    "name": "Setting on a brand-new connection",
+    "expected": "NULL",
+    "actual": "null",
+    "pass": true
+  },
+  {
+    "id": "3b",
+    "name": "Setting after an earlier transaction set it locally",
+    "expected": "'' (empty string, not NULL)",
+    "actual": "\"\"",
+    "pass": true
+  },
+  {
+    "id": "3c",
+    "name": "Old draft's expression current_setting(...)::uuid on a reused connection",
+    "expected": "error, so every query on that connection fails",
+    "actual": "invalid input syntax for type uuid: \"\"",
+    "pass": true
+  },
+  {
+    "id": "3d",
+    "name": "Fixed expression nullif(current_setting(...), '')::uuid",
+    "expected": "NULL in both cases, 0 rows",
+    "actual": "fresh=null, reused=null",
+    "pass": true
+  },
+  {
+    "id": "3e",
+    "name": "Malformed tenant id in the setting",
+    "expected": "query errors (fails closed)",
+    "actual": "invalid input syntax for type uuid: \"not-a-uuid\"",
+    "pass": true
+  },
+  {
+    "id": "4a",
+    "name": "Migration login without SET ROLE",
+    "expected": "no access (membership is INHERIT FALSE)",
+    "actual": "permission denied for schema app",
+    "pass": true
+  },
+  {
+    "id": "4b",
+    "name": "Table owner, FORCE ROW LEVEL SECURITY on, no tenant",
+    "expected": "0 rows (owner is not exempt)",
+    "actual": "0 rows",
+    "pass": true
+  },
+  {
+    "id": "4c",
+    "name": "Table owner, FORCE off",
+    "expected": "all 20 rows (owner bypasses RLS)",
+    "actual": "20 rows",
+    "pass": true
+  },
+  {
+    "id": "4d",
+    "name": "Migration as owner: add column, index, CHECK, then backfill",
+    "expected": "DDL works; the backfill updates 0 rows (RLS hides them)",
+    "actual": "DDL ok: true; backfill updated 0",
+    "pass": true
+  },
+  {
+    "id": "4e",
+    "name": "Cross-tenant backfill as app_xtenant, granted only for that migration",
+    "expected": "needs an explicit grant; then updates all 20 rows",
+    "actual": "before grant: denied; after: 20 rows",
+    "pass": true
+  },
+  {
+    "id": "5a",
+    "name": "app_user escalation attempts (10)",
+    "expected": "all denied",
+    "actual": "SET ROLE app_owner: denied; SET ROLE app_worker: denied; SET ROLE app_xtenant: denied; SET SESSION AUTHORIZATION app_worker: denied; CREATE TABLE: denied; DISABLE ROW LEVEL SECURITY: denied; DROP POLICY: denied; ALTER ROLE ... BYPASSRLS: denied; call cross-tenant function: denied; CREATE in public: denied",
+    "pass": true
+  },
+  {
+    "id": "5b",
+    "name": "app_user sets another tenant id itself",
+    "expected": "allowed (limit of RLS; SQL injection must be prevented in code)",
+    "actual": "10 tenant B rows visible",
+    "pass": true
+  },
+  {
+    "id": "5c",
+    "name": "Worker claims jobs, no tenant set",
+    "expected": "sees all 3 jobs, 0 products",
+    "actual": "3 jobs, 0 products",
+    "pass": true
+  },
+  {
+    "id": "5d",
+    "name": "Worker runs a tenant B job (sets tenant per job transaction)",
+    "expected": "10 products, tenant B only",
+    "actual": "10 products",
+    "pass": true
+  },
+  {
+    "id": "5e",
+    "name": "Worker: insert products, read sessions directly, SET ROLE app_xtenant",
+    "expected": "all denied (not granted)",
+    "actual": "insert: denied; sessions: denied; set role: denied",
+    "pass": true
+  },
+  {
+    "id": "5f",
+    "name": "Worker calls the one cross-tenant maintenance function",
+    "expected": "deletes 2 expired sessions across both tenants, keeps 2",
+    "actual": "deleted 2, 2 left",
+    "pass": true
+  },
+  {
+    "id": "5g",
+    "name": "Worker opens a 6th connection (CONNECTION LIMIT 5)",
+    "expected": "refused",
+    "actual": "too many connections for role \"app_worker\"",
+    "pass": true
+  },
+  {
+    "id": "5h",
+    "name": "Backups: pg_dump as app_backup, as app_user; app_backup tries to write",
+    "expected": "backup dumps all 20 rows; app_user dump refused; backup cannot write",
+    "actual": "backup rows: 20; app_user: pg_dump: error: query failed: ERROR:  query would be affected by row-level security policy for table \"product\"; backup delete: denied",
+    "pass": true
+  },
+  {
+    "id": "6a",
+    "name": "PgBouncer (transaction mode, 1 server connection): client 1 sets tenant locally, client 2 reads",
+    "expected": "client 2 gets the same server connection and sees 0 rows",
+    "actual": "same server connection: true; client 1 10 rows, client 2 0 rows; parameterised query ok: true",
+    "pass": true
+  },
+  {
+    "id": "6b",
+    "name": "PgBouncer: client 1 uses session-level set_config, client 2 reads",
+    "expected": "leaks to a different client (the bug the design avoids)",
+    "actual": "client 2 sees 10 tenant A rows",
+    "pass": true
+  },
+  {
+    "id": "7a",
+    "name": "View without security_invoker (owner-run, FORCE off) vs with it",
+    "expected": "default view leaks all tenants; security_invoker view shows tenant A only",
+    "actual": "default: 10 rows; security_invoker: 3 rows",
+    "pass": true
+  },
+  {
+    "id": "7b",
+    "name": "Same default view once FORCE is on",
+    "expected": "0 rows (owner has no policy, fails closed)",
+    "actual": "0 rows",
+    "pass": true
+  },
+  {
+    "id": "7c",
+    "name": "EXPLAIN as app_user, tenant A set, 100,020 products",
+    "expected": "index scan on (tenant_id, ...), no sequential scan",
+    "actual": "Index Scan using product_tenant_name_idx on product  (cost=0.43..8.45 rows=1 width=23) |   Index Cond: ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) AND (name = 'p3'::text))",
+    "pass": true
+  }
+]

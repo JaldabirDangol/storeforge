@@ -1,0 +1,35 @@
+# Build context for infrastructure/docker/Dockerfile.* (context = repository root).
+# Keep secrets, local installs and build output out of the context: the image
+# builds everything from source with bun install --frozen-lockfile.
+
+# Version control and editor files
+.git
+.github
+.vscode
+.idea
+.DS_Store
+
+# Secrets: never send an env file into a build
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+
+# Dependencies and build output (rebuilt inside the image)
+node_modules
+**/node_modules
+**/dist
+**/.output
+**/.vinxi
+**/.tanstack
+**/.turbo
+**/coverage
+*.log
+**/*.log
+
+# Not needed to build the api or the web image
+docs
+tests
+infrastructure
+apps/mobile

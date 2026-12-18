@@ -1,0 +1,19 @@
+import { Module, type DynamicModule } from '@nestjs/common';
+import { HealthModule } from './modules/health/health.module.js';
+import { ConfigModule, type AppConfig } from './platform/config/index.js';
+import { DbModule } from './platform/db/index.js';
+import { HttpPlatformModule } from './platform/http/index.js';
+
+/**
+ * Root module. Built from an already parsed {@link AppConfig} so that main.ts,
+ * the OpenAPI emitter and tests each decide where configuration comes from.
+ */
+@Module({})
+export class AppModule {
+  static forRoot(config: AppConfig): DynamicModule {
+    return {
+      module: AppModule,
+      imports: [ConfigModule.forRoot(config), DbModule, HttpPlatformModule, HealthModule],
+    };
+  }
+}

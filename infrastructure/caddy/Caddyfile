@@ -1,0 +1,80 @@
+# storeforge reverse proxy (architecture section 11 and Issue 3).
+#
+# One site block per audience. A browser only talks to the host it loaded the page
+# from, and each host forwards only its own /api/v1 paths to the api:
+#   ADMIN_HOST   dashboard: /api/v1/auth, /api/v1/admin, /api/v1/health, rest to web
+#   https://     every storefront host (STORE_HOST, hosted store subdomains, custom
+#                domains) through on-demand TLS: /api/v1/store, rest to web
+#   API_HOST     optional, for mobile apps and integrations: sites/api-host.caddy
+# /internal/* is never forwarded from outside. The api checks the host audience
+# again (HostAudienceGuard) and answers 404 for anything a host does not serve.
+# The Content-Security-Policy comes from the web app (per-request nonces).
+#
+# Values come from the caddy container's environment (compose.yml): ADMIN_HOST, API_HOST.
+{
+	# Caddy asks the api before it requests a certificate for a store host. The api
+	# answers 2xx only for a verified tenant_domain row, so nobody can make this
+	# server request certificates for names it does not serve.
+	on_demand_tls {
+		ask http://api:3000/internal/tls/ask
+	}
+}
+
+(common) {
+	encode zstd gzip
+	request_body {
+		max_size 10MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+		-X-Powered-By
+	}
+	# Internal endpoints (TLS ask, metrics) are reachable only on the internal hop.
+	handle /internal/* {
+		respond 404
+	}
+}
+
+# Dashboard: admin.example.com, or app.<platform>.com when hosted.
+{$ADMIN_HOST} {
+	import common
+	handle /api/v1/auth/* {
+		reverse_proxy api:3000
+	}
+	handle /api/v1/admin/* {
+		reverse_proxy api:3000
+	}
+	handle /api/v1/health/* {
+		reverse_proxy api:3000
+	}
+	handle /api/* {
+		respond 404
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}
+
+# Optional extra sites. sites/api-host.caddy.example holds the API_HOST block;
+# copy it to sites/api-host.caddy once API_HOST is set in .env.
+import sites/*.caddy
+
+# Every storefront host: the shop host, hosted store subdomains, custom domains.
+https:// {
+	import common
+	tls {
+		on_demand
+	}
+	handle /api/v1/store/* {
+		reverse_proxy api:3000
+	}
+	handle /api/* {
+		respond 404
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}

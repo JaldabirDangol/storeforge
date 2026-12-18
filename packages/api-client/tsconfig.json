@@ -1,0 +1,10 @@
+{
+  "extends": "@storeforge/config/tsconfig/library.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "noEmit": true,
+    "lib": ["ES2024", "DOM"],
+    "types": []
+  },
+  "include": ["src", "test", "vitest.config.ts"]
+}

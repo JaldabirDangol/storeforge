@@ -1,0 +1,28 @@
+{
+  "name": "better-auth-poc",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "node --test --test-concurrency=1 dist/test/auth.test.js"
+  },
+  "dependencies": {
+    "@better-auth/api-key": "^1.7.30",
+    "@nestjs/common": "^12.7.2",
+    "@nestjs/core": "^12.7.2",
+    "@nestjs/platform-express": "^12.7.2",
+    "@node-rs/argon2": "^2.2.2",
+    "@thallesp/nestjs-better-auth": "^2.8.1",
+    "better-auth": "^1.7.30",
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "typescript": "^6.0.3"
+  }
+}
