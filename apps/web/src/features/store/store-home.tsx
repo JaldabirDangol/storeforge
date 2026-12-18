@@ -1,4 +1,4 @@
-import { EmptyState } from '../empty-state';
+import { EmptyState } from '@storeforge/ui';
 
 /** Storefront home. Sections (hero, categories, product grid) arrive with the catalog. */
 export function StoreHome({ storeName }: { storeName: string }) {

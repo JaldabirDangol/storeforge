@@ -2,7 +2,22 @@
 
 This file lists the UI components the dashboard and storefront need, which shadcn/ui component each one starts from, how we change it, which states it must draw (loading, empty, error, success, disabled) and its accessibility rules. It turns the "Component strategy" part of [design-system.md](design-system.md) into a checklist for `packages/ui`. Token names used here are defined in [tokens.md](tokens.md). Where this file adds detail that design-system.md does not state, the detail is marked **proposed**.
 
-**Status: not built yet.** The base set (forms, table, dialog, toast) is Phase 1b, task 12; the dashboard and storefront shells are tasks 13 and 14; commerce-specific components arrive with the Phase 2 screens that need them ([../roadmap/roadmap.md](../roadmap/roadmap.md)). The "Phase" column below says when each component is first needed.
+**Status: Phase 1b base set built** (tasks 12 to 14, branch `feat/ui-shells`); commerce-specific components arrive with the Phase 2 screens that need them ([../roadmap/roadmap.md](../roadmap/roadmap.md)). The "Phase" column below says when each component is first needed.
+
+### What was built differently from this plan (Phase 1b)
+
+- **Dialog, Confirmation dialog, Sheet and the mobile drawer** use the native `<dialog>` element (`showModal`), not Radix Dialog. The browser traps focus, makes the page inert and handles Escape; our wrapper returns focus to the trigger, blocks dismissal while a destructive action runs, and starts focus on the safe button. Reason: no extra JavaScript on the storefront, which needs the drawer and has a 150 KB budget. The right sheet is full width below 768 px rather than a bottom sheet (`side="bottom"` exists for screens that want it).
+- **Toast** is our own small provider (`ToastProvider`, `useToast`), not sonner: polite region for success and info, assertive region for errors, errors stay until dismissed, at most three, timers pause on hover and focus, durations from `toast-duration`. Reason: the rules above are specific enough that a wrapper around sonner would be larger than the component.
+- **Select** is the native `<select>` everywhere for now. The Radix select for the dashboard was not needed by any 1b screen.
+- **Checkbox, Radio group and Switch** are native inputs (and a `role="switch"` button), styled with tokens, rather than Radix primitives.
+- **Dropdown menu, Tooltip and Popover** use Radix as planned (`@radix-ui/react-dropdown-menu`, `-tooltip`, `-popover`).
+- **Data table** ships as styled table primitives (`Table`, `TableHeaderCell` with `aria-sort` sort buttons, `TableState` for loading, empty and error rows). TanStack Table is added with the first Phase 2 list screen; the stacked card layout on phones and the bulk-action bar come with it.
+- **Theme switch** lives in the dashboard account menu (Light, Dark, System). The choice is saved in an `sf_theme` cookie and applied on the server render; saving it per user waits for the account settings API.
+- **Sidebar collapse** is remembered in an `sf_sidebar` cookie, so the server renders the right width.
+- **Command menu** lists pages only (Phase 1b scope); it is a combobox in a native dialog and opens without animation.
+- **Store theme engine** (`storeThemeCss` in `packages/ui`) turns the merchant's brand colour into the accent family for light and dark and is rendered on the server as a `<style>` block hoisted into `<head>`. Derived tokens added: `on-danger`, `surface-raised`, `overlay`, `skeleton`, and `brand` / `on-brand` (the original brand colour for the promo bar and logo mark).
+- **No `/dev/ui` route yet.** Component states are covered by Testing Library tests; the review route is still an open item below.
+- Also built: Banner (inline banner), Avatar, Breadcrumbs, Skip link, Page header, Money, Empty state, Skeleton, Icon button. The storefront search button is a placeholder until search exists (Phase 2).
 
 ## How components are organised
 

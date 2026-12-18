@@ -23,6 +23,8 @@ const textPairs: Array<[string, string, string]> = [
   ['accent', 'surface', 'links in panels'],
   ['on-accent', 'accent', 'primary button label'],
   ['on-accent', 'accent-hover', 'primary button label on hover'],
+  ['on-danger', 'danger', 'destructive button label'],
+  ['text-primary', 'surface-raised', 'text in menus and dialogs'],
   ['text-primary', 'accent-subtle', 'selected navigation item'],
   ['success', 'success-subtle', 'success badge'],
   ['warning', 'warning-subtle', 'warning badge'],

@@ -25,7 +25,7 @@ export const buttonVariants = cva(
           'border-transparent bg-transparent text-text-secondary hover:bg-surface-sunken hover:text-text-primary',
         /** Danger fill. Always behind a confirm or undo. */
         destructive:
-          'border-danger bg-danger text-on-accent hover:border-danger-hover hover:bg-danger-hover',
+          'border-danger bg-danger text-on-danger hover:border-danger-hover hover:bg-danger-hover',
       },
       size: {
         /** 32 px on desktop, 40 px on touch screens. */

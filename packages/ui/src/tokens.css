@@ -43,6 +43,17 @@
   --info: oklch(0.52 0.11 250);
   --info-subtle: oklch(0.95 0.025 250);
   --neutral-subtle: oklch(0.95 0.004 250);
+  --on-danger: oklch(1 0 0);
+
+  /* Derived (tokens.md, proposed): raised surfaces, scrim, skeletons */
+  --surface-raised: oklch(1 0 0);
+  --overlay: oklch(0.22 0.01 250 / 0.4);
+  --skeleton: oklch(0.965 0.004 80);
+
+  /* Merchant brand colour for the storefront promo bar and logo mark; the
+     store theme overrides it. Outside a store it follows the accent. */
+  --brand: var(--accent);
+  --on-brand: var(--on-accent);
 
   /* Elevation: dashboard panels use borders; these are for menus and dialogs */
   --elevation-popover: 0 1px 2px oklch(0.2 0.01 250 / 0.06), 0 8px 24px oklch(0.2 0.01 250 / 0.1);
@@ -124,6 +135,10 @@
   --info: oklch(0.74 0.11 250);
   --info-subtle: oklch(0.28 0.04 250);
   --neutral-subtle: oklch(0.26 0.006 250);
+  --on-danger: oklch(0.17 0.01 250);
+  --surface-raised: oklch(0.25 0.007 250);
+  --overlay: oklch(0.1 0.006 250 / 0.6);
+  --skeleton: oklch(0.24 0.006 250);
   --elevation-popover: 0 0 0 1px var(--border), 0 8px 24px oklch(0 0 0 / 0.4);
   --elevation-dialog: 0 0 0 1px var(--border), 0 16px 40px oklch(0 0 0 / 0.5);
 }
@@ -153,6 +168,10 @@
     --info: oklch(0.74 0.11 250);
     --info-subtle: oklch(0.28 0.04 250);
     --neutral-subtle: oklch(0.26 0.006 250);
+    --on-danger: oklch(0.17 0.01 250);
+    --surface-raised: oklch(0.25 0.007 250);
+    --overlay: oklch(0.1 0.006 250 / 0.6);
+    --skeleton: oklch(0.24 0.006 250);
     --elevation-popover: 0 0 0 1px var(--border), 0 8px 24px oklch(0 0 0 / 0.4);
     --elevation-dialog: 0 0 0 1px var(--border), 0 16px 40px oklch(0 0 0 / 0.5);
   }

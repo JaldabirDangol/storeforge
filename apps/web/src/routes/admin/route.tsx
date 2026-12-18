@@ -1,18 +1,9 @@
 import { Outlet, createFileRoute } from '@tanstack/react-router';
-import { AdminShell } from '../../features/admin/admin-shell';
 
-/** Dashboard layout. Each child page is code-split and loaded on demand. */
+/** Every dashboard page, signed in or not, stays out of search engines. */
 export const Route = createFileRoute('/admin')({
   head: () => ({
     meta: [{ title: 'Dashboard · StoreForge' }, { name: 'robots', content: 'noindex' }],
   }),
-  component: AdminLayout,
+  component: Outlet,
 });
-
-function AdminLayout() {
-  return (
-    <AdminShell>
-      <Outlet />
-    </AdminShell>
-  );
-}

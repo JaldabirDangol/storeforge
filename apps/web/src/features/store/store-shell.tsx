@@ -1,52 +1,34 @@
-import { Link } from '@tanstack/react-router';
+import { SkipLink, storeThemeCss } from '@storeforge/ui';
 import type { ReactNode } from 'react';
-import { BagIcon, SearchIcon } from '../icons';
-
-export interface StoreInfo {
-  name: string;
-}
+import type { Storefront } from '../../server/storefront';
+import { StoreFooter } from './store-footer';
+import { StoreHeader } from './store-header';
 
 /**
- * Storefront chrome. The merchant's name, logo and brand color lead; the
- * platform stays quiet. Real store settings come from the API later.
+ * Storefront chrome. The merchant's name, logo and brand colour lead; the
+ * platform stays quiet. The accent derived from the brand colour is rendered
+ * on the server as a <style> block React hoists into <head>, so the first
+ * paint already has the store's colours. Body text is 16 px.
  */
-export function StoreShell({ store, children }: { store: StoreInfo; children: ReactNode }) {
+export function StoreShell({ store, children }: { store: Storefront; children: ReactNode }) {
+  const themeCss = storeThemeCss(store.brandColor);
   return (
-    <div className="flex min-h-dvh flex-col bg-bg text-md">
-      <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex h-14 max-w-[1240px] items-center gap-4 px-4 sm:px-6">
-          <Link to="/" className="text-lg font-semibold text-text-primary no-underline">
-            {store.name}
-          </Link>
-          <div className="ml-auto flex items-center gap-1">
-            <button
-              type="button"
-              aria-label="Search"
-              className="flex size-11 items-center justify-center rounded-md text-text-secondary hover:bg-surface-sunken [&>svg]:size-5"
-            >
-              <SearchIcon />
-            </button>
-            <button
-              type="button"
-              aria-label="Bag, 0 items"
-              className="flex size-11 items-center justify-center rounded-md text-text-secondary hover:bg-surface-sunken [&>svg]:size-5"
-            >
-              <BagIcon />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 py-8 sm:px-6 sm:py-12">
+    <div data-store-theme className="flex min-h-dvh flex-col bg-surface text-md text-text-primary">
+      {themeCss ? (
+        <style href="sf-store-theme" precedence="default">
+          {themeCss}
+        </style>
+      ) : null}
+      <SkipLink />
+      <StoreHeader store={store} />
+      <main
+        id="main"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-310 flex-1 px-4 py-8 outline-none sm:px-6 sm:py-12 lg:px-8"
+      >
         {children}
       </main>
-
-      <footer className="border-t border-border bg-surface">
-        <div className="mx-auto flex max-w-[1240px] flex-col gap-1 px-4 py-6 text-sm text-text-secondary sm:flex-row sm:justify-between sm:px-6">
-          <span>{store.name}</span>
-          <span className="text-text-muted">Powered by StoreForge</span>
-        </div>
-      </footer>
+      <StoreFooter store={store} />
     </div>
   );
 }

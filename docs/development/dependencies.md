@@ -60,6 +60,10 @@ The shopper sign-in module (email codes, sessions, guest cart, claiming) is our 
 | Tailwind CSS | Styling against the design tokens | Pin at Phase 1 setup | Default breakpoints (640, 768, 1024, 1280, 1536). |
 | shadcn/ui | Component source copied into `packages/ui` and restyled | Not a runtime dependency; record the copy date and source version in `packages/ui` | Its underlying primitives (for example Radix) become dependencies of `packages/ui` and are pinned at Phase 1 setup. |
 | TanStack Query | Data fetching and caching with per-resource `staleTime` | Pin at Phase 1 setup | |
+| `@radix-ui/react-dropdown-menu` | Menu button pattern (account menu, row actions, "More"): arrow keys, typeahead, focus return | **2.3.1, exact** | Phase 1b (task 12). Chosen over hand-writing the WAI-ARIA menu pattern; it is the primitive shadcn/ui's dropdown menu wraps. Dashboard bundle only. MIT, WorkOS-maintained. Exit: copy the menu pattern into `packages/ui` (about 2 days). Covered by `packages/ui` overlay tests. |
+| `@radix-ui/react-tooltip` | Tooltips on dashboard icon buttons (hover and focus) | **1.5.1, exact** | Phase 1b. Shares Radix's positioning code with the menu and popover, so the three cost about one library. Dashboard only; the storefront has no tooltips. |
+| `@radix-ui/react-popover` | Non-modal anchored panels (filters, pickers in Phase 2) | **1.4.1, exact** | Phase 1b. Same reasons and exit plan as the menu. |
+| `@testing-library/user-event` (apps/web, dev only) | Realistic typing and clicking in web component tests | **14.6.15, exact** | Already used by `packages/ui`; added to `apps/web` for the sign-in and navigation tests. |
 | TanStack Table | Dashboard data tables | Pin at Phase 1 setup | |
 | web-vitals | LCP, INP and CLS beacon in production | Pin when the beacon is added | |
 | Inter (font) | UI typeface; a Devanagari font is in the tokens for later Nepali support | Self-hosted, subset and preloaded | See [../design/design-system.md](../design/design-system.md). |
