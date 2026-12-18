@@ -18,9 +18,12 @@
     "test": "turbo run test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "dev:services": "docker compose -f infrastructure/compose/compose.dev.yml up -d",
     "db:up": "docker compose -f infrastructure/compose/compose.dev.yml up -d postgres",
     "db:down": "docker compose -f infrastructure/compose/compose.dev.yml down",
-    "db:migrate": "turbo run build --filter=@storeforge/db && bun run --filter @storeforge/db db:migrate"
+    "db:migrate": "turbo run build --filter=@storeforge/db && bun run --filter @storeforge/db db:migrate",
+    "db:generate": "bun run --filter @storeforge/db db:generate",
+    "openapi": "bun run --filter @storeforge/api openapi:emit && bun run --filter @storeforge/api-client generate"
   },
   "devDependencies": {
     "@storeforge/config": "workspace:*",

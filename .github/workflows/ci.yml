@@ -1,5 +1,7 @@
 # storeforge CI: format, build, typecheck, lint and test every workspace against a
-# real PostgreSQL 18, check the compose files, and build both Docker images.
+# real PostgreSQL 18, apply the migrations to an empty database and run the RLS audit,
+# check that nothing generated is stale, check the compose files, scan dependencies and
+# history (audit job), and build both Docker images.
 # Actions are pinned to full commit SHAs; the comment names the release.
 
 name: CI
@@ -65,14 +67,107 @@ jobs:
       - name: Build, typecheck, lint and test
         run: bunx turbo run build typecheck lint test
 
+      # The tests already migrate their own databases; this runs the real CLI the
+      # migrate container uses, as app_migrate, on a database nobody has touched.
+      # The role passwords match the test defaults (test/support/env.ts), so the
+      # cluster-wide roles keep the passwords the test suites expect.
+      - name: Apply migrations to an empty database, twice, then run the RLS audit
+        env:
+          BOOTSTRAP_DATABASE_URL: postgres://postgres:postgres@localhost:5432/sf_ci_migrate
+          MIGRATION_DATABASE_URL: postgres://app_migrate:test-app-migrate@localhost:5432/sf_ci_migrate
+          AUDIT_DATABASE_URL: postgres://postgres:postgres@localhost:5432/sf_ci_migrate
+          APP_MIGRATE_PASSWORD: test-app-migrate
+          APP_USER_PASSWORD: test-app-user
+          APP_WORKER_PASSWORD: test-app-worker
+          APP_BACKUP_PASSWORD: test-app-backup
+        run: |
+          psql "$TEST_DATABASE_ADMIN_URL" -v ON_ERROR_STOP=1 -c 'CREATE DATABASE sf_ci_migrate'
+          bun run --filter @storeforge/db db:migrate
+          bun run --filter @storeforge/db db:migrate
+          bun run --filter @storeforge/db db:audit
+
+      - name: Check that drizzle-kit has no pending schema changes
+        working-directory: packages/db
+        run: |
+          timeout 120 bunx drizzle-kit generate
+          if [ -n "$(git status --porcelain -- migrations)" ]; then
+            git status --porcelain -- migrations
+            echo '::error::packages/db/src/schema has changes without a migration. Run "bun run db:generate" and commit the result.'
+            exit 1
+          fi
+
+      # apps/api's openapi test already fails when openapi.json is stale; this checks
+      # the typed client generated from it.
+      - name: Check that the generated API client matches openapi.json
+        run: |
+          bun run --filter @storeforge/api-client generate
+          git diff --exit-code -- packages/api-client/src/schema.d.ts || {
+            echo '::error::packages/api-client/src/schema.d.ts is stale. Run "bun run openapi" and commit the result.'
+            exit 1
+          }
+
       - name: Check compose files and credential separation
         run: |
           docker compose -f infrastructure/compose/compose.yml --env-file .env.example --profile '*' config --quiet
           docker compose -f infrastructure/compose/compose.dev.yml --profile '*' config --quiet
+          for caddyfile in Caddyfile Caddyfile.dev; do
+            docker run --rm -v "$PWD/infrastructure/caddy:/etc/caddy:ro" -e ADMIN_HOST=admin.example.com \
+              caddy:2.11.9-alpine caddy validate --config "/etc/caddy/$caddyfile" --adapter caddyfile
+          done
           infrastructure/scripts/check-compose-credentials.sh
 
       - name: Check shell scripts
         run: shellcheck infrastructure/scripts/*.sh infrastructure/compose/postgres-init/*.sh
+
+  audit:
+    name: Audit (dependencies, secrets)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out (full history for the secret scan)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Known vulnerabilities in bun.lock. Accepted ones are listed, with reason and
+      # review date, in osv-scanner.toml. Fails on any remaining advisory rated high or
+      # critical (CVSS 7.0 or more) and on unrated ones (for example malicious-package
+      # entries); lower ones are printed but do not fail the job.
+      - name: OSV-Scanner on bun.lock
+        run: |
+          set +e
+          docker run --rm -v "$PWD:/src:ro" -w /src \
+            ghcr.io/google/osv-scanner:v2.8.0@sha256:ac5adadd5ad1bedcb2b09b68f7955084237754dbcc2cb77220fdb05d3d71cb7e \
+            scan source --config=/src/osv-scanner.toml --lockfile=/src/bun.lock --format=json > "$RUNNER_TEMP/osv.json"
+          status=$?
+          set -e
+          # 0: nothing found; 1: vulnerabilities found; anything else: the scan itself failed.
+          if [ "$status" -gt 1 ]; then
+            echo "::error::osv-scanner failed with exit code $status"
+            exit "$status"
+          fi
+          jq -r '.results[]?.packages[]? as $p | $p.groups[]? |
+            "\($p.package.name)@\($p.package.version)  \(.ids | join(","))  severity \(if (.max_severity // "") == "" then "unrated" else .max_severity end)"' \
+            "$RUNNER_TEMP/osv.json"
+          blocking="$(jq '[.results[]?.packages[]?.groups[]? |
+            select((.max_severity // "") == "" or ((.max_severity | tonumber? // 10) >= 7))] | length' \
+            "$RUNNER_TEMP/osv.json")"
+          if [ "$blocking" -gt 0 ]; then
+            echo "::error::$blocking high, critical or unrated advisories without a recorded exception (osv-scanner.toml)"
+            exit 1
+          fi
+          echo "osv-scanner: no high, critical or unrated advisories without a recorded exception"
+
+      # Secrets committed anywhere in the history. Allow-listed sample values are in
+      # .gitleaks.toml.
+      - name: gitleaks on the full history
+        run: |
+          # gitleaks runs git inside the container, as another user than the checkout's owner.
+          docker run --rm -v "$PWD:/repo:ro" -w /repo \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+            ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git --redact --verbose --no-banner --config=/repo/.gitleaks.toml /repo
 
   docker:
     name: Build Docker images (${{ matrix.image }})

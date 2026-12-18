@@ -11,7 +11,7 @@
    bunx turbo run build typecheck lint test
    ```
 4. Open the pull request against `main`. Describe what changed and why, and how you tested it. Link the plan in `docs/` it follows, or say which plan it changes.
-5. CI must be green: format, build, typecheck, lint and tests (against PostgreSQL 18), compose checks and both Docker image builds.
+5. CI must be green: format, build, typecheck, lint and tests (against PostgreSQL 18), migrations on an empty database with the RLS audit, generated-file checks, compose and Caddy checks, the audit job (OSV-Scanner, gitleaks) and both Docker image builds. Fill in the pull request template, including its code quality checklist.
 6. Squash-merge. The squash commit message follows the commit rules below.
 
 Never commit secrets: no `.env` files, keys or passwords. `.env.example` holds placeholders only.

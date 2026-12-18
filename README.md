@@ -22,11 +22,11 @@ storeforge/
 │   └── config/               Shared tsconfig and ESLint presets
 ├── infrastructure/
 │   ├── docker/               Dockerfile.api (api, worker, migrate) and Dockerfile.web
-│   ├── compose/              compose.yml (production, one business per server), compose.dev.yml (local PostgreSQL)
-│   ├── caddy/                Caddyfile: HTTPS, one site block per audience, on-demand TLS for store hosts
+│   ├── compose/              compose.yml (production, one business per server), compose.dev.yml (local PostgreSQL, Mailpit, S3 storage, Caddy)
+│   ├── caddy/                Caddyfile (production) and Caddyfile.dev (local), sharing snippets/routes.caddy
 │   └── scripts/              backup.sh, restore.sh, create-admin.sh, check-compose-credentials.sh
 ├── docs/                     Every plan: architecture, features, security, design, operations, decisions
-└── .github/workflows/        CI: format, build, typecheck, lint, test against PostgreSQL 18, Docker builds
+└── .github/workflows/        CI (format, build, typecheck, lint, test, migrations, audit, Docker builds), staging deploy
 ```
 
 `apps/mobile` (Expo) arrives in Phase 4, after launch.
@@ -35,13 +35,13 @@ storeforge/
 
 - [Bun](https://bun.sh) 1.4.4 (installs packages and runs scripts)
 - Node.js 26 (every Docker image runs on Node 26; `.nvmrc` says 26)
-- Docker with Compose v2 (local PostgreSQL and the production stack)
+- Docker with Compose v2 (the local services and the production stack)
 
 ## Quick start (local development)
 
 ```sh
 bun install                 # install every workspace
-bun run db:up               # PostgreSQL 18 on 127.0.0.1:5432 (infrastructure/compose/compose.dev.yml)
+bun run dev:services        # PostgreSQL 18, Mailpit, S3 storage and Caddy (infrastructure/compose/compose.dev.yml)
 ```
 
 On its first start the dev database runs `packages/db/sql/000_roles.sql`, which creates the six database roles with dev passwords (listed at the top of `compose.dev.yml`). Then apply the migrations as `app_migrate`:
@@ -56,7 +56,7 @@ Create a `.env` at the repository root for development (Bun loads it; git ignore
 
 ```sh
 DATABASE_URL=postgres://app_user:app_user_dev@127.0.0.1:5432/storeforge
-ADMIN_HOST=admin.localhost
+ADMIN_HOST=app.localhost
 STORE_HOST=shop.localhost
 TEST_DATABASE_ADMIN_URL=postgres://postgres:postgres@127.0.0.1:5432/postgres
 ```
@@ -67,7 +67,7 @@ Then start everything:
 bun run dev
 ```
 
-Email in development goes to Mailpit: `docker compose -f infrastructure/compose/compose.dev.yml --profile mail up -d`, then open http://127.0.0.1:8025.
+Then open https://app.localhost (dashboard) and https://shop.localhost (storefront). Caddy serves them with certificates from its local CA; trust its root once (the command is at the `caddy` service in `compose.dev.yml`). Email in development goes to Mailpit at http://127.0.0.1:8025; files go to the local S3 storage (RustFS) at http://127.0.0.1:9000, bucket `storeforge-media`. If port 5432 (or another one) is taken, set `POSTGRES_PORT` and friends; see the top of `compose.dev.yml`.
 
 ## Common commands
 
@@ -79,7 +79,8 @@ Email in development goes to Mailpit: `docker compose -f infrastructure/compose/
 | `bun run test`                                                      | Vitest in every workspace (database tests need Postgres) |
 | `bun run format` / `bun run format:check`                           | Prettier write / check                                   |
 | `bunx turbo run build typecheck lint test --filter=@storeforge/api` | Everything for one workspace                             |
-| `bun run db:up` / `bun run db:down`                                 | Start / stop the dev database (data is kept)             |
+| `bun run dev:services`                                              | Start every dev service (database, mail, storage, Caddy) |
+| `bun run db:up` / `bun run db:down`                                 | Start the dev database only / stop everything (data kept) |
 | `docker compose -f infrastructure/compose/compose.dev.yml down -v`  | Wipe the dev database (the role setup runs again)        |
 | `infrastructure/scripts/check-compose-credentials.sh`               | Check each secret reaches only its own container         |
 

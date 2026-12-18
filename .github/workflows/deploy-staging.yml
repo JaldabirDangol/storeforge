@@ -1,0 +1,200 @@
+# storeforge staging deploy (roadmap task 15): after CI passes on main, build the api
+# and web images for that commit, push them to GitHub Container Registry, and deploy
+# them to the staging VPS over SSH. Setup, secrets and variables:
+# docs/deployment/staging.md. Nothing secret is stored in the repository.
+#
+# Actions are pinned to full commit SHAs; the comment names the release.
+
+name: Deploy staging
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  # Redeploy main by hand (for example after fixing the server). Other branches are refused.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One staging deploy at a time; a newer one waits instead of cancelling a half-done deploy.
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+env:
+  # workflow_run builds the exact commit CI tested, not whatever main is now.
+  DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  images:
+    name: Build and push images (${{ matrix.image }})
+    # Only a green CI run for a push to main (never a pull request, never a fork), or
+    # a manual run on main.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        image: [api, web]
+    steps:
+      - name: Check out the tested commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+          persist-credentials: false
+
+      - name: Image name
+        id: image
+        env:
+          OWNER: ${{ github.repository_owner }}
+          IMAGE: ${{ matrix.image }}
+        run: echo "name=ghcr.io/${OWNER,,}/storeforge-${IMAGE}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push storeforge-${{ matrix.image }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: infrastructure/docker/Dockerfile.${{ matrix.image }}
+          push: true
+          tags: |
+            ${{ steps.image.outputs.name }}:sha-${{ env.DEPLOY_SHA }}
+            ${{ steps.image.outputs.name }}:staging
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ env.DEPLOY_SHA }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  deploy:
+    name: Deploy to the staging VPS
+    needs: images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Secrets live in this environment. Restrict it to the main branch in the repository
+    # settings (Environments > staging > Deployment branches).
+    environment:
+      name: staging
+      url: https://${{ vars.STAGING_ADMIN_HOST }}
+    permissions:
+      contents: read
+      # The server pulls the images with this job's short-lived token.
+      packages: read
+    env:
+      SSH_HOST: ${{ secrets.STAGING_SSH_HOST }}
+      SSH_USER: ${{ secrets.STAGING_SSH_USER }}
+      SSH_PORT: ${{ vars.STAGING_SSH_PORT || '22' }}
+      DEPLOY_PATH: ${{ vars.STAGING_DEPLOY_PATH || '/opt/storeforge' }}
+      ADMIN_HOST: ${{ vars.STAGING_ADMIN_HOST }}
+    steps:
+      - name: Check out the tested commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+          persist-credentials: false
+
+      - name: Check the staging settings
+        env:
+          SSH_KEY: ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
+          KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
+        run: |
+          missing=0
+          for name in SSH_HOST SSH_USER SSH_KEY KNOWN_HOSTS ADMIN_HOST; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set for the staging environment (docs/deployment/staging.md)"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      # The host key is pinned from a secret (no ssh-keyscan on first use), so a
+      # changed or spoofed server fails the deploy instead of receiving the token.
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
+          KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/staging
+          chmod 600 ~/.ssh/staging
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host staging
+            HostName $SSH_HOST
+            User $SSH_USER
+            Port $SSH_PORT
+            IdentityFile ~/.ssh/staging
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            UserKnownHostsFile ~/.ssh/known_hosts
+            BatchMode yes
+            ConnectTimeout 20
+          EOF
+
+      # Ships compose.yml, the Caddyfiles, the scripts and the role SQL at this commit.
+      # The server's .env and any sites/*.caddy it enables are never overwritten.
+      - name: Sync the deployment files
+        run: |
+          # Values expand here on purpose, quoted with printf %q for the remote shell.
+          # shellcheck disable=SC2029
+          ssh staging "mkdir -p $(printf '%q' "$DEPLOY_PATH")"
+          rsync -az --delete --relative \
+            --exclude=/infrastructure/compose/.env \
+            --exclude='/infrastructure/caddy/sites/*.caddy' \
+            ./infrastructure/ ./packages/db/sql/ \
+            "staging:$DEPLOY_PATH/"
+
+      - name: Deploy sha-${{ env.DEPLOY_SHA }}
+        env:
+          OWNER: ${{ github.repository_owner }}
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Values expand here on purpose, quoted with printf %q for the remote shell.
+          # shellcheck disable=SC2029
+          printf '%s' "$REGISTRY_TOKEN" |
+            ssh staging "docker login ghcr.io -u $(printf '%q' "$REGISTRY_USER") --password-stdin"
+          # shellcheck disable=SC2029
+          ssh staging "$(printf '%q' "$DEPLOY_PATH")/infrastructure/scripts/deploy.sh $(printf '%q' "${OWNER,,}") sha-$DEPLOY_SHA"
+
+      - name: Log the server out of the registry
+        if: always()
+        run: ssh staging 'docker logout ghcr.io' || true
+
+      - name: Check that staging answers
+        run: |
+          for attempt in $(seq 1 12); do
+            if curl -fsS --max-time 10 "https://$ADMIN_HOST/api/v1/health/ready"; then
+              echo
+              echo "staging is up at https://$ADMIN_HOST"
+              exit 0
+            fi
+            echo "attempt $attempt: not ready yet"
+            sleep 10
+          done
+          echo "::error::https://$ADMIN_HOST/api/v1/health/ready did not answer"
+          exit 1
+
+      - name: Remove the SSH key
+        if: always()
+        run: rm -f ~/.ssh/staging
