@@ -1,0 +1,52 @@
+# Backend modules and dependencies
+
+> Part of the Phase 0 architecture approved by the owner on 17 December 2026. Source: the Phase 0 architecture proposal (full copy in `docs/_source/phase0-architecture-proposal.md`).
+
+### 4. Backend module dependency diagram
+
+Dependencies point one way: business modules depend on the platform layer and on modules below them, never sideways or upward. Twenty-three suggested modules collapse into twelve business modules on a shared platform layer.
+
+*Diagram: Dependencies point down; only checkout orchestrates (API module dependencies · 12 business modules on one platform layer)*
+
+```mermaid
+flowchart TB
+  subgraph business["12 business modules"]
+    checkout["checkout<br/>only orchestrator, nothing calls it"]
+    orders["orders"]
+    cart["cart"]
+    catalog["catalog<br/>pricing"]
+    discounts["discounts"]
+    shipping["shipping"]
+    inventory["inventory"]
+    payments["payments"]
+    customers["customers"]
+    notifications["notifications"]
+    analytics["analytics"]
+    settings["settings"]
+  end
+  platform["Platform layer, knows nothing about commerce<br/>config · db · tenancy · auth · access · audit · jobs · storage · mail · http"]
+  checkout --> cart
+  checkout --> catalog
+  checkout --> discounts
+  checkout --> shipping
+  checkout --> inventory
+  checkout --> payments
+  checkout -->|"hands a finished order"| orders
+  orders --> payments
+  orders --> inventory
+  orders --> customers
+  orders -.->|"outbox events"| notifications
+  orders -.->|"outbox events"| analytics
+  business --> platform
+```
+
+Checkout calls the modules below it; orders reaches payments, inventory and customers directly, and tells notifications and analytics about changes only through outbox events.
+
+Rules that keep it acyclic:
+
+- **Platform layer** (`config`, `db`, `tenancy`, `auth`, `access`, `audit`, `jobs`, `storage`, `mail`, `http`) knows nothing about commerce.
+- **Checkout is the only orchestrator.** It calls cart, catalog pricing, discounts, shipping, inventory and payments, then hands a finished order to orders. Nothing calls checkout.
+- **Side effects flow through events.** Orders emits `order.placed`, `order.cancelled`, `payment.confirmed` into the outbox; notifications, analytics counters and low-stock alerts subscribe. That keeps notifications from importing orders and orders from importing notifications.
+- **Future modules plug in at the same level.** A restaurant module would add `menus`, `tables` and `restaurant-orders`, depend on catalog and payments, and register itself through a `ModuleDefinition` (key, permissions it declares, navigation entries, settings schema). The `tenant_module` table switches it on per business. No dynamic code loading.
+- CI runs a dependency check (dependency-cruiser or ESLint boundaries) that fails on cycles or on imports into another module’s internals.
+

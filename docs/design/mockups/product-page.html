@@ -1,0 +1,323 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Product page, storefront mockup</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap"><script>if(new URLSearchParams(location.search).get('theme')==='dark')document.documentElement.dataset.theme='dark'</script><style>@page{size:1280px 800px;margin:0}
+:root{
+  --bg:oklch(0.985 0.003 80); --surface:oklch(1 0 0); --surface-sunken:oklch(0.965 0.004 80);
+  --border:oklch(0.90 0.005 80); --border-strong:oklch(0.82 0.006 80);
+  --text-primary:oklch(0.22 0.010 250); --text-secondary:oklch(0.45 0.010 250); --text-muted:oklch(0.54 0.010 250);
+  --accent:oklch(0.50 0.10 210); --accent-hover:oklch(0.45 0.10 210); --accent-subtle:oklch(0.95 0.025 210); --on-accent:oklch(0.99 0 0);
+  --success:oklch(0.52 0.12 150); --success-subtle:oklch(0.95 0.035 150);
+  --warning:oklch(0.50 0.12 65); --warning-subtle:oklch(0.95 0.045 80);
+  --danger:oklch(0.53 0.17 27); --danger-subtle:oklch(0.95 0.03 27);
+  --info:oklch(0.52 0.11 250); --info-subtle:oklch(0.95 0.025 250);
+  --neutral-subtle:oklch(0.95 0.004 250);
+  --shadow-pop:0 1px 2px rgba(24,28,36,0.06), 0 8px 24px rgba(24,28,36,0.10);
+  --shadow-sheet:-1px 0 0 var(--border), -16px 0 40px rgba(24,28,36,0.08);
+}
+[data-theme="dark"]{
+  --bg:oklch(0.17 0.006 250); --surface:oklch(0.21 0.006 250); --surface-sunken:oklch(0.15 0.006 250);
+  --border:oklch(0.30 0.008 250); --border-strong:oklch(0.40 0.010 250);
+  --text-primary:oklch(0.96 0.004 250); --text-secondary:oklch(0.75 0.008 250); --text-muted:oklch(0.62 0.008 250);
+  --accent:oklch(0.72 0.11 210); --accent-hover:oklch(0.77 0.11 210); --accent-subtle:oklch(0.28 0.040 210); --on-accent:oklch(0.17 0.01 250);
+  --success:oklch(0.74 0.14 150); --success-subtle:oklch(0.28 0.04 150);
+  --warning:oklch(0.80 0.13 80); --warning-subtle:oklch(0.28 0.04 80);
+  --danger:oklch(0.72 0.15 25); --danger-subtle:oklch(0.28 0.05 25);
+  --info:oklch(0.74 0.11 250); --info-subtle:oklch(0.28 0.04 250);
+  --neutral-subtle:oklch(0.26 0.006 250);
+  --shadow-pop:0 0 0 1px var(--border), 0 8px 24px rgba(0,0,0,0.4);
+  --shadow-sheet:-1px 0 0 var(--border), -16px 0 40px rgba(0,0,0,0.35);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:Inter,"Noto Sans Devanagari",system-ui,sans-serif;color:var(--text-primary);background:var(--bg);
+  font-size:14px;line-height:20px;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+.num{font-variant-numeric:tabular-nums}
+a{color:var(--accent);text-decoration:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;font:500 14px/20px Inter,sans-serif;
+  border:1px solid var(--border-strong);background:var(--surface);color:var(--text-primary);white-space:nowrap}
+.btn svg{width:16px;height:16px}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn-quiet{border-color:transparent;background:transparent;color:var(--text-secondary)}
+.badge{display:inline-block;vertical-align:middle;height:22px;padding:0 8px;border-radius:999px;font-size:12px;line-height:22px;font-weight:500;white-space:nowrap}
+.badge::before{content:"";display:inline-block;vertical-align:1px;margin-right:5px;width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-success{background:var(--success-subtle);color:var(--success)}
+.b-warning{background:var(--warning-subtle);color:var(--warning)}
+.b-danger{background:var(--danger-subtle);color:var(--danger)}
+.b-info{background:var(--info-subtle);color:var(--info)}
+.b-neutral{background:var(--neutral-subtle);color:var(--text-secondary)}
+.b-accent{background:var(--accent-subtle);color:var(--accent)}
+.sample-flag{position:fixed;right:12px;bottom:10px;font-size:11px;line-height:16px;color:var(--text-muted);
+  background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:2px 8px}
+
+:root{--brand:oklch(0.42 0.11 35);--on-brand:oklch(0.99 0 0);
+  --m:oklch(0.42 0.11 35);--m-hover:oklch(0.37 0.11 35);--m-subtle:oklch(0.95 0.02 40);--on-m:oklch(0.99 0 0);
+  --photo:oklch(0.93 0.012 70)}
+[data-theme="dark"]{--m:oklch(0.70 0.12 37);--m-hover:oklch(0.75 0.11 37);--m-subtle:oklch(0.29 0.045 35);--on-m:oklch(0.17 0.01 35)}
+
+body{background:var(--surface);font-size:16px;line-height:24px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.promo{background:var(--brand);color:var(--on-brand);font-size:13px;line-height:18px;text-align:center;padding:7px 16px}
+.hdr{border-bottom:1px solid var(--border)}
+.hdr-in{display:flex;align-items:center;gap:4px;height:56px;padding:0 6px;max-width:1240px;margin:0 auto}
+.ib{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;color:var(--text-primary);flex:none;position:relative}
+.brand{white-space:nowrap;font-weight:650;font-size:17px;letter-spacing:-0.01em;display:flex;align-items:center;gap:9px;color:var(--text-primary);padding:0 4px}
+.mark{width:28px;height:28px;border-radius:7px;background:var(--brand);color:var(--on-brand);display:flex;align-items:center;justify-content:center;flex:none}
+.cats{display:none}
+.icons{margin-left:auto;display:flex;align-items:center}
+.ib i{position:absolute;top:5px;right:3px;background:var(--m);color:var(--on-m);font:600 10px/16px Inter,sans-serif;font-style:normal;min-width:16px;height:16px;border-radius:8px;text-align:center}
+.wrap{max-width:1240px;margin:0 auto}
+.crumbs{font-size:13px;line-height:18px;color:var(--text-secondary);padding:10px 16px}
+.crumbs a{color:var(--text-secondary)}
+.crumbs span{color:var(--text-muted);margin:0 6px}
+.gal{position:relative}
+.gal .main{aspect-ratio:1/1;width:100%;background:var(--photo);overflow:hidden;position:relative}
+.gal .main svg{display:block;width:100%;height:100%}
+.counter{position:absolute;right:12px;bottom:12px;background:oklch(0.22 0.01 250 / 0.72);color:#fff;font-size:12px;line-height:16px;padding:3px 8px;border-radius:999px}
+.illus{position:absolute;left:12px;bottom:12px;font-size:11px;line-height:16px;color:oklch(0.35 0.02 40);background:oklch(0.98 0.01 60 / 0.88);padding:2px 7px;border-radius:999px}
+.dots{display:flex;gap:6px;justify-content:center;padding:10px 0 0}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--border-strong)}
+.dots i.on{background:var(--text-primary);width:18px;border-radius:3px}
+.thumbs{display:none}
+.info{padding:14px 16px 112px}
+h1{font-size:30px;line-height:36px;font-weight:600;letter-spacing:-0.015em;margin:0}
+.price{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:12px 0 0}
+.price b{font-size:26px;line-height:32px;font-weight:650;letter-spacing:-0.01em}
+.price s{color:var(--text-muted);font-size:16px}
+.save{height:24px;padding:0 9px;border-radius:999px;font-size:13px;line-height:24px;font-weight:600;background:var(--success-subtle);color:var(--success)}
+.tax{font-size:13px;line-height:18px;color:var(--text-secondary);margin-top:2px}
+.deliv{margin-top:14px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.deliv .row{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;font-size:14px;line-height:20px}
+.deliv .row + .row{border-top:1px solid var(--border)}
+.deliv .ic{flex:none;margin-top:1px;color:var(--text-secondary)}
+.deliv .chip .ic{margin-top:0;color:inherit}
+.deliv .t{flex:1;min-width:0}
+.deliv b{font-weight:600}
+.deliv .s{display:block;color:var(--text-secondary);font-size:13px;line-height:18px}
+.deliv b + .s{margin-top:1px}
+.chg{flex:none;display:inline-flex;align-items:center;height:44px;padding:0 8px;margin:-12px -8px -12px 0;font-size:14px;font-weight:550;color:var(--m);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-size:13px;font-weight:500;border:1px solid var(--border-strong);color:var(--text-primary)}
+.chip.cod{background:var(--m-subtle);border-color:transparent;color:var(--m)}
+.opt{margin-top:20px}
+.lab{display:flex;align-items:center;justify-content:space-between;font-size:14px;line-height:20px;margin-bottom:8px;min-height:20px}
+.lab b{font-weight:600}
+.lab span{color:var(--text-secondary)}
+.lab a{display:inline-flex;align-items:center;height:44px;margin:-12px 0;font-size:14px;font-weight:500;color:var(--m);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.vgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vb{position:relative;display:flex;align-items:center;gap:10px;min-height:52px;padding:7px 12px;border:1px solid var(--border-strong);border-radius:10px;text-align:left;font-size:14px;line-height:20px;background:var(--surface)}
+.vb small{display:block;color:var(--text-secondary);font-size:12px;line-height:16px}
+.vb.on{border:2px solid var(--text-primary);padding:6px 11px}
+.vb.out{border-style:dashed;color:var(--text-muted)}
+.vb.out small{color:var(--text-muted)}
+.sw{width:24px;height:24px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px oklch(0 0 0 / 0.12)}
+.vb.out .sw{opacity:.5}
+.tick{position:absolute;top:-7px;right:-7px;width:20px;height:20px;border-radius:50%;background:var(--text-primary);color:var(--surface);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--surface)}
+.vb.sz{flex-direction:column;align-items:flex-start;justify-content:center;gap:0}
+.stock{font-size:13px;line-height:18px;color:var(--warning);margin-top:10px;font-weight:550}
+.buy{display:flex;gap:10px;margin-top:20px}
+.qty{display:flex;align-items:center;border:1px solid var(--border-strong);border-radius:10px;height:52px;flex:none;padding:0 3px}
+.qty button{width:44px;height:44px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--text-primary)}
+.qty b{width:24px;text-align:center;font-weight:550}
+.btn-m{flex:1;height:52px;border-radius:10px;background:var(--m);color:var(--on-m);font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;white-space:nowrap}
+.l-d{display:none}
+.ret{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:13px;line-height:18px;color:var(--text-secondary)}
+.ret .ic{flex:none;color:var(--text-secondary)}
+.ret b{color:var(--text-primary);font-weight:600}
+.acc{margin-top:24px;border-top:1px solid var(--border)}
+.acc .it{border-bottom:1px solid var(--border)}
+.acc .hd{display:flex;width:100%;justify-content:space-between;align-items:center;min-height:52px;font-weight:550;font-size:15px;text-align:left}
+.acc .hd .ic{color:var(--text-muted)}
+.acc p{margin:0 0 16px;font-size:15px;line-height:24px;color:var(--text-secondary);max-width:62ch}
+.sticky{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--border);padding:10px 16px 14px;display:flex;align-items:center;gap:14px;box-shadow:0 -8px 24px rgba(24,28,36,0.07);z-index:5}
+.sticky .p{font-size:13px;line-height:18px;color:var(--text-secondary);white-space:nowrap}
+.sticky .p b{display:block;font-size:17px;line-height:22px;color:var(--text-primary);font-weight:650}
+.sticky .btn-m{max-width:220px;margin-left:auto}
+.sample-flag{bottom:auto;top:154px;right:10px}
+[data-theme="dark"] .sw.charcoal{box-shadow:0 0 0 1.5px oklch(0.72 0.005 250)}
+[data-theme="dark"] .vb.out .sw{opacity:.85}
+[data-theme="dark"] .sticky{box-shadow:0 -1px 0 var(--border), 0 -10px 28px rgba(0,0,0,0.55)}
+@media (min-width:1024px){
+  .menu{display:none}
+  .hdr-in{height:64px;padding:0 32px;gap:40px}
+  .brand{padding:0}
+  .cats{display:flex;align-self:stretch;gap:28px;font-size:14px;font-weight:500;white-space:nowrap}
+  .cats a{display:flex;align-items:center;color:var(--text-secondary);border-bottom:2px solid transparent;padding-top:2px}
+  .cats a.on{color:var(--text-primary);border-bottom-color:var(--m)}
+  .icons{margin-right:-10px}
+  .crumbs{padding:16px 32px}
+  .pdp{display:grid;grid-template-columns:72px minmax(0,1fr) 420px;gap:0 32px;padding:0 32px 72px;align-items:start}
+  .thumbs{display:flex;flex-direction:column;gap:12px;position:sticky;top:24px;padding-top:2px}
+  .thumbs i{display:block;width:72px;height:72px;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--border)}
+  .thumbs i.on{outline:2px solid var(--text-primary);outline-offset:2px}
+  .thumbs svg{width:100%;height:100%;display:block}
+  .gal{position:sticky;top:24px}
+  .gal .main{border-radius:12px}
+  .dots{display:none}
+  .info{padding:0 0 32px}
+  h1{font-size:38px;line-height:44px;letter-spacing:-0.02em}
+  .price{margin-top:14px}
+  .price b{font-size:28px;line-height:34px}
+  .sticky{display:none}
+  .l-m{display:none} .l-d{display:inline}
+  .sample-flag{top:auto;bottom:10px}
+}</style></head><body>
+<div class="promo">Cash on delivery across Nepal. Free delivery inside the valley on orders over Rs 5,000.</div>
+<header class="hdr"><div class="hdr-in">
+ <button class="ib menu" aria-label="Menu"><svg class="ic " width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+ <a class="brand" href="#"><span class="mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 21.5 12 12 21.5 2.5 12z"/><path d="M12 8.2 15.8 12 12 15.8 8.2 12z" fill="currentColor" stroke="none"/><path d="M2.5 12h3M18.5 12h3" stroke-linecap="round"/></svg></span>Himal Thread Co.</a>
+ <nav class="cats"><a class="on" href="#" aria-current="page">Shawls</a><a href="#">Topi</a><a href="#">Bags</a><a href="#">Home textiles</a><a href="#">Gifts</a></nav>
+ <div class="icons"><button class="ib" aria-label="Search"><svg class="ic " width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><button class="ib" aria-label="Bag, 1 item"><svg class="ic " width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><i class="num">1</i></button></div>
+</div></header>
+<div class="wrap">
+<nav class="crumbs"><a href="#">Shawls</a><span>/</span><a href="#">Dhaka</a><span>/</span>Hand-loomed Dhaka shawl</nav>
+<div class="pdp">
+ <div class="thumbs"><i class="on"><svg viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Illustration of a folded dhaka shawl">
+<defs>
+ <pattern id="dk-t0" width="48" height="48" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)">
+  <rect width="48" height="48" fill="oklch(0.42 0.11 35)"/>
+  <path d="M0 24 12 12 24 24 36 12 48 24" stroke="oklch(0.22 0.03 30)" stroke-width="4" fill="none"/>
+  <path d="M24 4 30 10 24 16 18 10z" fill="oklch(0.93 0.02 75)"/>
+  <path d="M0 40h48" stroke="oklch(0.74 0.12 75)" stroke-width="3"/>
+  <path d="M0 44h48" stroke="oklch(0.22 0.03 30)" stroke-width="2"/>
+  <circle cx="6" cy="34" r="2" fill="oklch(0.93 0.02 75)"/><circle cx="30" cy="34" r="2" fill="oklch(0.93 0.02 75)"/>
+ </pattern>
+ <linearGradient id="fold-t0" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#000" stop-opacity="0.18"/><stop offset="0.35" stop-color="#000" stop-opacity="0"/>
+  <stop offset="0.7" stop-color="#fff" stop-opacity="0.08"/><stop offset="1" stop-color="#000" stop-opacity="0.22"/>
+ </linearGradient>
+</defs>
+<rect width="600" height="600" fill="oklch(0.93 0.012 70)"/>
+<ellipse cx="300.0" cy="498.0" rx="216.0" ry="30.0" fill="oklch(0.3 0.02 60)" opacity="0.18"/>
+<path d="M102.00000000000001 156.0 L498.0 132.0 L516.0 468.0 L84.00000000000001 491.99999999999994 Z" fill="url(#dk-t0)"/>
+<path d="M102.00000000000001 156.0 L498.0 132.0 L516.0 468.0 L84.00000000000001 491.99999999999994 Z" fill="url(#fold-t0)"/>
+<path d="M84.00000000000001 491.99999999999994 L516.0 468.0 L516.0 480.0 L84.00000000000001 507.0 Z" fill="oklch(0.93 0.02 75)"/>
+<g stroke="oklch(0.93 0.02 75)" stroke-width="2"><path d="M96 507v21"/><path d="M116 506v21"/><path d="M137 504v21"/><path d="M157 503v21"/><path d="M178 502v21"/><path d="M198 501v21"/><path d="M218 499v21"/><path d="M239 498v21"/><path d="M259 497v21"/><path d="M280 496v21"/><path d="M300 494v21"/><path d="M320 493v21"/><path d="M341 492v21"/><path d="M361 491v21"/><path d="M382 489v21"/><path d="M402 488v21"/><path d="M422 487v21"/><path d="M443 486v21"/><path d="M463 484v21"/><path d="M484 483v21"/><path d="M504 482v21"/></g>
+</svg></i><i class=""><svg viewBox="150 150 300 300" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Illustration of a folded dhaka shawl">
+<defs>
+ <pattern id="dk-t1" width="48" height="48" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)">
+  <rect width="48" height="48" fill="oklch(0.42 0.11 35)"/>
+  <path d="M0 24 12 12 24 24 36 12 48 24" stroke="oklch(0.22 0.03 30)" stroke-width="4" fill="none"/>
+  <path d="M24 4 30 10 24 16 18 10z" fill="oklch(0.93 0.02 75)"/>
+  <path d="M0 40h48" stroke="oklch(0.74 0.12 75)" stroke-width="3"/>
+  <path d="M0 44h48" stroke="oklch(0.22 0.03 30)" stroke-width="2"/>
+  <circle cx="6" cy="34" r="2" fill="oklch(0.93 0.02 75)"/><circle cx="30" cy="34" r="2" fill="oklch(0.93 0.02 75)"/>
+ </pattern>
+ <linearGradient id="fold-t1" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#000" stop-opacity="0.18"/><stop offset="0.35" stop-color="#000" stop-opacity="0"/>
+  <stop offset="0.7" stop-color="#fff" stop-opacity="0.08"/><stop offset="1" stop-color="#000" stop-opacity="0.22"/>
+ </linearGradient>
+</defs>
+<rect width="600" height="600" fill="oklch(0.93 0.012 70)"/>
+<ellipse cx="300.0" cy="498.0" rx="216.0" ry="30.0" fill="oklch(0.3 0.02 60)" opacity="0.18"/>
+<path d="M102.00000000000001 156.0 L498.0 132.0 L516.0 468.0 L84.00000000000001 491.99999999999994 Z" fill="url(#dk-t1)"/>
+<path d="M102.00000000000001 156.0 L498.0 132.0 L516.0 468.0 L84.00000000000001 491.99999999999994 Z" fill="url(#fold-t1)"/>
+<path d="M84.00000000000001 491.99999999999994 L516.0 468.0 L516.0 480.0 L84.00000000000001 507.0 Z" fill="oklch(0.93 0.02 75)"/>
+<g stroke="oklch(0.93 0.02 75)" stroke-width="2"><path d="M96 507v21"/><path d="M116 506v21"/><path d="M137 504v21"/><path d="M157 503v21"/><path d="M178 502v21"/><path d="M198 501v21"/><path d="M218 499v21"/><path d="M239 498v21"/><path d="M259 497v21"/><path d="M280 496v21"/><path d="M300 494v21"/><path d="M320 493v21"/><path d="M341 492v21"/><path d="M361 491v21"/><path d="M382 489v21"/><path d="M402 488v21"/><path d="M422 487v21"/><path d="M443 486v21"/><path d="M463 484v21"/><path d="M484 483v21"/><path d="M504 482v21"/></g>
+</svg></i><i class=""><svg viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Illustration of a folded dhaka shawl">
+<defs>
+ <pattern id="dk-t2" width="48" height="48" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)">
+  <rect width="48" height="48" fill="oklch(0.40 0.08 265)"/>
+  <path d="M0 24 12 12 24 24 36 12 48 24" stroke="oklch(0.20 0.03 265)" stroke-width="4" fill="none"/>
+  <path d="M24 4 30 10 24 16 18 10z" fill="oklch(0.93 0.02 75)"/>
+  <path d="M0 40h48" stroke="oklch(0.74 0.12 75)" stroke-width="3"/>
+  <path d="M0 44h48" stroke="oklch(0.20 0.03 265)" stroke-width="2"/>
+  <circle cx="6" cy="34" r="2" fill="oklch(0.93 0.02 75)"/><circle cx="30" cy="34" r="2" fill="oklch(0.93 0.02 75)"/>
+ </pattern>
+ <linearGradient id="fold-t2" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#000" stop-opacity="0.18"/><stop offset="0.35" stop-color="#000" stop-opacity="0"/>
+  <stop offset="0.7" stop-color="#fff" stop-opacity="0.08"/><stop offset="1" stop-color="#000" stop-opacity="0.22"/>
+ </linearGradient>
+</defs>
+<rect width="600" height="600" fill="oklch(0.93 0.012 70)"/>
+<ellipse cx="300.0" cy="498.0" rx="216.0" ry="30.0" fill="oklch(0.3 0.02 60)" opacity="0.18"/>
+<path d="M102.00000000000001 156.0 L498.0 132.0 L516.0 468.0 L84.00000000000001 491.99999999999994 Z" fill="url(#dk-t2)"/>
+<path d="M102.00000000000001 156.0 L498.0 132.0 L516.0 468.0 L84.00000000000001 491.99999999999994 Z" fill="url(#fold-t2)"/>
+<path d="M84.00000000000001 491.99999999999994 L516.0 468.0 L516.0 480.0 L84.00000000000001 507.0 Z" fill="oklch(0.93 0.02 75)"/>
+<g stroke="oklch(0.93 0.02 75)" stroke-width="2"><path d="M96 507v21"/><path d="M116 506v21"/><path d="M137 504v21"/><path d="M157 503v21"/><path d="M178 502v21"/><path d="M198 501v21"/><path d="M218 499v21"/><path d="M239 498v21"/><path d="M259 497v21"/><path d="M280 496v21"/><path d="M300 494v21"/><path d="M320 493v21"/><path d="M341 492v21"/><path d="M361 491v21"/><path d="M382 489v21"/><path d="M402 488v21"/><path d="M422 487v21"/><path d="M443 486v21"/><path d="M463 484v21"/><path d="M484 483v21"/><path d="M504 482v21"/></g>
+</svg></i><i class=""><svg viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Illustration of a folded dhaka shawl">
+<defs>
+ <pattern id="dk-t3" width="48" height="48" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)">
+  <rect width="48" height="48" fill="oklch(0.70 0.14 65)"/>
+  <path d="M0 24 12 12 24 24 36 12 48 24" stroke="oklch(0.30 0.05 40)" stroke-width="4" fill="none"/>
+  <path d="M24 4 30 10 24 16 18 10z" fill="oklch(0.96 0.02 80)"/>
+  <path d="M0 40h48" stroke="oklch(0.45 0.11 35)" stroke-width="3"/>
+  <path d="M0 44h48" stroke="oklch(0.30 0.05 40)" stroke-width="2"/>
+  <circle cx="6" cy="34" r="2" fill="oklch(0.96 0.02 80)"/><circle cx="30" cy="34" r="2" fill="oklch(0.96 0.02 80)"/>
+ </pattern>
+ <linearGradient id="fold-t3" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#000" stop-opacity="0.18"/><stop offset="0.35" stop-color="#000" stop-opacity="0"/>
+  <stop offset="0.7" stop-color="#fff" stop-opacity="0.08"/><stop offset="1" stop-color="#000" stop-opacity="0.22"/>
+ </linearGradient>
+</defs>
+<rect width="600" height="600" fill="oklch(0.93 0.012 70)"/>
+<ellipse cx="300.0" cy="498.0" rx="216.0" ry="30.0" fill="oklch(0.3 0.02 60)" opacity="0.18"/>
+<path d="M102.00000000000001 156.0 L498.0 132.0 L516.0 468.0 L84.00000000000001 491.99999999999994 Z" fill="url(#dk-t3)"/>
+<path d="M102.00000000000001 156.0 L498.0 132.0 L516.0 468.0 L84.00000000000001 491.99999999999994 Z" fill="url(#fold-t3)"/>
+<path d="M84.00000000000001 491.99999999999994 L516.0 468.0 L516.0 480.0 L84.00000000000001 507.0 Z" fill="oklch(0.96 0.02 80)"/>
+<g stroke="oklch(0.96 0.02 80)" stroke-width="2"><path d="M96 507v21"/><path d="M116 506v21"/><path d="M137 504v21"/><path d="M157 503v21"/><path d="M178 502v21"/><path d="M198 501v21"/><path d="M218 499v21"/><path d="M239 498v21"/><path d="M259 497v21"/><path d="M280 496v21"/><path d="M300 494v21"/><path d="M320 493v21"/><path d="M341 492v21"/><path d="M361 491v21"/><path d="M382 489v21"/><path d="M402 488v21"/><path d="M422 487v21"/><path d="M443 486v21"/><path d="M463 484v21"/><path d="M484 483v21"/><path d="M504 482v21"/></g>
+</svg></i><i class=""><svg viewBox="60 360 300 220" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Illustration of a folded dhaka shawl">
+<defs>
+ <pattern id="dk-t4" width="48" height="48" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)">
+  <rect width="48" height="48" fill="oklch(0.42 0.11 35)"/>
+  <path d="M0 24 12 12 24 24 36 12 48 24" stroke="oklch(0.22 0.03 30)" stroke-width="4" fill="none"/>
+  <path d="M24 4 30 10 24 16 18 10z" fill="oklch(0.93 0.02 75)"/>
+  <path d="M0 40h48" stroke="oklch(0.74 0.12 75)" stroke-width="3"/>
+  <path d="M0 44h48" stroke="oklch(0.22 0.03 30)" stroke-width="2"/>
+  <circle cx="6" cy="34" r="2" fill="oklch(0.93 0.02 75)"/><circle cx="30" cy="34" r="2" fill="oklch(0.93 0.02 75)"/>
+ </pattern>
+ <linearGradient id="fold-t4" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#000" stop-opacity="0.18"/><stop offset="0.35" stop-color="#000" stop-opacity="0"/>
+  <stop offset="0.7" stop-color="#fff" stop-opacity="0.08"/><stop offset="1" stop-color="#000" stop-opacity="0.22"/>
+ </linearGradient>
+</defs>
+<rect width="600" height="600" fill="oklch(0.93 0.012 70)"/>
+<ellipse cx="300.0" cy="498.0" rx="216.0" ry="30.0" fill="oklch(0.3 0.02 60)" opacity="0.18"/>
+<path d="M102.00000000000001 156.0 L498.0 132.0 L516.0 468.0 L84.00000000000001 491.99999999999994 Z" fill="url(#dk-t4)"/>
+<path d="M102.00000000000001 156.0 L498.0 132.0 L516.0 468.0 L84.00000000000001 491.99999999999994 Z" fill="url(#fold-t4)"/>
+<path d="M84.00000000000001 491.99999999999994 L516.0 468.0 L516.0 480.0 L84.00000000000001 507.0 Z" fill="oklch(0.93 0.02 75)"/>
+<g stroke="oklch(0.93 0.02 75)" stroke-width="2"><path d="M96 507v21"/><path d="M116 506v21"/><path d="M137 504v21"/><path d="M157 503v21"/><path d="M178 502v21"/><path d="M198 501v21"/><path d="M218 499v21"/><path d="M239 498v21"/><path d="M259 497v21"/><path d="M280 496v21"/><path d="M300 494v21"/><path d="M320 493v21"/><path d="M341 492v21"/><path d="M361 491v21"/><path d="M382 489v21"/><path d="M402 488v21"/><path d="M422 487v21"/><path d="M443 486v21"/><path d="M463 484v21"/><path d="M484 483v21"/><path d="M504 482v21"/></g>
+</svg></i></div>
+ <div class="gal"><div class="main"><svg viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Illustration of a folded dhaka shawl">
+<defs>
+ <pattern id="dk-main" width="48" height="48" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)">
+  <rect width="48" height="48" fill="oklch(0.42 0.11 35)"/>
+  <path d="M0 24 12 12 24 24 36 12 48 24" stroke="oklch(0.22 0.03 30)" stroke-width="4" fill="none"/>
+  <path d="M24 4 30 10 24 16 18 10z" fill="oklch(0.93 0.02 75)"/>
+  <path d="M0 40h48" stroke="oklch(0.74 0.12 75)" stroke-width="3"/>
+  <path d="M0 44h48" stroke="oklch(0.22 0.03 30)" stroke-width="2"/>
+  <circle cx="6" cy="34" r="2" fill="oklch(0.93 0.02 75)"/><circle cx="30" cy="34" r="2" fill="oklch(0.93 0.02 75)"/>
+ </pattern>
+ <linearGradient id="fold-main" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#000" stop-opacity="0.18"/><stop offset="0.35" stop-color="#000" stop-opacity="0"/>
+  <stop offset="0.7" stop-color="#fff" stop-opacity="0.08"/><stop offset="1" stop-color="#000" stop-opacity="0.22"/>
+ </linearGradient>
+</defs>
+<rect width="600" height="600" fill="oklch(0.93 0.012 70)"/>
+<ellipse cx="300.0" cy="498.0" rx="216.0" ry="30.0" fill="oklch(0.3 0.02 60)" opacity="0.18"/>
+<path d="M102.00000000000001 156.0 L498.0 132.0 L516.0 468.0 L84.00000000000001 491.99999999999994 Z" fill="url(#dk-main)"/>
+<path d="M102.00000000000001 156.0 L498.0 132.0 L516.0 468.0 L84.00000000000001 491.99999999999994 Z" fill="url(#fold-main)"/>
+<path d="M84.00000000000001 491.99999999999994 L516.0 468.0 L516.0 480.0 L84.00000000000001 507.0 Z" fill="oklch(0.93 0.02 75)"/>
+<g stroke="oklch(0.93 0.02 75)" stroke-width="2"><path d="M96 507v21"/><path d="M116 506v21"/><path d="M137 504v21"/><path d="M157 503v21"/><path d="M178 502v21"/><path d="M198 501v21"/><path d="M218 499v21"/><path d="M239 498v21"/><path d="M259 497v21"/><path d="M280 496v21"/><path d="M300 494v21"/><path d="M320 493v21"/><path d="M341 492v21"/><path d="M361 491v21"/><path d="M382 489v21"/><path d="M402 488v21"/><path d="M422 487v21"/><path d="M443 486v21"/><path d="M463 484v21"/><path d="M484 483v21"/><path d="M504 482v21"/></g>
+</svg><span class="illus">Drawn placeholder, not a product photo</span><span class="counter num">1 / 5</span></div>
+  <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div></div>
+ <div class="info">
+  <h1>Hand-loomed Dhaka shawl</h1>
+  <div class="price num"><b>Rs 3,450</b><s>Rs 3,900</s><span class="save">Save Rs 450</span></div>
+  <div class="tax">Includes VAT.</div>
+  <div class="deliv">
+   <div class="row"><svg class="ic " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h12v10H2zM14 9h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><div class="t"><b class="num">Delivery to Kathmandu: Rs 100</b><span class="s">Arrives Fri 19 to Sat 20 December.</span><span class="s">Order by 2&nbsp;PM to ship today.</span></div><a class="chg" href="#">Change</a></div>
+   <div class="row"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5V18a2 2 0 0 0 2 2h14V9H6a2 2 0 0 1-2-2 2 2 0 0 1 2-2h11v4"/><circle cx="16" cy="14.5" r="1.2" fill="currentColor" stroke="none"/></svg><div class="t"><b>Pay when it arrives, or by bank transfer</b>
+    <div class="chips"><span class="chip cod"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/></svg>Cash on delivery</span><span class="chip"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9 12 4l9 5M5 10v7M9.5 10v7M14.5 10v7M19 10v7M3 20h18"/></svg>Bank transfer</span></div></div></div>
+  </div>
+  <div class="opt"><div class="lab"><div><b>Colour:</b> <span>Madder red</span></div></div>
+   <div class="vgrid"><button class="vb on" aria-pressed="true"><span class="sw" style="background-color:oklch(0.42 0.11 35)"></span><span>Madder red</span><span class="tick" aria-hidden="true"><svg class="ic " width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span></button><button class="vb " aria-pressed="false"><span class="sw" style="background-color:oklch(0.40 0.08 265)"></span><span>Indigo</span></button><button class="vb " aria-pressed="false"><span class="sw" style="background-color:oklch(0.70 0.14 65)"></span><span>Marigold</span></button><button class="vb out" aria-disabled="true"><span class="sw charcoal" style="background-color:oklch(0.25 0.01 250)"></span><span>Charcoal<small>Sold out</small></span></button></div></div>
+  <div class="opt"><div class="lab"><div><b>Size:</b> <span>Wide</span></div><a href="#">Size guide</a></div>
+   <div class="vgrid"><button class="vb sz" aria-pressed="false">Standard<small class="num">70 × 180 cm</small></button><button class="vb sz on" aria-pressed="true">Wide<small class="num">90 × 200 cm</small><span class="tick" aria-hidden="true"><svg class="ic " width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span></button></div>
+   <div class="stock num">Only 3 left in Wide</div></div>
+  <div class="buy"><div class="qty"><button aria-label="Decrease quantity">−</button><b class="num">1</b><button aria-label="Increase quantity">+</button></div>
+   <a class="btn-m" href="#"><svg class="ic " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="l-m">Add to bag</span><span class="l-d num">Add to bag, Rs 3,450</span></a></div>
+  <div class="ret"><svg class="ic " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span><b>7-day returns.</b> Unused, with tags. Free pickup inside the valley.</span></div>
+  <div class="acc"><div class="it"><button class="hd" aria-expanded="true">Description<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><p>Woven on a pit loom in Tehrathum from mercerised cotton, with the dhaka pattern built into the cloth rather than printed on it. Each shawl takes about four days to weave, so the motif sits a little differently on every piece.</p></div><div class="it"><button class="hd" aria-expanded="false">Materials and care<svg class="ic " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div><div class="it"><button class="hd" aria-expanded="false">Delivery outside the valley<svg class="ic " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
+ </div>
+</div></div>
+<div class="sticky"><div class="p">Wide, Madder red<b class="num">Rs 3,450</b></div><a class="btn-m" href="#"><svg class="ic " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Add to bag</a></div>
+<div class="sample-flag">Mockup with sample data</div></body></html>

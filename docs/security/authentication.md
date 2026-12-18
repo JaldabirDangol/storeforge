@@ -1,0 +1,160 @@
+# Authentication and authorization
+
+> Part of the Phase 0 architecture approved by the owner on 17 December 2026. Source: the Phase 0 architecture proposal (full copy in `docs/_source/phase0-architecture-proposal.md`).
+
+### 6. Authentication and authorization strategy
+
+Two identity populations, two auth paths: staff use Better Auth with the organization plugin; shoppers use a small tenant-scoped customer auth module. Every permission is checked in the API, inside the request’s tenant transaction.
+
+**Staff (business owners, admins, managers, staff)**
+
+| Concern | Decision |
+| --- | --- |
+| Library | Better Auth 1.7.30 with @better-auth/api-key 1.7.30 (exact versions pinned), mounted at `/api/v1/auth` in NestJS through `@thallesp/nestjs-better-auth`, wrapped by our own `AuthGuard` and our membership, permission, API-key and Origin guards and invitation hooks. The community package (one maintainer, 2.8.1 pinned) then only mounts the handler and reads the session, so it can be replaced without touching modules. Tested in Issue 4 |
+| Passwords | Argon2id via Better Auth’s custom `password.hash` / `verify` (memory 19 MiB, 2 iterations, 1 lane as the OWASP floor; tune on the target VPS). Minimum length 10, breached-password check optional. The Issue 4 test confirmed the stored hash starts $argon2id$v=19$m=19456,t=2,p=1 |
+| Roles and permissions | Organization plugin roles owner, admin, manager and staff over our own statement: products read/write and orders read/refund. Routes use our RequirePermission guard, which calls hasPermission and is wrapped so a removed member gets 403, not 500. An inviter can only grant roles at or below their own (beforeCreateInvitation hook; role changes need the same through beforeUpdateMemberRole). Tested in Issue 4 except role changes |
+| Browser sessions | Database sessions. Staff cookie named with the `__Host-` prefix (`Secure`, `Path=/`, no `Domain`), `httpOnly`, `SameSite=Lax`, set on the dashboard host only and never sent to store or api hosts; 7-day sliding expiry, revoke on password change. Better Auth names cookies `__Secure-…` by default, so the names are configured explicitly (Issue 3) |
+| CSRF | Better Auth checks `Origin` and Fetch Metadata only on its own auth routes. In Issue 4 it refused a cookie POST from an untrusted origin and one with no `Origin`. Our own API routes are not covered: a cookie POST from another origin succeeded until we added middleware. So every state-changing request that carries the staff cookie must have `Origin` equal to the dashboard origin or `Sec-Fetch-Site: same-origin`. Otherwise it gets 403 (tested) |
+| Email | Verification required before creating a business; reset tokens single-use, 1-hour expiry, sent through the outbox. Invitations expire after 48 hours, and only the invited address can accept one. A cancelled invitation can’t be accepted (tested) |
+| MFA | Better Auth `twoFactor` plugin (TOTP + backup codes). Built in Phase 3, then enforceable per business for owners and admins. Not covered by the Issue 4 test |
+| Mobile (staff app) | Bearer token from Better Auth’s `bearer` plugin, sent to the cookie-less API host and kept in SecureStore. Issue 4 tested the bearer token, and sign-out revokes it. The Expo plugin, which keeps the session cookie instead, is the alternative and was not tested |
+| Integrations | `@better-auth/api-key` keys that belong to one business (`references: "organization"`, prefix `sk_org_`). Each key has a default permission set, is shown once and is stored hashed. Only roles with `apiKey:create` can mint one, and a key is never accepted as a user session. Tested in Issue 4 |
+
+**Shoppers (storefront customers)**
+
+- Separate `customer` table, `unique (tenant_id, lower(email))`. The same person at two stores is two customers, which is what merchants expect.
+- Sign-up and sign-in are one flow: an emailed 6-digit code, stored as an HMAC, valid 10 minutes, single use, burned after 5 wrong tries, with per-email and per-IP limits. Success revokes any session the browser sent and issues a new one; sessions end after 7 days idle or 30 days in total. A password can come later, hashed with the same Argon2id helper.
+- `customer_session` with an opaque random token, stored hashed; cookie `__Host-store_session` (`Secure`, `Path=/`, no `Domain`, `httpOnly`, `SameSite=Lax`) on the store host only, so one store cannot read or plant another store’s session. Native apps send the same token as a bearer header to the api host, with `X-Store-Id`.
+- Guest checkout keys the cart on an opaque random token in a `__Host-store_cart` cookie, stored hashed, and sends a status link with its own token. A successful code check claims that store’s guest orders with the same email; nothing is claimed before verification.
+- Not a second Better Auth instance: its user email is unique across the whole instance, with no per-store option. The test build and its 23 checks are under Issue 5 above.
+
+**Authorization model**
+
+1. Permissions are strings `resource:action`, declared by each module in code: `products:read`, `products:write`, `orders:read`, `orders:fulfil`, `orders:refund`, `payments:confirm`, `inventory:adjust`, `customers:read`, `customers:export`, `team:manage`, `settings:manage`, `billing:manage`.
+2. Built-in roles map to permission sets: **Owner** (all, cannot be removed, ownership transfer only), **Admin** (all but billing and ownership), **Manager** (catalog, orders, inventory, customers, discounts), **Staff** (orders read and fulfil, inventory adjust).
+3. Custom roles (Phase 3) use Better Auth dynamic access control; a user can never grant a permission they do not hold.
+4. Each controller method carries `@RequirePermission('orders:refund')`. The guard resolves the member’s role in the current tenant and checks it before the handler runs.
+5. Object-level checks (IDOR): every lookup is `where tenant_id = $current and id = $id`, enforced by RLS even if a query forgets the filter. A row from another tenant returns 404, never 403, so ids do not leak existence.
+6. The frontend hides buttons a user cannot use, but only for convenience; the API decides.
+
+#### Issue 4: Better Auth proof of concept
+
+Better Auth passed all 24 tests, but only after we added three small pieces of our own code. My recommendation is to adopt it, with those pieces kept in our own auth module and pinned versions.
+
+**Problem.** Phase 1 was going to depend on two things nobody had run together: Better Auth’s organization plugin and the community NestJS module `@thallesp/nestjs-better-auth`. Nobody had checked membership, roles, invitations or API access against real HTTP calls. If any of them failed, the gap would appear after the staff dashboard was built on top.
+
+**What I built.** A throwaway NestJS app with 24 automated tests. Each test sends real HTTP requests to the app on a random port, backed by a real PostgreSQL 16.15 database. It is not Phase 1 code. Versions tested on 17 Dec 2026, all npm `latest`:
+
+- NestJS 12.7.2 on the Express 5.3 adapter, with `bodyParser: false`
+- better-auth 1.7.30, with the organization, bearer and `@better-auth/api-key` 1.7.30 plugins
+- @thallesp/nestjs-better-auth 2.8.1, @node-rs/argon2 2.2.2 and TypeScript 6.0.3
+- Node 22.23. The production target, Node 26, was not available on the test machine.
+
+The access-control setup:
+
+- Roles: owner, admin, manager and staff.
+- Better Auth’s own resources: organization, member, invitation and apiKey.
+- Our resources: `products` read/write and `orders` read/refund.
+
+Code, README and the full test output are in `/mnt/project-files/phase0-review/better-auth-poc/`.
+
+| Area | What the tests showed | Result |
+| --- | --- | --- |
+| Email verification | Sign-in is refused with 403 `EMAIL_NOT_VERIFIED` until the emailed link is opened | Pass |
+| Session cookie | Sent as `__Host-staff_session; Path=/; HttpOnly; Secure; SameSite=Lax`, with no `Domain`. Session reads and sign-out work with that name | Pass |
+| Passwords | Stored as `$argon2id$v=19$m=19456,t=2,p=1` through the custom hash | Pass |
+| Sign-out | The old cookie and the old bearer token both get 401 on the next request | Pass |
+| Membership | Own business 200. Another business’s URL 404, so a stranger can’t probe ids. Switching to a business you don’t belong to is refused with 403 | Pass |
+| Permissions | `@RequirePermission({orders:["refund"]})`: staff 403, manager and owner allowed. A refund always lands in the caller’s active business | Pass |
+| Removed member | Next request 403 | Pass after fix (was 500) |
+| Invitations | Invite as manager, accept, role stored. Cancelled, expired (48 h) and wrong-account acceptances refused. Staff can’t invite | Pass |
+| Invite escalation | A manager invites someone as admin | Pass after fix (was 200) |
+| Bearer token | The token from sign-in works with no cookie | Pass |
+| Business API key | Owner mints `sk_org_…` and it is stored hashed. The key reads products, can’t write and isn’t accepted as a user session. It dies on delete. A manager or a non-member can’t mint one | Pass |
+| CSRF, auth routes | Cookie POST from an untrusted Origin, or with no Origin, refused with 403 | Pass |
+| CSRF, our routes | Cookie POST from another origin got 201 on a route without our middleware, and 403 with it | Pass after fix |
+
+**Findings and risks**
+
+1. **Invitations allow privilege escalation by default.** Better Auth only stops non-owners from inviting an owner. A manager with `invitation:create` could invite an admin. Our `beforeCreateInvitation` hook refuses any role above the inviter’s own. Role changes need the same rule through `beforeUpdateMemberRole`, which this proof of concept did not test.
+2. **Better Auth’s CSRF check covers only its own `/api/auth` routes.** Our API routes need the Origin middleware for every cookie-bearing write. The tests show this middleware is required.
+3. **`hasPermission` throws instead of returning false** when the caller has been removed from the business. Without a try/catch in our guard, the request ended in an HTTP 500.
+4. **A refused business switch also clears the current one** (by design in `crud-org.mjs`). The dashboard has to handle “no active business” and send the user back to the business picker.
+5. **`__Host-` works, but only through configuration.** The config is `useSecureCookies: false`, an explicit cookie name and `secure: true`. Only `session_token` was renamed, because the session cookie cache is off. If the cache is turned on later, its cookies need the same treatment.
+6. **API keys need explicit permissions.** A key needs `permissions.defaultPermissions`, or every permission check on it fails. A key that lacks a permission is reported as `KEY_NOT_FOUND`, which our logs should translate.
+7. **One session lookup per request.** The community module’s global guard calls `getSession` on every request, anonymous routes included. That is one database read per request. The session cookie cache would cut those reads, at the cost of revocation waiting up to the cache’s lifetime.
+8. **The community module has one maintainer.** It is MIT-licensed, first published in June 2025 and has 31 releases. 2.8.1 and 3.0.0-rc.4 both came out on 13 Dec 2026. Its TypeScript peer range stops at 6 while npm `latest` is 7. Download counts couldn’t be checked from this machine.
+9. ESM caused no trouble. Nest 12, Better Auth and the module all ran as native ESM with `emitDecoratorMetadata`.
+
+Not covered: two-factor, the Expo plugin, password reset, email change, rate limiting (switched off for the tests), Fastify and Node 26.
+
+**Recommendation: adopt, with a thin layer of our own.** Pin exact versions of better-auth, @better-auth/api-key and the community module. Keep four pieces in our own auth module:
+
+- the membership guard;
+- the permission guard;
+- the API-key guard;
+- the Origin middleware, plus the invitation and role-change hooks.
+
+The community module then only mounts the handler and reads the session, which is a small part to replace if it stalls. The 24 tests become the Phase 1 auth suite and gate every upgrade.
+
+**Trade-offs.** Better Auth already provides sessions, verification, invitations, business roles, bearer tokens and hashed API keys. That saves weeks of security-sensitive code. In return, we own three patches and must keep them working. Better Auth moves fast: 1.7.0 shipped in Aug 2026, 1.7.30 on 7 Dec 2026, and 1.8 is in beta, so every upgrade needs the test suite. The NestJS adapter depends on one person, which is why the layer we own stays thick and the borrowed part stays thin.
+
+#### Issue 5: shopper sign-in, checked
+
+The separate shopper sign-in holds up: a test build on real PostgreSQL passed all 23 checks on 17 December 2026, after four design fixes listed below.
+
+**Problem.** Shoppers belong to one store, not to the platform. The same email at two stores has to be two customers who can’t see each other’s orders or carry a session from one store to the other. Section 6 described this, but nothing had been tested, and four details were open: how codes are stored, how guessing is stopped, how guest orders join an account later, and whether Better Auth could do the job instead.
+
+**What I tested.** A throwaway Node 22 service (plain `node:http`, `pg` 8, 237 lines) on PostgreSQL 16.15. Five customer tables have row-level security: one permissive tenant policy each, `FORCE ROW LEVEL SECURITY`, and an app role without `BYPASSRLS`. Every request runs in one transaction with `set_config('app.tenant_id', $1, true)`. The code, README and test output are in the project files under `phase0-review/shopper-auth-poc`; none of it is Phase 1 code.
+
+**Design, as tested**
+
+1. **Ask for a code.** The shopper types an email. The API always answers 202 with the same body. Within limits it emails a new 6-digit code, valid for 10 minutes, and replaces any code still live for that email. Limits: 3 codes per email per store per 15 minutes (extra requests are dropped silently), and 10 requests per IP per 10 minutes (answered 429).
+2. **Enter the code.** A code works once. Five wrong tries burn it, and an email gets at most 10 tries an hour across all its codes. Success creates the customer if new, so signing up and signing in are one flow. It marks the email verified, claims guest orders, revokes any session cookie the browser sent and issues a new session.
+3. **Session.** The token is 32 random bytes; the database keeps only its SHA-256. It expires after 7 days idle or 30 days in total. The browser gets `__Host-store_session` (host-only, `Secure`, `HttpOnly`, `SameSite=Lax`); a native app gets the token in the response body and sends it as a bearer header. Every lookup runs under the store’s RLS context and also compares `tenant_id`.
+4. **Guest checkout.** The cart is an opaque random token in a `__Host-store_cart` cookie, stored hashed. The order keeps the email with `customer_id` empty. The confirmation email carries a status link: order id plus a random token, stored hashed, valid 30 days.
+5. **Claiming.** Only a successful code check claims orders, and only those with no customer, in the same store, with the same email in any letter case. A signed-in checkout uses the account’s email and ignores any email typed into the form.
+6. **Email change** (designed, not tested): the shopper verifies the new address by code, then every session for that customer is revoked.
+
+**Results.** All 23 checks passed.
+
+| What was checked | Result |
+| --- | --- |
+| Same email at store A and store B | Two customers with different ids |
+| `Case@Example.com` then `case@example.COM` at one store | One customer |
+| Code sign-in | Session works; cookie has `Path=/`, `Secure`, `HttpOnly`, `SameSite=Lax`, no `Domain` |
+| Stored values | No plain code or token in the database |
+| Five wrong codes, then the right one | All six refused |
+| Code used after 10 minutes, used twice, or replaced by a newer code | Refused |
+| Store A’s code entered on store B | Refused |
+| Known vs unknown email | Same status, body and headers; median response times within 3 ms |
+| Fifth code request for one email in 15 minutes | Same 202 answer, no email sent |
+| Eleventh code request from one IP | 429 |
+| Store A’s session on store B, as cookie or bearer | 401 |
+| Sign-in with a planted session cookie | Old session revoked, new token issued |
+| Session idle 7 days, or 31 days old with regular use | 401 |
+| Logout | Token refused afterwards, not only the cookie cleared |
+| Guest checkout | Order has no customer; status link needs its token, fails on store B and after 30 days |
+| Store A’s cart cookie on store B | Not found |
+| Claiming | Takes both same-email orders at store A; leaves other emails and store B alone; nothing claimed after a wrong code |
+| RLS | Cross-store reads return no rows; no tenant set returns no rows and refuses writes; the tenant id is gone after the transaction |
+
+**What the test build changed in the design**
+
+- **Code storage.** A plain SHA-256 of a 6-digit code can be reversed by trying all one million values, so the code is stored as an HMAC keyed with a server secret.
+- **Guessing.** Five tries per code limit nothing if anyone can ask for new codes, so code issuing and total tries per email are capped too.
+- **Cart token.** An opaque random token replaces the planned signed token. It is only a lookup key, so there is nothing to sign.
+- **Enumeration.** Merging sign-up into sign-in means the code request runs the same path for every email and can’t reveal whether an account exists.
+
+**Better Auth for shoppers.** Its [database page](https://www.better-auth.com/docs/concepts/database) marks the user email as unique and documents no per-tenant uniqueness. Tables can be renamed (`modelName`, `fields`) and given extra columns (`additionalFields`), but a shared email column would still need one Better Auth instance per store or an email rewritten to include the store id. Its [email OTP plugin](https://www.better-auth.com/docs/plugins/email-otp) defaults to 5-minute codes and 3 tries, and stores codes in plain text unless `storeOTP` is changed.
+
+**Recommendation.** Keep shoppers in our own small module with the design above, and Better Auth for staff only. In Phase 1, port it to a NestJS module on Drizzle, keep rate-limit counters in PostgreSQL so every API instance shares them, and apply the same Origin check as the staff routes to every state-changing call.
+
+**Trade-offs**
+
+- **Email delivery.** Sign-in only works when the code arrives. Guest checkout needs no code, so buying never depends on it. Use a transactional email service with SPF, DKIM and DMARC set on the sending domain, and watch the bounce rate.
+- **Owning auth code.** About 260 lines and three tables are ours to maintain and fix; the 23 tests move into CI with them.
+- **Lockout.** Anyone who knows a shopper’s email can use up its tries and block that shopper’s sign-in for up to an hour. That is acceptable for the MVP; a later fix counts tries per email and IP.
+- **Wrong email at checkout.** A guest who types someone else’s email puts that order, address included, into the other person’s account once they sign in. That person already received the order emails, so it reveals little more.
+- **Phone sign-in.** SMS codes can come later as a second channel on the same tables and limits. Each SMS costs money and needs an SMS provider that delivers in Nepal, so it waits until a merchant asks for it.
+

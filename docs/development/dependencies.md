@@ -1,0 +1,104 @@
+# Significant dependencies
+
+This page lists the libraries, tools and runtimes the platform depends on in a way that matters: the ones that hold security, tenant isolation, data or the build together, or that would be expensive to replace. For each one it gives the purpose, the version, and why it was chosen. A version appears here only when the approved [Phase 0 architecture proposal](../_source/phase0-architecture-proposal.md) states it; every other entry says "pin at Phase 1 setup", and the exact version is filled in here when the repo is set up. The rule for adding a new significant dependency is in [workflow.md](workflow.md#explaining-significant-dependencies).
+
+> Status: not built yet. No package below is installed in the Phase 1 repo at the time of writing. Versions marked "tested" were run in the Phase 0 proofs of concept on 17 December 2026 (`phase0-review/better-auth-poc`, `phase0-review/rls`, `phase0-review/shopper-auth-poc`); those builds were throwaway code, not Phase 1 code.
+
+## Pinning policy
+
+- `bun.lock` is committed. CI installs with the frozen lockfile, so a build never picks up a version nobody reviewed.
+- Security-critical packages are pinned to an exact version with no caret (`^`) or tilde (`~`): `drizzle-orm`, `drizzle-kit`, `better-auth`, `@better-auth/api-key`, `@thallesp/nestjs-better-auth`. Upgrading any of them is a planned task, not a side effect of another change.
+- TanStack Start is young (1.0 since 13 October 2026), so it is also pinned exactly.
+- Everything else may use a caret range inside the lockfile, but the lockfile decides what is installed.
+- Upgrades of auth packages must pass the auth test suite; upgrades of Drizzle or PostgreSQL must replay every migration on an empty database and pass the RLS suite. See [../security/controls-checklist.md](../security/controls-checklist.md) (dependency and image scanning).
+
+## Runtimes and infrastructure
+
+| Dependency | Purpose | Version | Notes |
+| --- | --- | --- | --- |
+| Node.js | Runs every production container (web, api, worker, migrate) | 26 (current LTS since October 2026) | The Better Auth proof of concept ran on Node 22.23 because Node 26 was not available on the test machine. Phase 1 CI must run the auth and RLS suites on Node 26. |
+| Bun | Package manager, workspace manager and script runner in development and in the build stage of images | Pin at Phase 1 setup | Production does not run on Bun. Turborepo supports Bun as package manager from 2.6, including `bun.lock` v1. |
+| Turborepo | Runs tasks (build, lint, typecheck, test) across the monorepo with caching | 2.6 or later; exact version pinned at Phase 1 setup | 2.6 is the first release with stable Bun support. |
+| TypeScript | Language for every package | 6.x; 6.0.3 tested | The NestJS Better Auth module's TypeScript peer range stops at 6 while npm `latest` is 7, so stay on 6.x until that module supports 7. |
+| PostgreSQL | All data, RLS policies, job queue | 18 at launch | 19 was released 19 November 2026; move after its first minor releases. The proofs of concept ran on PostgreSQL 16.15 with `uuidv7()` stubbed (it is built in from 18). |
+| Caddy | Reverse proxy, automatic HTTPS, local certificates for `.localhost` hosts in development | 2 (exact version pinned at Phase 1 setup) | One site block per host kind (dashboard, store, api). |
+| PgBouncer | Optional connection pooler in transaction mode | Not part of the default install | The RLS spike passed through PgBouncer 1.22.0. The default plan uses the in-process `pg` pool. |
+| MinIO | Optional bundled S3-compatible storage (`storage` Compose profile) and local file storage in development | Pin at Phase 1 setup | Installs default to an external bucket (R2, B2 or S3), approved decision 6. |
+| restic | Encrypted off-site backups in the `backup` container | Pin at Phase 3 setup | See [../deployment/backup-and-restore.md](../deployment/backup-and-restore.md). |
+
+## Backend (apps/api, packages/db, packages/contracts)
+
+| Dependency | Purpose | Version | Notes |
+| --- | --- | --- | --- |
+| `@nestjs/core` and related `@nestjs/*` packages | API framework: modules, controllers, guards, pipes | 12, native ESM; 12.7.2 tested | Express adapter, not Fastify (the Better Auth integration's Fastify support is beta). |
+| Express (via `@nestjs/platform-express`) | HTTP adapter | 5.3 tested | Started with `bodyParser: false` so Better Auth can read raw bodies on its routes. |
+| `drizzle-orm` | Schema, query builder, RLS policies in the schema | **0.45.4, exact** | Approved decision 1. Use only the core query builder (select, insert, update, delete, transactions); no relational queries (`relations()` with `db.query`), because 1.0 removes that API. RLS with `.enableRLS()`, `pgPolicy`, `pgRole('app_user').existing()`. Move to 1.0 as one planned task (about 1 to 2 days) after 1.0 is final and has a first patch release. |
+| `drizzle-kit` | Generates and runs migrations | **0.31.11, exact** | Runs only on developer machines and in CI, never in the API image. `npm audit` reports four moderate warnings, all from an old `esbuild` dev-server advisory; record them as an accepted exception in CI. |
+| `pg` (node-postgres) | PostgreSQL driver and in-process connection pool | 8.x; 8.23.1 used in the RLS spike | Pool of about 10 to 20 connections per api instance, sized from load tests. |
+| `drizzle-zod` | Derive Zod schemas from Drizzle tables where useful | Pin at Phase 1 setup (a release compatible with drizzle-orm 0.45) | Phase 0 confirmed it still works on 0.45. |
+| `better-auth` | Staff authentication: sessions, email verification, organizations (tenants), roles, invitations, bearer tokens | **1.7.30, exact** | Staff only, behind our own auth layer (membership, permission and API-key guards, Origin middleware, invitation and role-change hooks). Passed 24 of 24 tests after three fixes in our own code (`phase0-review/better-auth-poc`). Cookies configured as `__Host-` names explicitly. 1.8 is in beta; every upgrade must pass the auth suite. |
+| `@better-auth/api-key` | Hashed, per-business API keys (`sk_org_…`) for integrations | **1.7.30, exact** | Keys need `permissions.defaultPermissions` set. |
+| `@thallesp/nestjs-better-auth` | Mounts the Better Auth handler in NestJS and reads the session | **2.8.1, exact** | Community package with one maintainer (MIT, 31 releases). Do not move to 3.0 (rc.4 on 13 December 2026) until it is final and tested. Kept thin so it can be replaced without touching modules. |
+| `@node-rs/argon2` | Argon2id password hashing for staff (and later shopper passwords) | 2.2.2 tested; pin exactly at Phase 1 setup | Parameters start at the OWASP floor (19 MiB, 2 iterations, 1 lane) and are tuned on the target VPS. |
+| Zod | Request and response schemas in `packages/contracts`; validation pipe in Nest; source for the OpenAPI document | Pin at Phase 1 setup | One definition drives validation, docs and the typed client. |
+| OpenAPI generator from Zod | Produces the committed OpenAPI 3.1 file and the typed `packages/api-client` | Library chosen and pinned at Phase 1 setup | Phase 0 fixes the approach, not the library. |
+| Job queue: pg-boss, or our own `job` table with `FOR UPDATE SKIP LOCKED` | Background jobs and the transactional outbox, without Redis | Choice made at Phase 1 setup | Phase 0 left both options open. Either must work with the worker role that has no `BYPASSRLS`. |
+| sharp (or imgproxy) | Image resizing to AVIF and WebP in 3 to 4 widths, in the worker | Pin at Phase 2 setup | Needed from roadmap task 17 (image upload). |
+| HTML sanitizer for rich text | Allowlist sanitizing of product descriptions on save | Library chosen at Phase 2 setup | Threat model requirement (stored XSS). |
+| OpenTelemetry SDK | Traces and metrics with `requestId` and `tenant_id` | Pin at setup of observability work | The observability stack itself is an opt-in Compose profile. |
+
+The shopper sign-in module (email codes, sessions, guest cart, claiming) is our own code, not a dependency. It passed 23 of 23 checks in `phase0-review/shopper-auth-poc` and is ported to NestJS and Drizzle in Phase 1/2.
+
+## Frontend (apps/web, packages/ui)
+
+| Dependency | Purpose | Version | Notes |
+| --- | --- | --- | --- |
+| TanStack Start (`@tanstack/react-start`) and TanStack Router | Web app: storefront (SSR) and dashboard routes | 1.x; **exact version pinned at Phase 1 setup** | Built on Vite and Nitro; self-hosted as `node .output/server/index.mjs`. Server functions only fetch from the API during SSR; they never touch the database. |
+| React | UI library | Pin at Phase 1 setup (the version TanStack Start 1.x requires) | |
+| Tailwind CSS | Styling against the design tokens | Pin at Phase 1 setup | Default breakpoints (640, 768, 1024, 1280, 1536). |
+| shadcn/ui | Component source copied into `packages/ui` and restyled | Not a runtime dependency; record the copy date and source version in `packages/ui` | Its underlying primitives (for example Radix) become dependencies of `packages/ui` and are pinned at Phase 1 setup. |
+| TanStack Query | Data fetching and caching with per-resource `staleTime` | Pin at Phase 1 setup | |
+| TanStack Table | Dashboard data tables | Pin at Phase 1 setup | |
+| web-vitals | LCP, INP and CLS beacon in production | Pin when the beacon is added | |
+| Inter (font) | UI typeface; a Devanagari font is in the tokens for later Nepali support | Self-hosted, subset and preloaded | See [../design/design-system.md](../design/design-system.md). |
+
+## Quality, testing and supply chain
+
+| Dependency | Purpose | Version | Notes |
+| --- | --- | --- | --- |
+| ESLint, with a module-boundaries rule (ESLint boundaries or dependency-cruiser) | Lint; fail CI on cycles and on imports into another module's internals; ban session-level `set_config(..., false)` and `SET` | Pin at Phase 1 setup | Shared presets live in `packages/config`. |
+| Prettier | Formatting | Pin at Phase 1 setup | Preset in `packages/config`. |
+| Unit and integration test runner | Unit tests in every package; API integration tests | Chosen and pinned at Phase 1 setup | Phase 0 does not name the runner. Integration tests must run on Node 26, the production runtime. |
+| Supertest | HTTP integration and security suites in `apps/api/test` | Pin at Phase 1 setup | |
+| Playwright | End-to-end journeys, screenshots, axe accessibility checks | Pin at Phase 1 setup | The Chromium download was blocked in the Phase 0 environment; CI installs browsers itself. |
+| Lighthouse CI | Performance, accessibility, best-practice and SEO budgets in `lighthouserc` | Pin when storefront pages exist | See [../performance/strategy.md](../performance/strategy.md). |
+| k6 | Load tests in `tests/load` | Pin at Phase 3 setup | |
+| Dependabot | Dependency update pull requests | GitHub service | |
+| OSV-Scanner | Known-vulnerability scan of `bun.lock` in CI | Pin the CI action version at Phase 1 setup | |
+| gitleaks (or GitHub secret scanning) | Secret scanning on every push | Pin the CI action version at Phase 1 setup | |
+| Trivy | Image vulnerability scan; SBOM generation in the release workflow | Pin the CI action version at release-workflow setup | Base images pinned by digest. |
+
+## Explanation record for a new significant dependency
+
+Copy this block into the pull request description when adding or replacing a significant dependency, then add a row to the right table above.
+
+```markdown
+### Dependency: <name>
+- Purpose: what it does for us, in one sentence.
+- Why this one: what we compared it with, and why it won.
+- Version and pin: exact version, and whether it is pinned with no caret.
+- Where it runs: dev only / CI only / api image / web bundle / worker.
+- Risk: maintainers, release pace, licence, known advisories, bundle size if it ships to the browser.
+- Security impact: does it handle auth, tenant data, money, uploads or secrets?
+- Exit plan: how we would replace it, and roughly how long that takes.
+- Tests that cover it: which suite must pass on every upgrade.
+```
+
+## Related documents
+
+- [Development workflow](workflow.md)
+- [Approved decisions](../decisions/decisions.md)
+- [Monorepo folder structure](../architecture/folder-structure.md)
+- [Authentication and authorization](../security/authentication.md)
+- [Security controls checklist](../security/controls-checklist.md)
+- [Upgrades, migrations and rollback](../deployment/upgrades.md)
