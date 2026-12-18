@@ -19,10 +19,15 @@ describe('OpenAPI document', () => {
     await app?.close();
   });
 
-  it('is OpenAPI 3.1 with the health routes and problem responses', () => {
+  it('is OpenAPI 3.1 with the routes and problem responses', () => {
     const doc = buildOpenApiDocument(app);
     expect(doc.openapi).toBe('3.1.0');
-    expect(Object.keys(doc.paths)).toEqual(['/api/v1/health/live', '/api/v1/health/ready']);
+    expect(Object.keys(doc.paths).sort()).toEqual([
+      '/api/v1/admin/me',
+      '/api/v1/health/live',
+      '/api/v1/health/ready',
+    ]);
+    expect(doc.components?.schemas).toHaveProperty('StaffMe');
     expect(doc.components?.schemas).toHaveProperty('ProblemDetails');
     expect(doc.components?.schemas).toHaveProperty('HealthStatus');
     expect(JSON.stringify(doc)).not.toContain('#/$defs/');

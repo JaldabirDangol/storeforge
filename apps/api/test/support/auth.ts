@@ -129,9 +129,16 @@ export interface CallOptions {
   headers?: Record<string, string>;
 }
 
+/**
+ * A parsed JSON response body. `any` on purpose: tests read Better Auth's and our own bodies of
+ * many shapes and assert on them; a wrong field fails the assertion.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type JsonBody = Record<string, any>;
+
 export interface CallResult {
   status: number;
-  body: Record<string, any>;
+  body: JsonBody;
   headers: Record<string, string | string[] | undefined>;
   setCookies: string[];
 }
@@ -204,7 +211,7 @@ export class AuthTestEnv {
     const raw = res.headers['set-cookie'] as unknown;
     return {
       status: res.status,
-      body: (res.body ?? {}) as Record<string, any>,
+      body: (res.body ?? {}) as JsonBody,
       headers: res.headers as Record<string, string>,
       setCookies: Array.isArray(raw) ? (raw as string[]) : raw ? [String(raw)] : [],
     };
