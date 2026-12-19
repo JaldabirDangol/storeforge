@@ -1,7 +1,9 @@
+import { RequestMethod } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { AppConfig } from '../config/index.js';
 import { accessLogMiddleware } from '../logging/access-log.js';
 import { requestContextMiddleware } from './request-context.js';
+import { TLS_ASK_PATH } from '../tenancy/tls-ask.controller.js';
 import { requestIdMiddleware } from './request-id.js';
 import { setupOpenApi } from './openapi.js';
 
@@ -25,6 +27,9 @@ export function configureApp(app: NestExpressApplication, config: AppConfig): vo
   app.useBodyParser('json', { limit: JSON_BODY_LIMIT });
   // After the body parser, which would drop an async context entered before it.
   app.use(requestContextMiddleware);
-  app.setGlobalPrefix(GLOBAL_PREFIX);
+  app.setGlobalPrefix(GLOBAL_PREFIX, {
+    // Caddy's certificate question stays outside /api, which is all a public host forwards.
+    exclude: [{ path: TLS_ASK_PATH, method: RequestMethod.GET }],
+  });
   setupOpenApi(app, config);
 }
