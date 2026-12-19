@@ -187,9 +187,10 @@ describe('the worker (app_worker)', () => {
     expect(await releaseOutboxClaim(workerDb, claim!)).toBe(true);
     expect(await rowOf(id)).toMatchObject({ status: 'pending', attempts: 0, locked_until: null });
     expect(await releaseOutboxClaim(workerDb, claim!)).toBe(false);
-    expect((await claimOutbox(workerDb, { now: T0, limit: 1, leaseMs: LEASE }))[0]).toMatchObject(
-      { id, attempts: 1 },
-    );
+    expect((await claimOutbox(workerDb, { now: T0, limit: 1, leaseMs: LEASE }))[0]).toMatchObject({
+      id,
+      attempts: 1,
+    });
   });
 
   it('skips rows another transaction holds locked, without waiting', async () => {

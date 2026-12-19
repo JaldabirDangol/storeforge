@@ -56,6 +56,8 @@ Create a `.env` at the repository root for development (Bun loads it; git ignore
 
 ```sh
 DATABASE_URL=postgres://app_user:app_user_dev@127.0.0.1:5432/storeforge
+# The worker's own login; `bun run dev` starts the worker only when it is set. Mail goes to Mailpit.
+WORKER_DATABASE_URL=postgres://app_worker:app_worker_dev@127.0.0.1:5432/storeforge
 ADMIN_HOST=app.localhost
 STORE_HOST=shop.localhost
 TEST_DATABASE_ADMIN_URL=postgres://postgres:postgres@127.0.0.1:5432/postgres

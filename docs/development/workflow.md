@@ -63,7 +63,7 @@ Tasks run from the repo root through `bun run <task>`. Most call `turbo run <tas
 
 | Task | What it does | Runs in CI |
 | --- | --- | --- |
-| `dev` | Watch mode; today only `apps/web` (Vite). Planned: `apps/api` (HTTP entry) and the worker entry | No |
+| `dev` | Watch mode: `apps/web` (Vite), the api and the worker (`apps/api/scripts/dev.mjs`, on Node). The worker starts only when `WORKER_DATABASE_URL` (the `app_worker` login) is in the root `.env`; it sends mail to Mailpit | No |
 | `dev:services` | `docker compose -f infrastructure/compose/compose.dev.yml up -d` | No |
 | `lint` | ESLint with the shared preset, the module-boundaries rule and the ban on session-level `set_config(..., false)` and `SET`. Prettier runs separately as `format:check` | Yes |
 | `format` / `format:check` | Prettier write / check | `format:check`: yes |

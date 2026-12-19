@@ -71,6 +71,35 @@ erDiagram
 
 Indexes to create from the start: `(tenant_id, status, created_at desc)` on orders, `(tenant_id, slug)` and a trigram or full-text index on product title for search, `(tenant_id, available)` partial index for low-stock alerts, `(tenant_id, created_at)` on `audit_log`.
 
+#### Outbox (built in Phase 1b)
+
+`app.outbox` is the transactional outbox. Phase 1b uses it for staff auth mail; order mail (roadmap task 26) adds kinds to it. Migration `0006_outbox`, code in `packages/db/src/outbox.ts` (queue operations) and `apps/api/src/platform/mail` (rendering, SMTP, the delivery loop in `dist/worker.js`).
+
+| Column | Meaning |
+| --- | --- |
+| `id` | UUIDv7, made by the api |
+| `tenant_id` | the business for tenant mail; NULL for platform mail |
+| `kind` | `verify-email`, `reset-password` (platform), `invitation` (tenant). A check constraint ties each kind to one of the two |
+| `payload` | `{ to, url, businessName? }`. Cleared to NULL once the row is `sent` or `dead`, so neither the address nor the one-time link stays in the table or in later backups |
+| `status`, `attempts`, `next_attempt_at`, `locked_until` | `pending` → `sending` (claimed, with a lease) → `sent`, or back to `pending` with a later `next_attempt_at`, or `dead` |
+| `last_error` | the last failure, with the address, link, token and any other personal data or credential removed, at most 500 characters |
+
+**Mail that belongs to no tenant.** Staff are global users (section 7: Better Auth's tables are outside RLS), so email verification and password reset have no business to file them under. They are rows with `tenant_id` NULL in the same table. This is the one table where `tenant_id` may be NULL, and its primary key is `id` rather than `(tenant_id, id)`, because no other table references outbox rows. RLS stays enabled and forced, and the table is owned by `app_owner`; the audit query covers it like any table with a `tenant_id` column. The policies:
+
+| Policy | Role | Allows |
+| --- | --- | --- |
+| `tenant_isolation` (permissive, all commands) | `app_user`, `app_worker` | rows of the transaction's tenant, as on every tenant table |
+| `outbox_platform_insert` (permissive, insert) | `app_user` | inserting rows with `tenant_id` NULL, with or without a tenant set |
+| `outbox_worker_select`, `outbox_worker_update` (permissive) | `app_worker` | reading and updating every row of this table |
+
+Grants keep the rest closed: `app_user` has INSERT only, so the api cannot read, change or delete any outbox row, its own tenant's included, and cannot see platform mail at all. `app_worker` has SELECT and a column-level UPDATE on the delivery columns (`payload`, `status`, `attempts`, `next_attempt_at`, `locked_until`, `last_error`, `sent_at`), so it cannot insert or delete rows, move a row to another tenant or change its kind. This is the job table rule from section 7: the worker sees every tenant's jobs through policies on the job table only, and still sees no business table without a tenant set. No `BYPASSRLS` and no `SECURITY DEFINER` function is needed. Mail rows carry what is needed to send them, so delivery reads no other table; a later kind that needs tenant data (order mail) must read it in `TenantDb.run` with the row's tenant.
+
+**Delivery.** The worker claims with one statement, `UPDATE ... SET status = 'sending', attempts = attempts + 1, locked_until = now + 5 min WHERE id IN (SELECT ... ORDER BY next_attempt_at LIMIT 5 FOR UPDATE SKIP LOCKED) RETURNING ...`, which commits at once, so no transaction is open while it talks to the mail server. Several workers can run side by side; they skip each other's rows. A row whose lease ran out (its worker died) is claimed again, so delivery is at least once. The attempt count fences an outdated claim: a late result for an older attempt changes nothing. After a failure the row waits 30 s, doubling to at most 1 hour, with jitter (between half and all of the delay); after the 8th attempt, or at once when the server refuses the recipient (a 5xx reply to `RCPT TO`), it becomes `dead`. On SIGTERM the worker finishes the mail it is sending, hands the rest of its batch back without counting the attempt, and exits.
+
+**Same transaction.** Code that causes a mail calls `enqueueOutbox` inside its own transaction, so the mail exists exactly when the change commits. Better Auth's mail hooks are the exception: Better Auth gives them no handle on its transaction, so auth mail is written in its own transaction right after Better Auth's write (see [authentication.md](../security/authentication.md), deviation 5).
+
+**Not built yet.** Nothing purges old `sent` and `dead` rows (their payload is already gone); that will be a reviewed `app_xtenant` function or a worker DELETE policy limited to finished rows. No dashboard view of delivery status.
+
 #### Issue 1: Drizzle 1.0 RC or stable
 
 Use stable Drizzle: pin `drizzle-orm` 0.45.4 and `drizzle-kit` 0.31.11 exactly, and move to 1.0 as one planned task after 1.0 is final. Everything our schema needs works on 0.45.4, including RLS policies in migrations; I checked it against a real PostgreSQL database.

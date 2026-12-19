@@ -105,7 +105,7 @@ Nothing is baked into the images; every setting and secret lives in this one fil
 | `MIGRATION_DATABASE_URL` | `postgres://app_owner:<password>@postgres:5432/platform` | Used only by the one-off `migrate` container. |
 | `BETTER_AUTH_SECRET` | 32+ random bytes, base64 | Signs staff sessions. Generate with `openssl rand -base64 32`. Changing it signs every staff member out. |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | your bucket | Product images and uploads. Point at R2, B2 or S3, or at `http://minio:9000` if you enable the `storage` profile. |
-| `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | your mail provider | Outgoing email. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | your mail provider | Outgoing email, sent by the worker only. `SMTP_HOST` and `SMTP_FROM` are required; the worker refuses to start without them. Port 465 uses TLS from the start; any other port (default 587) must offer STARTTLS, which the worker requires in production. `SMTP_USER` and `SMTP_PASSWORD` go together, or both stay empty for a server without login. |
 | `BACKUP_REPOSITORY` | `s3:https://<endpoint>/<backup-bucket>` | Off-site restic repository. |
 | `BACKUP_PASSWORD` | long random string | Encrypts backups. **Store a copy outside the VPS** (a password manager). Without it, backups cannot be restored. |
 
