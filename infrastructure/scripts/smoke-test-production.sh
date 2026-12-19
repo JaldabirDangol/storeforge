@@ -38,7 +38,8 @@ owner=local
 admin_host=admin.storeforge.test
 store_host=shop.storeforge.test
 owner_email=owner@storeforge.test
-password='smoke-Test-password-42!'
+# Made at run time so no password-shaped value sits in the repository.
+password="Smoke-$(openssl rand -hex 12)"
 
 work="$(mktemp -d)"
 export COMPOSE_PROJECT_NAME=storeforge-smoke
