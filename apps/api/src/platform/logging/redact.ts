@@ -22,6 +22,8 @@ export function isSensitiveName(name: string): boolean {
 const TEXT_RULES: [RegExp, string][] = [
   // postgres://user:password@host -> postgres://user:[REDACTED]@host
   [/\b([a-z][a-z0-9+.-]*:\/\/[^:/?#\s@]+):[^@/?#\s]+@/gi, `$1:${REDACTED}@`],
+  // Better Auth puts the password-reset token in the path: /reset-password/<token>.
+  [/(\/reset-password\/)(?!\[REDACTED\])[^/?#\s"']+/gi, `$1${REDACTED}`],
   [/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/g, `$1 ${REDACTED}`],
   // API keys (sk_org_...) and anything shaped like them.
   [/\bsk_[A-Za-z0-9_-]{6,}/g, REDACTED],

@@ -1,6 +1,7 @@
 import type { ArgumentMetadata, PipeTransform } from '@nestjs/common';
 import type { ProblemFieldError } from '@storeforge/contracts';
 import { z } from 'zod';
+import { containsNul } from './nul.js';
 import { ProblemException } from './problem.exception.js';
 
 /** `['items', 0, 'quantity']` -> `items[0].quantity`. */
@@ -73,6 +74,10 @@ export class ZodValidationPipe implements PipeTransform {
   constructor(private readonly schema?: z.ZodType) {}
 
   async transform(value: unknown, metadata: ArgumentMetadata): Promise<unknown> {
+    // Body, query and path values only: custom decorators hand over server-made objects.
+    if (metadata.type !== 'custom' && containsNul(value)) {
+      throw fieldsProblem([{ path: metadata.data ?? '', code: 'invalid_string' }]);
+    }
     const schema = this.schema ?? metadata.schema;
     if (!(schema instanceof z.ZodType)) {
       return value;

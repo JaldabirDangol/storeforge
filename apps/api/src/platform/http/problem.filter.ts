@@ -8,6 +8,7 @@ import {
 import { PROBLEM_CONTENT_TYPE, type ProblemDetails } from '@storeforge/contracts';
 import type { Request, Response } from 'express';
 import { STATUS_CODES } from 'node:http';
+import { redactText } from '../logging/redact.js';
 import { ProblemException } from './problem.exception.js';
 import { requestIdOf } from './request-id.js';
 
@@ -73,7 +74,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     if (body.status >= 500) {
       const err = exception instanceof Error ? exception : new Error(String(exception));
       this.logger.error(
-        `${req.method} ${req.originalUrl} -> ${body.status} requestId=${requestId}: ${err.message}`,
+        `${req.method} ${redactText(req.originalUrl)} -> ${body.status} requestId=${requestId}: ${err.message}`,
         err.stack,
       );
     }

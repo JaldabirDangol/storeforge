@@ -23,6 +23,8 @@ function createWorkerPool(config: Pick<WorkerConfig, 'databaseUrl'>): pg.Pool {
     application_name: 'storeforge-worker',
     // app_worker may open 5 connections; one loop needs one at a time.
     max: 2,
+    // The api's limit is 10 s (platform/db); background jobs get longer.
+    statement_timeout: 30_000,
     connectionTimeoutMillis: 5_000,
     idleTimeoutMillis: 30_000,
   });

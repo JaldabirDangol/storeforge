@@ -39,6 +39,20 @@ export interface VariantListPosition {
   variantId: string;
 }
 
+/** A header label holds 60 characters (`StoreLink`); a category name may be up to 120. */
+const MAX_LABEL = 60;
+
+/** `name` cut to fit a header link, never through the middle of a surrogate pair. */
+function linkLabel(name: string): string {
+  if (name.length <= MAX_LABEL) return name;
+  let label = '';
+  for (const char of name) {
+    if (label.length + char.length > MAX_LABEL - 1) break;
+    label += char;
+  }
+  return `${label.trimEnd()}…`;
+}
+
 /**
  * Public facade of the catalog module: what other modules may ask of it. They never import its
  * tables or its other services (docs/architecture/modules.md).
@@ -64,7 +78,7 @@ export class CatalogService {
         .orderBy(asc(category.position), asc(category.name), asc(category.id))
         .limit(MAX_HEADER_CATEGORIES),
     );
-    return rows.map((r) => ({ label: r.name, href: `/c/${r.slug}` }));
+    return rows.map((r) => ({ label: linkLabel(r.name), href: `/c/${r.slug}` }));
   }
 
   /**
