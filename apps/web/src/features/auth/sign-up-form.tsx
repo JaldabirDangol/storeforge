@@ -11,7 +11,7 @@ type Field = 'name' | 'email' | 'password';
  * Create a staff account (used from an invitation). The API requires email
  * verification before the first sign-in; the emailed link returns to `returnTo`.
  */
-export function SignUpForm({ returnTo }: { returnTo: string }) {
+export function SignUpForm({ returnTo, invitationId }: { returnTo: string; invitationId: string }) {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const form = useAuthForm<Field, null>({
     validate: ({ name, email, password }) => {
@@ -24,7 +24,9 @@ export function SignUpForm({ returnTo }: { returnTo: string }) {
       return errors;
     },
     submit: ({ name, email, password }) =>
-      signUp({ data: { name: name.trim(), email: email.trim(), password, returnTo } }),
+      signUp({
+        data: { name: name.trim(), email: email.trim(), password, returnTo, invitationId },
+      }),
     onSuccess: (_data, { email }) => setSentTo(email.trim()),
   });
 

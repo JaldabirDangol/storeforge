@@ -28,8 +28,18 @@ const roleLabel: Record<string, string> = {
 };
 
 /** Accept invitation: sign in or create an account first, then accept. */
-export function AcceptInvitation({ view, returnTo }: { view: InvitationView; returnTo: string }) {
-  if (view.kind === 'signed-out') return <SignedOut returnTo={returnTo} />;
+export function AcceptInvitation({
+  view,
+  returnTo,
+  invitationId,
+}: {
+  view: InvitationView;
+  returnTo: string;
+  invitationId: string;
+}) {
+  if (view.kind === 'signed-out') {
+    return <SignedOut returnTo={returnTo} invitationId={invitationId} />;
+  }
   if (view.kind === 'failed') {
     return (
       <>
@@ -50,7 +60,7 @@ export function AcceptInvitation({ view, returnTo }: { view: InvitationView; ret
   return <Invite session={view.session} invitation={view.invitation} />;
 }
 
-function SignedOut({ returnTo }: { returnTo: string }) {
+function SignedOut({ returnTo, invitationId }: { returnTo: string; invitationId: string }) {
   const [mode, setMode] = useState<'sign-in' | 'sign-up'>('sign-in');
   return (
     <>
@@ -62,7 +72,7 @@ function SignedOut({ returnTo }: { returnTo: string }) {
       {mode === 'sign-in' ? (
         <SignInForm redirectTo={returnTo} />
       ) : (
-        <SignUpForm returnTo={returnTo} />
+        <SignUpForm returnTo={returnTo} invitationId={invitationId} />
       )}
       <p className="mt-6 text-text-secondary">
         {mode === 'sign-in' ? 'New to StoreForge? ' : 'Already have an account? '}

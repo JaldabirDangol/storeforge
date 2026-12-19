@@ -23,6 +23,7 @@ function AcceptInvitationPage() {
   return (
     <AcceptInvitation
       view={view}
+      invitationId={invitationId}
       returnTo={`/admin/accept-invitation/${encodeURIComponent(invitationId)}`}
     />
   );

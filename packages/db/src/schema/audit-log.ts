@@ -1,6 +1,17 @@
+import { sql } from 'drizzle-orm';
 import { index, jsonb, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { uuidv7 } from '../uuidv7.js';
 import { tenantTable } from './tenant-table.js';
+
+let auditIpSource: () => string | undefined = () => undefined;
+
+/**
+ * Tells audit rows where to find the client address of the request being handled. The api sets
+ * it once, so no writer has to pass the address along; outside a request the column is NULL.
+ */
+export function setAuditIpSource(source: () => string | undefined): void {
+  auditIpSource = source;
+}
 
 /**
  * Append-only record of who did what in a tenant. The runtime roles get SELECT and INSERT only
@@ -18,6 +29,8 @@ export const auditLog = tenantTable(
     entityType: text('entity_type').notNull(),
     entityId: text('entity_id'),
     data: jsonb('data').$type<Record<string, unknown>>().notNull().default({}),
+    /** Client address of the request that caused the row; NULL for system actions. */
+    ip: text('ip').$defaultFn(() => auditIpSource() ?? sql`null`),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
   (t) => [

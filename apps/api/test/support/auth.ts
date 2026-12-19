@@ -268,9 +268,15 @@ export class AuthTestEnv {
   }
 
   /** Sign-up, open the verification link, sign in. */
-  async signUpVerifyIn(email: string): Promise<Actor> {
+  async signUpVerifyIn(email: string, invitationId?: string): Promise<Actor> {
     const up = await this.call('POST', '/api/v1/auth/sign-up/email', {
-      body: { email, password: PASSWORD, name: email.split('@')[0] },
+      body: {
+        email,
+        password: PASSWORD,
+        name: email.split('@')[0],
+        // Single-store installs only sign up the holder of an invitation link.
+        ...(invitationId ? { invitationId } : {}),
+      },
     });
     if (up.status !== 200)
       throw new Error(`sign-up ${email}: ${up.status} ${JSON.stringify(up.body)}`);
@@ -334,7 +340,7 @@ export class AuthTestEnv {
     const inv = await this.invite(by, email, role, organizationId);
     if (inv.status !== 200)
       throw new Error(`invite ${email}: ${inv.status} ${JSON.stringify(inv.body)}`);
-    const actor = await this.signUpVerifyIn(email);
+    const actor = await this.signUpVerifyIn(email, inv.body.id as string);
     const acc = await this.call('POST', '/api/v1/auth/organization/accept-invitation', {
       cookie: actor.cookie,
       body: { invitationId: inv.body.id },

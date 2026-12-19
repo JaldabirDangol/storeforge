@@ -83,6 +83,8 @@ export const StaffSignUpRequest = z.strictObject({
   name: z.string().trim().min(1).max(100),
   email,
   password,
+  /** From the invitation link. A single-store install refuses a sign-up without it. */
+  invitationId: z.uuid().optional(),
 });
 export type StaffSignUpRequest = z.infer<typeof StaffSignUpRequest>;
 
