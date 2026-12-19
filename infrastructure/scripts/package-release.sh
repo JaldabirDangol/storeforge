@@ -19,8 +19,9 @@
 #     VERSION, README.md
 #     compose/compose.yml, compose/.env.example, compose/postgres-init/, compose/db-sql/
 #     caddy/Caddyfile, caddy/snippets/, caddy/sites/*.example
-#     scripts/*.sh   (all but package-release.sh, check-compose-credentials.sh and
-#                    smoke-test-production.sh, which need a repository checkout)
+#     scripts/*.sh   (all but package-release.sh, check-compose-credentials.sh,
+#                    smoke-test-production.sh and restore-drill.sh, which need a
+#                    repository checkout)
 #
 # compose/.env.example is the repository's .env.example with IMAGE_OWNER, IMAGE_TAG
 # and DB_SQL_DIR filled in for this release. If any of those lines has moved or been
@@ -140,7 +141,7 @@ fi
 # scripts/: every operator script; the packaging and CI-only checks stay out.
 for script in "$infra"/scripts/*.sh; do
   case "$(basename -- "$script")" in
-    package-release.sh | check-compose-credentials.sh | smoke-test-production.sh) continue ;;
+    package-release.sh | check-compose-credentials.sh | smoke-test-production.sh | restore-drill.sh) continue ;;
   esac
   cp -p "$script" "$pkg/scripts/"
 done

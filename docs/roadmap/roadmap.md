@@ -79,7 +79,7 @@ Ship a smaller first product: a single-store install that one shop can run on it
 | 28 | Store settings: name, logo, brand color, font, payment instructions, shipping rates | 3 | 2 | partly | Low |
 | 29 | One discount code type: percent or fixed amount off the order (built: tables, admin API, evaluation and redemption service, dashboard screen; applying a code in cart and checkout comes with tasks 20 and 21) | 2 | 2 | yes | Low |
 | 30 | Production Docker Compose, Caddy with automatic HTTPS, first-owner setup | 4 | 3 | partly | Medium |
-| 31 | Backup and restore scripts, with a restore drill | 2 | 3 | partly | High: an untested backup is no backup |
+| 31 | Backup and restore scripts, with a restore drill (built: `backup.sh` with row-count manifest, `restore.sh` for database and files, `restore-drill.sh`; first drill passed 19 Dec 2026, see [restore log](../operations/restore-log.md)) | 2 | 3 | partly | High: an untested backup is no backup |
 | 32 | Upgrades: migrations on start, release notes | 2 | 3 | partly | Medium |
 | 33 | End-to-end tests for checkout and fulfilment, security tests | 5 | 3 | partly | Medium |
 | 34 | Accessibility, Lighthouse and phone speed pass, one load test | 4 | 3 | partly | Medium |

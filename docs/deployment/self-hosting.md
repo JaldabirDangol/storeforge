@@ -2,7 +2,7 @@
 
 This guide is for a store owner, or the developer who sets up a store for them, installing storeforge on a VPS they own. The result is one store (`DEPLOYMENT_MODE=single`) with its own dashboard host and shop host, behind Caddy with automatic HTTPS. The deployment design behind it is in [architecture.md](architecture.md).
 
-> **Status (19 Dec 2026, roadmap task 30).** The production Compose file, the Caddy configuration, the release package and `install.sh` are built. The whole install was run end to end on one machine with `infrastructure/scripts/smoke-test-production.sh` (Caddy's local certificate authority instead of Let's Encrypt, because there was no public DNS). It has not yet been run on a real VPS with a real domain; the Phase 3 gate (a fresh VPS install from this page in under an hour) is still to be checked. Backups (task 31) and the upgrade script (task 32) come next.
+> **Status (19 Dec 2026, roadmap task 30).** The production Compose file, the Caddy configuration, the release package and `install.sh` are built. The whole install was run end to end on one machine with `infrastructure/scripts/smoke-test-production.sh` (Caddy's local certificate authority instead of Let's Encrypt, because there was no public DNS). It has not yet been run on a real VPS with a real domain; the Phase 3 gate (a fresh VPS install from this page in under an hour) is still to be checked. Backups and restore (task 31) are built and were proven by a restore drill on one machine; the upgrade script (task 32) comes next.
 
 ## What you end up with
 
@@ -14,7 +14,7 @@ This guide is for a store owner, or the developer who sets up a store for them, 
 | Background jobs, emails | `worker` container | No |
 | PostgreSQL 18 | `postgres` container, `pgdata` volume | No |
 | Uploaded files (product images, invoices) | `media` volume on this server | Only through the api |
-| Backups | `backup` and `restic` containers, run by `backup.sh` | No (they connect out to your backup storage) |
+| Backups | `backup` and `restic` containers, run by `backup.sh`; `media-files` for restores | No (restic connects out to your backup storage) |
 
 Hosts:
 
@@ -228,6 +228,8 @@ docker build -f infrastructure/docker/Dockerfile.api -t storeforge-api:local .
 docker build -f infrastructure/docker/Dockerfile.web -t storeforge-web:local .
 infrastructure/scripts/smoke-test-production.sh
 ```
+
+`infrastructure/scripts/restore-drill.sh` does the same install, puts data in, backs it up to a local S3-compatible container and restores it twice, in place and on empty storage; see [backup-and-restore.md](backup-and-restore.md#restore-drill-recovery-test).
 
 ## Related
 

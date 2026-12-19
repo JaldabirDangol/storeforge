@@ -19,7 +19,7 @@ This page describes how a self-hosted install moves to a new release, how databa
 ## Before upgrading
 
 1. Read the release notes for every version between yours and the target.
-2. Take a backup and confirm it finished: `docker compose run --rm backup /scripts/backup.sh` (see [backup-and-restore.md](backup-and-restore.md)).
+2. Take a backup and confirm it finished: `../scripts/backup.sh` from `compose/` (see [backup-and-restore.md](backup-and-restore.md)).
 3. Note the current version (`IMAGE_TAG` in `compose/.env`) so you can roll back.
 4. Choose a quiet time. Upgrades are designed to run without taking the store down, but the api restarts.
 5. Compare `.env` with the new `.env.example` and add any new variables.
@@ -71,7 +71,7 @@ curl -fsS https://<admin host>/api/v1/health/ready
 
 Do **not** run `migrate` when rolling back. The extra columns and tables stay and are ignored by the older version.
 
-When a version-only rollback is not enough (a release note marked a migration as not additive, or data was damaged), restore the backup taken before the upgrade with `scripts/restore.sh` (see [backup-and-restore.md](backup-and-restore.md)). Orders taken since that backup must then be re-entered, which is why the pre-upgrade backup is taken right before upgrading.
+When a version-only rollback is not enough (a release note marked a migration as not additive, or data was damaged), restore the backup taken before the upgrade with `scripts/restore.sh`, which puts back the database and the uploaded files (see [backup-and-restore.md](backup-and-restore.md)). Orders taken since that backup must then be re-entered, which is why the pre-upgrade backup is taken right before upgrading.
 
 ## PostgreSQL major upgrades
 

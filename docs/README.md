@@ -61,7 +61,8 @@ Copied word for word from the owner. Where they and the approved design differ, 
 
 - [Deployment architecture](deployment/architecture.md): containers, hosts, cookies, Caddy
 - [Self-hosting guide](deployment/self-hosting.md) (planned)
-- [Backup and restore](deployment/backup-and-restore.md) (planned)
+- [Backup and restore](deployment/backup-and-restore.md): backups, restore, restore drill (built; drill passed on one machine)
+- [Restore log](operations/restore-log.md): result of every restore drill
 - [Upgrades](deployment/upgrades.md) (planned)
 - [Staging deploy from CI](deployment/staging.md): workflow, server setup, GitHub secrets (built, not yet run)
 

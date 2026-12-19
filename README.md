@@ -24,7 +24,7 @@ storeforge/
 │   ├── docker/               Dockerfile.api (api, worker, migrate) and Dockerfile.web
 │   ├── compose/              compose.yml (production, one business per server), compose.dev.yml (local PostgreSQL, Mailpit, S3 storage, Caddy)
 │   ├── caddy/                Caddyfile (production) and Caddyfile.dev (local), sharing snippets/routes.caddy
-│   └── scripts/              backup.sh, restore.sh, create-admin.sh, check-compose-credentials.sh
+│   └── scripts/              backup.sh, restore.sh, restore-drill.sh, create-admin.sh, check-compose-credentials.sh
 ├── docs/                     Every plan: architecture, features, security, design, operations, decisions
 └── .github/workflows/        CI (format, build, typecheck, lint, test, migrations, audit, Docker builds), staging deploy
 ```
@@ -92,7 +92,7 @@ cd infrastructure/scripts
 ./install.sh
 ```
 
-`install.sh` writes `compose/.env` with generated passwords, checks DNS for `ADMIN_HOST` and `STORE_HOST`, starts the stack, runs the migrations and creates the first owner, who gets a one-time link to set a password. Caddy gets the HTTPS certificates. Backups run nightly from cron with `infrastructure/scripts/backup.sh`; `restore.sh` restores from a snapshot. The full guide is [docs/deployment/self-hosting.md](docs/deployment/self-hosting.md).
+`install.sh` writes `compose/.env` with generated passwords, checks DNS for `ADMIN_HOST` and `STORE_HOST`, starts the stack, runs the migrations and creates the first owner, who gets a one-time link to set a password. Caddy gets the HTTPS certificates. Backups run nightly from cron with `infrastructure/scripts/backup.sh`; `restore.sh` restores the database and uploaded files from a snapshot, and `restore-drill.sh` proves the whole path on one machine. The full guide is [docs/deployment/self-hosting.md](docs/deployment/self-hosting.md).
 
 ## Where the plans live
 
