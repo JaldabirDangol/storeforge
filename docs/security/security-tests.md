@@ -178,7 +178,7 @@ These tests are referenced by the controls checklist and protect the areas above
 | SEC-HDR-01 | Every HTML response on dashboard and store hosts. | CSP with a per-request nonce, no `unsafe-inline` or `unsafe-eval` for scripts, `frame-ancestors` set; nonce differs between requests | Playwright | `tests/e2e/security/headers.spec.ts` |
 | SEC-HDR-02 | Header snapshot per host type; plain HTTP request. | HSTS, `nosniff`, `Referrer-Policy` present, no `Server` header; HTTP redirects to HTTPS | Playwright through Caddy | `tests/e2e/security/headers.spec.ts` |
 | SEC-HDR-03 | Preflight and simple requests from a foreign origin to every host; a `Cookie` header sent to the api host. | No `Access-Control-Allow-*` headers; the api does not see the cookie | Playwright through Caddy | `tests/e2e/security/headers.spec.ts` |
-| SEC-HDR-04 | Caddy's TLS ask endpoint with an unknown domain; `/internal/*` requested from outside. | Non-2xx; 404 | Playwright through Caddy | `tests/e2e/security/headers.spec.ts` |
+| SEC-HDR-04 | Caddy's TLS ask endpoint with an unknown domain; `/internal/*` requested from outside. | Non-2xx; 404 | Vitest + Supertest (built); Playwright through Caddy (planned) | `apps/api/test/security/tls-ask.test.ts`, `tests/e2e/security/headers.spec.ts` |
 | SEC-LOG-01 | A test-only route forces an internal error and a database error. | 500 problem details with `requestId`; no stack trace, SQL, file path or library version | Vitest + Supertest | `apps/api/test/security/errors.test.ts` |
 | SEC-LOG-02 | Log output captured during the whole auth and checkout suites is searched for known secret values (passwords, tokens, codes, API keys, cookies). | None found; redaction markers present | Vitest (log capture) | `apps/api/test/security/log-redaction.test.ts` |
 | SEC-AUDIT-01 | Each audited action (sign-in failure, role change, invitation, API key create and delete, payment confirmation, refund, cancellation, settings and domain change, export). | Exactly one audit row each, with actor, tenant, time and IP | Vitest + Supertest | `apps/api/test/security/audit.test.ts` |
@@ -188,6 +188,8 @@ These tests are referenced by the controls checklist and protect the areas above
 | SEC-OPS-03 | Dependency and image scan. | Fails on known high or critical vulnerabilities without a recorded exception | OSV-Scanner, Dependabot, Trivy | `.github/workflows/ci.yml` |
 | SEC-OPS-04 | Restore the latest dump into a fresh database and compare row counts; monthly manual drill on a scratch VPS. | Counts match; drill logged | CI script + release checklist | `infrastructure/scripts/ci/restore-test.sh`, `docs/operations/restore-log.md` |
 | SEC-OPS-05 | Compose lint and staging port scan; `pg_hba.conf` check. | Only `caddy` publishes ports; app services have `user` and `read_only: true`; staging exposes only 80 and 443; each database role allowed only from its own network with `scram-sha-256` | CI script; nmap in the release job | `infrastructure/scripts/ci/check-compose.ts` |
+
+Built from the [Phase 2 review](./review-phase2.md), in `apps/api/test/security/`: `review-staff.test.ts` (invitation authority, lockout, audit rows; parts of SEC-PRIV-01, SEC-ABUSE-01 and SEC-AUDIT-01), `review-signup.test.ts` (invited addresses), `review-platform.test.ts` (the reset-link case of SEC-LOG-02, bad input, query timeout) and `tls-ask.test.ts` (SEC-HDR-04).
 
 ## Master specification §11 cross-check
 

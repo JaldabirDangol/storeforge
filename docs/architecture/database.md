@@ -71,6 +71,8 @@ erDiagram
 
 Indexes to create from the start: `(tenant_id, status, created_at desc)` on orders, `(tenant_id, slug)` and a trigram or full-text index on product title for search, `(tenant_id, available)` partial index for low-stock alerts, `(tenant_id, created_at)` on `audit_log`.
 
+`audit_log.ip` (migration `0017_audit_log_ip`) holds the client address of the request that wrote the row, filled by a column default that the api supplies; it is NULL for system actions.
+
 #### Outbox (built in Phase 1b)
 
 `app.outbox` is the transactional outbox. Phase 1b uses it for staff auth mail; order mail (roadmap task 26) adds kinds to it. Migration `0006_outbox`, code in `packages/db/src/outbox.ts` (queue operations) and `apps/api/src/platform/mail` (rendering, SMTP, the delivery loop in `dist/worker.js`).
