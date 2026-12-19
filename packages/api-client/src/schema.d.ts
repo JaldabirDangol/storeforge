@@ -495,6 +495,91 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/store/home': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The sections of the storefront home page */
+    get: operations['StorePages_home'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/categories/{slug}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A published category with its products, filtered and sorted */
+    get: operations['StorePages_category'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/products/{slug}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A published product with its variants, availability and related */
+    get: operations['StorePages_product'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/search': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Published products whose title has every word of q */
+    get: operations['StorePages_search'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/sitemap': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Slugs of published categories and products, for sitemap.xml */
+    get: operations['StorePages_sitemap'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -927,6 +1012,119 @@ export interface components {
     StoreLink: {
       label: string;
       href: string;
+    };
+    StoreHome: {
+      categories: {
+        slug: components['schemas']['Slug'];
+        name: string;
+        image: components['schemas']['StoreImage'] | null;
+      }[];
+      latest: components['schemas']['StoreProductCard'][];
+      featured: {
+        category: components['schemas']['StoreCategoryRef'];
+        products: components['schemas']['StoreProductCard'][];
+      } | null;
+    };
+    StoreImage: {
+      alt: string | null;
+      width: number;
+      height: number;
+      files: {
+        width: number;
+        /** @enum {string} */
+        format: 'webp' | 'avif';
+        url: string;
+      }[];
+    };
+    StoreProductCard: {
+      slug: components['schemas']['Slug'];
+      title: string;
+      priceFrom: components['schemas']['Price'];
+      priceVaries: boolean;
+      compareAtPrice: components['schemas']['Price'] | null;
+      inStock: boolean;
+      image: components['schemas']['StoreImage'] | null;
+    };
+    StoreCategoryRef: {
+      slug: components['schemas']['Slug'];
+      name: string;
+    };
+    StoreCategoryPage: {
+      category: {
+        slug: components['schemas']['Slug'];
+        name: string;
+        description: string | null;
+        parent: components['schemas']['StoreCategoryRef'] | null;
+        children: components['schemas']['StoreCategoryRef'][];
+      };
+      total: number;
+      facets: {
+        options: {
+          name: string;
+          values: string[];
+        }[];
+        price: {
+          min: components['schemas']['Price'];
+          max: components['schemas']['Price'];
+        } | null;
+      };
+      data: components['schemas']['StoreProductCard'][];
+      page: components['schemas']['PageInfo'];
+    };
+    StoreProduct: {
+      slug: components['schemas']['Slug'];
+      title: string;
+      description: string | null;
+      seoTitle: string | null;
+      seoDescription: string | null;
+      images: components['schemas']['StoreImage'][];
+      options: {
+        name: string;
+        values: string[];
+      }[];
+      variants: components['schemas']['StoreVariant'][];
+      category: {
+        slug: components['schemas']['Slug'];
+        name: string;
+        parent: components['schemas']['StoreCategoryRef'] | null;
+      } | null;
+      related: components['schemas']['StoreProductCard'][];
+      delivery: components['schemas']['StoreDeliveryZone'][];
+    };
+    StoreVariant: {
+      /** Format: uuid */
+      id: string;
+      values: string[];
+      price: components['schemas']['Price'];
+      compareAtPrice: components['schemas']['Price'] | null;
+      inStock: boolean;
+      left: number | null;
+    };
+    StoreDeliveryZone: {
+      name: string;
+      regions: string[];
+      rates: {
+        name: string;
+        price: components['schemas']['Price'];
+      }[];
+    };
+    StoreSearchPage: {
+      q: string;
+      total: number;
+      data: components['schemas']['StoreProductCard'][];
+      page: components['schemas']['PageInfo'];
+    };
+    StoreSitemap: {
+      categories: {
+        slug: components['schemas']['Slug'];
+        /** Format: date-time */
+        updatedAt: string;
+      }[];
+      products: {
+        slug: components['schemas']['Slug'];
+        /** Format: date-time */
+        updatedAt: string;
+      }[];
     };
     /** @description RFC 9457 problem details */
     ProblemDetails: {
@@ -3368,6 +3566,213 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['Storefront'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StorePages_home: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Home sections */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreHome'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StorePages_category: {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        sort?: 'publishedAt' | '-publishedAt' | 'price' | '-price' | 'title' | '-title';
+        minPrice?: number;
+        maxPrice?: number;
+        inStock?: 'true' | 'false';
+        option?: string | string[];
+      };
+      header?: never;
+      path: {
+        slug: components['schemas']['Slug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Category page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreCategoryPage'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StorePages_product: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: components['schemas']['Slug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Product page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreProduct'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StorePages_search: {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        sort?: 'publishedAt' | '-publishedAt' | 'price' | '-price' | 'title' | '-title';
+        q?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Search results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreSearchPage'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StorePages_sitemap: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Published slugs */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreSitemap'];
         };
       };
       /** @description The host is not a store of this install */

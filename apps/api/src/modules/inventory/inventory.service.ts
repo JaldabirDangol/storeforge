@@ -15,7 +15,7 @@ import {
   type TenantDb,
   type TenantTx,
 } from '@storeforge/db';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import type pg from 'pg';
 import { z } from 'zod';
 import type { TenantContextOf } from '../../platform/auth/index.js';
@@ -95,7 +95,8 @@ function mergeLines(lines: readonly StockLine[]): StockLine[] {
  * - The admin controller, through `list`, `get`, `adjust` and `movements`.
  * - Other modules (checkout and orders, tasks 21 and 23) through `available`, `decrement` and
  *   `restock`. These take the caller's open {@link TenantTx} so the stock change commits or rolls
- *   back together with the order. Nothing else of this module is importable.
+ *   back together with the order. The storefront reads stock through `available` and
+ *   `inStockVariantIds`. Nothing else of this module is importable.
  *
  * There is no separate reservation: `decrement` at order placement is the reservation (docs:
  * database.md, "Place order"), and `restock` returns it on cancel.
@@ -123,6 +124,15 @@ export class InventoryService {
       .where(inArray(inventoryLevel.variantId, [...variantIds]));
     for (const row of rows) result.set(row.variantId, row.available);
     return result;
+  }
+
+  /** Every variant with at least one unit on hand (the storefront's in-stock filter). */
+  async inStockVariantIds(tx: TenantTx): Promise<string[]> {
+    const rows = await tx
+      .select({ variantId: inventoryLevel.variantId })
+      .from(inventoryLevel)
+      .where(gt(inventoryLevel.available, 0));
+    return rows.map((r) => r.variantId);
   }
 
   /**

@@ -1,0 +1,178 @@
+import { z } from 'zod';
+import { MAX_PRODUCT_OPTIONS, Price, Slug } from './catalog.js';
+import { PageInfo, PageQuery, sortParam } from './pagination.js';
+
+/**
+ * The public storefront pages (roadmap task 19): `/api/v1/store/home`, `/categories/{slug}`,
+ * `/products/{slug}`, `/search` and `/sitemap`. Published data of the host's store only. No
+ * staff data, SKUs, exact stock (beyond "only N left") or internal state.
+ */
+
+export const STORE_PAGE_LIMIT = 24;
+export const STORE_RELATED_LIMIT = 4;
+export const STORE_HOME_LIMIT = 8;
+/** From this many units down, the product page says how many are left. */
+export const LOW_STOCK_THRESHOLD = 5;
+export const STORE_SORT_FIELDS = ['publishedAt', 'price', 'title'] as const;
+
+export const StoreImage = z
+  .object({
+    alt: z.string().nullable(),
+    width: z.number().int(),
+    height: z.number().int(),
+    files: z.array(
+      z.object({
+        width: z.number().int(),
+        format: z.enum(['webp', 'avif']),
+        /** A path on the store host. */
+        url: z.string(),
+      }),
+    ),
+  })
+  .meta({ id: 'StoreImage' });
+export type StoreImage = z.infer<typeof StoreImage>;
+
+export const StoreProductCard = z
+  .object({
+    slug: Slug,
+    title: z.string(),
+    /** The cheapest variant's price. */
+    priceFrom: Price,
+    /** True when the variants have different prices. */
+    priceVaries: z.boolean(),
+    /** The "was" price of the cheapest variant. */
+    compareAtPrice: Price.nullable(),
+    inStock: z.boolean(),
+    image: StoreImage.nullable(),
+  })
+  .meta({ id: 'StoreProductCard' });
+export type StoreProductCard = z.infer<typeof StoreProductCard>;
+
+export const StoreCategoryRef = z
+  .object({ slug: Slug, name: z.string() })
+  .meta({ id: 'StoreCategoryRef' });
+export type StoreCategoryRef = z.infer<typeof StoreCategoryRef>;
+
+export const StoreHome = z
+  .object({
+    /** Published top-level categories, with a picture from one of their products. */
+    categories: z.array(StoreCategoryRef.extend({ image: StoreImage.nullable() })),
+    /** Newest published products. */
+    latest: z.array(StoreProductCard),
+    /** The "collection" section: the first category that has products. */
+    featured: z
+      .object({ category: StoreCategoryRef, products: z.array(StoreProductCard) })
+      .nullable(),
+  })
+  .meta({ id: 'StoreHome' });
+export type StoreHome = z.infer<typeof StoreHome>;
+
+const amount = z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
+/** `Size:M`: option name, a colon, one value. */
+const optionFilter = z
+  .string()
+  .max(121)
+  .regex(/^[^:]+:.+$/, 'Use Name:Value');
+
+const listing = PageQuery.extend({
+  limit: z.coerce.number().int().min(1).max(48).default(STORE_PAGE_LIMIT),
+  sort: sortParam(STORE_SORT_FIELDS, '-publishedAt'),
+});
+
+export const StoreCategoryQuery = listing.extend({
+  /** Minor units, compared with the product's cheapest price. */
+  minPrice: amount.optional(),
+  maxPrice: amount.optional(),
+  inStock: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional(),
+  /** Repeatable. Values of one option are alternatives; different options must all match. */
+  option: z
+    .union([optionFilter, z.array(optionFilter).max(20)])
+    .transform((v) => (Array.isArray(v) ? v : [v]))
+    .optional(),
+});
+export type StoreCategoryQuery = z.infer<typeof StoreCategoryQuery>;
+
+export const StoreSearchQuery = listing.extend({ q: z.string().trim().max(100).default('') });
+export type StoreSearchQuery = z.infer<typeof StoreSearchQuery>;
+
+export const StoreCategoryPage = z
+  .object({
+    category: StoreCategoryRef.extend({
+      description: z.string().nullable(),
+      parent: StoreCategoryRef.nullable(),
+      children: z.array(StoreCategoryRef),
+    }),
+    /** Products matching the filters, over all pages. */
+    total: z.number().int(),
+    /** What can be filtered on in this category, ignoring the current filters. */
+    facets: z.object({
+      options: z.array(z.object({ name: z.string(), values: z.array(z.string()) })),
+      price: z.object({ min: Price, max: Price }).nullable(),
+    }),
+    data: z.array(StoreProductCard),
+    page: PageInfo,
+  })
+  .meta({ id: 'StoreCategoryPage' });
+export type StoreCategoryPage = z.infer<typeof StoreCategoryPage>;
+
+export const StoreSearchPage = z
+  .object({
+    q: z.string(),
+    total: z.number().int(),
+    data: z.array(StoreProductCard),
+    page: PageInfo,
+  })
+  .meta({ id: 'StoreSearchPage' });
+export type StoreSearchPage = z.infer<typeof StoreSearchPage>;
+
+export const StoreVariant = z
+  .object({
+    id: z.uuid(),
+    /** One value per entry of the product's `options`, in the same order. */
+    values: z.array(z.string()).max(MAX_PRODUCT_OPTIONS),
+    price: Price,
+    compareAtPrice: Price.nullable(),
+    inStock: z.boolean(),
+    /** Units left, only when low (at most LOW_STOCK_THRESHOLD). */
+    left: z.number().int().min(1).max(LOW_STOCK_THRESHOLD).nullable(),
+  })
+  .meta({ id: 'StoreVariant' });
+export type StoreVariant = z.infer<typeof StoreVariant>;
+
+export const StoreDeliveryZone = z
+  .object({
+    name: z.string(),
+    regions: z.array(z.string()),
+    rates: z.array(z.object({ name: z.string(), price: Price })),
+  })
+  .meta({ id: 'StoreDeliveryZone' });
+export type StoreDeliveryZone = z.infer<typeof StoreDeliveryZone>;
+
+export const StoreProduct = z
+  .object({
+    slug: Slug,
+    title: z.string(),
+    description: z.string().nullable(),
+    seoTitle: z.string().nullable(),
+    seoDescription: z.string().nullable(),
+    images: z.array(StoreImage),
+    options: z.array(z.object({ name: z.string(), values: z.array(z.string()) })),
+    variants: z.array(StoreVariant).min(1),
+    /** The first published category of the product, for the breadcrumb. */
+    category: StoreCategoryRef.extend({ parent: StoreCategoryRef.nullable() }).nullable(),
+    /** "More from this category": published and in stock, never this product. */
+    related: z.array(StoreProductCard).max(STORE_RELATED_LIMIT),
+    delivery: z.array(StoreDeliveryZone),
+  })
+  .meta({ id: 'StoreProduct' });
+export type StoreProduct = z.infer<typeof StoreProduct>;
+
+const sitemapEntry = z.object({ slug: Slug, updatedAt: z.iso.datetime() });
+
+export const StoreSitemap = z
+  .object({ categories: z.array(sitemapEntry), products: z.array(sitemapEntry) })
+  .meta({ id: 'StoreSitemap' });
+export type StoreSitemap = z.infer<typeof StoreSitemap>;

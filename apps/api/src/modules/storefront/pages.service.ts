@@ -1,0 +1,292 @@
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  LOW_STOCK_THRESHOLD,
+  STORE_HOME_LIMIT,
+  STORE_RELATED_LIMIT,
+  StoreCategoryPage,
+  StoreHome,
+  StoreProduct,
+  StoreSearchPage,
+  StoreSitemap,
+  type PageInfo,
+  type StoreCategoryQuery,
+  type StoreImage,
+  type StoreProductCard,
+  type StoreSearchQuery,
+} from '@storeforge/contracts';
+import { createTenantDb, type TenantDb } from '@storeforge/db';
+import type pg from 'pg';
+import { z } from 'zod';
+import { PG_POOL } from '../../platform/db/index.js';
+import { ProblemException, buildPage, cursorCodec } from '../../platform/http/index.js';
+import {
+  CatalogService,
+  type PublishedCategory,
+  type PublishedImage,
+  type PublishedProductSummary,
+} from '../catalog/index.js';
+import { InventoryService } from '../inventory/index.js';
+import { SettingsService } from '../settings/index.js';
+
+/** One sitemap file may hold 50,000 URLs (sitemaps.org). */
+const SITEMAP_LIMIT = 45_000;
+
+type SortField = StoreSearchQuery['sort']['field'];
+const KEYS = {
+  publishedAt: z.tuple([z.iso.datetime(), z.uuid()]),
+  price: z.tuple([z.number().int(), z.uuid()]),
+  title: z.tuple([z.string().max(400), z.uuid()]),
+};
+
+const codecFor = (sort: StoreSearchQuery['sort']) =>
+  cursorCodec<z.ZodType<readonly [string | number, string]>>(
+    `store.products.${sort.field}.${sort.direction}`,
+    KEYS[sort.field],
+  );
+
+const keyOf = (field: SortField, p: PublishedProductSummary): readonly [string | number, string] => [
+  field === 'price' ? p.priceMin : field === 'title' ? p.title : p.publishedAt.toISOString(),
+  p.id,
+];
+
+const notFound = () =>
+  new ProblemException({ status: 404, code: 'NOT_FOUND', title: 'Not Found' });
+
+const ref = (c: PublishedCategory) => ({ slug: c.slug, name: c.name });
+
+function toStoreImage(image: PublishedImage): StoreImage {
+  return {
+    alt: image.altText,
+    width: image.width,
+    height: image.height,
+    files: image.files.map((f) => ({ width: f.width, format: f.format, url: f.url })),
+  };
+}
+
+/**
+ * The public pages of one store. Reads the catalog, images, stock and delivery zones only
+ * through their modules' facades, and parses every response with its contract, so nothing
+ * undeclared leaves.
+ */
+@Injectable()
+export class StorePagesService {
+  private readonly tenantDb: TenantDb;
+
+  constructor(
+    @Inject(PG_POOL) pool: pg.Pool,
+    private readonly catalog: CatalogService,
+    private readonly inventory: InventoryService,
+    private readonly settings: SettingsService,
+  ) {
+    this.tenantDb = createTenantDb(pool);
+  }
+
+  async home(tenantId: string): Promise<StoreHome> {
+    const categories = await this.catalog.publishedCategories(tenantId);
+    const top = categories.filter((c) => c.parentId === null);
+    const newest = { field: 'publishedAt', direction: 'desc' } as const;
+    const latest = await this.catalog.publishedListing(tenantId, {
+      sort: newest,
+      limit: STORE_HOME_LIMIT,
+    });
+    // One newest product per category gives the category its picture; few categories, so fine.
+    const perCategory = await Promise.all(
+      top.slice(0, 8).map(async (c) => ({
+        category: c,
+        items: (
+          await this.catalog.publishedListing(tenantId, {
+            categoryIds: withChildren(categories, c),
+            sort: newest,
+            limit: STORE_RELATED_LIMIT,
+          })
+        ).items,
+      })),
+    );
+    const images = await this.catalog.publishedImages(
+      tenantId,
+      perCategory.flatMap((c) => (c.items[0] ? [c.items[0].id] : [])),
+    );
+    const featured = perCategory.find((c) => c.items.length > 0);
+    return StoreHome.parse({
+      categories: perCategory.map(({ category, items }) => {
+        const image = items[0] && images.get(items[0].id)?.[0];
+        return { ...ref(category), image: image ? toStoreImage(image) : null };
+      }),
+      latest: await this.cards(tenantId, latest.items),
+      featured: featured
+        ? {
+            category: ref(featured.category),
+            products: await this.cards(tenantId, featured.items),
+          }
+        : null,
+    });
+  }
+
+  async category(
+    tenantId: string,
+    slug: string,
+    query: StoreCategoryQuery,
+  ): Promise<StoreCategoryPage> {
+    const categories = await this.catalog.publishedCategories(tenantId);
+    const current = categories.find((c) => c.slug === slug);
+    if (!current) throw notFound();
+    const categoryIds = withChildren(categories, current);
+    const parent = categories.find((c) => c.id === current.parentId);
+
+    const options = new Map<string, string[]>();
+    for (const entry of query.option ?? []) {
+      const at = entry.indexOf(':');
+      const name = entry.slice(0, at);
+      options.set(name, [...(options.get(name) ?? []), entry.slice(at + 1)]);
+    }
+    const listing = await this.page(tenantId, query, {
+      categoryIds,
+      minPrice: query.minPrice,
+      maxPrice: query.maxPrice,
+      options,
+      variantIds: query.inStock ? await this.stockedIds(tenantId) : undefined,
+    });
+    const facets = await this.catalog.publishedFacets(tenantId, categoryIds);
+    return StoreCategoryPage.parse({
+      category: {
+        ...ref(current),
+        description: current.description,
+        parent: parent ? ref(parent) : null,
+        children: categories.filter((c) => c.parentId === current.id).map(ref),
+      },
+      total: listing.total,
+      facets: {
+        options: facets.options,
+        price: facets.price && {
+          min: { amount: facets.price.min, currency: facets.price.currency },
+          max: { amount: facets.price.max, currency: facets.price.currency },
+        },
+      },
+      data: listing.data,
+      page: listing.page,
+    });
+  }
+
+  async search(tenantId: string, query: StoreSearchQuery): Promise<StoreSearchPage> {
+    const listing = query.q
+      ? await this.page(tenantId, query, { q: query.q })
+      : { total: 0, data: [], page: { nextCursor: null, hasMore: false } };
+    return StoreSearchPage.parse({ q: query.q, ...listing });
+  }
+
+  async product(tenantId: string, slug: string): Promise<StoreProduct> {
+    const found = await this.catalog.publishedProduct(tenantId, slug);
+    if (!found) throw notFound();
+    const categories = await this.catalog.publishedCategories(tenantId);
+    const own = categories.filter((c) => found.categoryIds.includes(c.id));
+    const main = own[0];
+    const parent = main && categories.find((c) => c.id === main.parentId);
+
+    const stock = await this.stockOf(
+      tenantId,
+      found.variants.map((v) => v.id),
+    );
+    let related: PublishedProductSummary[] = [];
+    if (own.length > 0) {
+      related = (
+        await this.catalog.publishedListing(tenantId, {
+          categoryIds: own.map((c) => c.id),
+          excludeProductId: found.id,
+          variantIds: await this.stockedIds(tenantId),
+          sort: { field: 'publishedAt', direction: 'desc' },
+          limit: STORE_RELATED_LIMIT,
+        })
+      ).items;
+    }
+    const images = await this.catalog.publishedImages(tenantId, [found.id]);
+    return StoreProduct.parse({
+      slug: found.slug,
+      title: found.title,
+      description: found.description,
+      seoTitle: found.seoTitle,
+      seoDescription: found.seoDescription,
+      images: (images.get(found.id) ?? []).map(toStoreImage),
+      options: found.options,
+      variants: found.variants.map((v) => {
+        const units = stock.get(v.id) ?? 0;
+        return {
+          ...v,
+          inStock: units > 0,
+          left: units > 0 && units <= LOW_STOCK_THRESHOLD ? units : null,
+        };
+      }),
+      category: main ? { ...ref(main), parent: parent ? ref(parent) : null } : null,
+      related: await this.cards(tenantId, related),
+      delivery: await this.settings.publicDelivery(tenantId),
+    });
+  }
+
+  async sitemap(tenantId: string): Promise<StoreSitemap> {
+    const categories = await this.catalog.publishedCategories(tenantId);
+    const products = await this.catalog.publishedProductSlugs(tenantId, SITEMAP_LIMIT);
+    const entry = (e: { slug: string; updatedAt: Date }) => ({
+      slug: e.slug,
+      updatedAt: e.updatedAt.toISOString(),
+    });
+    return StoreSitemap.parse({
+      categories: categories.map(entry),
+      products: products.map(entry),
+    });
+  }
+
+  private async page(
+    tenantId: string,
+    query: StoreSearchQuery | StoreCategoryQuery,
+    filter: Omit<Parameters<CatalogService['publishedListing']>[1], 'sort' | 'after' | 'limit'>,
+  ): Promise<{ total: number; data: StoreProductCard[]; page: PageInfo }> {
+    const codec = codecFor(query.sort);
+    const { total, items } = await this.catalog.publishedListing(tenantId, {
+      ...filter,
+      sort: query.sort,
+      after: codec.decode(query.cursor),
+      limit: query.limit + 1,
+    });
+    const built = buildPage(items, query.limit, (p) => keyOf(query.sort.field, p), codec);
+    return { total, data: await this.cards(tenantId, built.data), page: built.page };
+  }
+
+  private stockOf(tenantId: string, variantIds: string[]): Promise<Map<string, number>> {
+    return this.tenantDb.run({ tenantId }, (tx) => this.inventory.available(tx, variantIds));
+  }
+
+  private stockedIds(tenantId: string): Promise<string[]> {
+    return this.tenantDb.run({ tenantId }, (tx) => this.inventory.inStockVariantIds(tx));
+  }
+
+  private async cards(
+    tenantId: string,
+    items: readonly PublishedProductSummary[],
+  ): Promise<StoreProductCard[]> {
+    const images = await this.catalog.publishedImages(
+      tenantId,
+      items.map((p) => p.id),
+    );
+    const stock = await this.stockOf(
+      tenantId,
+      items.flatMap((p) => p.variantIds),
+    );
+    return items.map((p) => {
+      const image = images.get(p.id)?.[0];
+      return {
+        slug: p.slug,
+        title: p.title,
+        priceFrom: { amount: p.priceMin, currency: p.currency },
+        priceVaries: p.priceMax !== p.priceMin,
+        compareAtPrice:
+          p.compareAtMin === null ? null : { amount: p.compareAtMin, currency: p.currency },
+        inStock: p.variantIds.some((id) => (stock.get(id) ?? 0) > 0),
+        image: image ? toStoreImage(image) : null,
+      };
+    });
+  }
+}
+
+/** A category and its published subcategories. */
+function withChildren(all: readonly PublishedCategory[], of: PublishedCategory): string[] {
+  return [of.id, ...all.filter((c) => c.parentId === of.id).map((c) => c.id)];
+}

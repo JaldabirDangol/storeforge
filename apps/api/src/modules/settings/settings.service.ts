@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type {
+  StoreDeliveryZone,
   StoreSettings,
   StoreSettingsUpdate,
   StoreTheme,
@@ -7,12 +8,14 @@ import type {
 } from '@storeforge/contracts';
 import {
   createTenantDb,
+  shippingRate,
+  shippingZone,
   storefrontTheme,
   tenantSettings,
   type TenantDb,
   type TenantTx,
 } from '@storeforge/db';
-import { eq, sql } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import type pg from 'pg';
 import type { TenantContextOf } from '../../platform/auth/index.js';
 import { PG_POOL } from '../../platform/db/index.js';
@@ -135,6 +138,35 @@ export class SettingsService {
       // Two first saves racing: the second hits the primary key and must reload.
       return mapConstraintError(err, { storefront_theme_pkey: preconditionFailed('theme') });
     }
+  }
+
+  /** The active delivery zones and rates a shopper may see before checkout. */
+  async publicDelivery(tenantId: string): Promise<StoreDeliveryZone[]> {
+    return this.tenantDb.run({ tenantId }, async (tx) => {
+      const [settings] = await tx.select({ currency: tenantSettings.currency }).from(tenantSettings);
+      if (!settings) return [];
+      const zones = await tx
+        .select({ id: shippingZone.id, name: shippingZone.name, regions: shippingZone.regions })
+        .from(shippingZone)
+        .where(eq(shippingZone.active, true))
+        .orderBy(asc(shippingZone.position), asc(shippingZone.name), asc(shippingZone.id));
+      const rates = await tx
+        .select({
+          zoneId: shippingRate.zoneId,
+          name: shippingRate.name,
+          amount: shippingRate.amount,
+        })
+        .from(shippingRate)
+        .where(eq(shippingRate.active, true))
+        .orderBy(asc(shippingRate.position), asc(shippingRate.name), asc(shippingRate.id));
+      return zones.map((z) => ({
+        name: z.name,
+        regions: z.regions,
+        rates: rates
+          .filter((r) => r.zoneId === z.id)
+          .map((r) => ({ name: r.name, price: { amount: r.amount, currency: settings.currency } })),
+      }));
+    });
   }
 
   /**
