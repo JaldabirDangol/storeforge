@@ -23,6 +23,7 @@ import { Route as AdminDashboardCategoriesRouteImport } from './routes/admin/_da
 import { Route as AdminDashboardCustomersRouteImport } from './routes/admin/_dashboard/customers'
 import { Route as AdminDashboardOrdersRouteImport } from './routes/admin/_dashboard/orders'
 import { Route as AdminDashboardSettingsRouteImport } from './routes/admin/_dashboard/settings'
+import { Route as AdminDashboardStockRouteImport } from './routes/admin/_dashboard/stock'
 import { Route as AdminAuthAcceptInvitationInvitationIdRouteImport } from './routes/admin/_auth/accept-invitation.$invitationId'
 import { Route as AdminDashboardProductsIndexRouteImport } from './routes/admin/_dashboard/products/index'
 import { Route as AdminDashboardProductsProductIdRouteImport } from './routes/admin/_dashboard/products/$productId'
@@ -96,6 +97,11 @@ const AdminDashboardSettingsRoute = AdminDashboardSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AdminDashboardRoute,
 } as any)
+const AdminDashboardStockRoute = AdminDashboardStockRouteImport.update({
+  id: '/stock',
+  path: '/stock',
+  getParentRoute: () => AdminDashboardRoute,
+} as any)
 const AdminAuthAcceptInvitationInvitationIdRoute =
   AdminAuthAcceptInvitationInvitationIdRouteImport.update({
     id: '/accept-invitation/$invitationId',
@@ -132,6 +138,7 @@ export interface FileRoutesByFullPath {
   '/admin/customers': typeof AdminDashboardCustomersRoute
   '/admin/orders': typeof AdminDashboardOrdersRoute
   '/admin/settings': typeof AdminDashboardSettingsRoute
+  '/admin/stock': typeof AdminDashboardStockRoute
   '/admin/': typeof AdminDashboardIndexRoute
   '/admin/accept-invitation/$invitationId': typeof AdminAuthAcceptInvitationInvitationIdRoute
   '/admin/products/$productId': typeof AdminDashboardProductsProductIdRoute
@@ -148,6 +155,7 @@ export interface FileRoutesByTo {
   '/admin/customers': typeof AdminDashboardCustomersRoute
   '/admin/orders': typeof AdminDashboardOrdersRoute
   '/admin/settings': typeof AdminDashboardSettingsRoute
+  '/admin/stock': typeof AdminDashboardStockRoute
   '/': typeof storeStoreIndexRoute
   '/admin/accept-invitation/$invitationId': typeof AdminAuthAcceptInvitationInvitationIdRoute
   '/admin/products/$productId': typeof AdminDashboardProductsProductIdRoute
@@ -168,6 +176,7 @@ export interface FileRoutesById {
   '/admin/_dashboard/customers': typeof AdminDashboardCustomersRoute
   '/admin/_dashboard/orders': typeof AdminDashboardOrdersRoute
   '/admin/_dashboard/settings': typeof AdminDashboardSettingsRoute
+  '/admin/_dashboard/stock': typeof AdminDashboardStockRoute
   '/(store)/_store/': typeof storeStoreIndexRoute
   '/admin/_dashboard/': typeof AdminDashboardIndexRoute
   '/admin/_auth/accept-invitation/$invitationId': typeof AdminAuthAcceptInvitationInvitationIdRoute
@@ -188,6 +197,7 @@ export interface FileRouteTypes {
     | '/admin/customers'
     | '/admin/orders'
     | '/admin/settings'
+    | '/admin/stock'
     | '/admin/'
     | '/admin/accept-invitation/$invitationId'
     | '/admin/products/$productId'
@@ -204,6 +214,7 @@ export interface FileRouteTypes {
     | '/admin/customers'
     | '/admin/orders'
     | '/admin/settings'
+    | '/admin/stock'
     | '/'
     | '/admin/accept-invitation/$invitationId'
     | '/admin/products/$productId'
@@ -223,6 +234,7 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/customers'
     | '/admin/_dashboard/orders'
     | '/admin/_dashboard/settings'
+    | '/admin/_dashboard/stock'
     | '/(store)/_store/'
     | '/admin/_dashboard/'
     | '/admin/_auth/accept-invitation/$invitationId'
@@ -337,6 +349,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardSettingsRouteImport
       parentRoute: typeof AdminDashboardRoute
     }
+    '/admin/_dashboard/stock': {
+      id: '/admin/_dashboard/stock'
+      path: '/stock'
+      fullPath: '/admin/stock'
+      preLoaderRoute: typeof AdminDashboardStockRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
     '/admin/_auth/accept-invitation/$invitationId': {
       id: '/admin/_auth/accept-invitation/$invitationId'
       path: '/accept-invitation/$invitationId'
@@ -392,6 +411,7 @@ interface AdminDashboardRouteChildren {
   AdminDashboardCustomersRoute: typeof AdminDashboardCustomersRoute
   AdminDashboardOrdersRoute: typeof AdminDashboardOrdersRoute
   AdminDashboardSettingsRoute: typeof AdminDashboardSettingsRoute
+  AdminDashboardStockRoute: typeof AdminDashboardStockRoute
   AdminDashboardIndexRoute: typeof AdminDashboardIndexRoute
   AdminDashboardProductsProductIdRoute: typeof AdminDashboardProductsProductIdRoute
   AdminDashboardProductsNewRoute: typeof AdminDashboardProductsNewRoute
@@ -403,6 +423,7 @@ const AdminDashboardRouteChildren: AdminDashboardRouteChildren = {
   AdminDashboardCustomersRoute: AdminDashboardCustomersRoute,
   AdminDashboardOrdersRoute: AdminDashboardOrdersRoute,
   AdminDashboardSettingsRoute: AdminDashboardSettingsRoute,
+  AdminDashboardStockRoute: AdminDashboardStockRoute,
   AdminDashboardIndexRoute: AdminDashboardIndexRoute,
   AdminDashboardProductsProductIdRoute: AdminDashboardProductsProductIdRoute,
   AdminDashboardProductsNewRoute: AdminDashboardProductsNewRoute,

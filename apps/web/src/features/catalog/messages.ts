@@ -25,6 +25,17 @@ const MESSAGES: Record<string, string> = {
   NO_OPTIONS: 'This product has no options, so it has a single variant.',
   INVALID_OPTION_VALUES: 'Choose one value for every option.',
   TOO_MANY_VARIANTS: 'A product can have at most 100 variants.',
+  PAYLOAD_TOO_LARGE: 'That file is too large. An image can be at most 10 MB.',
+  UNSUPPORTED_IMAGE_TYPE: 'Only JPEG, PNG, WebP and AVIF images are accepted.',
+  IMAGE_TOO_LARGE: 'That image has too many pixels. Make it smaller and try again.',
+  INVALID_IMAGE: 'That file is not a readable image.',
+  IMAGE_LIMIT_REACHED: 'A product can have at most 20 images.',
+  IMAGE_ORDER_MISMATCH: 'The images changed. Reload the page and try again.',
+  INSUFFICIENT_STOCK: 'There is not that much in stock, so nothing was changed.',
+  NO_CHANGE: 'Stock already has that quantity.',
+  NAME_TAKEN: 'A delivery zone with that name already exists.',
+  STORE_NOT_CONFIGURED: 'The store is not set up yet.',
+  UNKNOWN_RATE: 'That delivery rate no longer exists. Reload and try again.',
   RATE_LIMITED: 'Too many requests. Wait a moment and try again.',
   TOO_MANY_REQUESTS: 'Too many requests. Wait a moment and try again.',
 };
@@ -36,6 +47,7 @@ export function problemMessage(code: string, status: number): string {
   if (status === 403) return MESSAGES.FORBIDDEN!;
   if (status === 404) return MESSAGES.NOT_FOUND!;
   if (status === 412) return MESSAGES.PRECONDITION_FAILED!;
+  if (status === 413) return MESSAGES.PAYLOAD_TOO_LARGE!;
   if (status === 429) return MESSAGES.RATE_LIMITED!;
   if (status >= 500) return 'Something went wrong on our side. Nothing was saved; try again.';
   return 'That did not work. Check the details and try again.';

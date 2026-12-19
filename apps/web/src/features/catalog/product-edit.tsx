@@ -20,12 +20,11 @@ import type { Product, ProductOption, ProductVariant } from './api';
 import { useCatalogAccess, useCatalogApi } from './catalog-context';
 import { loadAllCategories } from './categories-tree';
 import { fieldMessage } from './messages';
-import { DEFAULT_CURRENCY } from './money-input';
+import { ProductImages } from './product-images';
 import { comboLabel } from './options-variants-editor';
 import {
   CategoryPicker,
   DetailsFields,
-  ImagesPlaceholder,
   Section,
   SeoFields,
   type DetailsErrors,
@@ -103,6 +102,7 @@ export function ProductEdit({ productId }: { productId: string }) {
       product={state.data}
       etag={state.etag ?? `"${state.data.version}"`}
       canWrite={access.canWrite}
+      storeCurrency={access.currency}
       readOnly={access.status === 'ready' && !access.canWrite}
       crumbs={crumbs(state.data.title)}
       reload={reload}
@@ -129,6 +129,7 @@ function Editor({
   product,
   etag,
   canWrite,
+  storeCurrency,
   readOnly,
   crumbs,
   reload,
@@ -137,6 +138,7 @@ function Editor({
   product: Product;
   etag: string;
   canWrite: boolean;
+  storeCurrency: string;
   /** Known to be read-only (not merely still loading), so the page can say so. */
   readOnly: boolean;
   crumbs: React.ReactNode;
@@ -172,7 +174,7 @@ function Editor({
   const dirty =
     (Object.keys(initial) as (keyof DetailsValues)[]).some((k) => values[k] !== initial[k]) ||
     !sameIds(categoryIds, product.categoryIds);
-  const currency = product.variants[0]?.price.currency ?? DEFAULT_CURRENCY;
+  const currency = product.variants[0]?.price.currency ?? storeCurrency;
 
   function markStale(message: string) {
     setFailure({ message, stale: true });
@@ -309,6 +311,19 @@ function Editor({
               slugHelper="Part of the product's web address. Changing it changes the link."
               onChange={patch}
             />
+            <ProductImages
+              productId={product.id}
+              images={product.images}
+              etag={etag}
+              canWrite={canWrite}
+              onChange={(images, nextEtag) =>
+                replace(
+                  { ...product, images, version: Number(nextEtag.replace(/"/g, '')) },
+                  nextEtag,
+                )
+              }
+              onReload={() => void reload()}
+            />
             <OptionsSection product={product} canWrite={canWrite} onEdit={setOptionDialog} />
             <VariantsSection
               product={product}
@@ -363,7 +378,6 @@ function Editor({
               disabled={!canWrite || saving}
               onChange={patch}
             />
-            <ImagesPlaceholder />
           </div>
         </div>
 
@@ -527,7 +541,7 @@ function VariantsSection({
   return (
     <Section
       title={product.options.length > 0 ? 'Variants' : 'Price'}
-      description="Each variant has its own SKU and price. Stock appears here once inventory is available."
+      description="Each variant has its own SKU and price."
     >
       <Table caption="Variants of this product">
         <TableHead>
@@ -535,7 +549,6 @@ function VariantsSection({
             <TableHeaderCell>Variant</TableHeaderCell>
             <TableHeaderCell>SKU</TableHeaderCell>
             <TableHeaderCell align="right">Price</TableHeaderCell>
-            <TableHeaderCell>Stock</TableHeaderCell>
             <TableHeaderCell>
               <span className="sr-only">Actions</span>
             </TableHeaderCell>
@@ -549,7 +562,6 @@ function VariantsSection({
               <TableCell numeric>
                 <Money value={variant.price} compareAt={variant.compareAtPrice} />
               </TableCell>
-              <TableCell className="text-text-muted">Not tracked yet</TableCell>
               <TableCell align="right">
                 {canWrite ? (
                   <span className="inline-flex gap-1">
@@ -568,6 +580,15 @@ function VariantsSection({
           ))}
         </TableBody>
       </Table>
+      <p>
+        <Link
+          to="/admin/stock"
+          search={{ productId: product.id }}
+          className="text-sm text-accent underline"
+        >
+          See and adjust stock
+        </Link>
+      </p>
       {canWrite && product.options.length > 0 ? (
         <div>
           <Button onClick={onAdd}>Add a variant</Button>
