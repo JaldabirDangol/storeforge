@@ -25,7 +25,7 @@ Phase 0 evidence cited below:
 | 3 | Permissions are enforced. | 1b, then every module | PoC only |
 | 4 | A business can configure its branding. | 2 | Not started |
 | 5 | Products can be created and managed. | 2 | API built (T16); image upload API built (T17); dashboard screens and rich-text sanitizing not started |
-| 6 | Customers can browse the storefront. | 2 | Not started |
+| 6 | Customers can browse the storefront. | 2 | Pages and API built; E2E and Lighthouse not run |
 | 7 | Customers can add products to their cart. | 2 | PoC only (partial) |
 | 8 | Customers can complete a checkout using supported payment methods. | 2 | PoC only (partial) |
 | 9 | Orders can be managed. | 2 | Not started |
@@ -79,7 +79,7 @@ MVP branding is logo, brand colour and heading font only (approved decision 8).
 
 - **Demonstration:** on a mid-range Android phone over mobile data, open the store home, a category with sort and filters, search for a product and open it; sizes show as buttons, and price and delivery cost are visible before checkout.
 - **Automated tests:** E2E 5; integration tests for storefront list, search and product endpoints, including unpublished and archived products returning 404; storefront pages answer only on their own store host; Lighthouse CI on home, category and product pages (see criterion 15).
-- **Phase:** 2 (T19, on the storefront shell from 1b, T14). **Status:** Not started.
+- **Phase:** 2 (T19, on the storefront shell from 1b, T14). **Status:** Home, category (sort and filters), search, product, sitemap and robots are built, with API integration tests (unpublished, unknown and other-store pages are 404) and component tests. Not done: E2E 5, Lighthouse CI, the check on a real phone, a per-district delivery cost (the product page lists all zones and rates) and ordering (tasks 20 and 21).
 
 ### 7. Customers can add products to their cart.
 

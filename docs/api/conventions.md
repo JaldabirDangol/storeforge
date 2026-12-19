@@ -178,3 +178,19 @@ Settled here:
 - **Rates** are `{ amount, currency }` in minor units; the currency must equal the store's (422 `CURRENCY_MISMATCH`). A duplicate zone name is 409 `NAME_TAKEN`. Matching a shopper's district to a zone and picking a rate belongs to checkout (task 21).
 - **Audit.** Each write adds an `audit_log` row (`settings.update`, `theme.update`, `shipping_zone.create`, `.update`, `.delete`). Settings rows hold the names of the changed fields only, never the values, so bank details stay out of the audit data.
 
+
+### Storefront pages (as built, Phase 2, task 19)
+
+Public, read-only, on a store host only (the host names the store). Published categories and products only; anything else is 404. Contracts: `packages/contracts/src/storefront-pages.ts`.
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /api/v1/store/home` | Published top-level categories with a picture, the 8 newest products, and one "collection" (the first category with products) |
+| `GET /api/v1/store/categories/{slug}` | The category (with parent and subcategories), `total`, filter facets (option values, price range) and a cursor page of products, subcategories included |
+| `GET /api/v1/store/search?q=` | Products whose title contains every word of `q` (first 8 words); empty `q` returns nothing |
+| `GET /api/v1/store/products/{slug}` | Images, options, variants with availability, breadcrumb category, up to 4 related products (same category, in stock) and the active delivery zones |
+| `GET /api/v1/store/sitemap` | Slugs and update times of published categories and products |
+
+Listings take `limit` (default 24, at most 48), `cursor` and `sort` (`publishedAt`, `price`, `title`, `-` for descending; default `-publishedAt`). Categories also take `minPrice`, `maxPrice` (minor units, compared with the cheapest variant), `inStock=true` and repeatable `option=Name:Value` (values of one option are alternatives; one variant must satisfy all options and the stock filter).
+
+Responses never carry SKUs, stock counts (except "only N left" when N is 5 or less), tenant ids or internal state. `sitemap.xml` and `robots.txt` are served by the web app from the sitemap endpoint, per host. No `s-maxage` caching at Caddy and no storefront rate limit yet.

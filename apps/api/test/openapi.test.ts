@@ -49,7 +49,12 @@ describe('OpenAPI document', () => {
       '/api/v1/admin/shipping-zones/{id}',
       '/api/v1/health/live',
       '/api/v1/health/ready',
+      '/api/v1/store/categories/{slug}',
+      '/api/v1/store/home',
       '/api/v1/store/media/{assetKey}/{file}',
+      '/api/v1/store/products/{slug}',
+      '/api/v1/store/search',
+      '/api/v1/store/sitemap',
       '/api/v1/store/storefront',
     ]);
     expect(doc.components?.schemas).toHaveProperty('StaffMe');

@@ -66,4 +66,6 @@ Rules that keep it acyclic:
 
 There is no separate reserve step (see [database.md](database.md#inventory-api-built-in-phase-2-roadmap-task-18)). Checkout is the only module expected to call `decrement`; orders calls `restock`.
 
+**Built so far: `storefront` pages (Phase 2, task 19).** `apps/api/src/modules/storefront` serves the public page endpoints under `/api/v1/store` (see [conventions.md](../api/conventions.md#storefront-pages-as-built-phase-2-task-19)). It owns no tables and reads only through facades: `CatalogService` (published categories, listings, facets, product, images, slugs), `InventoryService` (`available`, and the new `inStockVariantIds`) and `SettingsService` (`publicTheme`, and the new `publicDelivery`).
+
 **Built so far: `settings` (Phase 2, task 28, API half).** `apps/api/src/modules/settings` holds the business settings, the storefront theme inputs and the delivery zones behind `/api/v1/admin/settings` and `/api/v1/admin/shipping-zones` (endpoints in [conventions.md](../api/conventions.md#store-settings-as-built-phase-2-task-28-api-half)). Its public facade is `SettingsService.publicTheme(tenantId)`, which the `storefront` module uses for `logoUrl`, `brandColor`, `headingFont` and the computed `theme` of `GET /api/v1/store/storefront`. The shipping rates are read by checkout (task 21) through a facade added then.

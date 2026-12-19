@@ -150,6 +150,12 @@ All dashboard screens sit in the shell: a 240 px sidebar fixed from 1024 px (col
 | Settings: shipping | Flat rates by zone (for example Kathmandu valley, major cities, rest of Nepal) with delivery time and an optional free-delivery threshold, as in the product page mockup. | 2 (28) |
 | Settings: notifications | Proposed: read-only list of the order emails the worker sends, with a "Send test email" button. Templates are fixed in the MVP. | 2 (26) |
 
+### Built so far: storefront pages (roadmap task 19)
+
+Home, category (`/c/{slug}`), product (`/p/{slug}`) and search (`/search`), server-rendered, with `sitemap.xml` and `robots.txt` per host. Code: `apps/web/src/features/store`. Checked with component tests and headless Chrome screenshots with placeholder images; not reviewed on a real phone or in dark mode.
+
+Differs from the table above: the home sections are fixed (the merchant cannot reorder, hide or fill them, and the hero has no brand image); the product page has no colour swatches (options are text buttons), no quantity field, no cash-on-delivery mark (no payment setting exists yet) and lists every delivery zone instead of the shopper's district; "Add to bag" is disabled until the cart (task 20) is wired.
+
 ### Built so far: products and categories (roadmap task 16)
 
 Code: `apps/web/src/features/catalog` and the routes under `apps/web/src/routes/admin/_dashboard/` (`products/`, `categories.tsx`). The screens call `/api/v1/admin/*` from the browser through `@storeforge/api-client`. They are covered by component tests with a fake API; they have not been through the visual review process below, in a real browser or on a phone.

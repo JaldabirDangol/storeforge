@@ -247,7 +247,9 @@ export function ProductView({
       {/* Phones: the price and the bag button stay in reach. */}
       <div className="fixed inset-x-0 bottom-0 z-10 flex items-center gap-4 border-t border-border bg-surface px-4 py-3 md:hidden">
         <p className="shrink-0 text-base font-semibold">{formatMoney(variant.price)}</p>
-        <AddToBag variantId={variant.id} soldOut={!variant.inStock} />
+        <div className="min-w-0 flex-1">
+          <AddToBag variantId={variant.id} soldOut={!variant.inStock} />
+        </div>
       </div>
     </div>
   );
