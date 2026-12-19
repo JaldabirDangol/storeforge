@@ -148,7 +148,7 @@ Phases, from [the roadmap](../roadmap/roadmap.md): 1a validation spikes (weeks 1
 | Sale pricing (compare-at price) | MVP | 2 | Compare-at price per variant in the product editor and on the product page (T16, T19; design/screens.md). |
 | Stock tracking | MVP | 2 | See Inventory (T18). |
 | Product status (draft, published, archived) | MVP | 2 | Archive instead of delete; orders keep snapshots so edits never rewrite history (T16). |
-| Multiple images | MVP | 2 | Media grid in the product editor (T17). |
+| Multiple images | MVP | 2 | Media grid in the product editor (T17). API built (upload, order, alt text, delete); the grid is a dashboard screen, not built. |
 | Categories | MVP | 2 | T16. |
 | Search metadata | MVP | 2 | SEO title and description per product (T16). |
 | Rich text description, sanitized on save | MVP | 2 | Allowlist sanitizer, no scripts or styles (T16). |

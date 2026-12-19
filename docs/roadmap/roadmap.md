@@ -65,7 +65,7 @@ Ship a smaller first product: a single-store install that one shop can run on it
 | 14 | Storefront shell: header, footer, theme tokens rendered on the server | 3 | 1b | partly | Medium: speed on mid-range phones |
 | 15 | Staging deploy to a VPS from CI | 2 | 1b | partly | Medium |
 | 16 | Products with variants and options, categories: API and dashboard screens | 8 | 2 | partly | Medium |
-| 17 | Image upload and resizing, on disk or S3-compatible storage | 3 | 2 | yes | Low |
+| 17 | Image upload and resizing, on disk or S3-compatible storage (built: disk driver, `product_image`, upload, order, alt text, delete, public and dashboard serving; S3 driver and dashboard media grid not built) | 3 | 2 | yes | Low |
 | 18 | Inventory: stock per variant, adjustments with history | 3 | 2 | partly | Medium |
 | 19 | Storefront pages: home with fixed sections, category, product, search, related products from the same category, sitemap and robots.txt per store host | 8.5 | 2 | partly | Medium |
 | 20 | Cart for guests and signed-in shoppers | 3 | 2 | partly | Medium |

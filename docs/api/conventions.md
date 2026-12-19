@@ -115,3 +115,25 @@ Settled here:
 - **Unknown or other-store ids inside a body** (`categoryIds`, `parentId`) are 422 (`UNKNOWN_CATEGORY`, `INVALID_PARENT`) with the path of the offending entry; ids in the URL are 404.
 - **Audit**: each write adds an `audit_log` row in the same transaction.
 - Products and categories have no `Idempotency-Key` requirement (the convention asks for it on checkout, payment and refund endpoints only).
+
+### Product images (as built, Phase 2, task 17)
+
+Code: `apps/api/src/modules/catalog` (`images.*`, `media.controller.ts`, `image-store.ts`), the storage service and image pipeline in `apps/api/src/platform/storage`, table `product_image` (migration `0010`). Reads need `products:read`, everything else `products:write`. Another store's product or image id is a 404; an image addressed through a product it does not belong to is a 404 too.
+
+| Method and path | Permission | Notes |
+| --- | --- | --- |
+| `GET /admin/products/{id}/images` | `products:read` | the gallery in order |
+| `POST /admin/products/{id}/images` | `products:write` | `multipart/form-data`: field `file` (required) and `altText` (optional, up to 300 characters). 201 with the image and the product's new `ETag`. 413 above 10 MB, 422 for a file that is not a JPEG, PNG, WebP or AVIF, for an image over 40 million pixels or 20 000 px on a side, and for a missing `file`; 409 `IMAGE_LIMIT_REACHED` at 20 images |
+| `PUT /admin/products/{id}/images/order` | `products:write` | `{ imageIds }`: every image of the product exactly once, in the new order (422 `IMAGE_ORDER_MISMATCH` otherwise) |
+| `PATCH /admin/products/{id}/images/{imageId}` | `products:write` | `{ altText }`; an empty string clears it |
+| `DELETE /admin/products/{id}/images/{imageId}` | `products:write` | removes the row and the files (204) |
+| `GET /admin/media/{assetKey}/{file}` | `products:read` | the dashboard's preview of any image of the store, drafts included |
+| `GET /store/media/{assetKey}/{file}` | public, store host | only while the product is published; `Cache-Control: public, max-age=300` |
+
+Settled here:
+
+- **What is stored.** The upload is never kept. The type is decided by its first bytes (never by the name or the declared content type; SVG, GIF, HTML, PDF and executables are refused), it is decoded within a pixel budget, turned upright by its EXIF orientation and re-encoded as **WebP and AVIF at up to four widths** (320, 640, 1024 and 1600 px, never larger than the source; a smaller image gets its own width). EXIF, GPS, ICC and XMP blocks and anything appended after the image do not survive. Files are named `w{width}.{webp|avif}` and stored as `{tenantId}/product-images/{assetKey}/…`, where `assetKey` is 128 random bits; the uploaded file name is never used.
+- **Serving.** The URL carries the random `assetKey` and a file name that must be one the image was generated with; neither ever becomes a path by itself. Responses carry `Content-Type` (`image/webp` or `image/avif`), `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; sandbox`. The product response lists each image's files as dashboard paths (`/api/v1/admin/media/...`); the storefront builds `/api/v1/store/media/...` URLs from `assetKey` (or asks `CatalogService.publishedImages`, which returns them ready for a `srcset`).
+- **Product representation.** `Product.images` is the gallery. Every image change raises the product's `version` (ETag) and honours `If-Match`, like the other product parts. Position 0 is the main image.
+- **Limits.** 10 MB per file (also at Caddy), 20 images per product, two images processed at the same time per api process. Processing runs in the request, not in the worker.
+- **Audit**: `image.add`, `image.update`, `image.reorder` and `image.delete` rows on the product, in the same transaction.
