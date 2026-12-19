@@ -6,12 +6,15 @@
 #
 #   docker compose up -d                                 start caddy, web, api, worker, postgres
 #   docker compose run --rm migrate                      run database migrations (one-off)
-#   docker compose --profile storage up -d               also run MinIO for product images
 #   ../scripts/backup.sh                                 nightly backup (cron), see the script
 #
 # Networks (architecture section 11):
 #   edge      caddy, web, api. Only caddy publishes ports.
-#   internal  api, worker, migrate, postgres, minio, backup. Nothing on it is published.
+#   internal  api, worker, migrate, postgres, backup. Nothing on it is published.
+#
+# Uploaded files (product images, invoices) live on this server's disk in the `media`
+# volume, which backup.sh copies off-site with the database dumps. An external
+# S3-compatible service is a later option (STORAGE_DRIVER=s3 with the S3_* settings).
 # internal is a plain bridge network, not `internal: true`, because the worker
 # sends email over SMTP and restic copies backups off-site; marking it internal
 # would cut that outbound traffic. Nothing outside the host can reach it.
@@ -95,12 +98,17 @@ services:
       API_HOST: ${API_HOST:-}
       DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
+      # Where uploaded files go: `disk` (the media volume below) or, once supported, `s3`.
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-disk}
+      MEDIA_DIR: /var/lib/storeforge/media
       S3_ENDPOINT: ${S3_ENDPOINT:-}
       S3_REGION: ${S3_REGION:-auto}
       S3_BUCKET: ${S3_BUCKET:-}
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
       S3_SECRET_KEY: ${S3_SECRET_KEY:-}
       S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-false}
+    volumes:
+      - media:/var/lib/storeforge/media
     networks: [edge, internal]
     depends_on:
       postgres:
@@ -210,7 +218,7 @@ services:
     networks: [internal]
     logging: *logging
 
-  # restic copies /backups (and MinIO's data, when it runs) to the off-site repository.
+  # restic copies /backups (database dumps) and /media (uploaded files) to the off-site repository.
   # backup.sh and restore.sh run it; the entrypoint is the restic binary.
   restic:
     image: restic/restic:0.20.0
@@ -226,29 +234,8 @@ services:
       AWS_DEFAULT_REGION: ${BACKUP_S3_REGION:-auto}
     volumes:
       - backups:/backups:ro
-      - minio_data:/minio-data:ro
+      - media:/media:ro
       - restic_cache:/root/.cache/restic
-    networks: [internal]
-    logging: *logging
-
-  minio:
-    # MinIO no longer publishes images to Docker Hub. Set MINIO_IMAGE to an image
-    # you have checked, pinned by tag or digest, or use R2 / B2 / S3 instead.
-    image: ${MINIO_IMAGE:-quay.io/minio/minio:latest}
-    profiles: [storage]
-    restart: unless-stopped
-    command: ['server', '/data', '--console-address', ':9001']
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-}
-    volumes:
-      - minio_data:/data
-    security_opt: [no-new-privileges:true]
-    healthcheck:
-      test: ['CMD', 'mc', 'ready', 'local']
-      interval: 15s
-      timeout: 5s
-      retries: 5
     networks: [internal]
     logging: *logging
 
@@ -260,6 +247,6 @@ volumes:
   pgdata:
   caddy_data:
   caddy_config:
-  minio_data:
+  media:
   backups:
   restic_cache:

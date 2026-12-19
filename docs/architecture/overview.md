@@ -49,7 +49,7 @@ flowchart TB
   subgraph backing["4 backing services"]
     worker["Worker<br/>same api image, background jobs"]
     db[("PostgreSQL 18<br/>all data, RLS policies, job queue")]
-    storage["S3-compatible object storage<br/>product images, invoices, exports"]
+    storage["File storage: server disk (media volume)<br/>product images, invoices, exports"]
     smtp["SMTP mail"]
   end
   storefront -->|"store host"| caddy
@@ -77,7 +77,7 @@ Caddy is the only public entry point; the web app renders pages but reads and wr
 | API | NestJS 12 on Node 26, Express adapter | REST `/api/v1`, OpenAPI document, auth, tenancy, validation, all business modules |
 | Worker | Same api image, different entry point | Background jobs: emails, low-stock alerts, invoice PDFs, webhook retries, cleanup |
 | Database | PostgreSQL 18 | All data, RLS policies, the job queue |
-| Object storage | Any S3-compatible service (MinIO on a VPS, or Cloudflare R2 / Backblaze B2) | Product images, invoices, exports |
+| File storage | The server's disk (`media` volume, `STORAGE_DRIVER=disk`); an external S3-compatible service is a later option | Product images, invoices, exports |
 
 **Key decisions**
 

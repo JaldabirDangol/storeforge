@@ -5,8 +5,8 @@
 #      `backups` volume as storeforge-<UTC timestamp>.dump. The dump is written to a
 #      .partial file, checked with pg_restore --list, then renamed.
 #   2. Local dumps older than BACKUP_LOCAL_KEEP_DAYS (default 3) are deleted.
-#   3. restic copies the backups volume and MinIO's data volume (empty when MinIO
-#      is not used) to the off-site repository BACKUP_REPOSITORY, encrypted with
+#   3. restic copies the backups volume and the media volume (uploaded product images
+#      and invoices) to the off-site repository BACKUP_REPOSITORY, encrypted with
 #      BACKUP_PASSWORD.
 #   4. restic keeps 14 daily and 8 weekly snapshots and prunes the rest.
 #
@@ -91,7 +91,7 @@ dc run --rm -T backup '
 ' sh "$dump_name"
 
 log "copying to the off-site restic repository"
-restic_run backup --host storeforge --tag storeforge --tag nightly /backups /minio-data
+restic_run backup --host storeforge --tag storeforge --tag nightly /backups /media
 
 log "applying retention: 14 daily, 8 weekly"
 restic_run forget --host storeforge --tag storeforge --keep-daily 14 --keep-weekly 8 --prune

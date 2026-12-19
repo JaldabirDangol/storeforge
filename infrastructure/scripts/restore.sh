@@ -18,9 +18,9 @@
 # If step 4 fails, the half-restored database is dropped and the old one is
 # renamed back, then api and worker are started on it.
 #
-# Product images: when MinIO runs on this server, its data is in the same
-# snapshot under /minio-data. Restore it separately with restic (see
-# docs/operations) while the minio service is stopped.
+# Uploaded files: the media volume is in the same snapshot under /media. Restore it
+# separately with restic while api and worker are stopped (see
+# docs/deployment/backup-and-restore.md).
 #
 # Asks for confirmation; set STOREFORGE_RESTORE_YES=1 to skip it (restore drills).
 # Settings come from the .env next to compose.yml. Override the compose file with

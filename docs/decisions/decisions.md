@@ -41,3 +41,4 @@ Section 13 now has eight decisions. Rows 1 to 7 are updated, and row 8 is new: h
 | Date | Change | Effect |
 |---|---|---|
 | 18 Dec 2026 | The owner added sitemap, robots configuration, related products (same category) and tracking information to the MVP | +3.5 developer-days; the MVP moves from about 29 to about 30 weeks. See [../roadmap/roadmap.md](../roadmap/roadmap.md). |
+| 19 Dec 2026 | File storage in installs (decision 6) changed: uploaded files are stored on the server's own disk by default, in the `media` volume, backed up with the database. The bundled MinIO container is removed: its images can no longer be pulled. An external S3-compatible service (R2, B2, S3) comes later as an option. | Nothing extra to run or pay for in a single-store install. Task 17 builds the disk driver first; `STORAGE_DRIVER=s3` follows when needed. |

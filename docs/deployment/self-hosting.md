@@ -15,7 +15,7 @@ This guide is for a store owner, or the developer who sets up a store for them, 
 | Background jobs, emails | `worker` container | No |
 | PostgreSQL 18 | `postgres` container, `pgdata` volume | No |
 | Nightly backups | `backup` container | No (it connects out to your backup storage) |
-| File storage | Your S3-compatible bucket, or the optional `minio` container | No for MinIO; your bucket provider's rules otherwise |
+| File storage | The `media` volume on this server (`STORAGE_DRIVER=disk`, the default) | Yes: `backup.sh` copies it off-site with the database |
 
 Hosts in single mode:
 
@@ -32,7 +32,7 @@ You need:
 - A VPS running Ubuntu LTS with a public IPv4 address and root or sudo access over SSH.
 - A domain where you can add DNS records.
 - An SMTP account for sending email (order confirmations, sign-in codes, staff invitations). Which provider to document as the default is still an open, non-blocking decision.
-- Storage for product images: either an S3-compatible bucket (Cloudflare R2, Backblaze B2, AWS S3), which is the recommended default, or the bundled MinIO container.
+- Disk space for product images and invoices. They are stored on this server in the `media` volume and backed up with the database. An external S3-compatible service (R2, B2, S3) is planned as an option but not supported yet.
 - A separate S3-compatible bucket, ideally with a different provider or account, for off-site backups. See [backup-and-restore.md](backup-and-restore.md).
 
 Plan about one hour for the first install.
@@ -59,7 +59,7 @@ ufw allow 443/tcp
 ufw enable
 ```
 
-Only ports 22, 80 and 443 need to be open. PostgreSQL, the API and MinIO never publish ports.
+Only ports 22, 80 and 443 need to be open. PostgreSQL and the API never publish ports.
 
 Note: Docker writes its own firewall rules and can bypass `ufw` for published ports. That is safe here because only Caddy publishes ports; do not add `ports:` to any other service.
 
@@ -104,7 +104,7 @@ Nothing is baked into the images; every setting and secret lives in this one fil
 | `DATABASE_URL` | `postgres://app_user:<password>@postgres:5432/platform` | Used by api and worker. `app_user` is subject to row-level security. |
 | `MIGRATION_DATABASE_URL` | `postgres://app_owner:<password>@postgres:5432/platform` | Used only by the one-off `migrate` container. |
 | `BETTER_AUTH_SECRET` | 32+ random bytes, base64 | Signs staff sessions. Generate with `openssl rand -base64 32`. Changing it signs every staff member out. |
-| `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | your bucket | Product images and uploads. Point at R2, B2 or S3, or at `http://minio:9000` if you enable the `storage` profile. |
+| `STORAGE_DRIVER` | `disk` | Where uploaded files go. `disk` (default) keeps them in the `media` volume. `s3` will use the `S3_*` settings once external storage is supported. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | your mail provider | Outgoing email, sent by the worker only. `SMTP_HOST` and `SMTP_FROM` are required; the worker refuses to start without them. Port 465 uses TLS from the start; any other port (default 587) must offer STARTTLS, which the worker requires in production. `SMTP_USER` and `SMTP_PASSWORD` go together, or both stay empty for a server without login. |
 | `BACKUP_REPOSITORY` | `s3:https://<endpoint>/<backup-bucket>` | Off-site restic repository. |
 | `BACKUP_PASSWORD` | long random string | Encrypts backups. **Store a copy outside the VPS** (a password manager). Without it, backups cannot be restored. |
@@ -113,7 +113,6 @@ Also in `.env`: the release version tag that `compose.yml` pulls (named when the
 
 Optional profiles:
 
-- `storage`: runs MinIO on the VPS. Then the `minio_data` volume must be backed up too (it is, see [backup-and-restore.md](backup-and-restore.md)), and the VPS needs more disk.
 - `observability`: runs the OpenTelemetry collector and Grafana. Off by default so a small shop does not pay for it in RAM.
 
 Planned: the setup script writes the Caddyfile host blocks from `ADMIN_HOST`, `STORE_HOST` and `API_HOST`, so you do not edit the Caddyfile by hand.
@@ -179,7 +178,7 @@ Then:
 1. Open `https://admin.example.com` and sign in with the administrator account.
 2. Open `https://shop.example.com` and check the storefront loads with a valid certificate.
 3. In the dashboard, send a test email (planned settings action) to confirm SMTP works.
-4. Upload one product image to confirm object storage works.
+4. Upload one product image to confirm file storage works.
 5. Run the first backup by hand and check it appears in the off-site repository (see [backup-and-restore.md](backup-and-restore.md)).
 6. Confirm the database is not reachable from outside: `nc -zv <VPS IP> 5432` from your own computer should fail.
 

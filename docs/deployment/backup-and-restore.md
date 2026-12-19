@@ -11,7 +11,7 @@ This page sets out how a self-hosted install backs up its database and files, ho
 | --- | --- | --- |
 | PostgreSQL database (all store data, staff and shopper accounts, orders, audit log) | `pgdata` volume | Nightly `pg_dump -Fc`, then encrypted restic snapshot off-site |
 | Product images and uploads, external bucket (default) | Customer's R2, B2 or S3 bucket | Synced into the same off-site restic repository |
-| Product images and uploads, bundled MinIO (`storage` profile) | `minio_data` volume | Synced into the same off-site restic repository |
+| Product images and uploads (`STORAGE_DRIVER=disk`) | `media` volume | Synced into the same off-site restic repository |
 | Configuration | `.env`, `compose.yml`, `Caddyfile` | `.env` is **not** copied into the backup repository by default because it holds the backup password itself. Keep a copy of `.env` in a password manager. |
 | TLS certificates | `caddy_data` volume | Not backed up; Caddy requests new ones after a restore |
 
@@ -23,7 +23,7 @@ Not backed up on purpose: container images (pulled again by tag), logs, caches.
 - **Database dump.** `pg_dump -Fc` (custom format, compressed) to the `backups` volume. It runs against a consistent snapshot, so the store stays online. Planned: the dump connects with a dedicated read-only backup role, not `app_owner`. Because row-level security uses `FORCE ROW LEVEL SECURITY`, that role must be exempt from row policies for the dump to include every store's rows; this needs testing in Phase 1 alongside the RLS suite.
 - **Encryption.** restic encrypts every snapshot on the VPS before upload (AES-256, key derived from `BACKUP_PASSWORD`). The storage provider only sees encrypted data.
 - **Off-site copy.** restic pushes to `BACKUP_REPOSITORY`, an S3-compatible bucket. Use a different provider or at least a different account from the image bucket and the VPS host, so one compromised or closed account cannot take both the store and its backups. The backup bucket's access key should allow writing new data but not deleting old snapshots where the provider supports it (object lock or an append-only key); pruning then runs with a separate key.
-- **Files.** The object storage bucket (or `minio_data`) is synced into the same repository after the database dump, so product images come back with the data that references them.
+- **Files.** The `media` volume is synced into the same repository after the database dump, so product images come back with the data that references them.
 - **Retention.** 14 daily and 8 weekly snapshots (`restic forget --keep-daily 14 --keep-weekly 8 --prune`). Planned option: add monthly snapshots for shops that need a longer history for accounting.
 - **Local copy.** The last dump stays on the `backups` volume for fast restores. It is not a backup on its own, because it dies with the VPS.
 - **Monitoring.** Planned: each run writes its result (time, size, snapshot id, success or failure) where the dashboard can show "last successful backup" to the store owner, and a failed run sends an email to the owner address. `restic check` runs weekly to verify the repository.
@@ -45,7 +45,7 @@ Run one by hand right after install (step 9 of [self-hosting.md](self-hosting.md
 2. Stop `api` and `worker`, so no orders are written during the restore. Caddy and `web` keep serving a maintenance response.
 3. Fetch the snapshot from `BACKUP_REPOSITORY` with `BACKUP_PASSWORD`.
 4. Restore into a **fresh database** with `pg_restore`, not over the live one. The old database is renamed and kept until the owner removes it, so a bad restore can be undone.
-5. Restore files to the object storage bucket (or `minio_data`).
+5. Restore the `media` volume from the same snapshot (`/media`), with api and worker stopped.
 6. Run `migrate`, which brings a dump taken on an older release up to the current schema.
 7. Start `api` and `worker` and wait for `/api/v1/health/ready` to return 200.
 8. Print a short report: snapshot restored, row counts for key tables (stores, products, orders, customers), latest order time.

@@ -28,7 +28,6 @@ declare -A allowed=(
   [SMTP_PASSWORD]="worker"
   [BACKUP_PASSWORD]="restic"
   [BACKUP_S3_SECRET_KEY]="restic"
-  [MINIO_ROOT_PASSWORD]="minio"
 )
 
 for name in "${!allowed[@]}"; do

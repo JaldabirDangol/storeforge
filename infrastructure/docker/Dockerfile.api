@@ -69,6 +69,9 @@ ENV NODE_ENV=production \
 WORKDIR /app
 # Files stay owned by root so the node user cannot change the code it runs.
 COPY --from=prod-deps /repo/ /app/
+# Uploaded files (STORAGE_DRIVER=disk). The only path the node user can write; a new named
+# volume mounted here copies this ownership on first use.
+RUN mkdir -p /var/lib/storeforge/media && chown node:node /var/lib/storeforge/media
 USER node
 WORKDIR /app/apps/api
 EXPOSE 3000

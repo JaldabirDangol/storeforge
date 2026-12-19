@@ -17,10 +17,9 @@ Each customer runs one Docker Compose file on one VPS they own: their domain, th
 | `migrate` | Same image as api, `node dist/migrate.js` | internal | One-off: `docker compose run --rm migrate`, connects as `app_owner` |
 | `postgres` | PostgreSQL 18 | internal | No published port; data on the `pgdata` volume |
 | `backup` | Small image with `pg_dump` and restic | internal | Nightly schedule, see Backups |
-| `minio` | MinIO, profile `storage` | internal | Optional; customers can point `S3_*` at Cloudflare R2, Backblaze B2 or AWS S3 instead |
 | `otel`, `grafana` | Profile `observability` | internal | Optional; off by default so a small shop does not run it |
 
-Two networks keep the database unreachable from outside: `edge` joins Caddy to web and api, and `internal` joins api and worker to PostgreSQL and MinIO. Volumes: `pgdata`, `caddy_data` (certificates), `minio_data`, `backups`.
+Two networks keep the database unreachable from outside: `edge` joins Caddy to web and api, and `internal` joins api and worker to PostgreSQL. Volumes: `pgdata`, `caddy_data` (certificates), `media` (uploaded files, mounted in api), `backups`.
 
 **Health checks.** The api serves `/api/v1/health/live` (process up) and `/api/v1/health/ready` (database reachable, migrations current). The web container serves `/healthz`, and PostgreSQL uses `pg_isready`. Compose starts api only after `postgres` reports healthy (`depends_on: condition: service_healthy`), and Caddy only after api and web do.
 
@@ -105,7 +104,7 @@ The Content Security Policy is set by the web app, because it needs per-request 
 **Backups and restore**
 
 - Nightly `pg_dump -Fc` to the `backups` volume, then an encrypted restic copy to off-site S3-compatible storage. Retention: 14 daily and 8 weekly snapshots.
-- The object storage bucket is synced to the same off-site repository, so product images come back with the data.
+- The `media` volume (uploaded files) is synced to the same off-site repository, so product images come back with the data.
 - `scripts/restore.sh <snapshot>` stops api and worker, restores into a fresh database, runs `migrate`, and starts the services again.
 - A restore drill runs monthly on a scratch VPS, and its result goes into `docs/operations/restore-log.md`. A backup counts as working only after a restore from it has succeeded.
 

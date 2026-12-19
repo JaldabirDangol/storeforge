@@ -22,7 +22,7 @@ Notes on the tools:
 
 - One test runner, Vitest, for api, web and packages, run through Turborepo so only affected packages are tested on a pull request. NestJS relies on decorator metadata, which Vitest's default transform does not emit; the plan is to run api tests through the SWC plugin for Vitest. This is checked during the Phase 1 repo setup and the choice recorded in [decisions](../decisions/decisions.md) if it changes.
 - Integration tests boot the real Nest application in-process and call it with Supertest. They do not mock the database, the tenancy wrapper or the permission guard, because those are what break tenant isolation.
-- External services are replaced at their adapter boundary only: email goes to an in-memory outbox reader (integration) or Mailpit (E2E); object storage is a MinIO container; payment providers, once they exist, are a test adapter plus each provider's sandbox before a release.
+- External services are replaced at their adapter boundary only: email goes to an in-memory outbox reader (integration) or Mailpit (E2E); file storage is a temporary directory for the disk driver (and RustFS for the later S3 driver); payment providers, once they exist, are a test adapter plus each provider's sandbox before a release.
 
 ## Unit tests
 
@@ -55,7 +55,7 @@ The minimum list by area:
 - **Shipping, discounts, notifications:** rate calculation, discount rules through checkout, email jobs enqueued and rendered.
 - **Settings and domains:** branding, module toggles, custom domain verification and Caddy's TLS ask endpoint.
 - **Analytics:** reporting queries return correct totals on seeded data and only for the caller's tenant.
-- **Uploads:** type checks, size limits, re-encoding, signed URLs (with MinIO).
+- **Uploads:** type checks, size limits, re-encoding, signed URLs.
 - **Worker:** each job type runs under its job's tenant and is safe to retry.
 - **Database operations:** each repository's create, read, update, delete and list queries against the real schema, including cursor pagination, unique constraints per tenant, composite foreign keys and multi-table writes that must commit or roll back together (an error halfway through leaves no partial order, payment or stock change).
 - **Migrations:** every migration applies to an empty database and to a database seeded at the previous release; backfills compare row counts (under `FORCE ROW LEVEL SECURITY` a backfill as the owner silently touches 0 rows).
