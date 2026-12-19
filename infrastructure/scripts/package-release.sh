@@ -16,12 +16,17 @@
 # The tarball unpacks to one folder, laid out so the relative paths in compose.yml
 # (../caddy, ./postgres-init, DB_SQL_DIR=./db-sql) work unchanged:
 #   storeforge-<version>/
-#     VERSION, README.md
+#     VERSION, README.md, RELEASE-NOTES.md
 #     compose/compose.yml, compose/.env.example, compose/postgres-init/, compose/db-sql/
 #     caddy/Caddyfile, caddy/snippets/, caddy/sites/*.example
 #     scripts/*.sh   (all but package-release.sh, check-compose-credentials.sh,
-#                    smoke-test-production.sh and restore-drill.sh, which need a
-#                    repository checkout)
+#                    check-release-notes.sh, smoke-test-production.sh and restore-drill.sh,
+#                    which need a repository checkout)
+#
+# RELEASE-NOTES.md is docs/releases/<version>.md, front matter included (upgrade_from
+# says which installs can upgrade straight to this release). Packaging stops unless
+# check-release-notes.sh passes on it, including that it lists every migration no
+# earlier release listed. See docs/releases/README.md.
 #
 # compose/.env.example is the repository's .env.example with IMAGE_OWNER, IMAGE_TAG
 # and DB_SQL_DIR filled in for this release. If any of those lines has moved or been
@@ -77,14 +82,22 @@ else
   sha_cmd=(shasum -a 256)
 fi
 
+notes="$repo_root/docs/releases/$version.md"
 for path in "$infra/compose/compose.yml" "$infra/compose/postgres-init" \
   "$repo_root/packages/db/sql" "$repo_root/.env.example" \
-  "$infra/caddy/Caddyfile" "$infra/caddy/snippets" "$infra/caddy/sites"; do
+  "$infra/caddy/Caddyfile" "$infra/caddy/snippets" "$infra/caddy/sites" "$notes"; do
   if [[ ! -e "$path" ]]; then
     echo "package-release: missing ${path#"$repo_root"/}" >&2
     exit 66
   fi
 done
+
+# The release notes must be complete before anything is built: format, version, and
+# every migration since the last release listed.
+if ! "$script_dir/check-release-notes.sh" "$notes" --version "$version"; then
+  echo "package-release: fix docs/releases/$version.md first (docs/releases/README.md)" >&2
+  exit 65
+fi
 
 name="storeforge-$version"
 staging="$(mktemp -d)"
@@ -141,13 +154,15 @@ fi
 # scripts/: every operator script; the packaging and CI-only checks stay out.
 for script in "$infra"/scripts/*.sh; do
   case "$(basename -- "$script")" in
-    package-release.sh | check-compose-credentials.sh | smoke-test-production.sh | restore-drill.sh) continue ;;
+    package-release.sh | check-compose-credentials.sh | check-release-notes.sh | \
+      smoke-test-production.sh | restore-drill.sh) continue ;;
   esac
   cp -p "$script" "$pkg/scripts/"
 done
 shopt -u nullglob
 
 printf '%s\n' "$version" >"$pkg/VERSION"
+cp -p "$notes" "$pkg/RELEASE-NOTES.md"
 cat >"$pkg/README.md" <<EOF
 # storeforge $version
 
@@ -157,6 +172,8 @@ The images are pulled from ghcr.io/$owner/storeforge-api and storeforge-web, tag
 Install:
 
     cd $name/scripts && ./install.sh
+
+Read RELEASE-NOTES.md before upgrading; upgrade with scripts/upgrade.sh.
 
 Full guide: docs/deployment/self-hosting.md in the storeforge repository.
 EOF

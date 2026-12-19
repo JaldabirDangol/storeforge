@@ -2,6 +2,8 @@
 # build the api and web images for the tagged commit, push them to GitHub Container
 # Registry as <version> and sha-<commit>, then publish a GitHub release with the
 # deployment package (infrastructure/scripts/package-release.sh) and its SHA256SUMS.
+# The release text is docs/releases/<version>.md without its front matter; packaging
+# fails if that file is missing or incomplete (docs/releases/README.md).
 # Self-hosters download that package: docs/deployment/self-hosting.md step 3.
 # Versioning rules: docs/deployment/upgrades.md.
 #
@@ -174,6 +176,17 @@ jobs:
           infrastructure/scripts/package-release.sh "$VERSION" "${OWNER,,}" dist
           (cd dist && sha256sum -c SHA256SUMS)
 
+      # The hand-written notes (package-release.sh has already checked them), without
+      # the front matter and the blank lines after it. Not uploaded as an asset; the
+      # package carries the full file as RELEASE-NOTES.md.
+      - name: Extract the release notes
+        run: |
+          awk 'NR == 1 && $0 == "---" { fm = 1; next }
+            fm { if ($0 == "---") fm = 0; next }
+            !body && /^[[:space:]]*$/ { next }
+            { body = 1; print }' "docs/releases/$VERSION.md" > dist/notes.md
+          test -s dist/notes.md
+
       # A release that already exists is left alone: its tarball may already be on
       # shops' servers, and replacing it would change the checksum they verified.
       # Delete the release by hand first if it really has to be rebuilt.
@@ -186,7 +199,7 @@ jobs:
             echo "::error::release $TAG already exists; delete it first to publish it again"
             exit 1
           fi
-          args=(--verify-tag --title "storeforge $VERSION" --generate-notes)
+          args=(--verify-tag --title "storeforge $VERSION" --notes-file dist/notes.md)
           if [[ "$PRERELEASE" == true ]]; then
             args+=(--prerelease)
           fi
