@@ -111,7 +111,9 @@ jobs:
           docker compose -f infrastructure/compose/compose.yml --env-file .env.example --profile '*' config --quiet
           docker compose -f infrastructure/compose/compose.dev.yml --profile '*' config --quiet
           for caddyfile in Caddyfile Caddyfile.dev; do
+            # ACME_EMAIL is required by the production Caddyfile (compose.yml passes it from .env).
             docker run --rm -v "$PWD/infrastructure/caddy:/etc/caddy:ro" -e ADMIN_HOST=admin.example.com \
+              -e ACME_EMAIL=ops@example.com \
               caddy:2.11.9-alpine caddy validate --config "/etc/caddy/$caddyfile" --adapter caddyfile
           done
           infrastructure/scripts/check-compose-credentials.sh
