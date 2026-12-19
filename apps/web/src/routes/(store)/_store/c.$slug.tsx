@@ -34,17 +34,12 @@ export const Route = createFileRoute('/(store)/_store/c/$slug')({
 function Category() {
   const page = Route.useLoaderData();
   const search = Route.useSearch();
-  const { slug } = Route.useParams();
   const navigate = useNavigate({ from: Route.fullPath });
   return (
     <CategoryView
       page={page}
       search={search}
       onSearchChange={(next) => void navigate({ search: next, resetScroll: false })}
-      loadMore={async (cursor) => {
-        const result = await getCategoryPage({ data: { slug, search: { ...search, cursor } } });
-        return result.status === 'ok' ? result.data : null;
-      }}
     />
   );
 }

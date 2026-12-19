@@ -11,6 +11,8 @@ export default defineConfig({
     proxy: {
       '/api/v1/store/media': { target: 'http://localhost:3000', changeOrigin: false },
       '/api/v1/store/logo': { target: 'http://localhost:3000', changeOrigin: false },
+      // The shopper's cart is called from the browser; in production Caddy routes it.
+      '/api/v1/store/cart': { target: 'http://localhost:3000', changeOrigin: false },
     },
   },
   plugins: [

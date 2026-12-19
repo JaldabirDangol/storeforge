@@ -48,6 +48,17 @@ export const StoreProductCard = z
   .meta({ id: 'StoreProductCard' });
 export type StoreProductCard = z.infer<typeof StoreProductCard>;
 
+/** A card on a category page, with what helps to choose without opening the product. */
+export const StoreListingCard = StoreProductCard.extend({
+  brand: z.string().nullable(),
+  /** The subcategory the product is in, when the page shows a parent category. */
+  subcategory: z.string().nullable(),
+  options: z.array(z.object({ name: z.string(), values: z.array(z.string()) })),
+  /** Set when there is one variant and it is in stock: it can go to the bag from the card. */
+  quickAddVariantId: z.uuid().nullable(),
+}).meta({ id: 'StoreListingCard' });
+export type StoreListingCard = z.infer<typeof StoreListingCard>;
+
 export const StoreCategoryRef = z
   .object({ slug: Slug, name: z.string() })
   .meta({ id: 'StoreCategoryRef' });
@@ -80,6 +91,8 @@ const listing = PageQuery.extend({
 });
 
 export const StoreCategoryQuery = listing.extend({
+  /** Numbered pages, from 1. Ignored when a cursor is sent. */
+  page: z.coerce.number().int().min(1).max(1000).optional(),
   /** Minor units, compared with the product's cheapest price. */
   minPrice: amount.optional(),
   maxPrice: amount.optional(),
@@ -118,7 +131,7 @@ export const StoreCategoryPage = z
       options: z.array(z.object({ name: z.string(), values: z.array(z.string()) })),
       price: z.object({ min: Price, max: Price }).nullable(),
     }),
-    data: z.array(StoreProductCard),
+    data: z.array(StoreListingCard),
     page: PageInfo,
   })
   .meta({ id: 'StoreCategoryPage' });

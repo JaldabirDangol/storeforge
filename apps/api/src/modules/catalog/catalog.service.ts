@@ -22,6 +22,7 @@ import { likeContains } from './keyset.js';
 import {
   categoriesOfProduct,
   publishedCategories,
+  publishedCardDetails,
   publishedFacets,
   publishedListing,
   publishedProduct,
@@ -161,6 +162,10 @@ export class CatalogService {
     }
     const key = JSON.stringify({ ...opts, options: [...(opts.options ?? [])] });
     return this.cached(tenantId, `list:${key}`, (tx) => publishedListing(tx, opts));
+  }
+
+  publishedCardDetails(tenantId: string, productIds: readonly string[]) {
+    return this.tenantDb.run({ tenantId }, (tx) => publishedCardDetails(tx, productIds));
   }
 
   publishedFacets(tenantId: string, categoryIds: readonly string[]) {

@@ -2116,8 +2116,24 @@ export interface components {
           max: components['schemas']['Price'];
         } | null;
       };
-      data: components['schemas']['StoreProductCard'][];
+      data: components['schemas']['StoreListingCard'][];
       page: components['schemas']['PageInfo'];
+    };
+    StoreListingCard: {
+      slug: components['schemas']['Slug'];
+      title: string;
+      priceFrom: components['schemas']['Price'];
+      priceVaries: boolean;
+      compareAtPrice: components['schemas']['Price'] | null;
+      inStock: boolean;
+      image: components['schemas']['StoreImage'] | null;
+      brand: string | null;
+      subcategory: string | null;
+      options: {
+        name: string;
+        values: string[];
+      }[];
+      quickAddVariantId: string | null;
     };
     StoreProduct: {
       slug: components['schemas']['Slug'];
@@ -6799,6 +6815,7 @@ export interface operations {
         limit?: number;
         cursor?: string;
         sort?: 'publishedAt' | '-publishedAt' | 'price' | '-price' | 'title' | '-title';
+        page?: number;
         minPrice?: number;
         maxPrice?: number;
         inStock?: 'true' | 'false';

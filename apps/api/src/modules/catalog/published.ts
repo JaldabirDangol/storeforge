@@ -64,6 +64,8 @@ export interface ListingOptions {
   variantIds?: readonly string[] | undefined;
   sort: { field: 'publishedAt' | 'price' | 'title'; direction: 'asc' | 'desc' };
   after?: readonly [string | number, string] | undefined;
+  /** Rows to skip, for numbered pages. */
+  offset?: number | undefined;
   limit: number;
   /** False when nothing shows the number of matches; `total` is then 0. */
   count?: boolean | undefined;
@@ -195,7 +197,8 @@ export async function publishedListing(
       : listed.where(and(where, sellable, after))
   )
     .orderBy(order(column), order(product.id))
-    .limit(opts.limit);
+    .limit(opts.limit)
+    .offset(opts.offset ?? 0);
 
   const variants =
     rows.length === 0
@@ -226,6 +229,51 @@ export async function publishedListing(
       };
     }),
   };
+}
+
+/** Brand, categories and option values of the given products, for their cards. */
+export async function publishedCardDetails(tx: TenantTx, productIds: readonly string[]) {
+  const ids = [...productIds];
+  const brands = await tx
+    .select({ id: product.id, brand: product.brand })
+    .from(product)
+    .where(inArray(product.id, ids));
+  const categories = await tx
+    .select({ productId: productCategory.productId, categoryId: productCategory.categoryId })
+    .from(productCategory)
+    .where(inArray(productCategory.productId, ids));
+  const values = await tx
+    .select({
+      productId: productOption.productId,
+      name: productOption.name,
+      value: productOptionValue.value,
+    })
+    .from(productOptionValue)
+    .innerJoin(
+      productOption,
+      and(
+        eq(productOption.tenantId, productOptionValue.tenantId),
+        eq(productOption.id, productOptionValue.optionId),
+      ),
+    )
+    .where(inArray(productOption.productId, ids))
+    .orderBy(asc(productOption.position), asc(productOptionValue.position));
+  return new Map(
+    brands.map(({ id, brand }) => {
+      const options = new Map<string, string[]>();
+      for (const v of values.filter((v) => v.productId === id)) {
+        options.set(v.name, [...(options.get(v.name) ?? []), v.value]);
+      }
+      return [
+        id,
+        {
+          brand,
+          categoryIds: categories.filter((c) => c.productId === id).map((c) => c.categoryId),
+          options: [...options].map(([name, list]) => ({ name, values: list })),
+        },
+      ];
+    }),
+  );
 }
 
 /** What a category's products can be filtered on: option values and the price range. */

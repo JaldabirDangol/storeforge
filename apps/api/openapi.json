@@ -5996,6 +5996,16 @@
             }
           },
           {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          },
+          {
             "name": "minPrice",
             "required": false,
             "in": "query",
@@ -10884,7 +10894,7 @@
           "data": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/StoreProductCard"
+              "$ref": "#/components/schemas/StoreListingCard"
             }
           },
           "page": {
@@ -10892,6 +10902,97 @@
           }
         },
         "required": ["category", "total", "facets", "data", "page"],
+        "additionalProperties": false
+      },
+      "StoreListingCard": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "$ref": "#/components/schemas/Slug"
+          },
+          "title": {
+            "type": "string"
+          },
+          "priceFrom": {
+            "$ref": "#/components/schemas/Price"
+          },
+          "priceVaries": {
+            "type": "boolean"
+          },
+          "compareAtPrice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Price"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "inStock": {
+            "type": "boolean"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StoreImage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "brand": {
+            "type": ["string", "null"]
+          },
+          "subcategory": {
+            "type": ["string", "null"]
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": ["name", "values"],
+              "additionalProperties": false
+            }
+          },
+          "quickAddVariantId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "priceFrom",
+          "priceVaries",
+          "compareAtPrice",
+          "inStock",
+          "image",
+          "brand",
+          "subcategory",
+          "options",
+          "quickAddVariantId"
+        ],
         "additionalProperties": false
       },
       "StoreProduct": {

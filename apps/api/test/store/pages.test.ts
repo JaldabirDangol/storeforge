@@ -308,6 +308,15 @@ describe('search and sitemap', () => {
     expect(await found(`/categories/${shawls.slug}?brand=Nobody`)).toEqual([]);
   });
 
+  it('numbers the pages of a category', async () => {
+    const all = titles((await body(`/categories/${shawls.slug}?sort=title`)).data);
+    const second = await body(`/categories/${shawls.slug}?sort=title&limit=1&page=2`);
+    expect(titles(second.data)).toEqual([all[1]]);
+    expect(second.total).toBe(all.length);
+    expect(second.data[0]).toHaveProperty('quickAddVariantId');
+    expect((await body(`/categories/${shawls.slug}?page=99`)).data).toEqual([]);
+  });
+
   it('lists only published slugs of this store', async () => {
     const map = await body('/sitemap');
     expect(map.categories.map((c: any) => c.slug).sort()).toEqual(['shawls', 'winter']);

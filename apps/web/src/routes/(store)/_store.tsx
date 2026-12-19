@@ -1,6 +1,7 @@
 import { Outlet, createFileRoute, notFound, useLocation } from '@tanstack/react-router';
 import { StoreNotFound, StoreUnavailable } from '../../features/store/store-errors';
 import { headingFontLinks } from '../../features/store/heading-fonts';
+import { StitchChrome } from '../../features/store/stitch/store-chrome';
 import { StoreShell } from '../../features/store/store-shell';
 import { getStorefront } from '../../server/storefront';
 
@@ -31,9 +32,16 @@ export const Route = createFileRoute('/(store)/_store')({
 
 function StoreLayout() {
   const store = Route.useLoaderData();
-  const isHome = useLocation({ select: (l) => l.pathname === '/' });
+  const path = useLocation({ select: (l) => l.pathname });
   // The home page decides on its own chrome.
-  if (isHome) return <Outlet />;
+  if (path === '/') return <Outlet />;
+  if (path.startsWith('/c/')) {
+    return (
+      <StitchChrome store={store} current={path}>
+        <Outlet />
+      </StitchChrome>
+    );
+  }
   return (
     <StoreShell store={store}>
       <Outlet />

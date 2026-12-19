@@ -422,6 +422,12 @@
 .stitch .mb-lg {
   margin-bottom: 24px;
 }
+.stitch .mb-md {
+  margin-bottom: 16px;
+}
+.stitch .mb-sm {
+  margin-bottom: 8px;
+}
 .stitch .mb-xl {
   margin-bottom: 32px;
 }
@@ -476,6 +482,9 @@
 .stitch .h-24 {
   height: 96px;
 }
+.stitch .h-3 {
+  height: 12px;
+}
 .stitch .h-4 {
   height: 16px;
 }
@@ -503,6 +512,9 @@
 .stitch .w-20 {
   width: 80px;
 }
+.stitch .w-3 {
+  width: 12px;
+}
 .stitch .w-4 {
   width: 16px;
 }
@@ -522,8 +534,14 @@
 .stitch .min-w-0 {
   min-width: 0px;
 }
+.stitch .min-w-10 {
+  min-width: 40px;
+}
 .stitch .min-w-4 {
   min-width: 16px;
+}
+.stitch .max-w-2xl {
+  max-width: 672px;
 }
 .stitch .max-w-\[1360px\] {
   max-width: 1360px;
@@ -552,6 +570,11 @@
 }
 .stitch .cursor-pointer {
   cursor: pointer;
+}
+.stitch .select-none {
+  -webkit-user-select: none;
+     -moz-user-select: none;
+          user-select: none;
 }
 .stitch .grid-cols-1 {
   grid-template-columns: repeat(1, minmax(0, 1fr));
@@ -589,6 +612,9 @@
 .stitch .justify-between {
   justify-content: space-between;
 }
+.stitch .gap-2xl {
+  gap: 48px;
+}
 .stitch .gap-lg {
   gap: 24px;
 }
@@ -616,6 +642,14 @@
 .stitch .overflow-hidden {
   overflow: hidden;
 }
+.stitch .overflow-x-auto {
+  overflow-x: auto;
+}
+.stitch .truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .stitch .text-balance {
   text-wrap: balance;
 }
@@ -637,6 +671,9 @@
 }
 .stitch .border-b {
   border-bottom-width: 1px;
+}
+.stitch .border-b-2 {
+  border-bottom-width: 2px;
 }
 .stitch .border-l {
   border-left-width: 1px;
@@ -667,6 +704,10 @@
 .stitch .border-light-primary-container {
   --stitch-tw-border-opacity: 1;
   border-color: rgb(27 42 74 / var(--stitch-tw-border-opacity, 1));
+}
+.stitch .border-light-secondary {
+  --stitch-tw-border-opacity: 1;
+  border-color: rgb(151 71 46 / var(--stitch-tw-border-opacity, 1));
 }
 .stitch .border-light-surface-container-lowest {
   --stitch-tw-border-opacity: 1;
@@ -820,6 +861,9 @@
 }
 .stitch .pl-2xl {
   padding-left: 48px;
+}
+.stitch .pl-md {
+  padding-left: 16px;
 }
 .stitch .pl-sm {
   padding-left: 8px;
@@ -1014,12 +1058,21 @@
 .stitch .line-through {
   text-decoration-line: line-through;
 }
+.stitch .no-underline {
+  text-decoration-line: none;
+}
 .stitch .underline-offset-4 {
   text-underline-offset: 4px;
 }
 .stitch .antialiased {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+.stitch .accent-light-primary {
+  accent-color: #041534;
+}
+.stitch .filter {
+  filter: var(--stitch-tw-blur) var(--stitch-tw-brightness) var(--stitch-tw-contrast) var(--stitch-tw-grayscale) var(--stitch-tw-hue-rotate) var(--stitch-tw-invert) var(--stitch-tw-saturate) var(--stitch-tw-sepia) var(--stitch-tw-drop-shadow);
 }
 .stitch .transition-colors {
   transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
@@ -1176,6 +1229,9 @@
 .stitch .sm\:grid-cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+.stitch .sm\:grid-cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 .stitch .sm\:flex-row {
     flex-direction: row;
   }
@@ -1224,6 +1280,16 @@
 .stitch .md\:items-end {
     align-items: flex-end;
   }
+.stitch .md\:px-xl {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+.stitch .md\:text-headline-md {
+    font-size: 24px;
+    line-height: 30px;
+    letter-spacing: -0.25px;
+    font-weight: 500;
+  }
 }
 
 @media (min-width: 1024px) {
@@ -1246,21 +1312,48 @@
 .stitch .lg\:ml-auto {
     margin-left: auto;
   }
+.stitch .lg\:block {
+    display: block;
+  }
 .stitch .lg\:flex {
     display: flex;
+  }
+.stitch .lg\:hidden {
+    display: none;
   }
 .stitch .lg\:aspect-auto {
     aspect-ratio: auto;
   }
+.stitch .lg\:w-\[248px\] {
+    width: 248px;
+  }
 .stitch .lg\:grid-cols-4 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+.stitch .lg\:flex-row {
+    flex-direction: row;
+  }
+.stitch .lg\:border-r {
+    border-right-width: 1px;
+  }
+.stitch .lg\:border-light-outline-variant {
+    --stitch-tw-border-opacity: 1;
+    border-color: rgb(197 198 207 / var(--stitch-tw-border-opacity, 1));
+  }
+.stitch .lg\:pr-xl {
+    padding-right: 32px;
   }
 .stitch .lg\:text-right {
     text-align: right;
   }
 }
 
+@media (min-width: 1280px) {
+
+.stitch .xl\:grid-cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 /* The design assumes browser defaults; the app sets its own on body. */
 .stitch { font-size: 16px; line-height: 1.5; letter-spacing: normal; }
-/* The app's own divide utilities also match; the design draws these edges from the other side. */
-.stitch [class*='divide-'] > :first-child { border-width: 0; }

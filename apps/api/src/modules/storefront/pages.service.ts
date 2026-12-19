@@ -11,6 +11,7 @@ import {
   type PageInfo,
   type StoreCategoryQuery,
   type StoreImage,
+  type StoreListingCard,
   type StoreProductCard,
   type StoreSearchQuery,
 } from '@storeforge/contracts';
@@ -144,7 +145,9 @@ export class StorePagesService {
       const name = entry.slice(0, at);
       options.set(name, [...(options.get(name) ?? []), entry.slice(at + 1)]);
     }
+    const offset = query.page && !query.cursor ? (query.page - 1) * query.limit : undefined;
     const listing = await this.page(tenantId, query, {
+      offset,
       categoryIds,
       minPrice: query.minPrice,
       maxPrice: query.maxPrice,
@@ -169,7 +172,7 @@ export class StorePagesService {
           max: { amount: facets.price.max, currency: facets.price.currency },
         },
       },
-      data: listing.data,
+      data: await this.listingCards(tenantId, listing, current, categories),
       page: listing.page,
     });
   }
@@ -178,6 +181,7 @@ export class StorePagesService {
     let listing: Awaited<ReturnType<StorePagesService['page']>> = {
       total: 0,
       data: [],
+      items: [],
       page: { nextCursor: null, hasMore: false },
     };
     if (query.q) {
@@ -288,7 +292,12 @@ export class StorePagesService {
     tenantId: string,
     query: StoreSearchQuery | StoreCategoryQuery,
     filter: Omit<Parameters<CatalogService['publishedListing']>[1], 'sort' | 'after' | 'limit'>,
-  ): Promise<{ total: number; data: StoreProductCard[]; page: PageInfo }> {
+  ): Promise<{
+    total: number;
+    data: StoreProductCard[];
+    items: PublishedProductSummary[];
+    page: PageInfo;
+  }> {
     const codec = codecFor(query.sort);
     const { total, items } = await this.catalog.publishedListing(tenantId, {
       ...filter,
@@ -297,7 +306,39 @@ export class StorePagesService {
       limit: query.limit + 1,
     });
     const built = buildPage(items, query.limit, (p) => keyOf(query.sort.field, p), codec);
-    return { total, data: await this.cards(tenantId, built.data), page: built.page };
+    return {
+      total,
+      data: await this.cards(tenantId, built.data),
+      items: built.data,
+      page: built.page,
+    };
+  }
+
+  private async listingCards(
+    tenantId: string,
+    listing: { data: StoreProductCard[]; items: readonly PublishedProductSummary[] },
+    current: PublishedCategory,
+    categories: readonly PublishedCategory[],
+  ): Promise<StoreListingCard[]> {
+    const details = await this.catalog.publishedCardDetails(
+      tenantId,
+      listing.items.map((p) => p.id),
+    );
+    return listing.data.map((card, i) => {
+      const item = listing.items[i]!;
+      const own = details.get(item.id);
+      const sub = categories.find(
+        (c) => c.parentId === current.id && own?.categoryIds.includes(c.id),
+      );
+      return {
+        ...card,
+        brand: own?.brand ?? null,
+        subcategory: sub?.name ?? null,
+        options: own?.options ?? [],
+        quickAddVariantId:
+          card.inStock && item.variantIds.length === 1 ? item.variantIds[0]! : null,
+      };
+    });
   }
 
   private stockOf(tenantId: string, variantIds: string[]): Promise<Map<string, number>> {

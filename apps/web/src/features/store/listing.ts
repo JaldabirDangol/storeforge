@@ -20,6 +20,8 @@ export interface ListingSearch {
   /** `Name:Value` entries. */
   option?: string[] | undefined;
   cursor?: string | undefined;
+  /** Category pages are numbered; absent is the first. */
+  page?: number | undefined;
 }
 
 const price = (v: unknown): number | undefined => {
@@ -46,6 +48,10 @@ export function parseListingSearch(raw: Record<string, unknown>): ListingSearch 
     inStock: raw.inStock === true || raw.inStock === 'true' || raw.inStock === 1 ? true : undefined,
     option: option.length > 0 ? option : undefined,
     brand: brand.length > 0 ? brand : undefined,
+    page:
+      Number.isInteger(Number(raw.page)) && Number(raw.page) > 1 && Number(raw.page) <= 1000
+        ? Number(raw.page)
+        : undefined,
     cursor:
       typeof raw.cursor === 'string' && /^[A-Za-z0-9_-]{1,512}$/.test(raw.cursor)
         ? raw.cursor
@@ -69,6 +75,7 @@ export function searchQuery(s: ListingSearch): string {
 
 export function categoryQuery(s: ListingSearch): string {
   const p = base(s);
+  if (s.page) p.set('page', String(s.page));
   if (s.min !== undefined) p.set('minPrice', String(Math.round(s.min * 100)));
   if (s.max !== undefined) p.set('maxPrice', String(Math.round(s.max * 100)));
   if (s.inStock) p.set('inStock', 'true');
