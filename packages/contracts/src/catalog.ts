@@ -104,7 +104,7 @@ export const CategoryListQuery = PageQuery.extend({
   parentId: z.union([z.uuid(), z.literal('none')]).optional(),
   published: boolValue(),
   q: z.string().trim().min(1).max(100).optional(),
-}).meta({ id: 'CategoryListQuery' });
+});
 export type CategoryListQuery = z.infer<typeof CategoryListQuery>;
 
 export const CategoryPage = pageOf(Category).meta({ id: 'CategoryPage' });
@@ -432,7 +432,7 @@ export const ProductListQuery = PageQuery.extend({
   categoryId: z.uuid().optional(),
   /** Words in the title, case-insensitive. */
   q: z.string().trim().min(1).max(100).optional(),
-}).meta({ id: 'ProductListQuery' });
+});
 export type ProductListQuery = z.infer<typeof ProductListQuery>;
 
 export const ProductPage = pageOf(ProductSummary).meta({ id: 'ProductPage' });

@@ -84,3 +84,34 @@ What the plan above left open, and where the code settles it. Code: `apps/api/sr
 **OpenAPI**
 
 - `apps/api/openapi.json` is generated (`bun run openapi:emit`) and committed. A test fails when it differs from what the routes and contracts produce, so any API change, breaking or not, shows up in review. `@Idempotent()` adds the required `Idempotency-Key` header and the 409 and 422 responses to the route's document.
+
+
+### Catalog (as built, Phase 2, task 16)
+
+Code: `apps/api/src/modules/catalog`, contracts in `packages/contracts/src/catalog.ts`. All routes need a staff session; reads need `products:read`, everything else `products:write` (owner, admin and manager have both; staff neither). Categories use the product permissions because no separate permission exists. Another business's id is a 404 on every route.
+
+| Method and path | Permission | Notes |
+| --- | --- | --- |
+| `GET /admin/categories` | `products:read` | `?sort=position\|name\|createdAt` (default `position`), `parentId` (a category id or `none`), `published`, `q`; cursor pagination |
+| `POST /admin/categories` | `products:write` | slug made from the name when omitted; `parentId` must be a top-level category of this store |
+| `GET`, `PATCH`, `DELETE /admin/categories/{id}` | read, write, write | `DELETE` removes the category and its product links, 409 `CATEGORY_HAS_CHILDREN` if it has subcategories |
+| `POST /admin/categories/{id}/publish`, `/unpublish` | `products:write` | idempotent |
+| `GET /admin/products` | `products:read` | `?sort=createdAt\|updatedAt\|title` (default `-createdAt`), `status`, `categoryId`, `q` (title contains); archived products only with `status=archived`; rows carry `variantCount`, `priceFrom`, `priceTo` |
+| `POST /admin/products` | `products:write` | the product, its options, variants and category links in one transaction, as a `draft` |
+| `GET /admin/products/{id}` | `products:read` | with options, variants (and their option values) and `categoryIds`; `ETag` header |
+| `PATCH /admin/products/{id}` | `products:write` | title, slug, description, SEO fields, `categoryIds` (the complete list); `If-Match` honoured |
+| `POST /admin/products/{id}/publish`, `/unpublish` | `products:write` | repeating changes nothing, not even the version; both also restore an archived product |
+| `DELETE /admin/products/{id}` | `products:write` | archives (204); the slug stays reserved |
+| `GET`, `POST /admin/products/{id}/variants` | read, write | add a variant: one value for every option |
+| `PATCH`, `DELETE /admin/products/{id}/variants/{variantId}` | `products:write` | `DELETE` refuses the last variant (409 `LAST_VARIANT`) |
+| `PATCH /admin/products/{id}/options/{optionId}` | `products:write` | rename, or replace the list of values; a value a variant uses cannot be removed (409 `OPTION_VALUE_IN_USE`) |
+
+Settled here:
+
+- **Prices** are `{ amount, currency }` with a whole, non-negative `amount` in minor units. The currency must equal the store's (`tenant_settings.currency`), otherwise 422 `CURRENCY_MISMATCH`. A compare-at price must be above the price and in the same currency.
+- **Slugs** are unique per business (409 `SLUG_TAKEN`). When a create request has none, the api makes one from the title or name and appends `-2`, `-3`, ... until it is free.
+- **ETag and `If-Match`** apply to the product and everything below it: the `version` number is the ETag (`"3"`). `GET` and every product write send it. A write with an `If-Match` that does not match answers **412** `PRECONDITION_FAILED` and changes nothing; without the header the write is unconditional, so a client that wants lost-update protection must send it. Concurrent writes to one product are serialised by a row lock.
+- **Constraint failures** found only by the database (a SKU or slug taken at the same moment) are mapped to the same 409 codes; the whole transaction rolls back.
+- **Unknown or other-store ids inside a body** (`categoryIds`, `parentId`) are 422 (`UNKNOWN_CATEGORY`, `INVALID_PARENT`) with the path of the offending entry; ids in the URL are 404.
+- **Audit**: each write adds an `audit_log` row in the same transaction.
+- Products and categories have no `Idempotency-Key` requirement (the convention asks for it on checkout, payment and refund endpoints only).

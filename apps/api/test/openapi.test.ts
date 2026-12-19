@@ -23,13 +23,26 @@ describe('OpenAPI document', () => {
     const doc = buildOpenApiDocument(app);
     expect(doc.openapi).toBe('3.1.0');
     expect(Object.keys(doc.paths).sort()).toEqual([
+      '/api/v1/admin/categories',
+      '/api/v1/admin/categories/{id}',
+      '/api/v1/admin/categories/{id}/publish',
+      '/api/v1/admin/categories/{id}/unpublish',
       '/api/v1/admin/me',
+      '/api/v1/admin/products',
+      '/api/v1/admin/products/{id}',
+      '/api/v1/admin/products/{id}/options/{optionId}',
+      '/api/v1/admin/products/{id}/publish',
+      '/api/v1/admin/products/{id}/unpublish',
+      '/api/v1/admin/products/{id}/variants',
+      '/api/v1/admin/products/{id}/variants/{variantId}',
       '/api/v1/health/live',
       '/api/v1/health/ready',
       '/api/v1/store/storefront',
     ]);
     expect(doc.components?.schemas).toHaveProperty('StaffMe');
     expect(doc.components?.schemas).toHaveProperty('Storefront');
+    expect(doc.components?.schemas).toHaveProperty('Product');
+    expect(doc.components?.schemas).toHaveProperty('Category');
     expect(doc.components?.schemas).toHaveProperty('ProblemDetails');
     expect(doc.components?.schemas).toHaveProperty('HealthStatus');
     expect(JSON.stringify(doc)).not.toContain('#/$defs/');

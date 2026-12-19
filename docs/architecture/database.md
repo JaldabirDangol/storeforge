@@ -100,6 +100,27 @@ Grants keep the rest closed: `app_user` has INSERT only, so the api cannot read,
 
 **Not built yet.** Nothing purges old `sent` and `dead` rows (their payload is already gone); that will be a reviewed `app_xtenant` function or a worker DELETE policy limited to finished rows. No dashboard view of delivery status.
 
+#### Catalog (API built in Phase 2, roadmap task 16)
+
+Migration `0009_catalog`, schema in `packages/db/src/schema/catalog.ts`, code in `apps/api/src/modules/catalog`. Seven tenant tables, each with `(tenant_id, id)` as primary key (UUIDv7 made by the api), RLS enabled and forced, owned by `app_owner`, and SELECT/INSERT/UPDATE/DELETE granted to `app_user` only (`app_worker` has no access). Foreign keys between them are composite `(tenant_id, x_id)`, so a row cannot point at another tenant's row; `packages/db/test/catalog.test.ts` proves it directly in SQL.
+
+| Table | Holds | Rules the database enforces |
+| --- | --- | --- |
+| `category` | name, slug, description, `parent_id`, `position`, `published` | `unique (tenant_id, slug)`; a parent in the same tenant, never itself. Two levels (a top-level category and its children) are enforced by the api. |
+| `product` | title, slug, plain-text description, SEO title and description, `status` (`draft`, `published`, `archived`), `version`, `published_at`, `archived_at` | `unique (tenant_id, slug)` (an archived product keeps its slug); `status = 'archived'` exactly when `archived_at` is set |
+| `product_option`, `product_option_value` | an axis such as Size and its values, with `position` | unique name per product and unique value per option |
+| `product_variant` | `sku`, `price_amount` (bigint, minor units), `currency` (char 3), `compare_at_amount`, `position` | `unique (tenant_id, sku)` (several NULL skus allowed); price 0 to 2^53-1; compare-at above the price; currency `^[A-Z]{3}$` |
+| `variant_option_value` | which value a variant has for each option | one value per option per variant; composite keys prove that the variant, the option and the value belong to the same product and option |
+| `product_category` | product to category links | composite foreign keys to both sides, `on delete cascade` |
+
+Decisions where the plan left room:
+
+- **No stock columns.** Stock is `inventory_level` (task 18). A variant has no quantity.
+- **Soft delete is `status = 'archived'`** on products (as planned: "archive instead of delete"). Categories are deleted for real, which removes their `product_category` rows only, because no order refers to a category. Variants are deleted for real too, because nothing refers to them yet; once carts and orders do (tasks 20 and 21) their foreign keys must be `restrict` and variant removal must become an archive.
+- **`version` is the ETag.** Every change to a product, its options, its variants or its categories raises it by one, and `If-Match` is compared inside the transaction that holds a row lock on the product.
+- **Timestamps are written by the api** at millisecond precision, so keyset cursors that carry them compare exactly (PostgreSQL stores microseconds; the column default `now()` is only a backstop).
+- **Not built yet:** `product_image` and `media_asset` (task 17), `collection` and `collection_product` (after launch, cut list), the trigram or full-text title index (task 19; the admin list filters with `ILIKE`).
+
 #### Issue 1: Drizzle 1.0 RC or stable
 
 Use stable Drizzle: pin `drizzle-orm` 0.45.4 and `drizzle-kit` 0.31.11 exactly, and move to 1.0 as one planned task after 1.0 is final. Everything our schema needs works on 0.45.4, including RLS policies in migrations; I checked it against a real PostgreSQL database.

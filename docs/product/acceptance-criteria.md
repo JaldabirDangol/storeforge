@@ -24,7 +24,7 @@ Phase 0 evidence cited below:
 | 2 | The business owner can invite team members. | 1b | PoC only |
 | 3 | Permissions are enforced. | 1b, then every module | PoC only |
 | 4 | A business can configure its branding. | 2 | Not started |
-| 5 | Products can be created and managed. | 2 | Not started |
+| 5 | Products can be created and managed. | 2 | API built (T16); dashboard screens, images and rich-text sanitizing not started |
 | 6 | Customers can browse the storefront. | 2 | Not started |
 | 7 | Customers can add products to their cart. | 2 | PoC only (partial) |
 | 8 | Customers can complete a checkout using supported payment methods. | 2 | PoC only (partial) |
@@ -73,7 +73,7 @@ MVP branding is logo, brand colour and heading font only (approved decision 8).
 
 - **Demonstration:** create a product with size and colour options, upload images, set price, compare-at price and SKU per variant, set its category and SEO fields, publish it, edit it, then archive it and see that past orders still show it as sold.
 - **Automated tests:** E2E 4 and the "API error while saving a product" failure journey; unit tests for variant generation and price rules; integration tests for product, variant and category endpoints with validation (422 on bad payloads, unknown fields rejected); `ETag` / `If-Match` conflict returns 412; rich text sanitized on save; upload rejects SVG, renamed executables and 50 MB files (`SEC-UPLOAD-01` to `SEC-UPLOAD-06`); cross-tenant tests for each table.
-- **Phase:** 2 (T16, T17). **Status:** Not started.
+- **Phase:** 2 (T16, T17). **Status:** The product, variant, option and category API is built (task 16) with integration tests for validation (422, unknown fields rejected), `ETag` / `If-Match` (412), role permissions and cross-tenant 404s. Not built: the dashboard screens, image upload (T17), and rich text (descriptions are plain text, so there is nothing to sanitize yet).
 
 ### 6. Customers can browse the storefront.
 

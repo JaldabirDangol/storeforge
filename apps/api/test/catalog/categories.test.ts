@@ -278,7 +278,7 @@ describe('storefront header categories', () => {
         must(
           await as('POST', '/categories', { name: `Nav ${i}`, slug: `nav-${i}`, position: 10 - i }),
           201,
-        ).body,
+        ).body as { id: string; name: string },
       );
     }
     // Nothing is published yet.

@@ -58,6 +58,7 @@ owned by `app_owner`. Pending migrations run in one transaction.
 | `0006_outbox` | generated table, ENABLE RLS and four policies, then hand-written FORCE, `app_user` INSERT and `app_worker` SELECT plus column-level UPDATE |
 | `0007_tenant_domain` | hand-written `app.current_request_host()` first, then generated: `tenant_domain` with its `tenant_isolation` and `host_lookup` policies, `tenant_settings.contact_email`/`contact_phone`; hand-written FORCE and `app_user` grants at the end. |
 | `0008_storefront_extras` | generated: `tenant_settings.promo_text`, `returns_url`, `social_links` (jsonb array, at most 6) with checks; covered by the existing table grants |
+| `0009_catalog` | generated: `category`, `product`, `product_option`, `product_option_value`, `product_variant`, `variant_option_value`, `product_category` with composite tenant foreign keys and checks (the unique indexes the composite keys point at are moved ahead of the foreign keys by hand); hand-written FORCE and `app_user` grants at the end. See [database.md](../../docs/architecture/database.md#catalog-api-built-in-phase-2-roadmap-task-16) |
 
 Under FORCE, a data backfill run as `app_owner` silently updates 0 rows. Cross-tenant backfills
 run as `app_xtenant` with a grant made for that migration only.
