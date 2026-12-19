@@ -28,6 +28,7 @@ export const OPENAPI_EMIT_CONFIG: AppConfig = {
   adminOrigin: 'https://admin.example.com',
   // Not a secret: the emitter never signs anything or serves a request.
   authSecret: 'openapi-emit-placeholder-not-a-secret-0000',
+  storage: { driver: 'disk', mediaDir: '/nonexistent/openapi-emit' },
 };
 
 type JsonSchema = Record<string, unknown>;

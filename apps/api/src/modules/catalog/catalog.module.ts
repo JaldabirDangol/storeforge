@@ -2,14 +2,30 @@ import { Module } from '@nestjs/common';
 import { CatalogService } from './catalog.service.js';
 import { CategoriesController } from './categories.controller.js';
 import { CategoriesService } from './categories.service.js';
+import { ImagesController, UploadSizeGuard } from './images.controller.js';
+import { ImagesService } from './images.service.js';
+import { AdminMediaController, StoreMediaController } from './media.controller.js';
 import { ProductsController } from './products.controller.js';
 import { ProductsService } from './products.service.js';
 import { VariantsService } from './variants.service.js';
 
-/** Categories, products, options and variants. Other modules use only {@link CatalogService}. */
+/** Categories, products, options, variants and product images. Other modules use only {@link CatalogService}. */
 @Module({
-  controllers: [CategoriesController, ProductsController],
-  providers: [CatalogService, CategoriesService, ProductsService, VariantsService],
+  controllers: [
+    CategoriesController,
+    ProductsController,
+    ImagesController,
+    AdminMediaController,
+    StoreMediaController,
+  ],
+  providers: [
+    CatalogService,
+    CategoriesService,
+    ImagesService,
+    ProductsService,
+    UploadSizeGuard,
+    VariantsService,
+  ],
   exports: [CatalogService],
 })
 export class CatalogModule {}

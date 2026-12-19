@@ -48,6 +48,10 @@ export const EnvSchema = z
     BETTER_AUTH_SECRET: z
       .string()
       .min(32, 'must be at least 32 characters (openssl rand -base64 32)'),
+    /** Where uploaded files go. Only `disk` exists; an S3-compatible driver is a later option. */
+    STORAGE_DRIVER: z.enum(['disk']).default('disk'),
+    /** Directory of the `disk` driver (the `media` volume in production). */
+    MEDIA_DIR: z.preprocess(emptyAsUnset, z.string().trim().min(1).max(1024).default('.media')),
     /**
      * Development only: the HTTPS port the dev proxy listens on when 443 is taken, for example
      * 8443. Dashboard and store links and the trusted origin then carry it
@@ -94,6 +98,15 @@ export interface AppConfig {
   adminOrigin: string;
   /** BETTER_AUTH_SECRET. Never logged or sent to clients. */
   authSecret: string;
+  /** Where uploaded files are kept (STORAGE_DRIVER, MEDIA_DIR). */
+  storage: StorageConfig;
+}
+
+/** Settings of the file storage platform service. */
+export interface StorageConfig {
+  driver: 'disk';
+  /** Absolute directory of the disk driver. */
+  mediaDir: string;
 }
 
 /** An SMTP server name or IP address, no port (that is SMTP_PORT). */

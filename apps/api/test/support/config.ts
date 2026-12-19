@@ -1,3 +1,6 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { AppConfig } from '../../src/platform/config/index.js';
 
 export const ADMIN_ORIGIN = 'https://admin.test.example';
@@ -17,6 +20,8 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     publicHttpsPort: undefined,
     adminOrigin: ADMIN_ORIGIN,
     authSecret: 'test-only-secret-test-only-secret-0123456789',
+    // A fresh directory per config: tests never share or pollute uploaded files.
+    storage: { driver: 'disk', mediaDir: mkdtempSync(join(tmpdir(), 'sf-media-test-')) },
     ...overrides,
   };
 }

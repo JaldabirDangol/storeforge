@@ -2,6 +2,7 @@ import type { Product, ProductVariant } from '@storeforge/contracts';
 import {
   product,
   productCategory,
+  productImage,
   productOption,
   productOptionValue,
   productVariant,
@@ -10,6 +11,7 @@ import {
   type TenantTx,
 } from '@storeforge/db';
 import { asc, eq, sql } from 'drizzle-orm';
+import { toImage } from './image-store.js';
 import { SLUG_TAKEN, assertIfMatch, conflict, notFound, unprocessable } from './problems.js';
 
 type VariantRow = typeof productVariant.$inferSelect;
@@ -35,7 +37,7 @@ export function toVariant(
 export async function loadProduct(tx: TenantTx, id: string): Promise<Product | undefined> {
   const [row] = await tx.select().from(product).where(eq(product.id, id));
   if (!row) return undefined;
-  const [options, values, variants, links, categories] = await Promise.all([
+  const [options, values, variants, links, categories, images] = await Promise.all([
     tx
       .select()
       .from(productOption)
@@ -61,6 +63,11 @@ export async function loadProduct(tx: TenantTx, id: string): Promise<Product | u
       .from(productCategory)
       .where(eq(productCategory.productId, id))
       .orderBy(asc(productCategory.categoryId)),
+    tx
+      .select()
+      .from(productImage)
+      .where(eq(productImage.productId, id))
+      .orderBy(asc(productImage.position), asc(productImage.id)),
   ]);
   const optionById = new Map(options.map((o) => [o.id, o]));
   const valueById = new Map(values.map((v) => [v.value.id, v.value]));
@@ -99,6 +106,7 @@ export async function loadProduct(tx: TenantTx, id: string): Promise<Product | u
           })),
       ),
     ),
+    images: images.map(toImage),
     version: row.version,
     publishedAt: row.publishedAt?.toISOString() ?? null,
     archivedAt: row.archivedAt?.toISOString() ?? null,

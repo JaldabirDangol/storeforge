@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { z } from 'zod';
 import { EnvSchema, WorkerEnvSchema, type AppConfig, type WorkerConfig } from './config.schema.js';
 
@@ -23,6 +24,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     publicHttpsPort: e.PUBLIC_HTTPS_PORT,
     adminOrigin: httpsOrigin(e.ADMIN_HOST, e.PUBLIC_HTTPS_PORT),
     authSecret: e.BETTER_AUTH_SECRET,
+    storage: { driver: e.STORAGE_DRIVER, mediaDir: resolve(e.MEDIA_DIR) },
   };
 }
 

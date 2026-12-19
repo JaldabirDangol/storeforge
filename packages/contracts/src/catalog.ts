@@ -15,6 +15,11 @@ export const MAX_PRODUCT_CATEGORIES = 20;
 /** The storefront header shows at most this many top-level categories. */
 export const MAX_HEADER_CATEGORIES = 8;
 
+/** Product pictures (roadmap task 17). */
+export const MAX_PRODUCT_IMAGES = 20;
+export const MAX_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024;
+export const IMAGE_ALT_MAX = 300;
+
 const MAX_AMOUNT = Number.MAX_SAFE_INTEGER;
 
 export const Slug = z
@@ -385,6 +390,62 @@ export const ProductVariant = z
   .meta({ id: 'ProductVariant' });
 export type ProductVariant = z.infer<typeof ProductVariant>;
 
+/** One generated file of a product image: a width in one format, at a relative api path. */
+export const ProductImageFile = z
+  .object({
+    width: z.number().int().min(1),
+    height: z.number().int().min(1),
+    format: z.enum(['webp', 'avif']),
+    /** Path on the dashboard host (needs the staff session), for previews. */
+    url: z.string(),
+    bytes: z.number().int().min(0),
+  })
+  .meta({ id: 'ProductImageFile' });
+export type ProductImageFile = z.infer<typeof ProductImageFile>;
+
+export const ProductImage = z
+  .object({
+    id: z.uuid(),
+    /**
+     * Random key of the stored files. The storefront serves them at
+     * `/api/v1/store/media/{assetKey}/w{width}.{format}` on the store host, only while the
+     * product is published.
+     */
+    assetKey: z.string().regex(/^[0-9a-f]{32}$/),
+    altText: z.string().nullable(),
+    /** Order in the gallery, 0 first; the first image is the product's main image. */
+    position: z.number().int().min(0),
+    width: z.number().int().min(1),
+    height: z.number().int().min(1),
+    files: z.array(ProductImageFile),
+    createdAt: isoDate,
+    updatedAt: isoDate,
+  })
+  .meta({ id: 'ProductImage' });
+export type ProductImage = z.infer<typeof ProductImage>;
+
+export const ProductImageList = z
+  .object({ data: z.array(ProductImage) })
+  .meta({ id: 'ProductImageList' });
+export type ProductImageList = z.infer<typeof ProductImageList>;
+
+export const ProductImageUpdate = z
+  .object({ altText: z.string().trim().max(IMAGE_ALT_MAX).nullable() })
+  .meta({ id: 'ProductImageUpdate' });
+export type ProductImageUpdate = z.infer<typeof ProductImageUpdate>;
+
+/** The complete list of the product's image ids, in the new order. */
+export const ProductImageOrder = z
+  .object({
+    imageIds: z
+      .array(z.uuid())
+      .min(1)
+      .max(MAX_PRODUCT_IMAGES)
+      .refine((ids) => new Set(ids).size === ids.length, { message: 'Each image appears once' }),
+  })
+  .meta({ id: 'ProductImageOrder' });
+export type ProductImageOrder = z.infer<typeof ProductImageOrder>;
+
 export const Product = z
   .object({
     id: z.uuid(),
@@ -397,6 +458,7 @@ export const Product = z
     categoryIds: z.array(z.uuid()),
     options: z.array(ProductOption),
     variants: z.array(ProductVariant),
+    images: z.array(ProductImage),
     /** Also sent as the `ETag` header; send it back as `If-Match` to refuse a stale update. */
     version: z.number().int().min(1),
     publishedAt: isoDate.nullable(),

@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   ConfigError,
@@ -25,6 +26,7 @@ describe('loadConfig', () => {
       apiHost: undefined,
       adminOrigin: 'https://admin.example.com',
       authSecret: 'x'.repeat(32),
+      storage: { driver: 'disk', mediaDir: resolve('.media') },
     });
   });
 

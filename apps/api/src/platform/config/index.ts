@@ -5,6 +5,7 @@ export {
   type AppConfig,
   type Env,
   type SmtpConfig,
+  type StorageConfig,
   type WorkerConfig,
   type WorkerEnv,
 } from './config.schema.js';
