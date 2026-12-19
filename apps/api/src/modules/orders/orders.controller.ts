@@ -1,7 +1,8 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, Res } from '@nestjs/common';
 import {
   ApiConflictResponse,
   ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -12,18 +13,24 @@ import {
   AdminOrderPage,
   CancelOrderRequest,
   ConfirmPaymentRequest,
+  OrderInvoice,
   OrderNoteRequest,
   ShipmentDetails,
 } from '@storeforge/contracts';
+import type { Response } from 'express';
 import { z } from 'zod';
 import {
   CurrentTenant,
   RequirePermission,
   type TenantContextOf,
 } from '../../platform/auth/index.js';
+import { sendImage } from '../../platform/storage/index.js';
 import { OrdersService } from './orders.service.js';
+import * as problems from './problems.js';
 
 const Id = z.uuid();
+const AssetKey = z.string().regex(/^[0-9a-f]{32}$/);
+const FileName = z.string().regex(/^w\d{2,5}\.webp$/);
 
 @ApiTags('orders')
 @Controller('admin/orders')
@@ -48,6 +55,34 @@ export class OrdersController {
   @ApiNotFoundResponse({ description: 'No such order in this store' })
   get(@CurrentTenant() tenant: TenantContextOf, @Param('id', { schema: Id }) id: string) {
     return this.orders.get(tenant, id);
+  }
+
+  @Get(':id/invoice')
+  @RequirePermission('orders:read')
+  @ApiOperation({ summary: 'The printable invoice: store details and the order as placed' })
+  @ApiResponse({ status: 200, description: 'The invoice', standardSchema: OrderInvoice })
+  @ApiNotFoundResponse({ description: 'No such order in this store' })
+  invoice(@CurrentTenant() tenant: TenantContextOf, @Param('id', { schema: Id }) id: string) {
+    return this.orders.invoice(tenant, id);
+  }
+
+  @Get('invoice-logo/:assetKey/:file')
+  @RequirePermission('orders:read')
+  @ApiOperation({ summary: "The store's uploaded logo, for the printable invoice" })
+  @ApiOkResponse({
+    description: 'The logo file',
+    content: { 'image/webp': { schema: { type: 'string', format: 'binary' } } },
+  })
+  @ApiNotFoundResponse({ description: 'Not the current logo of this store' })
+  async invoiceLogo(
+    @CurrentTenant() tenant: TenantContextOf,
+    @Param('assetKey', { schema: AssetKey }) assetKey: string,
+    @Param('file', { schema: FileName }) file: string,
+    @Res() res: Response,
+  ): Promise<void> {
+    const stored = await this.orders.invoiceLogo(tenant, { assetKey, file });
+    if (!stored) throw problems.logoNotFound();
+    await sendImage(res, stored, 'image/webp', 'private, max-age=3600');
   }
 
   @Post(':id/confirm')

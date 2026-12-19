@@ -277,7 +277,21 @@ Code: `apps/api/src/modules/orders`, contracts in `packages/contracts/src/orders
 
 - An action the order's state does not allow is 409 `INVALID_ORDER_STATE`. Every change locks the order row, so concurrent requests run in turn and a cancel restocks once. The change, its `order_event` and its audit row are one transaction.
 - The shopper's order page shows the delivery state, courier, tracking number and whether payment was received.
-- **Not built:** emails (task 26), invoice (24), returns and paying out refunds, bulk actions, label printing, tab counts, the separate verify-payment sheet. Shipping is not blocked while a bank transfer is unpaid. Orders placed before 0019 have no `placed` history entry.
+- **Not built:** emails (task 26), returns and paying out refunds, bulk actions, label printing, tab counts, the separate verify-payment sheet. Shipping is not blocked while a bank transfer is unpaid. Orders placed before 0019 have no `placed` history entry.
+
+### Printable invoice (as built, Phase 2, task 24)
+
+Code: `OrdersService.invoice` in `apps/api/src/modules/orders`, contract `OrderInvoice` in `packages/contracts/src/orders.ts`, page `apps/web/src/features/orders/invoice.tsx` at `/admin/orders/{id}/invoice` (linked as "Print invoice" from the order page).
+
+| Endpoint | Permission | Behaviour |
+| --- | --- | --- |
+| `GET /admin/orders/{id}/invoice` | `orders:read` | store name, contact email and phone, logo URL and time zone, with the order's own snapshot: number, date, status, customer and address, lines, subtotal, discount, delivery, total, payment state and any refund due. No history or staff notes. Another store's order is 404 |
+| `GET /admin/orders/invoice-logo/{assetKey}/{file}` | `orders:read` | the store's current uploaded logo (`private, max-age=3600`), so staff who cannot open settings still see it; any other asset is 404 |
+
+- Store details and the order are read in one transaction. Prices and titles come from `order_line`, so renaming or repricing a product later does not change an invoice.
+- The page is an A4 sheet (`@page size: A4`, 14 mm margins) without the dashboard sidebar, always in light colours, dated in the store's time zone. Print uses the browser's print dialog, which can also save a PDF; the worker does not generate invoice PDFs yet.
+- A cancelled order prints with a "Cancelled" line. An https logo is shown as is; a logo given as a store-host path is not shown on the dashboard host.
+- **Not built:** a shopper-facing invoice (the shopper's order page already shows the same figures), a business tax number (PAN or VAT) on the invoice, separate invoice numbers, and stored PDF copies.
 
 ### Storefront pages (as built, Phase 2, task 19)
 
