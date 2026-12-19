@@ -54,6 +54,7 @@ openapi.json           generated, committed; packages/api-client is generated fr
 | `DEPLOYMENT_MODE` | `single` | `single` or `multi` |
 | `DATABASE_URL` | required | Runtime role `app_user` |
 | `ADMIN_HOST` | required | Dashboard host, for example `admin.example.com`. The admin origin is `https://$ADMIN_HOST` |
+| `PUBLIC_HTTPS_PORT` | unset | Development only (refused when `NODE_ENV=production`): the dev proxy's HTTPS port when 443 is taken, for example `8443`. The admin origin and emailed links then carry it |
 | `STORE_HOST` | required | Shop host |
 | `API_HOST` | empty | Set when a mobile app ships |
 | `BETTER_AUTH_SECRET` | required | 32+ characters (`openssl rand -base64 32`). Signs staff sessions; changing it signs everyone out |

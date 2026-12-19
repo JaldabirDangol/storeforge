@@ -186,7 +186,7 @@ export class AuthTestEnv {
   async start(
     mode: AppConfig['deploymentMode'],
     controllers: Type[] = [PermissionTestController],
-    { outboxMail = false }: { outboxMail?: boolean } = {},
+    { outboxMail = false, config = {} }: { outboxMail?: boolean; config?: Partial<AppConfig> } = {},
   ): Promise<this> {
     this.outboxMail = outboxMail;
     this.dbName = `sf_api_test_${randomBytes(6).toString('hex')}`;
@@ -196,6 +196,7 @@ export class AuthTestEnv {
     this.config = testConfig({
       deploymentMode: mode,
       databaseUrl: urlFor(this.dbName, 'app_user', PASSWORDS.appUser),
+      ...config,
     });
     const builder = Test.createTestingModule({
       imports: [AppModule.forRoot(this.config)],

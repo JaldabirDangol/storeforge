@@ -3,8 +3,9 @@
 //
 //   1. checks Node 26 and Docker
 //   2. creates the root .env if it is missing, or adds only the keys it lacks (never changes one)
-//   3. starts PostgreSQL, Mailpit and S3 storage (and Caddy when ports 80 and 443 are free),
-//      moving to free host ports when the defaults are taken
+//   3. starts PostgreSQL, Mailpit and S3 storage and Caddy (HTTPS on 443, or on a free port,
+//      8443 by default, when 80 or 443 is taken by other software), moving to free host ports
+//      when the defaults are taken
 //   4. applies pending migrations, then the sample seed (both do nothing when up to date)
 //   5. starts the api, the worker and the web app (`bun run dev`)
 //
@@ -62,6 +63,19 @@ function publishedPort(service, inner) {
     return Number(out.trim().split(':').pop()) || undefined;
   } catch {
     return undefined;
+  }
+}
+/** True when this stack's Caddy container is already running (it then holds its own ports). */
+function caddyRunning() {
+  try {
+    const out = execFileSync(
+      'docker',
+      ['compose', '-f', composeFile, 'ps', '--status', 'running', '-q', 'caddy'],
+      { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+    );
+    return out.trim().length > 0;
+  } catch {
+    return false;
   }
 }
 async function freePort(preferred, fallbackStart, service, inner) {
@@ -124,6 +138,36 @@ const ports = {
   STORAGE_CONSOLE_PORT: String(await freePort(9001, 59001, 'storage', 9001)),
 };
 
+// HTTPS for the dashboard (sign-in needs it). Ports 80 and 443 when free. When other software holds
+// them, Caddy listens on one free HTTPS port instead (8443 if free) and the api is told the same
+// number as PUBLIC_HTTPS_PORT, so links and the Origin check use https://app.localhost:<port>.
+// A PUBLIC_HTTPS_PORT already in .env is kept as it is (never changed), so a re-run stays consistent.
+const savedHttpsPort = Number(existing?.PUBLIC_HTTPS_PORT) || undefined;
+const caddyUp = caddyRunning();
+let httpsPort; // undefined: default ports 80 and 443
+let caddy = false;
+if (savedHttpsPort) {
+  httpsPort = savedHttpsPort;
+  caddy = caddyUp || (await isFree(httpsPort));
+  if (!caddy) {
+    warn(
+      `PUBLIC_HTTPS_PORT=${httpsPort} (from .env) is in use, so Caddy is not started. Free that port ` +
+        'or change PUBLIC_HTTPS_PORT in .env.',
+    );
+  }
+} else if (caddyUp) {
+  caddy = true; // already running on 80 and 443 from an earlier run: leave it alone
+} else if ((await isFree(80)) && (await isFree(443))) {
+  caddy = true;
+} else {
+  httpsPort = await freePort(8443, 18443);
+  caddy = true;
+  warn(
+    `Ports 80 and 443 are in use on this machine. Using HTTPS on port ${httpsPort} instead ` +
+      `(PUBLIC_HTTPS_PORT=${httpsPort}).`,
+  );
+}
+
 const db = (user, pass) => `postgres://${user}:${pass}@127.0.0.1:${pgPort}/storeforge`;
 const wanted = [
   ['NODE_ENV', 'development'],
@@ -138,6 +182,7 @@ const wanted = [
   ['SMTP_PORT', String(smtpPort)],
   ['SMTP_FROM', 'StoreForge <no-reply@shop.localhost>'],
   ['BETTER_AUTH_SECRET', randomBytes(32).toString('base64')],
+  ...(httpsPort ? [['PUBLIC_HTTPS_PORT', String(httpsPort)]] : []),
 ];
 
 if (!existing) {
@@ -177,7 +222,10 @@ for (const [port, what] of [
 }
 
 // 4. Services ---------------------------------------------------------------------------------
-const caddy = (await isFree(80)) && (await isFree(443));
+if (httpsPort && caddy) {
+  ports.CADDY_HTTPS_PORT = String(httpsPort);
+  ports.CADDY_AUTO_HTTPS = 'disable_redirects'; // no port 80: nothing to redirect from
+}
 const services = ['postgres', 'mailpit', 'storage', ...(caddy ? ['caddy'] : [])];
 say(`Starting ${services.join(', ')} (PostgreSQL on ${pgPort}).`);
 run('docker', ['compose', '-f', composeFile, 'up', '-d', '--wait', ...services], ports);
@@ -190,15 +238,16 @@ say('Seeding sample data (only what is missing).');
 run('bun', ['run', 'db:seed']);
 
 // 6. Start ------------------------------------------------------------------------------------
+const suffix = httpsPort ? `:${httpsPort}` : '';
 const lines = caddy
   ? [
-      'Storefront   https://shop.localhost',
-      'Dashboard    https://app.localhost/admin   (owner@example.com; set the password with the link above)',
+      `Storefront   https://shop.localhost${suffix}`,
+      `Dashboard    https://app.localhost${suffix}/admin   (owner@example.com; set the password with the link above)`,
     ]
   : [
       'Storefront   http://shop.localhost:3001',
       'Dashboard    http://app.localhost:3001/admin/sign-in   (pages only: signing in needs Caddy,',
-      '             and ports 80 and 443 are in use on this machine)',
+      '             which could not start: see the warning above)',
     ];
 say(
   [

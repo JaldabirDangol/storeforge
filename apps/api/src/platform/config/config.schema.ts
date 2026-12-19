@@ -11,6 +11,8 @@ const host = z
     'must be a host name such as admin.example.com, without https:// or a path',
   );
 
+const emptyAsUnset = (v: unknown) => (v === '' ? undefined : v);
+
 const optionalHost = z.preprocess((v) => (v === '' ? undefined : v), host.optional());
 
 const postgresUrl = z
@@ -26,26 +28,51 @@ const postgresUrl = z
   }, 'must be a postgres:// or postgresql:// URL');
 
 /** Environment variables read by the api and the worker (architecture section 11). */
-export const EnvSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
-  DEPLOYMENT_MODE: z.enum(['single', 'multi']).default('single'),
-  /** Runtime connection, as `app_user` (no BYPASSRLS). */
-  DATABASE_URL: postgresUrl,
-  /** Dashboard host, for example `admin.example.com` or `app.<platform>.com`. */
-  ADMIN_HOST: host,
-  /** Shop host, for example `shop.example.com`. */
-  STORE_HOST: host,
-  /** Host for mobile apps and integrations; empty until a mobile app ships. */
-  API_HOST: optionalHost,
-  /**
-   * Signs staff session cookies and tokens (Better Auth). 32+ random bytes, for example
-   * `openssl rand -base64 32`. Changing it signs every staff member out.
-   */
-  BETTER_AUTH_SECRET: z
-    .string()
-    .min(32, 'must be at least 32 characters (openssl rand -base64 32)'),
-});
+export const EnvSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+    DEPLOYMENT_MODE: z.enum(['single', 'multi']).default('single'),
+    /** Runtime connection, as `app_user` (no BYPASSRLS). */
+    DATABASE_URL: postgresUrl,
+    /** Dashboard host, for example `admin.example.com` or `app.<platform>.com`. */
+    ADMIN_HOST: host,
+    /** Shop host, for example `shop.example.com`. */
+    STORE_HOST: host,
+    /** Host for mobile apps and integrations; empty until a mobile app ships. */
+    API_HOST: optionalHost,
+    /**
+     * Signs staff session cookies and tokens (Better Auth). 32+ random bytes, for example
+     * `openssl rand -base64 32`. Changing it signs every staff member out.
+     */
+    BETTER_AUTH_SECRET: z
+      .string()
+      .min(32, 'must be at least 32 characters (openssl rand -base64 32)'),
+    /**
+     * Development only: the HTTPS port the dev proxy listens on when 443 is taken, for example
+     * 8443. Dashboard and store links and the trusted origin then carry it
+     * (`https://app.localhost:8443`). Unset means the default port. Refused in production.
+     */
+    PUBLIC_HTTPS_PORT: z.preprocess(
+      emptyAsUnset,
+      z.coerce.number().int().min(1).max(65535).optional(),
+    ),
+  })
+  .superRefine((env, ctx) => {
+    if (env.PUBLIC_HTTPS_PORT === undefined) return;
+    const issue = (message: string) =>
+      ctx.addIssue({ code: 'custom', path: ['PUBLIC_HTTPS_PORT'], message });
+    if (env.NODE_ENV === 'production') {
+      issue('is for local development only and is refused when NODE_ENV=production');
+    } else if (env.PUBLIC_HTTPS_PORT === 443) {
+      issue('443 is the default HTTPS port: leave it unset');
+    }
+    if (env.ADMIN_HOST?.includes(':') || env.STORE_HOST?.includes(':')) {
+      issue(
+        'cannot be combined with a port in ADMIN_HOST or STORE_HOST: set the port in one place',
+      );
+    }
+  });
 
 export type Env = z.infer<typeof EnvSchema>;
 
@@ -58,16 +85,16 @@ export interface AppConfig {
   adminHost: string;
   storeHost: string;
   apiHost: string | undefined;
+  /** PUBLIC_HTTPS_PORT: the dev proxy's HTTPS port; undefined (always, in production) means 443. */
+  publicHttpsPort: number | undefined;
   /**
    * Exact `Origin` the dashboard sends. Always https: local development runs
-   * behind Caddy with `.localhost` certificates (Issue 3).
+   * behind Caddy with `.localhost` certificates (Issue 3), on PUBLIC_HTTPS_PORT when set.
    */
   adminOrigin: string;
   /** BETTER_AUTH_SECRET. Never logged or sent to clients. */
   authSecret: string;
 }
-
-const emptyAsUnset = (v: unknown) => (v === '' ? undefined : v);
 
 /** An SMTP server name or IP address, no port (that is SMTP_PORT). */
 const smtpHost = z

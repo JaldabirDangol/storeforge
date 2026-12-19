@@ -1,7 +1,7 @@
 # storeforge local development stack: PostgreSQL 18, Mailpit (mail catcher), RustFS
 # (S3-compatible file storage) and Caddy (HTTPS for app.localhost, shop.localhost and
 # api.localhost). The api and web run on the host with `bun run dev`; Caddy forwards to
-# them (api 127.0.0.1:3000, web 127.0.0.1:3001).
+# them (api localhost:3000, web localhost:3001; Vite may listen on ::1 only).
 #
 #   bun run dev:services                  start everything
 #   bun run db:up                         start PostgreSQL only
@@ -17,6 +17,12 @@
 #   STORAGE_PORT         9000   S3 API, http://127.0.0.1:9000
 #   STORAGE_CONSOLE_PORT 9001   RustFS console, http://127.0.0.1:9001/rustfs/console/
 # Caddy uses host networking and binds 127.0.0.1:80 and :443 itself (see the caddy service).
+# When another program holds 80 or 443 (`bun run local` checks), Caddy listens on one HTTPS port
+# instead, 8443 by default:
+#   CADDY_HTTPS_PORT     443    HTTPS port Caddy binds (host networking, 127.0.0.1 and ::1)
+#   CADDY_AUTO_HTTPS     ignore_loaded_certs   set to disable_redirects with a CADDY_HTTPS_PORT
+# and the api must be told the same port in .env as PUBLIC_HTTPS_PORT (never in production),
+# so the dashboard is https://app.localhost:8443. `bun run local` does both.
 #
 # On the first start, postgres-init/10-storeforge-roles.sh runs packages/db/sql/*.sql
 # as the superuser and sets the dev passwords below. If packages/db/sql did not exist
@@ -113,11 +119,16 @@ services:
     network_mode: host
     command: ['caddy', 'run', '--config', '/etc/caddy/Caddyfile.dev', '--adapter', 'caddyfile']
     environment:
+      # 443 unless CADDY_HTTPS_PORT is set (then also set PUBLIC_HTTPS_PORT, the same number, for
+      # the api). Together with CADDY_AUTO_HTTPS=disable_redirects, which `bun run local` sets
+      # for that case, Caddy opens no HTTP listener, so port 80 is not needed.
+      CADDY_HTTPS_PORT: ${CADDY_HTTPS_PORT:-443}
+      CADDY_AUTO_HTTPS: ${CADDY_AUTO_HTTPS:-ignore_loaded_certs}
       ADMIN_HOST: app.localhost
       STORE_HOST: shop.localhost
       API_HOST: api.localhost
-      API_UPSTREAM: 127.0.0.1:3000
-      WEB_UPSTREAM: 127.0.0.1:3001
+      API_UPSTREAM: localhost:3000
+      WEB_UPSTREAM: localhost:3001
     volumes:
       - ../caddy:/etc/caddy:ro
       - caddy-data-dev:/data

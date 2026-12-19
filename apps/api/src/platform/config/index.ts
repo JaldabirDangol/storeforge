@@ -8,4 +8,4 @@ export {
   type WorkerConfig,
   type WorkerEnv,
 } from './config.schema.js';
-export { ConfigError, loadConfig, loadWorkerConfig } from './load-config.js';
+export { ConfigError, httpsOrigin, loadConfig, loadWorkerConfig } from './load-config.js';
