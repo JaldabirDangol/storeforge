@@ -106,6 +106,7 @@ jobs:
             exit 1
           }
 
+      # SEC-OPS-01 (credentials per service) and SEC-OPS-05 (only Caddy publishes ports).
       - name: Check compose files and credential separation
         run: |
           docker compose -f infrastructure/compose/compose.yml --env-file .env.example --profile '*' config --quiet
@@ -121,6 +122,36 @@ jobs:
       - name: Check shell scripts
         run: shellcheck infrastructure/scripts/*.sh infrastructure/compose/postgres-init/*.sh
 
+  e2e:
+    name: Browser journeys, security and accessibility
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies and Chromium
+        run: |
+          bun install --frozen-lockfile
+          cd tests/e2e && bunx playwright install --with-deps chromium
+
+      # Builds both images, starts the production compose stack behind Caddy, runs the tests
+      # and removes it (tests/e2e/stack.mjs).
+      - name: Run the browser tests
+        run: bun run --filter @storeforge/e2e e2e
+
   audit:
     name: Audit (dependencies, secrets)
     runs-on: ubuntu-24.04
@@ -132,6 +163,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # SEC-OPS-03 (dependencies; image scanning is not set up).
       # Known vulnerabilities in bun.lock. Accepted ones are listed, with reason and
       # review date, in osv-scanner.toml. Fails on any remaining advisory rated high or
       # critical (CVSS 7.0 or more) and on unrated ones (for example malicious-package
@@ -161,7 +193,7 @@ jobs:
           fi
           echo "osv-scanner: no high, critical or unrated advisories without a recorded exception"
 
-      # Secrets committed anywhere in the history. Allow-listed sample values are in
+      # SEC-OPS-02. Secrets committed anywhere in the history. Allow-listed sample values are in
       # .gitleaks.toml.
       - name: gitleaks on the full history
         run: |

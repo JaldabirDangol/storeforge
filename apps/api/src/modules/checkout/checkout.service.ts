@@ -36,7 +36,8 @@ import { CatalogService } from '../catalog/index.js';
 import type { Shopper } from '../customers/index.js';
 import { DiscountsService } from '../discounts/index.js';
 import { InventoryService } from '../inventory/index.js';
-import { queueOrderMail } from '../notifications/index.js';
+import { isBlocked } from '../orders/index.js';
+import { queueNewOrderMail, queueOrderMail } from '../notifications/index.js';
 import { SettingsService } from '../settings/index.js';
 import { subtotalOf, totalOf } from './amounts.js';
 import * as problems from './problems.js';
@@ -95,6 +96,7 @@ export class CheckoutService {
           : await this.discounts.quote(tx, input.discountCode, { subtotal, currency });
       const discount = found?.ok ? found : null;
       const bank = await this.settings.bankTransferInstructions(tx);
+      const cod = await this.settings.codEnabled(tx);
       return {
         lines: cart.lines,
         readyForCheckout: cart.readyForCheckout,
@@ -109,7 +111,10 @@ export class CheckoutService {
         discount: discount ? { code: discount.code, amount: money(discount.amount) } : null,
         discountError: found && !found.ok ? found.reason : null,
         total: money(totalOf(subtotal, discount?.amount ?? 0, chosen?.amount ?? 0) ?? subtotal),
-        paymentMethods: bank ? ['cod', 'bank_transfer'] : ['cod'],
+        paymentMethods: [
+          ...(cod ? (['cod'] as const) : []),
+          ...(bank ? (['bank_transfer'] as const) : []),
+        ],
         bankTransferInstructions: bank,
         accountEmail: shopper?.email ?? null,
       };
@@ -138,6 +143,7 @@ export class CheckoutService {
       const cart = cartToken ? await this.carts.lockForCheckout(tx, cartToken) : null;
       if (!cart || cart.items.length === 0) throw problems.cartEmpty();
       const currency = await this.currency(tx);
+      if (await isBlocked(tx, { email, phone: input.phone })) throw problems.orderNotAccepted();
 
       const variants = await this.catalog.sellableVariants(
         tx,
@@ -160,6 +166,9 @@ export class CheckoutService {
           ? await this.settings.bankTransferInstructions(tx)
           : null;
       if (input.paymentMethod === 'bank_transfer' && !bank) throw problems.paymentUnavailable();
+      if (input.paymentMethod === 'cod' && !(await this.settings.codEnabled(tx))) {
+        throw problems.paymentUnavailable();
+      }
 
       // A quote first, for the amount the order row needs; `redeem` below decides under a lock.
       const code = input.discountCode;
@@ -253,6 +262,7 @@ export class CheckoutService {
       await queueOrderMail(tx, tenantId, orderId, 'order-placed', {
         statusUrl: orderStatusUrl(storeOrigin, orderId, accessToken),
       });
+      await queueNewOrderMail(tx, tenantId, orderId);
       // No name, phone or address in the audit log.
       await tx.insert(auditLog).values({
         tenantId,

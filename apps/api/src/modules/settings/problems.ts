@@ -1,3 +1,4 @@
+import { ifMatchTags } from '../../platform/http/if-match.js';
 import type { ProblemFieldError } from '@storeforge/contracts';
 import { ProblemException } from '../../platform/http/index.js';
 
@@ -28,7 +29,7 @@ export const etagOf = (version: number) => `"${version}"`;
 /** Parses an `If-Match` header against `version`. Absent or `*` means unconditional. */
 export function assertIfMatch(version: number, header: string | undefined, what: string): void {
   if (header === undefined || header.trim() === '*') return;
-  const tags = header.split(',').map((t) => t.trim().replace(/^W\//, ''));
+  const tags = ifMatchTags(header);
   if (!tags.includes(etagOf(version))) throw preconditionFailed(what);
 }
 

@@ -22,6 +22,7 @@ describe('migrations', () => {
     expect(r.rows).toEqual([
       { relname: 'account', owner: 'app_owner', enabled: false, forced: false },
       { relname: 'audit_log', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'blocked_contact', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'cart', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'cart_item', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'category', owner: 'app_owner', enabled: true, forced: true },
@@ -85,7 +86,7 @@ describe('migrations', () => {
   });
 });
 
-describe('CI audit', () => {
+describe('SEC-RLS-15 CI audit', () => {
   it('returns zero rows on the migrated database', async () => {
     expect(await runAudit(urls.superuser)).toEqual([]);
   });

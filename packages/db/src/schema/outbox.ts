@@ -19,6 +19,8 @@ export const ORDER_MAIL_KINDS = [
   'order-delivered',
   'order-cancelled',
   'order-payment-confirmed',
+  /** To the store itself, not the shopper: a new order was placed. */
+  'order-new',
 ] as const;
 /** Mail written for one business, under its tenant. */
 export const TENANT_OUTBOX_KINDS = ['invitation', 'shopper-code', ...ORDER_MAIL_KINDS] as const;

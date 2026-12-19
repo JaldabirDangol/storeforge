@@ -4,6 +4,8 @@ import { parseListingSearch } from '../../../features/store/listing';
 import { PageNotFound, PageUnavailable } from '../../../features/store/store-errors';
 import { getCategoryPage } from '../../../server/store-pages';
 
+import { storeOrigin } from '../../../features/store/store-origin';
+
 export const Route = createFileRoute('/(store)/_store/c/$slug')({
   validateSearch: parseListingSearch,
   loaderDeps: ({ search }) => search,
@@ -13,7 +15,7 @@ export const Route = createFileRoute('/(store)/_store/c/$slug')({
     if (result.status === 'unavailable') throw new Error('category unavailable');
     return result.data;
   },
-  head: ({ loaderData, params }) => ({
+  head: ({ loaderData, params, matches }) => ({
     meta: loaderData
       ? [
           { title: loaderData.category.name },
@@ -22,7 +24,7 @@ export const Route = createFileRoute('/(store)/_store/c/$slug')({
             : []),
         ]
       : [],
-    links: [{ rel: 'canonical', href: `/c/${params.slug}` }],
+    links: [{ rel: 'canonical', href: `${storeOrigin(matches)}/c/${params.slug}` }],
   }),
   notFoundComponent: PageNotFound,
   errorComponent: PageUnavailable,

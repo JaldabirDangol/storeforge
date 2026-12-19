@@ -2,7 +2,7 @@
 
 Every plan for the business platform lives here: the owner's original specifications, the approved Phase 0 architecture, and the detailed plans for features, security, design, testing, deployment and development. Nothing in these pages is built yet unless a page says so; planned items are marked as planned.
 
-**Status (18 December 2026):** Phase 0 architecture approved by the owner on 17 December 2026, with all eight decisions in [decisions/decisions.md](decisions/decisions.md). Phase 1 (foundation) is starting.
+**Status (19 December 2026):** Phase 0 architecture approved by the owner on 17 December 2026, with all eight decisions in [decisions/decisions.md](decisions/decisions.md). The store is built and Phase 3 (release and pilot) is in progress; see the [roadmap](roadmap/roadmap.md) for its gate.
 
 ## Start here
 
@@ -13,6 +13,11 @@ Every plan for the business platform lives here: the owner's original specificat
 | How the system fits together | [architecture/overview.md](architecture/overview.md) |
 | What gets built, and when | [product/features.md](product/features.md), [roadmap/roadmap.md](roadmap/roadmap.md) |
 | How "done" is judged | [product/acceptance-criteria.md](product/acceptance-criteria.md) |
+
+## Using the product
+
+- [Store owner guide](guides/store-owner-guide.md): set up the shop and handle orders
+- [Pilot checklist](guides/pilot-checklist.md): the one-week pilot with a real shop
 
 ## Original specifications
 
@@ -60,9 +65,9 @@ Copied word for word from the owner. Where they and the approved design differ, 
 ## Deployment
 
 - [Deployment architecture](deployment/architecture.md): containers, hosts, cookies, Caddy
-- [Self-hosting guide](deployment/self-hosting.md) (planned)
-- [Backup and restore](deployment/backup-and-restore.md) (planned)
-- [Upgrades](deployment/upgrades.md) (planned)
+- [Self-hosting guide](deployment/self-hosting.md): install on your own VPS
+- [Backup and restore](deployment/backup-and-restore.md)
+- [Upgrades](deployment/upgrades.md)
 - [Staging deploy from CI](deployment/staging.md): workflow, server setup, GitHub secrets (built, not yet run)
 
 ## Development

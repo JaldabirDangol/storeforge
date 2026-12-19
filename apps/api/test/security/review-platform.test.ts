@@ -102,7 +102,7 @@ describe('L2 bad input is a 4xx, not a database error', () => {
     }
   });
 
-  it('refuses cursors whose values the database cannot hold', async () => {
+  it('SEC-INPUT-02 refuses cursors whose values the database cannot hold', async () => {
     for (const path of [
       `/categories?cursor=${cursor('admin.categories.position', [9007199254740, id])}`,
       `/categories?sort=name&cursor=${cursor('admin.categories.name', ['a\u0000', id])}`,

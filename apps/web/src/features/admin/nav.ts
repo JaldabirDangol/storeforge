@@ -6,6 +6,7 @@ import {
   OrdersIcon,
   ProductsIcon,
   SettingsIcon,
+  TeamIcon,
 } from '../icons';
 
 export type AdminPath =
@@ -15,6 +16,7 @@ export type AdminPath =
   | '/admin/stock'
   | '/admin/customers'
   | '/admin/discounts'
+  | '/admin/team'
   | '/admin/settings';
 
 export interface AdminNavItem {
@@ -55,10 +57,16 @@ export const adminNav: readonly AdminNavItem[] = [
 
 export const adminSecondaryNav: readonly AdminNavItem[] = [
   {
+    label: 'Team',
+    to: '/admin/team',
+    icon: TeamIcon,
+    keywords: ['team', 'staff', 'invite', 'members', 'roles'],
+  },
+  {
     label: 'Settings',
     to: '/admin/settings',
     icon: SettingsIcon,
-    keywords: ['team', 'branding', 'payments', 'delivery', 'account', 'business'],
+    keywords: ['branding', 'payments', 'delivery', 'account', 'business'],
   },
 ];
 

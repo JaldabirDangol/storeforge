@@ -31,3 +31,11 @@ export const referenceRequired = () =>
     title: 'Reference number required',
     errors: [{ path: 'reference', code: 'required' }],
   });
+
+export const blockedContactNotFound = () =>
+  new ProblemException({
+    status: 404,
+    code: 'NOT_FOUND',
+    title: 'Not Found',
+    detail: 'Entry not found',
+  });

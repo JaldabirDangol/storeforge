@@ -24,6 +24,7 @@ export type ProductCreate = Schemas['ProductCreate'];
 export type ProductUpdate = Schemas['ProductUpdate'];
 export type VariantCreate = Schemas['VariantCreate'];
 export type VariantUpdate = Schemas['VariantUpdate'];
+export type OptionInput = Schemas['ProductOptionInput'];
 export type OptionUpdate = Schemas['ProductOptionUpdate'];
 export type Category = Schemas['Category'];
 export type CategoryCreate = Schemas['CategoryCreate'];
@@ -93,6 +94,7 @@ export interface CatalogApi {
     etag: string,
   ): Promise<ApiResult<ProductVariant>>;
   deleteVariant(id: string, variantId: string, etag: string): Promise<ApiResult<null>>;
+  createOption(id: string, body: OptionInput, etag: string): Promise<ApiResult<ProductOption>>;
   updateOption(
     id: string,
     optionId: string,
@@ -235,6 +237,13 @@ export function createCatalogApi(client: ApiClient): CatalogApi {
       );
       return result.ok ? { ok: true, data: null, etag: result.etag } : result;
     },
+    createOption: (id, body, etag) =>
+      toResult(() =>
+        client.POST('/api/v1/admin/products/{id}/options', {
+          params: { path: { id }, header: ifMatch(etag) },
+          body,
+        }),
+      ),
     updateOption: (id, optionId, body, etag) =>
       toResult(() =>
         client.PATCH('/api/v1/admin/products/{id}/options/{optionId}', {
@@ -302,7 +311,7 @@ let browserApi: CatalogApi | undefined;
 export function browserCatalogApi(): CatalogApi {
   browserApi ??= createCatalogApi(
     createApiClient({
-      baseUrl: window.location.origin,
+      baseUrl: globalThis.window?.location.origin ?? '',
       // openapi-fetch captures `fetch` at creation; wrap so the test and browser globals both work.
       fetch: (request) => globalThis.fetch(request),
     }),

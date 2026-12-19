@@ -1,0 +1,70 @@
+# Lighthouse budgets on every pull request and the k6 load run by hand (roadmap task 34,
+# docs/performance/strategy.md). Both use the production stack from tests/load/stack.sh.
+# Actions are pinned to full commit SHAs; the comment names the release.
+
+name: Quality
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      load:
+        description: Also run the k6 load steps (about 50 minutes)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  budgets:
+    name: Lighthouse budgets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      # The hosted runner is shared with the load generator; pin the stack to two cores.
+      PERF_CPUS: '0,1'
+      PERF_WORK: ${{ github.workspace }}/../storeforge-perf
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Build the images
+        run: |
+          docker build -f infrastructure/docker/Dockerfile.api -t storeforge-api:perf .
+          docker build -f infrastructure/docker/Dockerfile.web -t storeforge-web:perf .
+
+      - name: Start the stack with seeded data
+        run: tests/load/stack.sh up
+
+      - name: Lighthouse
+        run: |
+          source "$PERF_WORK/session.env"
+          failed=0
+          for set in public cart admin; do
+            LH_SET=$set bunx @lhci/cli@0.16.1 autorun || failed=1
+          done
+          exit $failed
+
+      - name: k6 load steps
+        if: ${{ inputs.load }}
+        run: tests/load/run.sh "$PERF_WORK/k6"
+
+      - name: Summaries of the load steps
+        if: ${{ always() && inputs.load }}
+        run: cat "$PERF_WORK"/k6/*.txt || true
+
+      - name: Remove the stack
+        if: always()
+        run: tests/load/stack.sh down

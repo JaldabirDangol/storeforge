@@ -371,6 +371,23 @@ export interface paths {
     patch: operations['Products_updateVariant'];
     trace?: never;
   };
+  '/api/v1/admin/products/{id}/options': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add an option; every existing variant gets its first value */
+    post: operations['Products_createOption'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/products/{id}/options/{optionId}': {
     parameters: {
       query?: never;
@@ -733,6 +750,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/orders/{id}/refund/paid': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Records that the refund owed on a cancelled order was sent back */
+    post: operations['Orders_payRefund'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/orders/{id}/notes': {
     parameters: {
       query?: never;
@@ -765,6 +799,41 @@ export interface paths {
     head?: never;
     /** Corrects the courier or tracking number */
     patch: operations['Orders_updateShipment'];
+    trace?: never;
+  };
+  '/api/v1/admin/blocked-contacts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Phone numbers and emails the store refuses orders from */
+    get: operations['BlockedContacts_list'];
+    put?: never;
+    /** Refuses further orders from a phone number or email */
+    post: operations['BlockedContacts_block'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/blocked-contacts/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Accepts orders from it again */
+    delete: operations['BlockedContacts_unblock'];
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   '/api/v1/admin/overview/sales': {
@@ -1727,6 +1796,8 @@ export interface components {
         amount: components['schemas']['Price'];
         /** Format: date-time */
         createdAt: string;
+        paidAt: string | null;
+        reference: string | null;
       } | null;
       events: {
         /** @enum {string} */
@@ -1738,7 +1809,8 @@ export interface components {
           | 'delivered'
           | 'cancelled'
           | 'payment_confirmed'
-          | 'note';
+          | 'note'
+          | 'refunded';
         note: string | null;
         /** Format: date-time */
         createdAt: string;
@@ -1796,6 +1868,7 @@ export interface components {
       };
       refund: {
         amount: components['schemas']['Price'];
+        paidAt: string | null;
       } | null;
     };
     ShipmentDetails: {
@@ -1808,9 +1881,36 @@ export interface components {
     ConfirmPaymentRequest: {
       reference?: string;
     };
+    RefundPaidRequest: {
+      reference?: string;
+    };
     OrderNoteRequest: {
       note: string;
     };
+    BlockedContactList: {
+      data: components['schemas']['BlockedContact'][];
+    };
+    BlockedContact: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: 'phone' | 'email';
+      value: string;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    BlockContactRequest:
+      | {
+          /** @enum {string} */
+          kind: 'phone';
+          value: string;
+        }
+      | {
+          /** @enum {string} */
+          kind: 'email';
+          /** Format: email */
+          value: string;
+        };
     SalesOverview: {
       timezone: string;
       current: components['schemas']['SalesPeriod'];
@@ -1841,6 +1941,7 @@ export interface components {
         href: string;
       }[];
       bankTransferInstructions: string | null;
+      codEnabled: boolean;
       currency: string;
       timezone: string;
       locale: string;
@@ -1848,6 +1949,7 @@ export interface components {
       updatedAt: string;
     };
     StoreSettingsUpdate: {
+      codEnabled?: boolean;
       storeName?: string;
       contactEmail?: string | null;
       contactPhone?: string | null;
@@ -3876,6 +3978,73 @@ export interface operations {
       };
     };
   };
+  Products_createOption: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description The product ETag you last saw; a stale one is refused with 412 */
+        'If-Match'?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProductOptionInput'];
+      };
+    };
+    responses: {
+      /** @description The new option */
+      201: {
+        headers: {
+          /** @description Version of the product */
+          ETag?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProductOption'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such product in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   Products_updateOption: {
     parameters: {
       query?: never;
@@ -5476,6 +5645,77 @@ export interface operations {
       };
     };
   };
+  Orders_payRefund: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RefundPaidRequest'];
+      };
+    };
+    responses: {
+      /** @description The order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminOrder'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such order in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description INVALID_ORDER_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   Orders_addNote: {
     parameters: {
       query?: never;
@@ -5600,6 +5840,153 @@ export interface operations {
       };
       /** @description INVALID_ORDER_STATE */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  BlockedContacts_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BlockedContactList'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  BlockedContacts_block: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BlockContactRequest'];
+      };
+    };
+    responses: {
+      /** @description The entry */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BlockedContact'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  BlockedContacts_unblock: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such entry in this store */
+      404: {
         headers: {
           [name: string]: unknown;
         };

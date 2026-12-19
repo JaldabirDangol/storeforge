@@ -1,11 +1,11 @@
-import {
-  ORDER_TOKEN_HEADER,
-  type CheckoutQuote,
-  type CheckoutQuoteRequest,
-  type CheckoutRequest,
-  type CheckoutResult,
-  type StoreOrder,
+import type {
+  CheckoutQuote,
+  CheckoutQuoteRequest,
+  CheckoutRequest,
+  CheckoutResult,
+  StoreOrder,
 } from '@storeforge/contracts';
+import { ORDER_TOKEN_HEADER } from './checkout-constants';
 
 /** Checkout calls, from the browser so the cart and session cookies stay same-origin. */
 

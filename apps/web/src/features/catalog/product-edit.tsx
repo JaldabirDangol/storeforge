@@ -1,3 +1,4 @@
+import { MAX_PRODUCT_OPTIONS } from '@storeforge/contracts';
 import {
   Banner,
   Breadcrumbs,
@@ -157,7 +158,7 @@ function Editor({
   const [saving, setSaving] = useState(false);
   const [statusBusy, setStatusBusy] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
-  const [optionDialog, setOptionDialog] = useState<ProductOption | null>(null);
+  const [optionDialog, setOptionDialog] = useState<{ option?: ProductOption } | null>(null);
   const [variantDialog, setVariantDialog] = useState<{ variant?: ProductVariant } | null>(null);
   const [deleting, setDeleting] = useState<ProductVariant | null>(null);
 
@@ -324,7 +325,12 @@ function Editor({
               }
               onReload={() => void reload()}
             />
-            <OptionsSection product={product} canWrite={canWrite} onEdit={setOptionDialog} />
+            <OptionsSection
+              product={product}
+              canWrite={canWrite}
+              onAdd={() => setOptionDialog({})}
+              onEdit={(option) => setOptionDialog({ option })}
+            />
             <VariantsSection
               product={product}
               canWrite={canWrite}
@@ -424,10 +430,10 @@ function Editor({
       />
       {optionDialog ? (
         <OptionDialog
-          key={optionDialog.id}
+          key={optionDialog.option?.id ?? 'new'}
           open
           productId={product.id}
-          option={optionDialog}
+          option={optionDialog.option}
           etag={etag}
           onOpenChange={(open) => !open && setOptionDialog(null)}
           onSaved={() => void reload()}
@@ -482,10 +488,12 @@ function labelOf(variant: ProductVariant): string {
 function OptionsSection({
   product,
   canWrite,
+  onAdd,
   onEdit,
 }: {
   product: Product;
   canWrite: boolean;
+  onAdd: () => void;
   onEdit: (option: ProductOption) => void;
 }) {
   const options = [...product.options].sort((a, b) => a.position - b.position);
@@ -515,10 +523,10 @@ function OptionsSection({
           ))}
         </ul>
       ) : null}
-      {options.length === 0 && canWrite ? (
-        <p className="text-sm text-text-muted">
-          Options cannot be added to an existing product yet. Create a new product to use them.
-        </p>
+      {canWrite && options.length < MAX_PRODUCT_OPTIONS ? (
+        <div className="mt-2">
+          <Button onClick={onAdd}>Add option</Button>
+        </div>
       ) : null}
     </Section>
   );

@@ -90,6 +90,7 @@ export class StorePagesService {
     const latest = await this.catalog.publishedListing(tenantId, {
       sort: newest,
       limit: STORE_HOME_LIMIT,
+      count: false,
     });
     // One newest product per category gives the category its picture; few categories, so fine.
     const perCategory = await Promise.all(
@@ -100,6 +101,7 @@ export class StorePagesService {
             categoryIds: withChildren(categories, c),
             sort: newest,
             limit: STORE_RELATED_LIMIT,
+            count: false,
           })
         ).items,
       })),
@@ -188,18 +190,14 @@ export class StorePagesService {
       tenantId,
       found.variants.map((v) => v.id),
     );
-    let related: PublishedProductSummary[] = [];
-    if (own.length > 0) {
-      related = (
-        await this.catalog.publishedListing(tenantId, {
-          categoryIds: own.map((c) => c.id),
-          excludeProductId: found.id,
-          variantIds: await this.stockedIds(tenantId),
-          sort: { field: 'publishedAt', direction: 'desc' },
-          limit: STORE_RELATED_LIMIT,
-        })
-      ).items;
-    }
+    const related =
+      own.length > 0
+        ? await this.relatedInStock(
+            tenantId,
+            own.map((c) => c.id),
+            found.id,
+          )
+        : [];
     const images = await this.catalog.publishedImages(tenantId, [found.id]);
     return StoreProduct.parse({
       slug: found.slug,
@@ -221,6 +219,42 @@ export class StorePagesService {
       related: await this.cards(tenantId, related),
       delivery: await this.settings.publicDelivery(tenantId),
     });
+  }
+
+  /**
+   * The newest other products of these categories that have stock. The first few newest nearly
+   * always include enough of them; only when they do not is every stocked variant of the store
+   * loaded to filter in the query.
+   */
+  private async relatedInStock(
+    tenantId: string,
+    categoryIds: string[],
+    excludeProductId: string,
+  ): Promise<PublishedProductSummary[]> {
+    const query = {
+      categoryIds,
+      excludeProductId,
+      sort: { field: 'publishedAt', direction: 'desc' },
+      count: false,
+    } as const;
+    const { items: newest } = await this.catalog.publishedListing(tenantId, {
+      ...query,
+      limit: STORE_RELATED_LIMIT * 3,
+    });
+    const stock = await this.stockOf(
+      tenantId,
+      newest.flatMap((p) => p.variantIds),
+    );
+    const stocked = newest.filter((p) => p.variantIds.some((id) => (stock.get(id) ?? 0) > 0));
+    if (stocked.length >= STORE_RELATED_LIMIT || newest.length < STORE_RELATED_LIMIT * 3) {
+      return stocked.slice(0, STORE_RELATED_LIMIT);
+    }
+    const all = await this.catalog.publishedListing(tenantId, {
+      ...query,
+      variantIds: await this.stockedIds(tenantId),
+      limit: STORE_RELATED_LIMIT,
+    });
+    return all.items;
   }
 
   async sitemap(tenantId: string): Promise<StoreSitemap> {

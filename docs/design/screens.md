@@ -164,7 +164,7 @@ Code: `apps/web/src/features/catalog` and the routes under `apps/web/src/routes/
 | --- | --- | --- |
 | Products list `/admin/products` | Search, status and category filters (kept in the URL), sort by name or last change, cursor pages, publish, unpublish and archive per row, loading, empty, no-match and error states | No stock or category column, no stock filter, no bulk actions; image is a blank box (the list API sends no image); the table scrolls sideways on phones |
 | New product `/admin/products/new` | Details, up to three options, one row per variant combination with SKU, price and compare-at price, "apply to all", categories, search listing; saved as a draft | No images or stock: photos are added on the product page after the first save |
-| Product editor `/admin/products/{id}` | Details, categories and search listing with a sticky save bar; publish, unpublish, restore, archive; add, edit and delete variants; rename options and change their values; stale-edit (412) handling | Options cannot be added to or removed from an existing product (no API endpoint) |
+| Product editor `/admin/products/{id}` | Details, categories and search listing with a sticky save bar; publish, unpublish, restore, archive; add, edit and delete variants; rename options and change their values; stale-edit (412) handling | Options can be added (existing variants get the first value) but not removed |
 | Categories `/admin/categories` | Two levels, move up and down, add and edit in a dialog, show or hide, delete | No product count (the API does not send one) |
 
 The `staff` role has no `products:read` permission, so these screens tell staff they are not available to their role. A role with read but not write access would get them read-only.
@@ -177,7 +177,8 @@ Code: `apps/web/src/features/catalog/product-images.tsx`, `features/stock` and `
 | --- | --- | --- |
 | Product editor, images | Upload several files, main image, move up and down, description (alt text), delete; each change is saved at once and keeps the editor's ETag | No drag and drop, no upload progress bar, no media library |
 | Stock `/admin/stock` | Every variant, search by name or SKU, one product from the editor's "See and adjust stock" link, add, remove or set a counted total with reason and note, history per variant; open to staff | No low-stock filter or thresholds, no bulk edit; history names "You", "A team member" or "Automatic" because the API sends only the user id |
-| Settings `/admin/settings` | One page: business details, promo line, returns link, social links, bank transfer instructions, logo, brand colour with light and dark preview and contrast, heading font, delivery zones and flat rates | Not split into sub-pages; no team, payment method switches, notifications, delivery time or free-delivery threshold (no API). The font preview uses the device's fonts because the web app does not serve the faces yet |
+| Settings `/admin/settings` | One page: business details, promo line, returns link, social links, bank transfer instructions, logo, brand colour with light and dark preview and contrast, heading font, delivery zones and flat rates | Not split into sub-pages; no payment method switches, notifications, delivery time or free-delivery threshold (no API). The font preview uses the device's fonts because the web app does not serve the faces yet |
+| Team `/admin/team` | Members and pending invitations; invite, change role, remove, resend, cancel; owner and admin only | No "last active" column (the API has no such data) |
 
 ### Built so far: overview key figures (roadmap task 27)
 

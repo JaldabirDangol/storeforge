@@ -5,6 +5,8 @@ import { getProduct } from '../../../server/store-pages';
 
 const layout = getRouteApi('/(store)/_store');
 
+import { storeOrigin } from '../../../features/store/store-origin';
+
 export const Route = createFileRoute('/(store)/_store/p/$slug')({
   loader: async ({ params }) => {
     const result = await getProduct({ data: { slug: params.slug } });
@@ -12,7 +14,7 @@ export const Route = createFileRoute('/(store)/_store/p/$slug')({
     if (result.status === 'unavailable') throw new Error('product unavailable');
     return result.data;
   },
-  head: ({ loaderData, params }) => {
+  head: ({ loaderData, params, matches }) => {
     const description = loaderData?.seoDescription ?? loaderData?.description?.slice(0, 160);
     return {
       meta: loaderData
@@ -21,7 +23,7 @@ export const Route = createFileRoute('/(store)/_store/p/$slug')({
             ...(description ? [{ name: 'description', content: description }] : []),
           ]
         : [],
-      links: [{ rel: 'canonical', href: `/p/${params.slug}` }],
+      links: [{ rel: 'canonical', href: `${storeOrigin(matches)}/p/${params.slug}` }],
     };
   },
   notFoundComponent: PageNotFound,

@@ -186,7 +186,7 @@ Phases, from [the roadmap](../roadmap/roadmap.md): 1a validation spikes (weeks 1
 | Printable invoices | MVP | 2 | A4 print layout in NPR (T24). |
 | Email notifications | MVP | 2 | Order placed and status changes; sent by the worker from outbox events (T26). |
 | Guest order status page | MVP | 2 | Reached through the tokenised link in the order email, valid 30 days (T21). |
-| Block a phone number or email from ordering (fake COD protection) | After launch | 4 | Named as a mitigation in the threat model; not one of the 36 tasks. Per-IP and per-phone rate limits are MVP. |
+| Block a phone number or email from ordering (fake COD protection) | MVP | 3 | Staff block from an order or the Customers page; checkout refuses both. Built with the Phase 3 fixes. |
 | Phone OTP for cash-on-delivery orders | Future | Not scheduled | "In a later phase" in the threat model. |
 
 ### 2.5 Payments
@@ -257,7 +257,7 @@ Phases, from [the roadmap](../roadmap/roadmap.md): 1a validation spikes (weeks 1
 | Discounts | MVP | 2 | Code list and editor for the one MVP type (T29). |
 | Shipping settings | MVP | 2 | Zones, rates, delivery times (T28). |
 | Payments settings | MVP | 2 | COD on/off; bank transfer on/off with account details and instructions (T28). |
-| Team: invite, change role, remove | MVP | 1b | Built-in roles only (T10, T13). |
+| Team: invite, change role, remove | MVP | 1b | Built-in roles only (T10, T13). Team screen at `/admin/team` (built 19 December 2026). |
 | Roles | MVP (built-in, read-only) | 1b | Members are assigned one of the built-in roles. A role editor comes with custom roles (Phase 4). |
 | Settings | MVP | 2 | Store details, branding, payments, shipping, notifications (T28). |
 | Store customization | MVP | 2 | Branding screen with live preview (T28). See section 4. |

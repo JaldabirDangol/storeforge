@@ -28,6 +28,7 @@ describe('AdminSidebar', () => {
       'Customers',
       'Discounts',
       'View storefront (opens in a new tab)',
+      'Team',
       'Settings',
     ]);
     expect(screen.getByText('Himal Thread Co.')).toBeTruthy();
@@ -94,7 +95,7 @@ describe('AdminSidebar', () => {
 describe('filterNav', () => {
   it('matches labels and keywords, case-insensitively', () => {
     expect(filterNav(allAdminNav, 'ORD').map((i) => i.label)).toEqual(['Orders']);
-    expect(filterNav(allAdminNav, 'team').map((i) => i.label)).toEqual(['Settings']);
+    expect(filterNav(allAdminNav, 'team').map((i) => i.label)).toEqual(['Team']);
     expect(filterNav(allAdminNav, '  ')).toHaveLength(allAdminNav.length);
   });
 });

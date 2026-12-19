@@ -256,7 +256,7 @@ describe('the worker (app_worker)', () => {
     expect(new Set(claimed)).toEqual(ids);
   });
 
-  it('cannot insert, delete, move a row to another tenant or change its kind', async () => {
+  it('SEC-RLS-12 cannot insert, delete, move a row to another tenant or change its kind', async () => {
     const id = await enqueueInvitation(t.a);
     const attempts = [
       `INSERT INTO app.outbox (id, kind, payload, next_attempt_at, created_at)
@@ -271,7 +271,7 @@ describe('the worker (app_worker)', () => {
     expect(await rowOf(id)).toMatchObject({ tenant_id: t.a, kind: 'invitation' });
   });
 
-  it('still sees no business table without a tenant set', async () => {
+  it('SEC-TEN-06 still sees no business table without a tenant set', async () => {
     await userTenantDb.run({ tenantId: t.a }, (tx) =>
       tx.execute(
         "insert into app.tenant_settings (tenant_id, store_name) values (app.current_tenant_id(), 'Outbox A') on conflict do nothing",

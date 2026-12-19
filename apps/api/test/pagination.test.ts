@@ -150,7 +150,7 @@ describe('a list endpoint', () => {
     expect(byName.body.data.map((r: Item) => r.name)).toEqual(['item-1', 'item-2']);
   });
 
-  it('answers a sort field off the allowlist, a bad limit and a bad cursor with 422', async () => {
+  it('SEC-INPUT-02 answers a sort field off the allowlist, a bad limit and a bad cursor with 422', async () => {
     for (const [query, code] of [
       ['sort=password', 'VALIDATION_FAILED'],
       ['sort=-tenantId', 'VALIDATION_FAILED'],

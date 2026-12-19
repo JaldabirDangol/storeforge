@@ -1,8 +1,9 @@
-import { NEPAL_PROVINCES, type CheckoutQuote, type CheckoutRequest } from '@storeforge/contracts';
+import type { CheckoutQuote, CheckoutRequest } from '@storeforge/contracts';
 import { Button, Input, Money, RadioGroup, Select, formatMoney } from '@storeforge/ui';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { fetchCart } from './cart-client';
+import { NEPAL_PROVINCES } from './checkout-constants';
 import { fetchQuote, placeOrder } from './checkout-client';
 
 const EMPTY = {
@@ -43,18 +44,25 @@ export function CheckoutPage() {
   const [form, setForm] = useState(EMPTY);
   const [district, setDistrict] = useState('');
   const [rateId, setRateId] = useState('');
-  const [method, setMethod] = useState<CheckoutRequest['paymentMethod']>('cod');
+  const [chosen, setMethod] = useState<CheckoutRequest['paymentMethod']>('cod');
   const [typedCode, setTypedCode] = useState('');
   const [code, setCode] = useState('');
   const [quote, setQuote] = useState<CheckoutQuote | null>();
+  // The store may not offer the chosen method (cash on delivery can be switched off).
+  const method = quote?.paymentMethods.includes(chosen)
+    ? chosen
+    : (quote?.paymentMethods[0] ?? chosen);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  /** A quote is on its way, so the total on screen may not be the one that would be charged. */
+  const [quoting, setQuoting] = useState(false);
   /** The key of the last submit: the same order sent again reuses it. */
   const attempt = useRef({ body: '', key: '' });
   const latest = useRef(0);
 
   const refresh = useCallback(() => {
     const call = ++latest.current;
+    setQuoting(true);
     void fetchQuote({
       ...(form.province && district.trim()
         ? { province: form.province as CheckoutRequest['province'], district }
@@ -63,6 +71,7 @@ export function CheckoutPage() {
       ...(code ? { discountCode: code } : {}),
     }).then((reply) => {
       if (call !== latest.current) return;
+      setQuoting(false);
       if (!reply.ok) {
         setQuote((q) => q ?? null);
         setError(ERRORS[reply.code] ?? 'Could not load your order. Try again.');
@@ -122,7 +131,8 @@ export function CheckoutPage() {
     refresh();
   };
 
-  if (quote === undefined) return <p>Loading checkout…</p>;
+  // Full height while loading, so the footer does not jump when the form arrives.
+  if (quote === undefined) return <p className="min-h-screen">Loading checkout…</p>;
   if (quote === null) return <p>Checkout could not be loaded. Reload the page to try again.</p>;
   if (!quote.readyForCheckout) {
     return (
@@ -274,7 +284,7 @@ export function CheckoutPage() {
       </section>
 
       <p role="alert">{error}</p>
-      <Button type="submit" variant="primary" size="lg" loading={busy}>
+      <Button type="submit" variant="primary" size="lg" loading={busy || quoting}>
         Place order
       </Button>
     </form>

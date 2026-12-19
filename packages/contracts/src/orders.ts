@@ -62,6 +62,7 @@ export const OrderEventType = z.enum([
   'cancelled',
   'payment_confirmed',
   'note',
+  'refunded',
 ]);
 export type OrderEventType = z.infer<typeof OrderEventType>;
 
@@ -103,7 +104,15 @@ export const AdminOrder = z
     }),
     fulfillment: OrderFulfillment.nullable(),
     /** Money owed back: set when a paid order was cancelled. */
-    refund: z.object({ amount: Price, createdAt: z.iso.datetime() }).nullable(),
+    refund: z
+      .object({
+        amount: Price,
+        createdAt: z.iso.datetime(),
+        /** When staff recorded that the money was sent back; null while it is still owed. */
+        paidAt: z.iso.datetime().nullable(),
+        reference: z.string().nullable(),
+      })
+      .nullable(),
     /** Oldest first. */
     events: z.array(
       z.object({ type: OrderEventType, note: z.string().nullable(), createdAt: z.iso.datetime() }),
@@ -186,8 +195,47 @@ export const OrderInvoice = z
       reference: z.string().nullable(),
       confirmedAt: z.iso.datetime().nullable(),
     }),
-    /** Set when a paid order was cancelled and the money is owed back. */
-    refund: z.object({ amount: Price }).nullable(),
+    /** Set when a paid order was cancelled; `paidAt` once the money was sent back. */
+    refund: z.object({ amount: Price, paidAt: z.iso.datetime().nullable() }).nullable(),
   })
   .meta({ id: 'OrderInvoice' });
 export type OrderInvoice = z.infer<typeof OrderInvoice>;
+
+export const RefundPaidRequest = z
+  .object({
+    /** A transfer or voucher number, if there is one. */
+    reference: text(100).optional(),
+  })
+  .meta({ id: 'RefundPaidRequest' });
+export type RefundPaidRequest = z.infer<typeof RefundPaidRequest>;
+
+export const BlockedContactKind = z.enum(['phone', 'email']);
+
+/** A phone number or email address checkout refuses. */
+export const BlockedContact = z
+  .object({
+    id: z.uuid(),
+    kind: BlockedContactKind,
+    value: z.string(),
+    createdAt: z.iso.datetime(),
+  })
+  .meta({ id: 'BlockedContact' });
+export type BlockedContact = z.infer<typeof BlockedContact>;
+export const BlockedContactList = z
+  .object({ data: z.array(BlockedContact) })
+  .meta({ id: 'BlockedContactList' });
+export type BlockedContactList = z.infer<typeof BlockedContactList>;
+
+export const BlockContactRequest = z
+  .discriminatedUnion('kind', [
+    z.object({
+      kind: z.literal('phone'),
+      value: z
+        .string()
+        .trim()
+        .regex(/^\+?[0-9][0-9 -]{5,18}[0-9]$/, 'Enter a phone number'),
+    }),
+    z.object({ kind: z.literal('email'), value: z.email().max(254) }),
+  ])
+  .meta({ id: 'BlockContactRequest' });
+export type BlockContactRequest = z.infer<typeof BlockContactRequest>;

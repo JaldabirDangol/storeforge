@@ -20,6 +20,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import {
+  OptionInput,
   OptionUpdate,
   Product,
   ProductCreate,
@@ -271,6 +272,29 @@ export class ProductsController {
     @Res({ passthrough: true }) res: Response,
   ) {
     this.tagged(res, await this.variants.remove(tenant, id, variantId, ifMatch));
+  }
+
+  @Post(':id/options')
+  @RequirePermission('products:write')
+  @IfMatch()
+  @ApiOperation({ summary: 'Add an option; every existing variant gets its first value' })
+  @ApiResponse({
+    status: 201,
+    description: 'The new option',
+    standardSchema: ProductOption,
+    headers: ETagHeader,
+  })
+  @ApiNotFoundResponse({ description: 'No such product in this store' })
+  async createOption(
+    @CurrentTenant() tenant: TenantContextOf,
+    @Param('id', { schema: Id }) id: string,
+    @Body({ schema: OptionInput }) body: OptionInput,
+    @Headers('if-match') ifMatch: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { product, option } = await this.variants.createOption(tenant, id, body, ifMatch);
+    this.tagged(res, product);
+    return option;
   }
 
   @Patch(':id/options/:optionId')

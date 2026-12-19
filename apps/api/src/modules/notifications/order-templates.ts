@@ -43,6 +43,20 @@ export function renderOrderMail(kind: OrderMailKind, payload: OutboxPayload): Ma
   });
 
   switch (kind) {
+    case 'order-new':
+      return {
+        to,
+        subject: `New order ${ref} | ${store}`,
+        text: [
+          `${oneLine(order.name) || 'A shopper'} placed order ${ref}.`,
+          '',
+          ...summary(order, money),
+          '',
+          `Payment: ${order.paymentMethod === 'cod' ? 'cash on delivery' : 'bank transfer (not received yet)'}`,
+          '',
+          'Open Orders in your dashboard to confirm it.',
+        ].join('\n'),
+      };
     case 'order-placed':
       return mail(`Order ${ref} received`, [
         `Thank you for your order. ${store} has received order ${ref}.`,

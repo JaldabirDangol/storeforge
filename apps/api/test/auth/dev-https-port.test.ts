@@ -113,7 +113,7 @@ describe('dashboard on https://app.localhost:8443', () => {
     const inv = await env.invite(again, 'mate@port.test', 'manager', owner.businessId);
     expect(inv.status).toBe(200);
     const mail = env.mailer.last('invitation', 'mate@port.test');
-    expect(mail?.url).toBe(`${ORIGIN}/accept-invitation/${inv.body.id}`);
+    expect(mail?.url).toBe(`${ORIGIN}/admin/accept-invitation/${inv.body.id}`);
 
     await env.call('POST', '/api/v1/auth/request-password-reset', {
       body: { email: 'owner@port.test', redirectTo: `${ORIGIN}/reset-password` },

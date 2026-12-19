@@ -96,6 +96,7 @@ describe('business settings', () => {
     expect(r.body).toMatchObject({ storeName: 'alpha-set shop', currency: 'NPR' });
     expect(Object.keys(r.body).sort()).toEqual([
       'bankTransferInstructions',
+      'codEnabled',
       'contactEmail',
       'contactPhone',
       'currency',

@@ -172,7 +172,7 @@ export class OrdersService {
           reference: o.payment.reference,
           confirmedAt: o.payment.confirmedAt,
         },
-        refund: o.refund ? { amount: o.refund.amount } : null,
+        refund: o.refund ? { amount: o.refund.amount, paidAt: o.refund.paidAt } : null,
       };
     });
   }
@@ -316,6 +316,21 @@ export class OrdersService {
     });
   }
 
+  /** Records that the refund of a cancelled, paid order was sent back. Once only. */
+  payRefund(ctx: TenantContextOf, id: string, reference: string | undefined): Promise<AdminOrder> {
+    return this.change(ctx, id, async (tx) => {
+      const [owed] = await tx.select().from(refund).where(eq(refund.orderId, id));
+      if (!owed || owed.paidAt) throw problems.invalidState('This order has no refund to pay.');
+      await tx
+        .update(refund)
+        .set({ paidAt: new Date(), paidReference: reference ?? null, paidByUserId: ctx.userId })
+        .where(eq(refund.orderId, id));
+      await this.record(tx, ctx, id, 'refund.paid', 'refunded', {
+        data: { amount: owed.amount, reference: reference ?? null },
+      });
+    });
+  }
+
   addNote(ctx: TenantContextOf, id: string, note: string): Promise<AdminOrder> {
     return this.change(ctx, id, (tx) =>
       // The note's text stays out of the audit log: it may hold personal data.
@@ -447,7 +462,14 @@ export class OrdersService {
             deliveredAt: shipment.deliveredAt?.toISOString() ?? null,
           }
         : null,
-      refund: owed ? { amount: money(owed.amount), createdAt: owed.createdAt.toISOString() } : null,
+      refund: owed
+        ? {
+            amount: money(owed.amount),
+            createdAt: owed.createdAt.toISOString(),
+            paidAt: owed.paidAt?.toISOString() ?? null,
+            reference: owed.paidReference,
+          }
+        : null,
       events: events.map((e) => ({
         type: e.type,
         note: e.note,

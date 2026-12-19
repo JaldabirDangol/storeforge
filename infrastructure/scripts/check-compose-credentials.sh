@@ -26,8 +26,8 @@ declare -A allowed=(
   [APP_BACKUP_PASSWORD]="postgres backup"
   [BETTER_AUTH_SECRET]="api"
   [SMTP_PASSWORD]="worker"
-  [BACKUP_PASSWORD]="restic"
-  [BACKUP_S3_SECRET_KEY]="restic"
+  [BACKUP_PASSWORD]="restic restore-media"
+  [BACKUP_S3_SECRET_KEY]="restic restore-media"
 )
 
 for name in "${!allowed[@]}"; do

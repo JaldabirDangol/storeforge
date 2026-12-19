@@ -22,6 +22,9 @@ export type OrderAction =
   | { type: 'confirm' | 'deliver' | 'cancel' }
   | { type: 'ship' | 'tracking'; shipment: Shipment }
   | { type: 'pay'; reference?: string }
+  | { type: 'refund'; reference?: string }
+  /** Refuses further orders from this order's phone number and email. */
+  | { type: 'block'; phone: string; email: string }
   | { type: 'note'; note: string };
 
 /** What the screens use. Tests pass a fake with the same shape. */
@@ -84,6 +87,26 @@ export function createOrdersApi(client: ApiClient): OrdersApi {
               body: action.reference ? { reference: action.reference } : {},
             }),
           );
+        case 'refund':
+          return result(() =>
+            client.POST('/api/v1/admin/orders/{id}/refund/paid', {
+              params,
+              body: action.reference ? { reference: action.reference } : {},
+            }),
+          );
+        case 'block':
+          return (async () => {
+            for (const body of [
+              { kind: 'phone', value: action.phone },
+              { kind: 'email', value: action.email },
+            ] as const) {
+              const blocked = await result(() =>
+                client.POST('/api/v1/admin/blocked-contacts', { body }),
+              );
+              if (!blocked.ok) return blocked;
+            }
+            return result(() => client.GET('/api/v1/admin/orders/{id}', { params }));
+          })();
         case 'note':
           return result(() =>
             client.POST('/api/v1/admin/orders/{id}/notes', {
@@ -109,7 +132,7 @@ let browserInvoice: InvoiceApi | undefined;
 export function browserInvoiceApi(): InvoiceApi {
   browserInvoice ??= createInvoiceApi(
     createApiClient({
-      baseUrl: window.location.origin,
+      baseUrl: globalThis.window?.location.origin ?? '',
       fetch: (request) => globalThis.fetch(request),
     }),
   );
@@ -119,7 +142,7 @@ export function browserInvoiceApi(): InvoiceApi {
 export function browserOrdersApi(): OrdersApi {
   browserApi ??= createOrdersApi(
     createApiClient({
-      baseUrl: window.location.origin,
+      baseUrl: globalThis.window?.location.origin ?? '',
       fetch: (request) => globalThis.fetch(request),
     }),
   );

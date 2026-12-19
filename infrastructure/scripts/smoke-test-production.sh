@@ -15,7 +15,15 @@
 #       docker build -f infrastructure/docker/Dockerfile.web -t storeforge-web:local .
 #     --keep  leave the stack running afterwards (docker compose -p storeforge-smoke ...)
 #
-# Needs: docker with compose v2, curl, ports 80 and 443 free on this machine.
+# It then upgrades the install with upgrade.sh to a second package whose api image has
+# one extra migration, rolls back, checks that a failing migration leaves the old release
+# in place, and checks no data was lost.
+#
+# It then drills backup and restore against a restic repository in a temporary folder:
+# back up, destroy the database and uploads volumes (a lost server), restore, and compare.
+#
+# Needs: docker with compose v2, curl, ports 80 and 443 free on this machine (or set
+# SMOKE_HTTP_PORT and SMOKE_HTTPS_PORT to other ports).
 # Exit codes: 0 every check passed, 1 a check failed, 2 usage error.
 
 set -euo pipefail
@@ -41,7 +49,10 @@ owner_email=owner@storeforge.test
 # Made at run time so no password-shaped value sits in the repository.
 password="Smoke-$(openssl rand -hex 12)"
 
+http_port="${SMOKE_HTTP_PORT:-80}"
+https_port="${SMOKE_HTTPS_PORT:-443}"
 work="$(mktemp -d)"
+made_images=()
 export COMPOSE_PROJECT_NAME=storeforge-smoke
 failures=0
 pass() { printf '  PASS  %s\n' "$*"; }
@@ -54,7 +65,10 @@ dir="$work/storeforge-$version"
 dc() { docker compose --project-directory "$dir/compose" -f "$dir/compose/compose.yml" -f "$work/smoke.yml" "$@"; }
 cleanup() {
   if [[ "$keep" -eq 0 && -f "$work/smoke.yml" ]]; then
+    # restic writes the repository as root, so a container has to remove it.
+    dc run --rm -T --no-deps --entrypoint sh restic -c 'rm -rf /repo/*' >/dev/null 2>&1 || true
     dc --profile '*' down -v --remove-orphans >/dev/null 2>&1 || true
+    if [[ ${#made_images[@]} -gt 0 ]]; then docker image rm "${made_images[@]}" >/dev/null 2>&1 || true; fi
     rm -rf "$work"
   elif [[ "$keep" -eq 1 ]]; then
     echo "Kept: release folder $dir; stop with: docker compose -p $COMPOSE_PROJECT_NAME down -v"
@@ -84,11 +98,21 @@ services:
   caddy:
     volumes:
       - $work/caddy-smoke:/etc/caddy:ro
+    ports: !override
+      - '$http_port:80'
+      - '$https_port:443'
   worker:
     environment:
       # No real mail server in this test; nothing is sent during the checks.
       SMTP_REQUIRE_TLS: 'false'
+  restic:
+    volumes:
+      - $work/repo:/repo
+  restore-media:
+    volumes:
+      - $work/repo:/repo
 EOF
+mkdir "$work/repo"
 
 echo "==> Running install.sh from the release folder"
 COMPOSE_EXTRA_FILE="$work/smoke.yml" "$dir/scripts/install.sh" --yes --no-pull --skip-dns-check \
@@ -102,8 +126,9 @@ link="$(grep -m1 -oE 'https://[^ ]+/api/v1/auth/reset-password/[^ ]+' "$work/ins
 
 echo "==> Checks"
 dc exec -T caddy cat /data/caddy/pki/authorities/local/root.crt >"$work/root.crt"
-resolve=(--resolve "$admin_host:443:127.0.0.1" --resolve "$store_host:443:127.0.0.1"
-  --resolve "unknown.storeforge.test:443:127.0.0.1")
+resolve=(--connect-to "$admin_host:443:127.0.0.1:$https_port"
+  --connect-to "$store_host:443:127.0.0.1:$https_port"
+  --connect-to "unknown.storeforge.test:443:127.0.0.1:$https_port")
 req() { curl --noproxy '*' -sS -o "$work/body" -w '%{http_code} %{redirect_url}' --cacert "$work/root.crt" "${resolve[@]}" "$@"; }
 expect() {
   local want="$1" label="$2"
@@ -123,7 +148,7 @@ if grep -q 'Smoke Shop' "$work/body"; then pass "shop host shows the new store's
 expect 404 "shop host: dashboard pages not served" "https://$store_host/admin/sign-in"
 expect 404 "shop host: admin api not served" "https://$store_host/api/v1/admin/orders"
 expect 404 "shop host: auth api not served" "https://$store_host/api/v1/auth/get-session"
-expect 308 "plain HTTP redirects to HTTPS" --resolve "$admin_host:80:127.0.0.1" "http://$admin_host/admin"
+expect 308 "plain HTTP redirects to HTTPS" --connect-to "$admin_host:80:127.0.0.1:$http_port" "http://$admin_host/admin"
 hsts="$(curl --noproxy '*' -sS -o /dev/null -D - --cacert "$work/root.crt" "${resolve[@]}" "https://$store_host/" | grep -i '^strict-transport-security' || true)"
 if [[ -n "$hsts" ]]; then pass "HSTS header present"; else fail "HSTS header missing"; fi
 if curl --noproxy '*' -sS -o /dev/null --max-time 10 --cacert "$work/root.crt" "${resolve[@]}" "https://unknown.storeforge.test/" 2>/dev/null; then
@@ -175,6 +200,125 @@ else
 fi
 mode="$(stat -c %a "$dir/compose/.env")"
 if [[ "$mode" == 600 ]]; then pass ".env is mode 600"; else fail ".env is mode $mode"; fi
+
+sed -i 's|^BACKUP_REPOSITORY=.*|BACKUP_REPOSITORY=/repo|' "$dir/compose/.env"
+db() { dc exec -T -u postgres postgres sh -c 'psql -v ON_ERROR_STOP=1 -At -d "$POSTGRES_DB" -c "$1"' sh "$1"; }
+# Row count and content checksum of every table in the app schema.
+fingerprint() {
+  local table
+  for table in $(db "select quote_ident(tablename) from pg_tables where schemaname = 'app' order by 1"); do
+    printf '%s %s\n' "$table" "$(db "select count(*) || ' ' || md5(coalesce(string_agg(t::text, ',' order by t::text), '')) from app.$table t")"
+  done
+}
+media() { dc run --rm -T --no-deps --entrypoint sh api -c "$1"; }
+operator() {
+  COMPOSE_EXTRA_FILE="$work/smoke.yml" STOREFORGE_COMPOSE_FILE="$dir/compose/compose.yml" \
+    STOREFORGE_RESTORE_YES=1 "$dir/scripts/$1" "${@:2}"
+}
+
+
+echo "==> Upgrade drill"
+operator backup.sh --init || fail "restic init"
+curl --noproxy '*' -sS -o /dev/null -c "$work/jar" --cacert "$work/root.crt" "${resolve[@]}" -X POST \
+  -H 'content-type: application/json' -H "origin: https://$admin_host" \
+  "https://$admin_host/api/v1/auth/sign-in/email" \
+  --data "{\"email\":\"$owner_email\",\"password\":\"$password\"}"
+expect 201 "a product is added before the upgrade" -b "$work/jar" -X POST \
+  -H 'content-type: application/json' -H "origin: https://$admin_host" \
+  "https://$admin_host/api/v1/admin/products" \
+  --data '{"title":"Drill product","variants":[{"price":{"amount":1000,"currency":"NPR"}}]}'
+
+# Tables the running services write to on their own are left out of the comparison.
+kept() { fingerprint | grep -vE '^(session|rate_limit|outbox|audit_log|idempotency_key) '; }
+probe() { db "select coalesce(obj_description('app.organization'::regclass), 'none')"; }
+
+# A release package and images for a later version; its api image carries one more migration.
+next_release() { # version migration-sql
+  local v="$1" ctx="$work/image-$1"
+  "$repo_root/infrastructure/scripts/package-release.sh" "$v" "$owner" "$work/out" >/dev/null
+  tar -xzf "$work/out/storeforge-$v.tar.gz" -C "$work"
+  mkdir -p "$ctx"
+  printf '%s\n' "$2" >"$ctx/probe.sql"
+  # Each probe is dated after the one before, or drizzle would skip it as already applied.
+  local digits="${v%%-*}"
+  local when=$((4102444800000 + 10#${digits//./}))
+  cat >"$ctx/Dockerfile" <<EOF
+FROM ghcr.io/$owner/storeforge-api:$version
+USER root
+COPY probe.sql /app/packages/db/migrations/9999_probe.sql
+RUN node -e "const f='/app/packages/db/migrations/meta/_journal.json',fs=require('fs'),j=JSON.parse(fs.readFileSync(f));j.entries.push({idx:j.entries.length,version:'7',when:$when,tag:'9999_probe',breakpoints:true});fs.writeFileSync(f,JSON.stringify(j))"
+USER node
+EOF
+  docker build -q -t "ghcr.io/$owner/storeforge-api:$v" "$ctx" >/dev/null
+  docker tag "ghcr.io/$owner/storeforge-web:$version" "ghcr.io/$owner/storeforge-web:$v"
+  made_images+=("ghcr.io/$owner/storeforge-api:$v" "ghcr.io/$owner/storeforge-web:$v")
+}
+upgrade() { COMPOSE_EXTRA_FILE="$work/smoke.yml" "$work/storeforge-$1/scripts/upgrade.sh" "$dir" --yes --no-pull; }
+tag_is() { grep -qx "IMAGE_TAG=$1" "$dir/compose/.env"; }
+
+kept >"$work/before-upgrade.txt"
+next_release 0.1.1-smoke "COMMENT ON TABLE app.organization IS 'upgraded';"
+if upgrade 0.1.1-smoke; then pass "upgrade.sh finished"; else fail "upgrade.sh"; fi
+if tag_is 0.1.1-smoke && [[ "$(probe)" == upgraded ]]; then
+  pass "new version installed and its migration applied"
+else
+  fail "upgrade did not apply (probe: $(probe))"
+fi
+if diff "$work/before-upgrade.txt" <(kept); then pass "no data lost in the upgrade"; else fail "data changed in the upgrade"; fi
+expect 200 "shop answers after the upgrade" "https://$store_host/"
+
+next_release 0.1.2-smoke 'SELECT this_column_does_not_exist;'
+if upgrade 0.1.2-smoke >"$work/bad-upgrade.log" 2>&1; then
+  fail "upgrade.sh succeeded with a broken migration"
+elif tag_is 0.1.1-smoke && [[ "$(<"$dir/VERSION")" == 0.1.1-smoke ]]; then
+  pass "a failing migration leaves the previous release in place"
+else
+  fail "a failing migration left the install changed"
+  cat "$work/bad-upgrade.log" >&2
+fi
+expect 200 "dashboard host still ready after the failed upgrade" "https://$admin_host/api/v1/health/ready"
+
+# Roll back as docs/deployment/upgrades.md says.
+cp -Rp "$dir/previous/$version/." "$dir/"
+sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$version/" "$dir/compose/.env"
+if dc up -d --wait --wait-timeout 240 >/dev/null 2>&1; then pass "rolled back to the previous release"; else fail "rollback: stack unhealthy"; fi
+expect 200 "dashboard host ready on the previous release" "https://$admin_host/api/v1/health/ready"
+if upgrade 0.1.1-smoke >"$work/again.log" 2>&1; then pass "upgrade works again after a rollback"; else fail "second upgrade"; cat "$work/again.log" >&2; fi
+
+echo "==> Backup and restore drill"
+# shellcheck disable=SC2016 # MEDIA_DIR expands inside the container
+if media 'echo drill-file > "$MEDIA_DIR/drill.txt"'; then
+  pass "uploads still writable after a backup of an empty media folder"
+else
+  fail "the api can no longer write uploads"
+fi
+if operator backup.sh && operator backup.sh --check; then
+  pass "backup ran and the repository verifies"
+else
+  fail "backup"
+fi
+# api and worker may write (sessions, outbox), so stop them around each comparison.
+dc stop api worker >/dev/null 2>&1
+fingerprint >"$work/before.txt"
+# Start over as on a new server: empty database (roles come from the init script), no uploads.
+dc --profile '*' down --remove-orphans >/dev/null 2>&1
+docker volume rm "${COMPOSE_PROJECT_NAME}_pgdata" "${COMPOSE_PROJECT_NAME}_media" >/dev/null
+dc up -d --wait --wait-timeout 120 postgres >/dev/null 2>&1
+if operator restore.sh latest; then pass "restore.sh finished"; else fail "restore.sh"; fi
+dc stop api worker >/dev/null 2>&1
+fingerprint >"$work/after.txt"
+if [[ -s "$work/before.txt" ]] && diff "$work/before.txt" "$work/after.txt"; then
+  pass "every table has the same rows and checksum after restore"
+else
+  fail "restored data differs"
+fi
+# shellcheck disable=SC2016
+if [[ "$(media 'cat "$MEDIA_DIR/drill.txt"')" == drill-file ]]; then pass "uploaded file restored"; else fail "uploaded file not restored"; fi
+if dc up -d --wait --wait-timeout 240 >/dev/null 2>&1; then pass "the whole stack is healthy on the restored data"; else fail "stack unhealthy after restore"; fi
+expect 200 "dashboard host: health/ready after restore" "https://$admin_host/api/v1/health/ready"
+expect 200 "owner signs in after restore" -X POST -H 'content-type: application/json' \
+  -H "origin: https://$admin_host" "https://$admin_host/api/v1/auth/sign-in/email" \
+  --data "{\"email\":\"$owner_email\",\"password\":\"$password\"}"
 
 if [[ "$failures" -gt 0 ]]; then
   echo "smoke-test-production: $failures check(s) failed" >&2

@@ -61,6 +61,24 @@ describe('ProductCreate', () => {
 });
 
 describe('ProductEdit', () => {
+  it('adds an option to a saved product', async () => {
+    const createOption = vi.fn(async () => ok(product().options[0]!));
+    const get = vi.fn(async () => ok(product(), '"1"'));
+    renderScreen(
+      <ProductEdit productId={product().id} />,
+      fakeApi({ getProduct: get, createOption }),
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Add option' }));
+    await userEvent.type(screen.getByLabelText('Option name'), 'Colour');
+    await userEvent.type(screen.getByLabelText('Values'), 'Natural, Black');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Add option' }).at(-1)!);
+    expect(createOption).toHaveBeenCalledWith(
+      product().id,
+      { name: 'Colour', values: ['Natural', 'Black'] },
+      '"1"',
+    );
+  });
+
   const getProduct = () => vi.fn(async () => ok(product(), '"3"'));
 
   it('saves changed details with the ETag', async () => {

@@ -26,6 +26,7 @@ const EVENTS: Record<AdminOrder['events'][number]['type'], string> = {
   cancelled: 'Cancelled',
   payment_confirmed: 'Payment received',
   note: 'Note',
+  refunded: 'Refund paid',
 };
 
 /** One order: what to send where, its payment, the next steps and its history. */
@@ -36,6 +37,7 @@ export function OrderDetail({ orderId, api: injected }: { orderId: string; api?:
   const { state, reload, retry, replace } = useResource(() => api.get(orderId), orderId);
   const [busy, setBusy] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [blocking, setBlocking] = useState(false);
   const can = (permission: string) =>
     me.state.status === 'ready' &&
     (me.state.data.permissions as readonly string[]).includes(permission);
@@ -107,11 +109,27 @@ export function OrderDetail({ orderId, api: injected }: { orderId: string; api?:
         <FulfillmentBadge status={order.status} fulfillmentStatus={fulfillment?.status ?? null} />
         <PaymentBadge method={payment.method} status={payment.status} />
       </p>
-      {order.refund ? (
+      {order.refund && !order.refund.paidAt ? (
         <Banner tone="warning" title="Refund due">
           This paid order was cancelled. Send {formatMoney(order.refund.amount)} back to the
           customer.
         </Banner>
+      ) : null}
+      {order.refund?.paidAt ? (
+        <p>
+          Refunded {formatMoney(order.refund.amount)} on {shortDate(order.refund.paidAt)}
+          {order.refund.reference ? `, reference ${order.refund.reference}` : ''}.
+        </p>
+      ) : order.refund && can('orders:refund') ? (
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={submit((field) => ({ type: 'refund', reference: field('reference') }))}
+        >
+          <Input name="reference" label="Refund reference (optional)" maxLength={100} />
+          <Button type="submit" disabled={busy}>
+            Mark refund as paid
+          </Button>
+        </form>
       ) : null}
 
       <section aria-labelledby="items">
@@ -166,6 +184,16 @@ export function OrderDetail({ orderId, api: injected }: { orderId: string; api?:
           {order.landmark ? `, near ${order.landmark}` : ''}, {order.municipality}, {order.district}
           , {order.province}
         </p>
+        {can('orders:fulfil') ? (
+          <Button
+            variant="quiet"
+            className="self-start"
+            disabled={busy}
+            onClick={() => setBlocking(true)}
+          >
+            Block this customer
+          </Button>
+        ) : null}
       </section>
 
       <section aria-labelledby="payment" className="flex flex-col gap-2">
@@ -291,6 +319,20 @@ export function OrderDetail({ orderId, api: injected }: { orderId: string; api?:
           </form>
         ) : null}
       </section>
+
+      <ConfirmDialog
+        open={blocking}
+        onOpenChange={setBlocking}
+        title="Block this customer?"
+        description={`New orders from ${order.phone} or ${order.email} will be refused. You can undo this on the Customers page.`}
+        confirmLabel="Block"
+        cancelLabel="Do not block"
+        onConfirm={async () => {
+          if (!(await act({ type: 'block', phone: order.phone, email: order.email }))) {
+            throw new Error('block failed');
+          }
+        }}
+      />
 
       <ConfirmDialog
         open={cancelling}

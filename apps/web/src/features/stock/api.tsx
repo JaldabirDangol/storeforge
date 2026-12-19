@@ -57,7 +57,7 @@ export function useStockApi(): StockApi {
       injected ??
       createStockApi(
         createApiClient({
-          baseUrl: window.location.origin,
+          baseUrl: globalThis.window?.location.origin ?? '',
           fetch: (request) => globalThis.fetch(request),
         }),
       ),

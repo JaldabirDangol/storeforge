@@ -1,4 +1,4 @@
-import { Button, Input, Textarea, useToast } from '@storeforge/ui';
+import { Button, Checkbox, Input, Textarea, useToast } from '@storeforge/ui';
 import { useEffect, useRef, useState } from 'react';
 import { fieldMessage } from '../catalog/messages';
 import { Section } from '../catalog/product-fields';
@@ -14,6 +14,7 @@ interface Values {
   promoText: string;
   returnsUrl: string;
   bankTransferInstructions: string;
+  codEnabled: boolean;
   socialLinks: { label: string; href: string }[];
 }
 
@@ -25,6 +26,7 @@ function valuesOf(s: StoreSettings): Values {
     promoText: s.promoText ?? '',
     returnsUrl: s.returnsUrl ?? '',
     bankTransferInstructions: s.bankTransferInstructions ?? '',
+    codEnabled: s.codEnabled,
     socialLinks: s.socialLinks.map((l) => ({ ...l })),
   };
 }
@@ -43,6 +45,7 @@ export function changesOf(saved: StoreSettings, values: Values): StoreSettingsUp
   ] as const) {
     if (values[key].trim() !== before[key]) out[key] = values[key].trim() || null;
   }
+  if (values.codEnabled !== before.codEnabled) out.codEnabled = values.codEnabled;
   const links = values.socialLinks
     .map((l) => ({ label: l.label.trim(), href: l.href.trim() }))
     .filter((l) => l.label || l.href);
@@ -196,6 +199,19 @@ export function StoreDetailsForm({
                 Add a social link
               </Button>
             </div>
+          ) : null}
+        </Section>
+        <Section
+          title="Cash on delivery"
+          description="Shoppers pay the courier. To switch it off, set up bank transfer below."
+        >
+          <Checkbox
+            label="Accept cash on delivery"
+            checked={values.codEnabled}
+            onChange={(e) => set({ codEnabled: e.target.checked })}
+          />
+          {errors.codEnabled ? (
+            <p role="alert">Keep cash on delivery on, or add bank transfer instructions.</p>
           ) : null}
         </Section>
         <Section

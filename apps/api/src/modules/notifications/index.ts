@@ -1,3 +1,3 @@
-export { queueOrderMail, type QueueOrderMailOptions } from './order-mail.js';
+export { queueNewOrderMail, queueOrderMail, type QueueOrderMailOptions } from './order-mail.js';
 export { renderOrderMail } from './order-templates.js';
 export { renderOutboxMail } from './render.js';

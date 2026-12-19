@@ -15,6 +15,7 @@ const settings: StoreSettings = {
   returnsUrl: null,
   socialLinks: [],
   bankTransferInstructions: null,
+  codEnabled: true,
   currency: 'NPR',
   timezone: 'Asia/Kathmandu',
   locale: 'en',

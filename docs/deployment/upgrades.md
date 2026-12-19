@@ -2,8 +2,7 @@
 
 This page describes how a self-hosted install moves to a new release, how database migrations are written so that upgrades are safe, how to roll back, and how releases are numbered. It expands the "Upgrades" part of [architecture.md](architecture.md).
 
-> **Planned — the deployment package is built in Phase 5; commands may change.**
-> Status: the release workflow (`.github/workflows/release.yml`) and the release package are built (roadmap task 30) but no release has been cut yet. The upgrade script is roadmap task 32 and not built yet; the manual steps below are what `infrastructure/scripts/deploy.sh` already does on the staging server. The migration rules below apply from the first migration in Phase 1.
+> **Status (19 Dec 2026, roadmap task 32).** `scripts/upgrade.sh` is built. `infrastructure/scripts/smoke-test-production.sh` installs, upgrades, fails a migration on purpose, rolls back and restores on one machine, and the release workflow runs it before publishing anything. No release has been cut yet, so an upgrade between two real releases, on a real server, is still to be done.
 
 ## Versioning
 
@@ -12,36 +11,35 @@ This page describes how a self-hosted install moves to a new release, how databa
   - **MINOR** (`1.4` to `1.5`): new features, additive migrations, new optional settings with safe defaults.
   - **MAJOR** (`1.x` to `2.0`): may need manual steps (a new required setting, a PostgreSQL major upgrade, removal of something deprecated). Release notes list every step.
 - Pushing a tag `v1.4.2` from main runs the release workflow. It publishes the images to GitHub Container Registry tagged with the full version (`1.4.2`) and the commit (`sha-<commit>`). Installs pin the **full version** in `IMAGE_TAG`. There is deliberately no moving minor-line tag (`1.4`): automatic patch updates are not recommended for shops with live orders.
-- The same run publishes a GitHub release with the deployment package `storeforge-1.4.2.tar.gz` (folders `compose/`, `caddy/`, `scripts/`, built by `infrastructure/scripts/package-release.sh`) and a `SHA256SUMS` file. A tag on a commit that is not on main is refused, and an existing release is never overwritten. Release notes are written by hand on the release page.
+- The same run publishes a GitHub release with the deployment package `storeforge-1.4.2.tar.gz` (folders `compose/`, `caddy/`, `scripts/`, built by `infrastructure/scripts/package-release.sh`) and a `SHA256SUMS` file. A tag on a commit that is not on main is refused, and an existing release is never overwritten. The release notes start with the version's section in [CHANGELOG.md](../../CHANGELOG.md); the workflow refuses a version that has none.
 - Base images are pinned by digest, each image has an SBOM and a Trivy scan, so a release can be audited later.
 - Release notes always state: migrations included (and whether any are not additive), new or changed `.env` variables, manual steps, and the oldest version you can upgrade from directly.
 
 ## Before upgrading
 
-1. Read the release notes for every version between yours and the target.
-2. Take a backup and confirm it finished: `docker compose run --rm backup /scripts/backup.sh` (see [backup-and-restore.md](backup-and-restore.md)).
-3. Note the current version (`IMAGE_TAG` in `compose/.env`) so you can roll back.
-4. Choose a quiet time. Upgrades are designed to run without taking the store down, but the api restarts.
-5. Compare `.env` with the new `.env.example` and add any new variables.
+1. Read the release notes for every version between yours and the target. Add any new required setting to `compose/.env`.
+2. Choose a quiet time. The api restarts.
 
 ## Upgrade steps
 
+Download and unpack the new release next to the install (not over it), then run its `upgrade.sh` with the install folder:
+
 ```bash
-cd ~/platform
-# 1. Point at the new release (also unpack the new tarball if compose.yml or Caddyfile changed)
-sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=1.5.0/' .env
-# 2. Pull the new images
-docker compose pull
-# 3. Apply migrations (connects as app_owner)
-docker compose run --rm migrate
-# 4. Restart services on the new images
-docker compose up -d
-# 5. Verify
-curl -fsS https://<admin host>/api/v1/health/ready
-docker compose ps
+tar -xzf storeforge-1.5.0.tar.gz
+./storeforge-1.5.0/scripts/upgrade.sh /opt/storeforge
 ```
 
-Planned: `scripts/upgrade.sh <version>` wraps these steps: it refuses to run if the last backup is older than one hour (offering to run one), checks the release notes' minimum version, runs the steps in order and stops at the first failure.
+The script:
+
+1. Refuses an older version, or a jump below the release's `MIN_UPGRADE_FROM`.
+2. Checks that your `.env` has every required setting and lists optional new ones.
+3. Pulls the new images.
+4. Takes a backup, and stops if it fails.
+5. Saves the current release files to `previous/<old version>/`, copies the new ones over the install and sets `IMAGE_TAG`. Your `.env` and `caddy/sites/*.caddy` are kept, and the folder keeps its path, so cron entries stay valid.
+6. Runs the migrations. If they fail, the old files and `IMAGE_TAG` are put back and the old version keeps running.
+7. Restarts the stack and checks that the api is ready.
+
+Migrations also run on every `docker compose up -d`: `api` and `worker` wait for the `migrate` service to finish.
 
 Migrations run while the old api is still serving. That is safe only because of the migration rules below.
 
@@ -60,16 +58,16 @@ These rules apply to every migration from Phase 1 on. Reviewers reject a migrati
 
 ## Rolling back
 
-Because migrations in a release are additive, the previous version still works with the new schema:
+Because migrations in a release are additive, the previous version still works with the new schema. From the install folder:
 
 ```bash
-sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=1.4.3/' .env
-docker compose pull
-docker compose up -d
+cp -Rp previous/1.4.3/. .
+sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=1.4.3/' compose/.env
+(cd compose && docker compose up -d --wait)
 curl -fsS https://<admin host>/api/v1/health/ready
 ```
 
-Do **not** run `migrate` when rolling back. The extra columns and tables stay and are ignored by the older version.
+The extra columns and tables stay and are ignored by the older version. `up` runs the old release's `migrate`, which has nothing to apply.
 
 When a version-only rollback is not enough (a release note marked a migration as not additive, or data was damaged), restore the backup taken before the upgrade with `scripts/restore.sh` (see [backup-and-restore.md](backup-and-restore.md)). Orders taken since that backup must then be re-entered, which is why the pre-upgrade backup is taken right before upgrading.
 

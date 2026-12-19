@@ -146,7 +146,7 @@ describe('status changes', () => {
     expect(await count('app.audit_log where entity_id = $1', o.id)).toBe(5);
   });
 
-  it('confirms a payment once, with a reference for a bank transfer', async () => {
+  it('SEC-WH-07 confirms a payment once, with a reference for a bank transfer', async () => {
     const o = await place(await product(5), { paymentMethod: 'bank_transfer' });
     expect(must(await act(a.manager, o.id, 'payment/confirm'), 422).body.code).toBe(
       'REFERENCE_REQUIRED',
@@ -161,6 +161,12 @@ describe('status changes', () => {
     expect(
       await count(`app.audit_log where entity_id = $1 and action = 'payment.confirm'`, o.id),
     ).toBe(1);
+    const [row] = await env.sql<{ actor: string; at: Date }>(
+      `select actor_user_id as actor, created_at as at from app.audit_log
+        where entity_id = $1 and action = 'payment.confirm'`,
+      [o.id],
+    );
+    expect(row).toMatchObject({ actor: a.manager.userId, at: expect.any(Date) });
   });
 });
 

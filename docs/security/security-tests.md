@@ -2,7 +2,17 @@
 
 This plan lists the automated security tests the platform must pass: unauthorized access, cross-tenant access, privilege escalation, IDOR, invalid input, authentication abuse, payment webhook spoofing, file upload abuse and PostgreSQL row-level security (RLS). For each area it gives concrete test cases with their expected result, the tool that runs them and where they will live in the monorepo. Every test ID here (for example `SEC-RLS-04`) is the one referenced from the [controls checklist](./controls-checklist.md), which says which control each test proves; the threats behind the controls are in the [threat model](./threat-model.md). The general testing approach, test data and CI gates are in the [testing strategy](../testing/strategy.md).
 
-**Status: not built yet.** No test in this file exists in the product codebase. Some cases were run by throwaway Phase 0 proofs of concept on real PostgreSQL 16; those are marked "PoC-tested" and the PoC script is the starting point for the real test, which still has to be written against the real code:
+**Status (19 Dec 2026, roadmap task 33).** Most IDs are named by a test. `apps/api/test/security/test-ids.test.ts` fails when an ID in this file has neither a test nor a stated reason, and it holds the list of reasons (API keys, payment gateways, PgBouncer and rich text do not exist; SEC-XSS-02 and SEC-WH-08 are not written). The "Location" columns below are the original plan; tests also live next to their module (`apps/api/test/<module>/`, `packages/db/test/`), so search by ID.
+
+Narrower than the text of the case:
+
+- SEC-TEN-05: only the certificate question is tested; custom domains cannot be added yet.
+- SEC-TEN-06: the worker only sends mail rendered beforehand.
+- SEC-RLS-12 and 13: the worker's connection limit is not tested, and there are no cross-tenant functions yet.
+- SEC-RLS-15: one planted fault (a tenant table without FORCE), not one of each kind.
+- SEC-OPS-03: dependency scan only, no image scan.
+
+The design was first checked by throwaway Phase 0 proofs of concept on PostgreSQL 16; the "PoC evidence" notes below record them:
 
 - RLS spike, 33 of 33 checks passed, plus a CI audit query that caught 4 of 4 planted faults: `phase0-review/rls/` (`02-tests.mjs`, `03-audit.sql`).
 - Better Auth PoC, 24 of 24 HTTP tests passed after three fixes in our own code: `phase0-review/better-auth-poc/test/auth.test.ts`.
@@ -18,9 +28,9 @@ This plan lists the automated security tests the platform must pass: unauthorize
 | Playwright | Browser and full-stack tests through Caddy: XSS rendering, CSP, cookies on real hosts, headers, CSRF from a real foreign origin | `tests/e2e/security/*.spec.ts` |
 | CI scripts | Configuration checks (Compose, secrets, dependencies, images) | `.github/workflows/ci.yml`, `infrastructure/scripts/ci/` |
 
-Conventions (planned):
+Conventions:
 
-- Every test name starts with its ID, for example `it('SEC-IDOR-02 shopper A cannot open shopper B order', ...)`. A CI script, `infrastructure/scripts/ci/check-security-test-ids.ts`, fails the build if an ID listed in the controls checklist has no matching test.
+- Every test name starts with its ID, for example `it('SEC-IDOR-02 shopper A cannot open shopper B order', ...)`. `apps/api/test/security/test-ids.test.ts` fails if an ID in this file has no matching test and no stated reason.
 - Every security test seeds at least two tenants (A and B) through the factories in `packages/testing`, so "the other tenant" always exists and has data with known ids.
 - Route-wide tests (`SEC-AUTHZ-01`, `SEC-AUTHZ-02`, `SEC-AUTHZ-05`, `SEC-IDOR-01`) are generated from Nest's route metadata and the `@RequirePermission(...)` decorators, so a new route is tested without anyone remembering to add it. A route with no permission decorator and no explicit `@Public()` marker fails the build.
 - The integration database is a real PostgreSQL 18 service container (the production version; the Phase 0 proofs of concept ran on PostgreSQL 16.15) with migrations applied by `app_migrate`; tests never connect as a superuser for the code under test. Pooled-connection RLS tests also start PgBouncer in transaction mode.

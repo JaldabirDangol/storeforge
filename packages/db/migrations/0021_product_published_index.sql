@@ -1,0 +1,1 @@
+CREATE INDEX "product_published_idx" ON "app"."product" USING btree ("tenant_id","published_at","id") WHERE "app"."product"."status" = 'published';

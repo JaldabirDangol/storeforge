@@ -29,3 +29,11 @@ export const paymentUnavailable = () =>
 export const emailRequired = () =>
   problem(422, 'EMAIL_REQUIRED', 'Email is required', undefined, 'email');
 export const orderNotFound = () => problem(404, 'NOT_FOUND', 'Not Found', 'Order not found');
+/** Says nothing about why, so a blocked sender cannot tell which detail to change. */
+export const orderNotAccepted = () =>
+  problem(
+    422,
+    'ORDER_NOT_ACCEPTED',
+    'This order cannot be placed online',
+    'Contact the store to order.',
+  );

@@ -13,14 +13,12 @@
 #      database under its original name, with its owners and grants. The database
 #      roles must already exist (the postgres init script creates them on a new
 #      server from packages/db/sql).
-#   5. Runs the migrate job, so a restore of an older release comes up to date.
-#   6. Starts api and worker again.
+#   5. Copies the uploaded files in the snapshot (/media) back into the media volume.
+#      Files added since the snapshot are left in place; nothing is deleted.
+#   6. Runs the migrate job, so a restore of an older release comes up to date.
+#   7. Starts api and worker, waits until they are healthy and prints row counts.
 # If step 4 fails, the half-restored database is dropped and the old one is
 # renamed back, then api and worker are started on it.
-#
-# Uploaded files: the media volume is in the same snapshot under /media. Restore it
-# separately with restic while api and worker are stopped (see
-# docs/deployment/backup-and-restore.md).
 #
 # Asks for confirmation; set STOREFORGE_RESTORE_YES=1 to skip it (restore drills).
 # Settings come from the .env next to compose.yml. Override the compose file with
@@ -40,7 +38,10 @@ die() {
 
 [[ -f "$compose_file" ]] || die "compose file not found: $compose_file"
 
-dc() { docker compose -f "$compose_file" --profile backup "$@"; }
+compose_files=(-f "$compose_file")
+# Testing only: one more compose file layered on top (smoke-test-production.sh).
+if [[ -n "${COMPOSE_EXTRA_FILE:-}" ]]; then compose_files+=(-f "$COMPOSE_EXTRA_FILE"); fi
+dc() { docker compose "${compose_files[@]}" --profile backup "$@"; }
 restic_run() { dc run --rm -T restic "$@"; }
 # psql as the superuser over the container's local socket (peer authentication).
 psql_admin() { dc exec -T -u postgres postgres psql --no-psqlrc -v ON_ERROR_STOP=1 -d postgres "$@"; }
@@ -62,6 +63,14 @@ dump_name="${2:-}"
 [[ "$snapshot" =~ ^(latest|[0-9a-f]{8,64})$ ]] || die "snapshot must be 'latest' or a snapshot id, got: $snapshot"
 if [[ -n "$dump_name" && ! "$dump_name" =~ ^storeforge-[0-9]{8}T[0-9]{6}Z\.dump$ ]]; then
   die "dump file name must look like storeforge-20261217T023000Z.dump, got: $dump_name"
+fi
+
+# Pin "latest" to one id now, so a nightly backup that runs meanwhile cannot make
+# the database and the files come from different snapshots.
+if [[ "$snapshot" == latest ]]; then
+  snapshot="$(restic_run snapshots latest --host storeforge --tag storeforge --json |
+    sed -n 's/.*"short_id":"\([0-9a-f]*\)".*/\1/p')"
+  [[ -n "$snapshot" ]] || die "the repository has no storeforge snapshot"
 fi
 
 if [[ -z "$dump_name" ]]; then
@@ -124,11 +133,26 @@ restic_run dump --host storeforge "$snapshot" "/backups/$dump_name" |
 
 trap - ERR
 
+log "restoring uploaded files"
+if ! dc run --rm -T restore-media restore "$snapshot:/media" --host storeforge --target /restore-media; then
+  die "the database is restored but the uploaded files are not. api and worker are stopped. Fix the cause, run the restore-media step in docs/deployment/backup-and-restore.md, then 'docker compose up -d'."
+fi
+
 log "running migrations"
 if ! dc --profile tools run --rm migrate; then
   die "migrations failed. The restored '$db_name' is in place, the previous database is '$old_db', and api and worker are stopped. Fix the cause, run 'docker compose run --rm migrate', then 'docker compose up -d'."
 fi
 
-restart_services
+log "starting api and worker"
+dc up -d --wait --wait-timeout 240 api worker
+
+log "restored snapshot $snapshot, file $dump_name; check these against what you expect:"
+psql_admin -d "$db_name" -At -F ': ' >&2 <<'SQL'
+SELECT 'businesses', count(*) FROM app.organization;
+SELECT 'products', count(*) FROM app.product;
+SELECT 'orders', count(*) FROM app."order";
+SELECT 'customers', count(*) FROM app.customer;
+SELECT 'latest order', coalesce(max(created_at)::text, 'none') FROM app."order";
+SQL
 log "done. When the shop works, remove the old database yourself:"
 log "  docker compose exec -u postgres postgres dropdb '$old_db'"

@@ -41,6 +41,7 @@ export const ORDER_EVENT_TYPES = [
   'cancelled',
   'payment_confirmed',
   'note',
+  'refunded',
 ] as const;
 export type OrderEventType = (typeof ORDER_EVENT_TYPES)[number];
 
@@ -235,12 +236,15 @@ export const orderEvent = tenantTable(
     }),
     check(
       'order_event_type_check',
-      sql`${t.type} IN ('placed', 'confirmed', 'shipped', 'tracking_updated', 'delivered', 'cancelled', 'payment_confirmed', 'note')`,
+      sql`${t.type} IN ('placed', 'confirmed', 'shipped', 'tracking_updated', 'delivered', 'cancelled', 'payment_confirmed', 'note', 'refunded')`,
     ),
   ],
 );
 
-/** Money owed back after a paid order was cancelled. Paying it out is not tracked yet. */
+/**
+ * Money owed back after a paid order was cancelled. The money is sent outside the platform;
+ * staff record when it was (`paid_at`), the only columns that may change.
+ */
 export const refund = tenantTable(
   'refund',
   {
@@ -250,6 +254,9 @@ export const refund = tenantTable(
     currency: char('currency', { length: 3 }).notNull(),
     createdByUserId: uuid('created_by_user_id').notNull(),
     createdAt: createdAt(),
+    paidAt: timestamp('paid_at', { withTimezone: true, mode: 'date' }),
+    paidReference: text('paid_reference'),
+    paidByUserId: uuid('paid_by_user_id'),
   },
   (t) => [
     primaryKey({ name: 'refund_pkey', columns: [t.tenantId, t.id] }),
@@ -260,5 +267,26 @@ export const refund = tenantTable(
       foreignColumns: [order.tenantId, order.id],
     }),
     check('refund_amount_check', sql`${t.amount} BETWEEN 0 AND ${MAX_AMOUNT}`),
+  ],
+);
+
+/**
+ * A phone number or email address the store refuses orders from (threat model, fake cash on
+ * delivery orders). Values are stored as checkout compares them; see `blockedValue`.
+ */
+export const blockedContact = tenantTable(
+  'blocked_contact',
+  {
+    id: id(),
+    kind: text('kind').$type<'phone' | 'email'>().notNull(),
+    value: text('value').notNull(),
+    createdByUserId: uuid('created_by_user_id').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ name: 'blocked_contact_pkey', columns: [t.tenantId, t.id] }),
+    unique('blocked_contact_value_key').on(t.tenantId, t.kind, t.value),
+    check('blocked_contact_kind_check', sql`${t.kind} IN ('phone', 'email')`),
+    check('blocked_contact_value_check', sql`char_length(${t.value}) BETWEEN 3 AND 254`),
   ],
 );

@@ -21,7 +21,7 @@ let browserApi: OverviewApi | undefined;
 export function browserOverviewApi(): OverviewApi {
   browserApi ??= createOverviewApi(
     createApiClient({
-      baseUrl: window.location.origin,
+      baseUrl: globalThis.window?.location.origin ?? '',
       fetch: (request) => globalThis.fetch(request),
     }),
   );

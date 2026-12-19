@@ -55,6 +55,7 @@ export function fakeApi(
     createVariant: missing,
     updateVariant: missing,
     deleteVariant: missing,
+    createOption: missing,
     updateOption: missing,
     uploadImage: missing,
     reorderImages: missing,

@@ -102,7 +102,7 @@ describe('invoice page', () => {
               reference: 'NB-77',
               confirmedAt: '2026-12-19T05:00:00.000Z',
             },
-            refund: { amount: npr(235000) },
+            refund: { amount: npr(235000), paidAt: null },
           }),
         ),
       ),
