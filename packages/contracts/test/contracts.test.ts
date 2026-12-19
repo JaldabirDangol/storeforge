@@ -137,6 +137,8 @@ describe('Storefront', () => {
     name: 'Himal Sample Store',
     logoUrl: null,
     brandColor: null,
+    headingFont: null,
+    theme: null,
     promo: null,
     categories: [],
     contact: { phone: '+977 0000000000', email: 'hello@example.com' },
@@ -158,11 +160,13 @@ describe('Storefront', () => {
       'brandColor',
       'categories',
       'contact',
+      'headingFont',
       'logoUrl',
       'name',
       'promo',
       'returnsUrl',
       'social',
+      'theme',
     ]);
     expect(parsed.contact).toEqual(store.contact);
   });

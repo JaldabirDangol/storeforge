@@ -13,10 +13,13 @@ export {
 export {
   MAX_CHROMA,
   deriveStoreAccent,
+  describeStoreTheme,
   hexToOklch,
   storeThemeCss,
   type AccentFamily,
   type StoreAccent,
+  type StoreThemeTokens,
+  type ThemeTokenSet,
 } from './lib/store-theme.js';
 
 export { Avatar, initials, type AvatarProps } from './components/avatar.js';

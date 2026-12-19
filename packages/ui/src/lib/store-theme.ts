@@ -129,3 +129,55 @@ export function storeThemeCss(
     `@media (prefers-color-scheme: dark){:root:not([data-theme='light']) ${selector}{${dark}}}`,
   ].join('\n');
 }
+
+/** One theme's accent family as CSS `oklch()` strings, with the contrast of its label. */
+export interface ThemeTokenSet {
+  accent: string;
+  accentHover: string;
+  accentSubtle: string;
+  onAccent: string;
+  /** Contrast ratio of `onAccent` on `accent`, to two decimals; at least 4.5 by construction. */
+  contrast: number;
+  /** True when the accent differs from the merchant's colour (its lightness or chroma moved). */
+  adjusted: boolean;
+}
+
+/** The computed theme the storefront endpoint publishes (the data form of `storeThemeCss`). */
+export interface StoreThemeTokens {
+  /** The merchant's own colour, for banners, borders and the logo mark; never for text. */
+  brand: string;
+  /** Label colour that reads best on `brand`. */
+  onBrand: string;
+  light: ThemeTokenSet;
+  dark: ThemeTokenSet;
+}
+
+const near = (a: number, b: number) => Math.abs(a - b) < 0.005;
+
+function tokenSet(family: AccentFamily, brand: Oklch): ThemeTokenSet {
+  const contrast = contrastRatio(family.onAccent, family.accent);
+  return {
+    accent: formatOklch(family.accent),
+    accentHover: formatOklch(family.accentHover),
+    accentSubtle: formatOklch(family.accentSubtle),
+    onAccent: formatOklch(family.onAccent),
+    contrast: Math.round(contrast * 100) / 100,
+    adjusted: !near(family.accent.l, brand.l) || !near(family.accent.c, brand.c),
+  };
+}
+
+/**
+ * The store theme for a brand colour as plain data: the accent family for light and dark with the
+ * measured contrast of each label, plus the original colour kept as the decorative brand colour.
+ * Pure and deterministic. Returns null for anything that is not a hex colour.
+ */
+export function describeStoreTheme(brandHex: string): StoreThemeTokens | null {
+  const accent = deriveStoreAccent(brandHex);
+  if (!accent) return null;
+  return {
+    brand: formatOklch(accent.brand),
+    onBrand: formatOklch(accent.onBrand),
+    light: tokenSet(accent.light, accent.brand),
+    dark: tokenSet(accent.dark, accent.brand),
+  };
+}

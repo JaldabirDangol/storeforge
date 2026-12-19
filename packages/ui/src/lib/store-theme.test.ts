@@ -1,7 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { contrastRatio } from './contrast.js';
-import { MAX_CHROMA, deriveStoreAccent, hexToOklch, storeThemeCss } from './store-theme.js';
+import {
+  MAX_CHROMA,
+  deriveStoreAccent,
+  describeStoreTheme,
+  hexToOklch,
+  storeThemeCss,
+} from './store-theme.js';
 
 describe('hexToOklch', () => {
   it('converts sRGB hex to OKLCH', () => {
@@ -55,5 +61,30 @@ describe('storeThemeCss', () => {
   it('returns nothing for a missing or invalid colour', () => {
     expect(storeThemeCss(null)).toBe('');
     expect(storeThemeCss('</style><script>')).toBe('');
+  });
+});
+
+describe('describeStoreTheme', () => {
+  it.each(['#7a2e1f', '#ffd400', '#00ff66', '#000000', '#ffffff', '#1d4ed8'])(
+    'publishes a passing label contrast for both themes of %s',
+    (hex) => {
+      const theme = describeStoreTheme(hex);
+      expect(theme).not.toBeNull();
+      for (const set of [theme?.light, theme?.dark]) {
+        expect(set?.contrast).toBeGreaterThanOrEqual(4.5);
+        expect(set?.accent).toMatch(/^oklch\(/);
+      }
+    },
+  );
+
+  it('marks the accent as adjusted when the brand colour could not be used as it is', () => {
+    expect(describeStoreTheme('#ffd400')?.light.adjusted).toBe(true);
+    expect(describeStoreTheme('#ffd400')?.brand).toMatch(/^oklch\(/);
+  });
+
+  it('is deterministic, carries only oklch strings and rejects non-hex input', () => {
+    expect(describeStoreTheme('#7a2e1f')).toEqual(describeStoreTheme('#7A2E1F'));
+    expect(JSON.stringify(describeStoreTheme('#7a2e1f'))).not.toMatch(/#|<|;/);
+    expect(describeStoreTheme('};x{')).toBeNull();
   });
 });
