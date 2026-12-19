@@ -16,3 +16,14 @@ export {
   type PlatformOutboxKind,
   type TenantOutboxKind,
 } from './outbox.js';
+export {
+  PRODUCT_STATUSES,
+  category,
+  product,
+  productCategory,
+  productOption,
+  productOptionValue,
+  productVariant,
+  variantOptionValue,
+  type ProductStatus,
+} from './catalog.js';

@@ -64,6 +64,13 @@
       "when": 1797663191000,
       "tag": "0008_storefront_extras",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797664124129,
+      "tag": "0009_catalog",
+      "breakpoints": true
     }
   ]
 }

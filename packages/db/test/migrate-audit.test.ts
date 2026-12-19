@@ -22,16 +22,23 @@ describe('migrations', () => {
     expect(r.rows).toEqual([
       { relname: 'account', owner: 'app_owner', enabled: false, forced: false },
       { relname: 'audit_log', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'category', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'idempotency_key', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'invitation', owner: 'app_owner', enabled: false, forced: false },
       { relname: 'member', owner: 'app_owner', enabled: false, forced: false },
       { relname: 'organization', owner: 'app_owner', enabled: false, forced: false },
       { relname: 'outbox', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'product', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'product_category', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'product_option', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'product_option_value', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'product_variant', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'rate_limit', owner: 'app_owner', enabled: false, forced: false },
       { relname: 'session', owner: 'app_owner', enabled: false, forced: false },
       { relname: 'tenant_domain', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'tenant_settings', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'user', owner: 'app_owner', enabled: false, forced: false },
+      { relname: 'variant_option_value', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'verification', owner: 'app_owner', enabled: false, forced: false },
     ]);
   });
