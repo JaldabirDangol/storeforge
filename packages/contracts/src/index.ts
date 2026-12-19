@@ -9,6 +9,7 @@ export * from './idempotency.js';
 export * from './inventory.js';
 export * from './money.js';
 export * from './orders.js';
+export * from './overview.js';
 export * from './pagination.js';
 export * from './problem.js';
 export * from './settings.js';

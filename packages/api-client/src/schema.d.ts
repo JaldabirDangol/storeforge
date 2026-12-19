@@ -733,6 +733,23 @@ export interface paths {
     patch: operations['Orders_updateShipment'];
     trace?: never;
   };
+  '/api/v1/admin/overview/sales': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Revenue, orders and average order for the last 30 days, and cash still to collect */
+    get: operations['SalesOverview_sales'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/settings': {
     parameters: {
       query?: never;
@@ -1739,6 +1756,25 @@ export interface components {
     };
     OrderNoteRequest: {
       note: string;
+    };
+    SalesOverview: {
+      timezone: string;
+      current: components['schemas']['SalesPeriod'];
+      previous: components['schemas']['SalesPeriod'];
+      cashToCollect: {
+        amount: components['schemas']['Price'];
+        orders: number;
+        withCourier: number;
+      };
+    };
+    SalesPeriod: {
+      /** Format: date */
+      from: string;
+      /** Format: date */
+      to: string;
+      revenue: components['schemas']['Price'];
+      orders: number;
+      averageOrder: components['schemas']['Price'] | null;
     };
     StoreSettings: {
       storeName: string;
@@ -5411,6 +5447,53 @@ export interface operations {
       };
       /** @description INVALID_ORDER_STATE */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SalesOverview_sales: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The key figures */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SalesOverview'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
         headers: {
           [name: string]: unknown;
         };
