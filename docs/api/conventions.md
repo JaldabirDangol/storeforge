@@ -178,3 +178,24 @@ Settled here:
 - **Rates** are `{ amount, currency }` in minor units; the currency must equal the store's (422 `CURRENCY_MISMATCH`). A duplicate zone name is 409 `NAME_TAKEN`. Matching a shopper's district to a zone and picking a rate belongs to checkout (task 21).
 - **Audit.** Each write adds an `audit_log` row (`settings.update`, `theme.update`, `shipping_zone.create`, `.update`, `.delete`). Settings rows hold the names of the changed fields only, never the values, so bank details stay out of the audit data.
 
+
+### Cart (as built, Phase 2, task 20, API half)
+
+Code: `apps/api/src/modules/cart`, contracts in `packages/contracts/src/cart.ts`. Public store-host routes; no storefront screens yet.
+
+| Method and path | Notes |
+| --- | --- |
+| `GET /store/cart` | the cart, or an empty one with `expiresAt: null`; creates nothing |
+| `POST /store/cart` | creates an empty cart, or returns the existing one (201 both ways) |
+| `POST /store/cart/items` | `{ variantId, quantity? }`; adds to the line, creating the cart when needed |
+| `PATCH /store/cart/items/{itemId}` | `{ quantity }` (1 to 999); lowering is always allowed |
+| `DELETE /store/cart/items/{itemId}` | removes the line |
+
+- **Response:** every call returns the whole `Cart` (lines, `itemCount`, `subtotal`, `readyForCheckout`, `expiresAt`), with `Cache-Control: no-store`. Prices are the catalog's current ones; no request field carries a price. Delivery and discounts are added at checkout.
+- **Line status:** `ok`, `insufficient_stock` or `out_of_stock` (with `availableQuantity`), `unavailable` (unpublished, archived or deleted; no price, not in the subtotal).
+- **Errors:** 404 for a variant that is not a published product of this store, and for a line or cart that is not the caller's; 409 `INSUFFICIENT_STOCK` or `ITEM_UNAVAILABLE`; 422 `CART_FULL` (50 different items); 429 `RATE_LIMITED` with `Retry-After`.
+- **Identity:** `__Host-store_cart` cookie (`Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/`, 30 days, renewed by every change) holding 32 random bytes; only its SHA-256 is stored. A token the server did not issue is never adopted. Bearer cart tokens for native apps on the api host are not built.
+- **Origin:** on every `@StoreRoute()` the allowed origin is the store's own, `https://<request host>`. State-changing requests need `Sec-Fetch-Site: same-origin`, or without that header a matching `Origin`. Without a cookie, a request with neither header is allowed (not a browser); one naming another origin is refused.
+- **Limits:** per client address and store, 120 cart changes a minute and 60 new carts an hour, counted in `app.rate_limit`. Reads are not limited; the general `/store` limit is still open.
+- **Server rendering:** a server-side call must pass the shopper's `Cookie` and `X-Forwarded-Host`. Changes are best called by the browser directly; a server function that proxies them must also pass `Origin`, `Sec-Fetch-Site` and the client address, and hand `Set-Cookie` back.
+- **Audit:** shopper cart changes write no `audit_log` rows; the audit log records sensitive staff and account actions.

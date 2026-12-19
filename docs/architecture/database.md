@@ -147,6 +147,23 @@ Decisions where the plan left room:
 - **Ledger rows follow their variant.** Variants are deleted for real today (see the catalog section), and then their history goes too. When orders reference variants (task 21), variant removal becomes an archive and history stays.
 - **Not built yet:** low-stock alerts (the partial index `inventory_level_low_idx` on `available <= 10` is in place for them), stock locations, bulk import of counts, and any dashboard screen.
 
+#### Cart (API built in Phase 2, roadmap task 20)
+
+Migration `0013_cart`, schema in `packages/db/src/schema/cart.ts`, code in `apps/api/src/modules/cart`. Two tenant tables with RLS enabled and forced, `app_user` read/write. `packages/db/test/cart.test.ts` proves isolation and the foreign key behaviour in SQL.
+
+| Table | Holds | Rules the database enforces |
+| --- | --- | --- |
+| `cart` | `token_hash` (SHA-256 of the cookie token), `customer_id` (NULL for guests), `expires_at` | `unique (tenant_id, token_hash)`; the hash is 64 hex characters |
+| `cart_item` | `cart_id`, `variant_id`, `quantity`, plus `product_title` and `variant_label` as they were when added | one line per variant per cart; quantity 1 to 999; composite keys to `cart` (cascade) and to `product_variant` (`on delete set null (variant_id)`) |
+
+Decisions where the plan left room:
+
+- **No prices in the cart.** Every response reads price, stock and publication state from the catalog and inventory.
+- **Variant deletion does not block on carts.** The catalog section above expected `restrict` and an archive for variants referenced by carts. A guest's cart should not stop staff from deleting a variant, so the line keeps its row, loses `variant_id` and is shown as unavailable. Order lines (task 21) still need their own rule.
+- **The `set null (variant_id)` column list is hand-edited into the migration:** drizzle-kit writes plain `set null`, which would also null `tenant_id`.
+- **`customer_id` has no foreign key yet.** Task 22 adds the `customer` table, the composite key and the merge of a guest cart on sign-in.
+- **Expiry:** 30 days after the last change. Expired carts are treated as missing; creating a new cart also deletes up to 100 expired carts of that store. There is no scheduled purge.
+
 #### Issue 1: Drizzle 1.0 RC or stable
 
 Use stable Drizzle: pin `drizzle-orm` 0.45.4 and `drizzle-kit` 0.31.11 exactly, and move to 1.0 as one planned task after 1.0 is final. Everything our schema needs works on 0.45.4, including RLS policies in migrations; I checked it against a real PostgreSQL database.
