@@ -48,6 +48,7 @@ export interface SellableVariant {
   productTitle: string;
   productSlug: string;
   label: string | null;
+  sku: string | null;
   priceAmount: number;
   compareAtAmount: number | null;
   currency: string;
@@ -288,6 +289,7 @@ export class CatalogService {
       .select({
         variantId: productVariant.id,
         slug: product.slug,
+        sku: productVariant.sku,
         priceAmount: productVariant.priceAmount,
         compareAtAmount: productVariant.compareAtAmount,
         currency: productVariant.currency,
@@ -312,6 +314,7 @@ export class CatalogService {
         productTitle: info.productTitle,
         productSlug: price.slug,
         label: info.label,
+        sku: price.sku,
         priceAmount: price.priceAmount,
         compareAtAmount: price.compareAtAmount,
         currency: price.currency,

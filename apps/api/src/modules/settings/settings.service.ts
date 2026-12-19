@@ -219,6 +219,46 @@ export class SettingsService {
     }
   }
 
+  /**
+   * The rates checkout offers an address, inside its transaction. The most specific zones win:
+   * those naming the district, else those naming the province, else those naming no region.
+   */
+  async deliveryOptions(
+    tx: TenantTx,
+    province: string,
+    district: string,
+  ): Promise<{ rateId: string; zoneName: string; rateName: string; amount: number }[]> {
+    const zones = await tx
+      .select({ id: shippingZone.id, name: shippingZone.name, regions: shippingZone.regions })
+      .from(shippingZone)
+      .where(eq(shippingZone.active, true))
+      .orderBy(asc(shippingZone.position), asc(shippingZone.name), asc(shippingZone.id));
+    const names = (place: string) => (z: (typeof zones)[number]) =>
+      z.regions.some((r) => r.trim().toLowerCase() === place.trim().toLowerCase());
+    let matched = zones.filter(names(district));
+    if (matched.length === 0) matched = zones.filter(names(province));
+    if (matched.length === 0) matched = zones.filter((z) => z.regions.length === 0);
+    if (matched.length === 0) return [];
+    const rates = await tx
+      .select()
+      .from(shippingRate)
+      .where(eq(shippingRate.active, true))
+      .orderBy(asc(shippingRate.position), asc(shippingRate.name), asc(shippingRate.id));
+    return matched.flatMap((z) =>
+      rates
+        .filter((r) => r.zoneId === z.id)
+        .map((r) => ({ rateId: r.id, zoneName: z.name, rateName: r.name, amount: r.amount })),
+    );
+  }
+
+  /** The store's bank transfer text; null means bank transfer is not offered. */
+  async bankTransferInstructions(tx: TenantTx): Promise<string | null> {
+    const [row] = await tx
+      .select({ text: tenantSettings.bankTransferInstructions })
+      .from(tenantSettings);
+    return row?.text?.trim() || null;
+  }
+
   /** The active delivery zones and rates a shopper may see before checkout. */
   async publicDelivery(tenantId: string): Promise<StoreDeliveryZone[]> {
     return this.tenantDb.run({ tenantId }, async (tx) => {

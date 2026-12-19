@@ -1,9 +1,11 @@
 import { Module, type DynamicModule } from '@nestjs/common';
 import { CartModule } from './modules/cart/index.js';
+import { CheckoutModule } from './modules/checkout/index.js';
 import { CatalogModule } from './modules/catalog/index.js';
 import { CustomersModule } from './modules/customers/index.js';
 import { DiscountsModule } from './modules/discounts/index.js';
 import { InventoryModule } from './modules/inventory/index.js';
+import { OrdersModule } from './modules/orders/index.js';
 import { SettingsModule } from './modules/settings/index.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { StorefrontModule } from './modules/storefront/storefront.module.js';
@@ -34,9 +36,11 @@ export class AppModule {
         TenancyModule,
         HealthModule,
         CartModule,
+        CheckoutModule,
         CatalogModule,
         InventoryModule,
         DiscountsModule,
+        OrdersModule,
         SettingsModule,
         StorefrontModule,
         CustomersModule,

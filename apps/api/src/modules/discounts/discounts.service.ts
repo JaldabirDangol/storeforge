@@ -16,7 +16,7 @@ import {
   type TenantDb,
   type TenantTx,
 } from '@storeforge/db';
-import { and, desc, eq, ilike, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, ilike, sql } from 'drizzle-orm';
 import type pg from 'pg';
 import { z } from 'zod';
 import type { TenantContextOf } from '../../platform/auth/index.js';
@@ -140,6 +140,22 @@ export class DiscountsService {
       createdAt: now,
     });
     return { discountId: row.id, code: row.code, amount: result.amount, currency: row.currency };
+  }
+
+  /**
+   * Gives back the use an order's code took, when the order is cancelled. The redemption row stays
+   * (it is history), so the caller must make sure this runs once per order.
+   */
+  async release(tx: TenantTx, orderId: string): Promise<void> {
+    const [used] = await tx
+      .select({ discountId: discountRedemption.discountId })
+      .from(discountRedemption)
+      .where(eq(discountRedemption.orderId, orderId));
+    if (!used) return;
+    await tx
+      .update(discount)
+      .set({ usedCount: sql`${discount.usedCount} - 1` })
+      .where(and(eq(discount.id, used.discountId), gt(discount.usedCount, 0)));
   }
 
   private async findByCode(tx: TenantTx, code: string, lock: boolean): Promise<Row | undefined> {

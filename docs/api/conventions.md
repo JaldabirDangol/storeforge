@@ -230,6 +230,55 @@ Settled here:
 - No `ETag`: two staff editing one code is last write wins.
 
 
+### Customers (as built, Phase 2, task 25)
+
+Read only, permission `customers:read` (owner, admin, manager).
+
+| Endpoint | Behaviour |
+| --- | --- |
+| `GET /admin/customers` | shopper accounts, newest first, cursor pagination, `q` (name, email, account or order phone). Each row carries `phone`, `district`, `orderCount`, `totalSpent`, `lastOrderAt`. Cancelled orders are not counted |
+| `GET /admin/customers/{id}` | the same plus `lastAddress` (delivery address of the latest order) |
+| `GET /admin/customers/{id}/orders` | newest first, cursor pagination |
+
+A customer's orders are those on the account plus guest orders (no account) with the same email in any letter case, marked `guest: true`. An account exists only for a verified address. Guests who never signed in are not listed. Differences from [screens](../design/screens.md): no list filters or column sorting, and no saved addresses (none are stored yet). Export (`customers:export`) is not built.
+
+### Checkout (as built, Phase 2, task 21)
+
+Code: `apps/api/src/modules/checkout`, contracts in `packages/contracts/src/checkout.ts`, storefront pages `/checkout` and `/orders/{orderId}`. Store host only; guests and signed-in shoppers.
+
+| Method and path | Notes |
+| --- | --- |
+| `POST /store/checkout/quote` | `{ province?, district?, rateId?, discountCode? }`; lines, delivery options, discount (or `discountError`), total, payment methods. Writes nothing |
+| `POST /store/checkout` | `Idempotency-Key` required; address, `rateId`, `paymentMethod` (`cod`, `bank_transfer`), `discountCode?`, `expectedTotal?`; 201 `{ orderId, number, accessToken }` |
+| `GET /store/orders/{orderId}` | token in the `X-Order-Token` header, valid 30 days; a wrong token or another store's order is 404 |
+
+- **One transaction** locks the cart, re-prices it, takes stock, takes the next order number of the store, writes `order`, `order_line`, `payment` (status `pending`) and the discount redemption, empties the cart, writes the `order.place` audit row (no personal data) and completes the idempotency key. So a retry cannot place a second order, even after a crash.
+- **Money.** The server computes every amount; unknown body fields are 422. `expectedTotal` only refuses (409 `PRICE_CHANGED`). A discount applies to items, never delivery.
+- **Delivery.** Zones naming the district apply; else those naming the province; else those with no regions. Names match ignoring case. Bank transfer is offered only when the store has instructions.
+- **Errors:** 409 `CART_EMPTY`, `ITEM_UNAVAILABLE`, `INSUFFICIENT_STOCK`, `PRICE_CHANGED`; 422 `DELIVERY_UNAVAILABLE`, `PAYMENT_UNAVAILABLE`, `EMAIL_REQUIRED` (guest), `DISCOUNT_NOT_APPLICABLE`.
+- **Limits** (429 with `Retry-After`), per client address and store: 120 quotes a minute, 20 code tries per 10 minutes, 20 orders per 10 minutes, 60 order views a minute. Cash on delivery: 5 orders a day per phone number and store.
+- **Planned, not built:** the outbox row (task 26), claiming guest orders at sign-in (task 22 hook), the token link in email, district dropdowns. The stored idempotency response holds the access token for 24 hours.
+
+### Order management (as built, Phase 2, task 23)
+
+Code: `apps/api/src/modules/orders`, contracts in `packages/contracts/src/orders.ts`, dashboard `/admin/orders`. Migration `0019_orders_admin` adds `order_event` (append-only), `fulfillment` and `refund`, and lets the api change only the status columns of `order` and `payment`.
+
+| Endpoint | Permission | Behaviour |
+| --- | --- | --- |
+| `GET /admin/orders` | `orders:read` | newest first, cursor pagination; `q` (number, name, phone, email), `status`, `fulfillment` (`to_ship`, `out_for_delivery`, `delivered`), `paymentMethod`, `paymentStatus`, `from`, `to` (days in the store's time zone). No sort parameter |
+| `GET /admin/orders/{id}` | `orders:read` | lines, address, payment, shipment, refund due, history |
+| `POST .../confirm` | `orders:fulfil` | `pending` to `confirmed` |
+| `POST .../ship` | `orders:fulfil` | `{ courier?, trackingNumber? }`; a confirmed order goes out for delivery |
+| `PATCH .../fulfillment` | `orders:fulfil` | corrects courier or tracking number |
+| `POST .../deliver` | `orders:fulfil` | out for delivery to delivered; the order becomes `fulfilled` |
+| `POST .../cancel` | `orders:refund` | `{ reason? }`; any order not delivered. Restocks, gives back the discount use, records a `refund` if it was paid |
+| `POST .../payment/confirm` | `payments:confirm` | `{ reference? }`, required for a bank transfer (422 `REFERENCE_REQUIRED`); also marks COD collected |
+| `POST .../notes` | `orders:fulfil` | `{ note }`, kept in the history (not in the audit log) |
+
+- An action the order's state does not allow is 409 `INVALID_ORDER_STATE`. Every change locks the order row, so concurrent requests run in turn and a cancel restocks once. The change, its `order_event` and its audit row are one transaction.
+- The shopper's order page shows the delivery state, courier, tracking number and whether payment was received.
+- **Not built:** emails (task 26), invoice (24), returns and paying out refunds, bulk actions, label printing, tab counts, the separate verify-payment sheet. Shipping is not blocked while a bank transfer is unpaid. Orders placed before 0019 have no `placed` history entry.
+
 ### Storefront pages (as built, Phase 2, task 19)
 
 Public, read-only, on a store host only (the host names the store). Published categories and products only; anything else is 404. Contracts: `packages/contracts/src/storefront-pages.ts`.

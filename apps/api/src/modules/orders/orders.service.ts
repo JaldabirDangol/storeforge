@@ -1,0 +1,388 @@
+import { Inject, Injectable } from '@nestjs/common';
+import type {
+  AdminOrder,
+  AdminOrderListQuery,
+  AdminOrderSummary,
+  ConfirmPaymentRequest,
+  Page,
+  ShipmentDetails,
+} from '@storeforge/contracts';
+import {
+  auditLog,
+  createTenantDb,
+  fulfillment,
+  order,
+  orderEvent,
+  orderLine,
+  payment,
+  refund,
+  tenantSettings,
+  type OrderEventType,
+  type TenantDb,
+  type TenantTx,
+} from '@storeforge/db';
+import { and, asc, desc, eq, ilike, inArray, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
+import type pg from 'pg';
+import { z } from 'zod';
+import type { TenantContextOf } from '../../platform/auth/index.js';
+import { PG_POOL } from '../../platform/db/index.js';
+import { buildPage, cursorCodec } from '../../platform/http/index.js';
+import { DiscountsService } from '../discounts/index.js';
+import { InventoryService } from '../inventory/index.js';
+import * as problems from './problems.js';
+
+// Numbers are unique per store and only grow, so they are the whole keyset.
+const cursors = cursorCodec('admin.orders', z.int32());
+
+type OrderRow = typeof order.$inferSelect;
+type PaymentRow = typeof payment.$inferSelect;
+type ShipmentRow = typeof fulfillment.$inferSelect;
+
+interface Locked {
+  row: OrderRow;
+  paid: PaymentRow;
+  shipment: ShipmentRow | undefined;
+}
+
+/**
+ * Staff work on placed orders. Every change locks the order row first, so two requests on one
+ * order run one after the other and the second sees what the first did; the change, its history
+ * event and its audit row are one transaction.
+ */
+@Injectable()
+export class OrdersService {
+  private readonly tenantDb: TenantDb;
+
+  constructor(
+    @Inject(PG_POOL) pool: pg.Pool,
+    private readonly inventory: InventoryService,
+    private readonly discounts: DiscountsService,
+  ) {
+    this.tenantDb = createTenantDb(pool);
+  }
+
+  async list(ctx: TenantContextOf, query: AdminOrderListQuery): Promise<Page<AdminOrderSummary>> {
+    const after = cursors.decode(query.cursor);
+    const rows = await this.tenantDb.run(ctx, async (tx) => {
+      const filters: (SQL | undefined)[] = [
+        after === undefined ? undefined : lt(order.number, after),
+        query.status && eq(order.status, query.status),
+        query.paymentMethod && eq(payment.method, query.paymentMethod),
+        query.paymentStatus && eq(payment.status, query.paymentStatus),
+        query.q === undefined ? undefined : search(query.q),
+      ];
+      if (query.fulfillment === 'to_ship') {
+        filters.push(isNull(fulfillment.id), inArray(order.status, ['pending', 'confirmed']));
+      } else if (query.fulfillment) {
+        filters.push(
+          eq(fulfillment.status, query.fulfillment),
+          sql`${order.status} <> 'cancelled'`,
+        );
+      }
+      if (query.from || query.to) {
+        const [settings] = await tx
+          .select({ timezone: tenantSettings.timezone })
+          .from(tenantSettings);
+        const zone = settings?.timezone ?? 'Asia/Kathmandu';
+        if (query.from) {
+          filters.push(
+            sql`${order.createdAt} >= (${query.from}::date)::timestamp at time zone ${zone}`,
+          );
+        }
+        if (query.to) {
+          filters.push(
+            sql`${order.createdAt} < (${query.to}::date + 1)::timestamp at time zone ${zone}`,
+          );
+        }
+      }
+      return tx
+        .select({ row: order, paid: payment, shipped: fulfillment.status })
+        .from(order)
+        .innerJoin(payment, eq(payment.orderId, order.id))
+        .leftJoin(fulfillment, eq(fulfillment.orderId, order.id))
+        .where(and(...filters))
+        .orderBy(desc(order.number))
+        .limit(query.limit + 1);
+    });
+    const page = buildPage(rows, query.limit, (r) => r.row.number, cursors);
+    return {
+      page: page.page,
+      data: page.data.map(({ row, paid, shipped }) => ({
+        id: row.id,
+        number: row.number,
+        createdAt: row.createdAt.toISOString(),
+        name: row.name,
+        phone: row.phone,
+        status: row.status,
+        fulfillmentStatus: shipped,
+        paymentMethod: paid.method,
+        paymentStatus: paid.status,
+        total: { amount: row.total, currency: row.currency },
+      })),
+    };
+  }
+
+  get(ctx: TenantContextOf, id: string): Promise<AdminOrder> {
+    return this.tenantDb.run(ctx, (tx) => this.detail(tx, id));
+  }
+
+  confirm(ctx: TenantContextOf, id: string): Promise<AdminOrder> {
+    return this.change(ctx, id, async (tx, { row }) => {
+      if (row.status !== 'pending') {
+        throw problems.invalidState('Only a pending order can be confirmed.');
+      }
+      await this.setStatus(tx, id, 'confirmed');
+      await this.record(tx, ctx, id, 'order.confirm', 'confirmed');
+    });
+  }
+
+  ship(ctx: TenantContextOf, id: string, input: ShipmentDetails): Promise<AdminOrder> {
+    return this.change(ctx, id, async (tx, { row, shipment }) => {
+      if (row.status !== 'confirmed' || shipment) {
+        throw problems.invalidState('Only a confirmed order that has not shipped can be shipped.');
+      }
+      const details = {
+        courier: input.courier ?? null,
+        trackingNumber: input.trackingNumber ?? null,
+      };
+      await tx.insert(fulfillment).values({ tenantId: ctx.tenantId, orderId: id, ...details });
+      await this.record(tx, ctx, id, 'order.ship', 'shipped', { data: details });
+    });
+  }
+
+  /** Corrects the courier or tracking number; only the fields sent change. */
+  updateShipment(ctx: TenantContextOf, id: string, input: ShipmentDetails): Promise<AdminOrder> {
+    return this.change(ctx, id, async (tx, { row, shipment }) => {
+      if (!shipment || row.status === 'cancelled') {
+        throw problems.invalidState('This order has no shipment to change.');
+      }
+      const details = {
+        courier: input.courier === undefined ? shipment.courier : input.courier,
+        trackingNumber:
+          input.trackingNumber === undefined ? shipment.trackingNumber : input.trackingNumber,
+      };
+      await tx
+        .update(fulfillment)
+        .set({ ...details, updatedAt: new Date() })
+        .where(eq(fulfillment.orderId, id));
+      await this.record(tx, ctx, id, 'order.tracking', 'tracking_updated', { data: details });
+    });
+  }
+
+  deliver(ctx: TenantContextOf, id: string): Promise<AdminOrder> {
+    return this.change(ctx, id, async (tx, { row, shipment }) => {
+      if (row.status !== 'confirmed' || shipment?.status !== 'out_for_delivery') {
+        throw problems.invalidState('Only an order out for delivery can be marked delivered.');
+      }
+      const now = new Date();
+      await tx
+        .update(fulfillment)
+        .set({ status: 'delivered', deliveredAt: now, updatedAt: now })
+        .where(eq(fulfillment.orderId, id));
+      await this.setStatus(tx, id, 'fulfilled');
+      await this.record(tx, ctx, id, 'order.deliver', 'delivered');
+    });
+  }
+
+  /**
+   * Cancels an order that was not delivered: the stock returns, the discount use is given back and
+   * a paid order gets a refund record. The row lock and the status check make this happen once.
+   */
+  cancel(ctx: TenantContextOf, id: string, reason: string | undefined): Promise<AdminOrder> {
+    return this.change(ctx, id, async (tx, { row, paid }) => {
+      if (row.status !== 'pending' && row.status !== 'confirmed') {
+        throw problems.invalidState('A delivered or cancelled order cannot be cancelled.');
+      }
+      await this.setStatus(tx, id, 'cancelled');
+      const lines = await tx.select().from(orderLine).where(eq(orderLine.orderId, id));
+      await this.inventory.restock(
+        tx,
+        ctx.tenantId,
+        // A deleted variant has no stock to return to.
+        lines.flatMap((l) =>
+          l.variantId ? [{ variantId: l.variantId, quantity: l.quantity }] : [],
+        ),
+        { type: 'order', id },
+        ctx.userId,
+      );
+      await this.discounts.release(tx, id);
+      if (paid.status === 'paid') {
+        await tx.insert(refund).values({
+          tenantId: ctx.tenantId,
+          orderId: id,
+          amount: paid.amount,
+          currency: paid.currency,
+          createdByUserId: ctx.userId,
+        });
+      }
+      await this.record(tx, ctx, id, 'order.cancel', 'cancelled', { note: reason });
+    });
+  }
+
+  /** Marks a bank transfer or cash on delivery payment as received. */
+  confirmPayment(
+    ctx: TenantContextOf,
+    id: string,
+    input: ConfirmPaymentRequest,
+  ): Promise<AdminOrder> {
+    return this.change(ctx, id, async (tx, { row, paid }) => {
+      if (row.status === 'cancelled' || paid.status === 'paid') {
+        throw problems.invalidState('This order is cancelled or already paid.');
+      }
+      if (paid.method === 'bank_transfer' && !input.reference) throw problems.referenceRequired();
+      const now = new Date();
+      await tx
+        .update(payment)
+        .set({
+          status: 'paid',
+          reference: input.reference ?? null,
+          confirmedByUserId: ctx.userId,
+          confirmedAt: now,
+          updatedAt: now,
+        })
+        .where(eq(payment.orderId, id));
+      await this.record(tx, ctx, id, 'payment.confirm', 'payment_confirmed', {
+        data: { method: paid.method, amount: paid.amount, reference: input.reference ?? null },
+      });
+    });
+  }
+
+  addNote(ctx: TenantContextOf, id: string, note: string): Promise<AdminOrder> {
+    return this.change(ctx, id, (tx) =>
+      // The note's text stays out of the audit log: it may hold personal data.
+      this.record(tx, ctx, id, 'order.note', 'note', { note }),
+    );
+  }
+
+  /** Locks the order, applies `apply` and returns the order as it now is. */
+  private change(
+    ctx: TenantContextOf,
+    id: string,
+    apply: (tx: TenantTx, locked: Locked) => Promise<void>,
+  ): Promise<AdminOrder> {
+    return this.tenantDb.run(ctx, async (tx) => {
+      const [row] = await tx.select().from(order).where(eq(order.id, id)).for('update');
+      if (!row) throw problems.notFound();
+      // Read after the lock: what a request we waited for committed is visible now.
+      const [paid] = await tx.select().from(payment).where(eq(payment.orderId, id));
+      const [shipment] = await tx.select().from(fulfillment).where(eq(fulfillment.orderId, id));
+      await apply(tx, { row, paid: paid!, shipment });
+      return this.detail(tx, id);
+    });
+  }
+
+  private async setStatus(tx: TenantTx, id: string, status: OrderRow['status']): Promise<void> {
+    await tx.update(order).set({ status, updatedAt: new Date() }).where(eq(order.id, id));
+  }
+
+  private async record(
+    tx: TenantTx,
+    ctx: TenantContextOf,
+    orderId: string,
+    action: string,
+    type: OrderEventType,
+    { note, data = {} }: { note?: string | undefined; data?: Record<string, unknown> } = {},
+  ): Promise<void> {
+    await tx.insert(orderEvent).values({
+      tenantId: ctx.tenantId,
+      orderId,
+      type,
+      actorUserId: ctx.userId,
+      note: note ?? null,
+    });
+    await tx.insert(auditLog).values({
+      tenantId: ctx.tenantId,
+      actorUserId: ctx.userId,
+      action,
+      entityType: 'order',
+      entityId: orderId,
+      data,
+    });
+  }
+
+  private async detail(tx: TenantTx, id: string): Promise<AdminOrder> {
+    const [row] = await tx.select().from(order).where(eq(order.id, id));
+    if (!row) throw problems.notFound();
+    const lines = await tx
+      .select()
+      .from(orderLine)
+      .where(eq(orderLine.orderId, id))
+      .orderBy(asc(orderLine.position));
+    const [paid] = await tx.select().from(payment).where(eq(payment.orderId, id));
+    const [shipment] = await tx.select().from(fulfillment).where(eq(fulfillment.orderId, id));
+    const [owed] = await tx.select().from(refund).where(eq(refund.orderId, id));
+    const events = await tx
+      .select()
+      .from(orderEvent)
+      .where(eq(orderEvent.orderId, id))
+      .orderBy(asc(orderEvent.createdAt), asc(orderEvent.id));
+    const money = (amount: number) => ({ amount, currency: row.currency });
+    return {
+      id: row.id,
+      number: row.number,
+      createdAt: row.createdAt.toISOString(),
+      status: row.status,
+      customerId: row.customerId,
+      email: row.email,
+      name: row.name,
+      phone: row.phone,
+      province: row.province,
+      district: row.district,
+      municipality: row.municipality,
+      street: row.street,
+      landmark: row.landmark,
+      lines: lines.map((l) => ({
+        productTitle: l.productTitle,
+        variantLabel: l.variantLabel,
+        sku: l.sku,
+        unitPrice: money(l.unitPrice),
+        quantity: l.quantity,
+        lineTotal: money(l.lineTotal),
+      })),
+      subtotal: money(row.subtotal),
+      discount: row.discountCode
+        ? { code: row.discountCode, amount: money(row.discountAmount) }
+        : null,
+      delivery: {
+        zoneName: row.deliveryZoneName,
+        rateName: row.deliveryRateName,
+        price: money(row.deliveryAmount),
+      },
+      total: money(row.total),
+      payment: {
+        method: paid!.method,
+        status: paid!.status,
+        reference: paid!.reference,
+        confirmedAt: paid!.confirmedAt?.toISOString() ?? null,
+        instructions: paid!.instructions,
+      },
+      fulfillment: shipment
+        ? {
+            status: shipment.status,
+            courier: shipment.courier,
+            trackingNumber: shipment.trackingNumber,
+            shippedAt: shipment.shippedAt.toISOString(),
+            deliveredAt: shipment.deliveredAt?.toISOString() ?? null,
+          }
+        : null,
+      refund: owed ? { amount: money(owed.amount), createdAt: owed.createdAt.toISOString() } : null,
+      events: events.map((e) => ({
+        type: e.type,
+        note: e.note,
+        createdAt: e.createdAt.toISOString(),
+      })),
+    };
+  }
+}
+
+/** By order number (`1042` or `#1042`), or part of the name, email or phone. */
+function search(q: string): SQL | undefined {
+  const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+  const digits = /^#?(\d{1,9})$/.exec(q)?.[1];
+  return or(
+    digits === undefined ? undefined : eq(order.number, Number(digits)),
+    ilike(order.name, like),
+    ilike(order.email, like),
+    ilike(order.phone, like),
+  );
+}

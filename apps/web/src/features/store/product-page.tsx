@@ -2,6 +2,7 @@ import type { StoreProduct, StoreVariant } from '@storeforge/contracts';
 import { Breadcrumbs, Button, Money, formatMoney } from '@storeforge/ui';
 import { Link } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
+import { addCartItem } from './cart-client';
 import { ProductGrid } from './product-card';
 import { ProductImage } from './product-image';
 
@@ -120,17 +121,30 @@ function Delivery({ zones }: { zones: StoreProduct['delivery'] }) {
   );
 }
 
-/**
- * TODO(task 20, cart): wire this to the cart API with `variantId`. It is disabled until then,
- * and says so.
- */
-function AddToBag({ variantId, soldOut }: { variantId: string; soldOut: boolean }) {
+/** Adds one unit and says what happened. */
+async function addToBag(variantId: string): Promise<string> {
+  const cart = await addCartItem(variantId);
+  if (!cart) return 'Could not add to your bag. Try again.';
+  const line = cart.lines.find((l) => l.variantId === variantId);
+  if (line && line.status !== 'ok') return 'There is not enough stock for that many.';
+  return `Added. Your bag has ${cart.itemCount} ${cart.itemCount === 1 ? 'item' : 'items'}.`;
+}
+
+function AddToBag({
+  soldOut,
+  busy,
+  onAdd,
+}: {
+  soldOut: boolean;
+  busy: boolean;
+  onAdd: () => void;
+}) {
   return (
     <Button
       variant="primary"
       size="lg"
-      disabled
-      data-variant-id={variantId}
+      disabled={soldOut || busy}
+      onClick={onAdd}
       aria-describedby="add-to-bag-note"
       className="h-13 w-full"
     >
@@ -146,12 +160,22 @@ export function ProductView({
   product: StoreProduct;
   returnsUrl: string | null;
 }) {
+  const [busy, setBusy] = useState(false);
+  const [added, setAdded] = useState<{ variantId: string; message: string }>();
   const [selectedId, setSelectedId] = useState(
     () => (product.variants.find((v) => v.inStock) ?? product.variants[0]!).id,
   );
   const variant = product.variants.find((v) => v.id === selectedId) ?? product.variants[0]!;
   const { category } = product;
 
+  const onAdd = () => {
+    const variantId = variant.id;
+    setBusy(true);
+    void addToBag(variantId).then((message) => {
+      setAdded({ variantId, message });
+      setBusy(false);
+    });
+  };
   return (
     <div className="flex flex-col gap-10 pb-20 md:pb-0">
       <Breadcrumbs
@@ -216,10 +240,10 @@ export function ProductView({
           </p>
           <div className="flex flex-col gap-2">
             <div className="hidden md:block">
-              <AddToBag variantId={variant.id} soldOut={!variant.inStock} />
+              <AddToBag soldOut={!variant.inStock} busy={busy} onAdd={onAdd} />
             </div>
-            <p id="add-to-bag-note" className="text-sm text-text-secondary">
-              Online ordering is not open yet.
+            <p id="add-to-bag-note" aria-live="polite" className="text-sm text-text-secondary">
+              {added?.variantId === variant.id ? added.message : 'Checkout is not open yet.'}
             </p>
           </div>
           <Delivery zones={product.delivery} />
@@ -248,7 +272,12 @@ export function ProductView({
       <div className="fixed inset-x-0 bottom-0 z-10 flex items-center gap-4 border-t border-border bg-surface px-4 py-3 md:hidden">
         <p className="shrink-0 text-base font-semibold">{formatMoney(variant.price)}</p>
         <div className="min-w-0 flex-1">
-          <AddToBag variantId={variant.id} soldOut={!variant.inStock} />
+          {added?.variantId === variant.id ? (
+            <p aria-hidden="true" className="mb-1 text-sm text-text-secondary">
+              {added.message}
+            </p>
+          ) : null}
+          <AddToBag soldOut={!variant.inStock} busy={busy} onAdd={onAdd} />
         </div>
       </div>
     </div>

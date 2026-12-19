@@ -1,0 +1,103 @@
+/** Browser-side client for `/api/v1/admin/orders`, through the typed api-client. */
+import { createApiClient, type ApiClient, type components } from '@storeforge/api-client';
+import { toResult, type ApiResult, type Page, type StaffMe } from '../catalog/api';
+
+export type AdminOrder = components['schemas']['AdminOrder'];
+export type AdminOrderSummary = components['schemas']['AdminOrderSummary'];
+export type Shipment = components['schemas']['ShipmentDetails'];
+
+export interface OrderListParams {
+  q?: string;
+  fulfillment?: 'to_ship' | 'out_for_delivery' | 'delivered';
+  status?: AdminOrder['status'];
+  paymentMethod?: AdminOrder['payment']['method'];
+  paymentStatus?: AdminOrder['payment']['status'];
+  from?: string;
+  to?: string;
+  cursor?: string;
+}
+
+export type OrderAction =
+  | { type: 'confirm' | 'deliver' | 'cancel' }
+  | { type: 'ship' | 'tracking'; shipment: Shipment }
+  | { type: 'pay'; reference?: string }
+  | { type: 'note'; note: string };
+
+/** What the screens use. Tests pass a fake with the same shape. */
+export interface OrdersApi {
+  me(): Promise<ApiResult<StaffMe>>;
+  list(params: OrderListParams): Promise<ApiResult<Page<AdminOrderSummary>>>;
+  get(id: string): Promise<ApiResult<AdminOrder>>;
+  act(id: string, action: OrderAction): Promise<ApiResult<AdminOrder>>;
+}
+
+/** Sentences for the codes only these screens can get; the rest come from the catalog's list. */
+const MESSAGES: Record<string, string> = {
+  NO_ACTIVE_BUSINESS: 'Choose a business before managing orders.',
+  INVALID_ORDER_STATE: 'The order changed in the meantime. Check its current state.',
+  REFERENCE_REQUIRED: 'Enter the reference number of the bank transfer.',
+};
+
+async function result<T>(run: Parameters<typeof toResult<T>>[0]): Promise<ApiResult<T>> {
+  const r = await toResult(run);
+  return r.ok ? r : { ...r, message: MESSAGES[r.code] ?? r.message };
+}
+
+export function createOrdersApi(client: ApiClient): OrdersApi {
+  return {
+    me: () => result(() => client.GET('/api/v1/admin/me')) as Promise<ApiResult<StaffMe>>,
+    list: (query) => result(() => client.GET('/api/v1/admin/orders', { params: { query } })),
+    get: (id) =>
+      result(() => client.GET('/api/v1/admin/orders/{id}', { params: { path: { id } } })),
+    act: (id, action) => {
+      const params = { path: { id } };
+      switch (action.type) {
+        case 'confirm':
+          return result(() => client.POST('/api/v1/admin/orders/{id}/confirm', { params }));
+        case 'deliver':
+          return result(() => client.POST('/api/v1/admin/orders/{id}/deliver', { params }));
+        case 'cancel':
+          return result(() =>
+            client.POST('/api/v1/admin/orders/{id}/cancel', { params, body: {} }),
+          );
+        case 'ship':
+          return result(() =>
+            client.POST('/api/v1/admin/orders/{id}/ship', { params, body: action.shipment }),
+          );
+        case 'tracking':
+          return result(() =>
+            client.PATCH('/api/v1/admin/orders/{id}/fulfillment', {
+              params,
+              body: action.shipment,
+            }),
+          );
+        case 'pay':
+          return result(() =>
+            client.POST('/api/v1/admin/orders/{id}/payment/confirm', {
+              params,
+              body: action.reference ? { reference: action.reference } : {},
+            }),
+          );
+        case 'note':
+          return result(() =>
+            client.POST('/api/v1/admin/orders/{id}/notes', {
+              params,
+              body: { note: action.note },
+            }),
+          );
+      }
+    },
+  };
+}
+
+let browserApi: OrdersApi | undefined;
+
+export function browserOrdersApi(): OrdersApi {
+  browserApi ??= createOrdersApi(
+    createApiClient({
+      baseUrl: window.location.origin,
+      fetch: (request) => globalThis.fetch(request),
+    }),
+  );
+  return browserApi;
+}

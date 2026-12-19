@@ -48,7 +48,7 @@ const product: StoreProduct = {
 };
 
 describe('product page', () => {
-  it('shows price, stock and delivery, switches variants, and keeps the bag disabled', async () => {
+  it('shows price, stock and delivery, switches variants, and offers the bag', async () => {
     const { container } = render(
       <TestRouter ui={<ProductView product={product} returnsUrl="/returns" />} />,
     );
@@ -56,7 +56,7 @@ describe('product page', () => {
     expect(screen.getByText('Only 2 left')).toBeTruthy();
     expect(screen.getByText('Valley')).toBeTruthy();
     for (const button of screen.getAllByRole('button', { name: 'Add to bag' })) {
-      expect((button as HTMLButtonElement).disabled).toBe(true);
+      expect((button as HTMLButtonElement).disabled).toBe(false);
     }
     const source = container.querySelector('source[type="image/avif"]');
     expect(source?.getAttribute('srcset')).toBe('/api/v1/store/media/k/w320.avif 320w');

@@ -120,6 +120,20 @@
       "when": 1797669080000,
       "tag": "0017_audit_log_ip",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797670080000,
+      "tag": "0018_checkout",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797671080000,
+      "tag": "0019_orders_admin",
+      "breakpoints": true
     }
   ]
 }

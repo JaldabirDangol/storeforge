@@ -1,8 +1,9 @@
 import { IconButton, Sheet } from '@storeforge/ui';
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Storefront } from '../../server/storefront';
 import { BagIcon, MenuIcon, SearchIcon } from '../icons';
+import { fetchCart, useBagCount } from './cart-client';
 
 /** Logo image if the merchant has one, otherwise their initial on the brand colour. */
 export function StoreMark({ store }: { store: Pick<Storefront, 'name' | 'logoUrl'> }) {
@@ -11,9 +12,8 @@ export function StoreMark({ store }: { store: Pick<Storefront, 'name' | 'logoUrl
       <img
         src={store.logoUrl}
         alt=""
-        width={28}
         height={28}
-        className="size-7 shrink-0 rounded-md object-contain"
+        className="h-7 w-auto max-w-32 shrink-0 rounded-md object-contain"
       />
     );
   }
@@ -36,8 +36,12 @@ function bagLabel(count: number) {
  * categories), the merchant's mark and name, categories from 1024 px, search
  * and bag. 56 px on phones, 64 px from 1024 px; 44 px touch targets.
  */
-export function StoreHeader({ store, bagCount = 0 }: { store: Storefront; bagCount?: number }) {
+export function StoreHeader({ store }: { store: Storefront }) {
+  const bagCount = useBagCount();
   const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    void fetchCart();
+  }, []);
   const hasCategories = store.categories.length > 0;
 
   return (
@@ -89,7 +93,11 @@ export function StoreHeader({ store, bagCount = 0 }: { store: Storefront; bagCou
             >
               <SearchIcon />
             </Link>
-            <IconButton label={bagLabel(bagCount)} size="lg" className="relative text-text-primary">
+            <Link
+              to="/cart"
+              aria-label={bagLabel(bagCount)}
+              className="relative inline-flex size-11 items-center justify-center rounded-md text-text-primary hover:bg-surface-sunken"
+            >
               <BagIcon />
               {bagCount > 0 ? (
                 <span
@@ -99,7 +107,7 @@ export function StoreHeader({ store, bagCount = 0 }: { store: Storefront; bagCou
                   {bagCount}
                 </span>
               ) : null}
-            </IconButton>
+            </Link>
           </div>
         </div>
       </header>

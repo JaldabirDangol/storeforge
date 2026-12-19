@@ -177,7 +177,7 @@ Migration `0016_discounts`, schema in `packages/db/src/schema/discounts.ts`. Two
 
 Redemption locks the `discount` row (`select ... for update`), evaluates again, raises `used_count` and inserts the redemption, all in the caller's order transaction, so concurrent orders cannot pass the limit and a rolled-back order gives its use back.
 
-Not built yet: `order_id` has no foreign key until task 21 creates `order`; a cancelled order does not give its use back (not specified in the plan); no per-customer limit (not planned).
+Not built yet: `order_id` has no foreign key until task 21 creates `order`; a cancelled order gives its use back (task 23, the redemption row stays); no per-customer limit (not planned).
 
 #### Issue 1: Drizzle 1.0 RC or stable
 

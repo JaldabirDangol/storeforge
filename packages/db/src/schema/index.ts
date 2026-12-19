@@ -44,3 +44,22 @@ export { shippingRate, shippingZone, storefrontTheme } from './store-settings.js
 export { MAX_CART_QUANTITY, cart, cartItem } from './cart.js';
 export { customer, customerSession, customerToken } from './customers.js';
 export { DISCOUNT_TYPES, discount, discountRedemption, type DiscountType } from './discounts.js';
+export {
+  FULFILLMENT_STATUSES,
+  ORDER_EVENT_TYPES,
+  ORDER_STATUSES,
+  PAYMENT_METHODS,
+  PAYMENT_STATUSES,
+  fulfillment,
+  order,
+  orderCounter,
+  orderEvent,
+  orderLine,
+  payment,
+  refund,
+  type FulfillmentStatus,
+  type OrderEventType,
+  type OrderStatus,
+  type PaymentMethod,
+  type PaymentStatus,
+} from './orders.js';

@@ -14,6 +14,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { uuidv7 } from '../uuidv7.js';
+import { order } from './orders.js';
 import { tenantTable } from './tenant-table.js';
 
 /**
@@ -78,7 +79,7 @@ export const discount = tenantTable(
 
 /**
  * One row per order that used a code, with what it took off. The runtime role gets SELECT and
- * INSERT only. `order_id` gets its foreign key when the order table exists (task 21).
+ * INSERT only.
  */
 export const discountRedemption = tenantTable(
   'discount_redemption',
@@ -103,6 +104,11 @@ export const discountRedemption = tenantTable(
       name: 'discount_redemption_discount_fk',
       columns: [t.tenantId, t.discountId],
       foreignColumns: [discount.tenantId, discount.id],
+    }),
+    foreignKey({
+      name: 'discount_redemption_order_fk',
+      columns: [t.tenantId, t.orderId],
+      foreignColumns: [order.tenantId, order.id],
     }),
     check('discount_redemption_amount_check', sql`${t.amount} BETWEEN 1 AND ${MAX_AMOUNT}`),
     check('discount_redemption_currency_check', sql`${t.currency} ~ '^[A-Z]{3}$'`),

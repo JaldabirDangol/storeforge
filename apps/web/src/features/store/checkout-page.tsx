@@ -1,0 +1,282 @@
+import { NEPAL_PROVINCES, type CheckoutQuote, type CheckoutRequest } from '@storeforge/contracts';
+import { Button, Input, Money, RadioGroup, Select, formatMoney } from '@storeforge/ui';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { fetchCart } from './cart-client';
+import { fetchQuote, placeOrder } from './checkout-client';
+
+const EMPTY = {
+  email: '',
+  name: '',
+  phone: '',
+  province: '',
+  district: '',
+  municipality: '',
+  street: '',
+  landmark: '',
+};
+
+const DISCOUNT_REASONS: Record<string, string> = {
+  unknown_code: 'That code does not exist.',
+  disabled: 'That code is no longer offered.',
+  not_started: 'That code is not active yet.',
+  expired: 'That code has expired.',
+  used_up: 'That code has been used up.',
+  below_minimum: 'Your order is below the minimum for that code.',
+};
+
+const ERRORS: Record<string, string> = {
+  CART_EMPTY: 'Your bag is empty. The order may already have been placed.',
+  ITEM_UNAVAILABLE: 'An item is no longer available. Check your bag.',
+  INSUFFICIENT_STOCK: 'An item has less stock than you ordered. Check your bag.',
+  PRICE_CHANGED: 'The total changed. Check it and place the order again.',
+  DISCOUNT_NOT_APPLICABLE: 'The discount code cannot be used. Remove it or try another.',
+  DELIVERY_UNAVAILABLE: 'Choose a delivery option again.',
+  VALIDATION_FAILED: 'Check the details you entered.',
+  RATE_LIMITED: 'Too many attempts. Wait a while and try again.',
+  IDEMPOTENCY_KEY_IN_PROGRESS: 'Your order is still being placed. Try again in a moment.',
+  NETWORK: 'No connection. Press the button again; you will not be charged twice.',
+};
+
+export function CheckoutPage() {
+  const navigate = useNavigate();
+  const [form, setForm] = useState(EMPTY);
+  const [district, setDistrict] = useState('');
+  const [rateId, setRateId] = useState('');
+  const [method, setMethod] = useState<CheckoutRequest['paymentMethod']>('cod');
+  const [typedCode, setTypedCode] = useState('');
+  const [code, setCode] = useState('');
+  const [quote, setQuote] = useState<CheckoutQuote | null>();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  /** The key of the last submit: the same order sent again reuses it. */
+  const attempt = useRef({ body: '', key: '' });
+  const latest = useRef(0);
+
+  const refresh = useCallback(() => {
+    const call = ++latest.current;
+    void fetchQuote({
+      ...(form.province && district.trim()
+        ? { province: form.province as CheckoutRequest['province'], district }
+        : {}),
+      ...(rateId ? { rateId } : {}),
+      ...(code ? { discountCode: code } : {}),
+    }).then((reply) => {
+      if (call !== latest.current) return;
+      if (!reply.ok) {
+        setQuote((q) => q ?? null);
+        setError(ERRORS[reply.code] ?? 'Could not load your order. Try again.');
+        return;
+      }
+      setQuote(reply.data);
+      const options = reply.data.deliveryOptions;
+      if (!options.some((o) => o.rateId === rateId)) setRateId(options[0]?.rateId ?? '');
+    });
+  }, [form.province, district, rateId, code]);
+
+  useEffect(refresh, [refresh]);
+
+  const field = (name: keyof typeof EMPTY) => ({
+    value: form[name],
+    onChange: (e: { target: { value: string } }) => setForm({ ...form, [name]: e.target.value }),
+  });
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!quote) return;
+    if (!rateId) {
+      setError('Enter your province and district, then choose a delivery option.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    const email = quote.accountEmail ?? form.email;
+    const request: CheckoutRequest = {
+      ...(email ? { email } : {}),
+      name: form.name,
+      phone: form.phone,
+      province: form.province as CheckoutRequest['province'],
+      district: form.district,
+      municipality: form.municipality,
+      street: form.street,
+      ...(form.landmark.trim() ? { landmark: form.landmark } : {}),
+      rateId,
+      paymentMethod: method,
+      ...(quote.discount ? { discountCode: quote.discount.code } : {}),
+      expectedTotal: quote.total.amount,
+    };
+    const body = JSON.stringify(request);
+    if (attempt.current.body !== body) attempt.current = { body, key: crypto.randomUUID() };
+    const reply = await placeOrder(request, attempt.current.key);
+    if (reply.ok) {
+      void fetchCart();
+      await navigate({
+        to: '/orders/$orderId',
+        params: { orderId: reply.data.orderId },
+        hash: reply.data.accessToken,
+      });
+      return;
+    }
+    setError(ERRORS[reply.code] ?? reply.detail ?? 'Could not place the order. Try again.');
+    setBusy(false);
+    refresh();
+  };
+
+  if (quote === undefined) return <p>Loading checkout…</p>;
+  if (quote === null) return <p>Checkout could not be loaded. Reload the page to try again.</p>;
+  if (!quote.readyForCheckout) {
+    return (
+      <p>
+        {quote.lines.length === 0 ? 'Your bag is empty.' : 'Some items in your bag need attention.'}{' '}
+        <Link to="/cart">Go to your bag</Link>
+        {error ? <span className="block">{error}</span> : null}
+      </p>
+    );
+  }
+
+  const addressKnown = Boolean(form.province && district.trim());
+  return (
+    <form
+      onSubmit={(e) => void submit(e)}
+      className="mx-auto flex max-w-2xl flex-col gap-6 [&_h2]:text-lg [&_h2]:font-semibold"
+    >
+      <h1 className="text-2xl font-semibold">Checkout</h1>
+
+      <section className="flex flex-col gap-3">
+        <h2>Contact</h2>
+        <Input label="Full name" autoComplete="name" required maxLength={120} {...field('name')} />
+        <Input label="Phone" type="tel" autoComplete="tel" required {...field('phone')} />
+        {quote.accountEmail ? (
+          <p>Order updates go to {quote.accountEmail}.</p>
+        ) : (
+          <Input label="Email" type="email" autoComplete="email" required {...field('email')} />
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2>Delivery address</h2>
+        <Select
+          label="Province"
+          required
+          placeholder="Choose a province"
+          options={NEPAL_PROVINCES.map((p) => ({ value: p, label: p }))}
+          {...field('province')}
+        />
+        <Input
+          label="District"
+          required
+          maxLength={80}
+          onBlur={() => setDistrict(form.district)}
+          {...field('district')}
+        />
+        <Input label="Municipality" required maxLength={120} {...field('municipality')} />
+        <Input
+          label="Street, ward or area"
+          autoComplete="street-address"
+          required
+          maxLength={200}
+          {...field('street')}
+        />
+        <Input label="Landmark (optional)" maxLength={200} {...field('landmark')} />
+      </section>
+
+      {quote.deliveryOptions.length > 0 ? (
+        <RadioGroup
+          legend="Delivery method"
+          name="rate"
+          appearance="rows"
+          value={rateId}
+          onValueChange={setRateId}
+          options={quote.deliveryOptions.map((o) => ({
+            value: o.rateId,
+            label: `${o.rateName}: ${formatMoney(o.price)}`,
+            description: o.zoneName,
+          }))}
+        />
+      ) : (
+        <p>
+          {addressKnown
+            ? 'This store does not deliver to that district yet.'
+            : 'Enter your province and district to see delivery options.'}
+        </p>
+      )}
+
+      <RadioGroup
+        legend="Payment"
+        name="payment"
+        appearance="rows"
+        value={method}
+        onValueChange={(v) => setMethod(v as CheckoutRequest['paymentMethod'])}
+        options={quote.paymentMethods.map((m) =>
+          m === 'cod'
+            ? { value: m, label: 'Cash on delivery' }
+            : {
+                value: m,
+                label: 'Bank transfer',
+                description: quote.bankTransferInstructions,
+              },
+        )}
+      />
+
+      <section className="flex flex-col gap-2">
+        <div className="flex items-end gap-2">
+          <Input
+            label="Discount code"
+            maxLength={32}
+            wrapperClassName="flex-1"
+            value={typedCode}
+            onChange={(e) => setTypedCode(e.target.value)}
+          />
+          <Button onClick={() => setCode(typedCode.trim())}>Apply</Button>
+        </div>
+        {quote.discountError ? (
+          <p role="status">
+            {DISCOUNT_REASONS[quote.discountError] ?? 'That code cannot be used.'}
+          </p>
+        ) : null}
+      </section>
+
+      <section className="flex flex-col gap-1">
+        <h2>Summary</h2>
+        <ul>
+          {quote.lines.map((line) => (
+            <li key={line.id} className="flex justify-between gap-4">
+              <span>
+                {line.quantity} × {line.productTitle}
+                {line.variantLabel ? ` (${line.variantLabel})` : ''}
+              </span>
+              {line.lineTotal ? <Money value={line.lineTotal} /> : null}
+            </li>
+          ))}
+        </ul>
+        <p className="flex justify-between">
+          <span>Subtotal</span>
+          <Money value={quote.subtotal} />
+        </p>
+        {quote.discount ? (
+          <p className="flex justify-between">
+            <span>Discount {quote.discount.code}</span>
+            <span>
+              −<Money value={quote.discount.amount} />
+            </span>
+          </p>
+        ) : null}
+        {quote.delivery ? (
+          <p className="flex justify-between">
+            <span>Delivery</span>
+            <Money value={quote.delivery} />
+          </p>
+        ) : null}
+        <p className="flex justify-between text-lg font-semibold">
+          <span>Total</span>
+          <Money value={quote.total} />
+        </p>
+      </section>
+
+      <p role="alert">{error}</p>
+      <Button type="submit" variant="primary" size="lg" loading={busy}>
+        Place order
+      </Button>
+    </form>
+  );
+}

@@ -38,7 +38,7 @@ describe('Storefront shell', () => {
     expect(heading.textContent).toBe('Himal Thread Co.');
     expect(screen.getByRole('link', { name: 'Himal Thread Co.' }).getAttribute('href')).toBe('/');
     expect(screen.getByRole('link', { name: 'Search' }).getAttribute('href')).toBe('/search');
-    expect(screen.getByRole('button', { name: 'Bag, 0 items' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Bag, 0 items' })).toBeTruthy();
     expect(screen.getByRole('region', { name: 'No products yet' })).toBeTruthy();
     expect(screen.getByText('Powered by StoreForge')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Skip to main content' }).getAttribute('href')).toBe(

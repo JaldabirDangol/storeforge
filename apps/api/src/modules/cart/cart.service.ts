@@ -157,6 +157,25 @@ export class CartService {
     });
   }
 
+  // ---- for checkout, inside its transaction ---------------------------------------------------
+
+  /** The live cart of `token`, its row locked until the transaction ends, or null. */
+  async lockForCheckout(tx: TenantTx, token: string) {
+    const row = await this.find(tx, token, true);
+    if (!row) return null;
+    const items = await tx
+      .select({ variantId: cartItem.variantId, quantity: cartItem.quantity })
+      .from(cartItem)
+      .where(eq(cartItem.cartId, row.id))
+      .orderBy(asc(cartItem.createdAt), asc(cartItem.id));
+    return { cartId: row.id, items };
+  }
+
+  /** Removes every line once they have become an order. */
+  async empty(tx: TenantTx, cartId: string): Promise<void> {
+    await tx.delete(cartItem).where(eq(cartItem.cartId, cartId));
+  }
+
   // ---- internals -----------------------------------------------------------------------------
 
   /**

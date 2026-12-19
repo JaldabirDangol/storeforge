@@ -2,7 +2,7 @@
  * Discount codes (roadmap task 29): the admin api, authorization per role, isolation between two
  * stores, audit rows, and redemption by checkout, including races for the last use.
  */
-import { createTenantDb, uuidv7 } from '@storeforge/db';
+import { createTenantDb, uuidv7, order, type TenantTx } from '@storeforge/db';
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DiscountsService } from '../../src/modules/discounts/index.js';
@@ -40,10 +40,39 @@ const create = async (over: Record<string, unknown> = {}, team = a) =>
 
 const service = () => env.app.get(DiscountsService);
 const tenantDb = () => createTenantDb(env.app.get<pg.Pool>(PG_POOL));
+let orderNumber = 0;
+/** A redemption needs its order row; a minimal one, rolled back with the transaction. */
+const insertOrder = (tx: TenantTx, tenantId: string, id: string) =>
+  tx.insert(order).values({
+    tenantId,
+    id,
+    number: ++orderNumber,
+    email: 'buyer@shop.test',
+    name: 'Buyer',
+    phone: '9800000000',
+    province: 'Bagmati',
+    district: 'Kathmandu',
+    municipality: 'Kathmandu',
+    street: 'Ward 1',
+    deliveryZoneName: 'Valley',
+    deliveryRateName: 'Standard',
+    currency: 'NPR',
+    subtotal: 0,
+    discountAmount: 0,
+    deliveryAmount: 0,
+    total: 0,
+    accessTokenHash: '0'.repeat(64),
+  });
 const redeem = (code: string, subtotal = 100_000, orderId = uuidv7(), team = a) =>
-  tenantDb().run({ tenantId: team.owner.businessId }, (tx) =>
-    service().redeem(tx, team.owner.businessId, { code, orderId, subtotal, currency: 'NPR' }),
-  );
+  tenantDb().run({ tenantId: team.owner.businessId }, async (tx) => {
+    await insertOrder(tx, team.owner.businessId, orderId).onConflictDoNothing();
+    return service().redeem(tx, team.owner.businessId, {
+      code,
+      orderId,
+      subtotal,
+      currency: 'NPR',
+    });
+  });
 const reason = async (p: Promise<unknown>) => {
   try {
     await p;
@@ -223,9 +252,11 @@ describe('quote and redeem, for cart and checkout', () => {
     const d = await create({ usageLimit: 1 });
     await expect(
       tenantDb().run({ tenantId: a.owner.businessId }, async (tx) => {
+        const orderId = uuidv7();
+        await insertOrder(tx, a.owner.businessId, orderId);
         await service().redeem(tx, a.owner.businessId, {
           code: d.code,
-          orderId: uuidv7(),
+          orderId,
           subtotal: 1000,
           currency: 'NPR',
         });

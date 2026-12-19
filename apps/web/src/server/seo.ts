@@ -31,6 +31,7 @@ export const robotsTxt = (origin: string): string =>
     'User-agent: *',
     'Disallow: /cart',
     'Disallow: /checkout',
+    'Disallow: /orders',
     'Disallow: /account',
     'Disallow: /search',
     '',

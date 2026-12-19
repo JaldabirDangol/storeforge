@@ -5,6 +5,7 @@ import { discount, discountRedemption } from '../src/schema/index.js';
 import { createTenantDb } from '../src/tenant-db.js';
 import type { TenantDb } from '../src/tenant-db.js';
 import { uuidv7 } from '../src/uuidv7.js';
+import { insertOrder } from './support/order.js';
 import { createTenants, errorOf } from './support/seed.js';
 import type { Tenants } from './support/seed.js';
 
@@ -40,7 +41,9 @@ beforeAll(async () => {
     ids[key] = uuidv7();
     await tenantDb.run({ tenantId: t[key] }, async (tx) => {
       await tx.insert(discount).values(code(t[key], ids[key]));
-      await tx.insert(discountRedemption).values(redemption(t[key], ids[key]));
+      const row = redemption(t[key], ids[key]);
+      await insertOrder(tx, t[key], row.orderId);
+      await tx.insert(discountRedemption).values(row);
     });
   }
 });

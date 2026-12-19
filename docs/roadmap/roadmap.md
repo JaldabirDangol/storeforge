@@ -69,11 +69,11 @@ Ship a smaller first product: a single-store install that one shop can run on it
 | 18 | Inventory: stock per variant, adjustments with history | 3 | 2 | partly | Medium |
 | 19 | Storefront pages: home with fixed sections, category, product, search, related products from the same category, sitemap and robots.txt per store host | 8.5 | 2 | partly | Medium |
 | 20 | Cart for guests and signed-in shoppers | 3 | 2 | partly | Medium |
-| 21 | Checkout: address, flat shipping rates, COD and bank transfer, stock check, order placed once | 6 | 2 | partly | High: money and stock |
+| 21 | Checkout: address, flat shipping rates, COD and bank transfer, stock check, order placed once (built: API, `/checkout` and confirmation page; see API conventions) | 6 | 2 | partly | High: money and stock |
 | 22 | Shopper accounts: email-code sign-in, order history, claiming guest orders | 4 | 2 | partly | High: account takeover |
-| 23 | Orders in the dashboard: list, filters, detail, status changes, cancel with restock, tracking number and courier on the fulfilment, shown to the shopper | 6 | 2 | partly | Medium |
+| 23 | Orders in the dashboard: list, filters, detail, status changes, cancel with restock, tracking number and courier on the fulfilment, shown to the shopper (built: API, dashboard list and detail, shopper order page; see [API conventions](../api/conventions.md)) | 6 | 2 | partly | Medium |
 | 24 | Printable invoice | 1 | 2 | yes | Low |
-| 25 | Customers: list and detail | 2 | 2 | yes | Low |
+| 25 | Customers: list and detail (built: admin API and dashboard screens, read only; see [API conventions](../api/conventions.md)) | 2 | 2 | yes | Low |
 | 26 | Order emails sent by the background worker | 3 | 2 | partly | Medium: delivery to real inboxes |
 | 27 | Overview page with four KPI tiles from real order data | 2 | 2 | yes | Low |
 | 28 | Store settings: name, logo, brand color, font, payment instructions, shipping rates | 3 | 2 | partly | Low |
