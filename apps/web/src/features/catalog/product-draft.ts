@@ -33,6 +33,7 @@ export interface ProductDraft {
   title: string;
   slug: string;
   description: string;
+  brand: string;
   seoTitle: string;
   seoDescription: string;
   categoryIds: string[];
@@ -49,6 +50,7 @@ export function emptyDraft(): ProductDraft {
     title: '',
     slug: '',
     description: '',
+    brand: '',
     seoTitle: '',
     seoDescription: '',
     categoryIds: [],
@@ -122,6 +124,7 @@ export interface DraftErrors {
   seoTitle?: string;
   seoDescription?: string;
   description?: string;
+  brand?: string;
   options: Record<number, { name?: string; values?: string }>;
   variants: Record<number, { sku?: string; price?: string; compareAt?: string }>;
   /** Problems with the variants as a whole (too many, none). */
@@ -219,6 +222,7 @@ export function buildProductCreate(draft: ProductDraft, currency: string): Build
     title,
     ...(slug ? { slug } : {}),
     description: draft.description.trim() || null,
+    brand: draft.brand.trim() || null,
     seoTitle: draft.seoTitle.trim() || null,
     seoDescription: draft.seoDescription.trim() || null,
     categoryIds: draft.categoryIds,
@@ -249,6 +253,7 @@ export function errorsFromApi(
       path === 'title' ||
       path === 'slug' ||
       path === 'description' ||
+      path === 'brand' ||
       path === 'seoTitle' ||
       path === 'seoDescription'
     ) {

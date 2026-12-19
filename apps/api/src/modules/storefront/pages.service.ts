@@ -148,6 +148,7 @@ export class StorePagesService {
       categoryIds,
       minPrice: query.minPrice,
       maxPrice: query.maxPrice,
+      brands: query.brand,
       options,
       variantIds: query.inStock ? await this.stockedIds(tenantId) : undefined,
     });
@@ -161,6 +162,7 @@ export class StorePagesService {
       },
       total: listing.total,
       facets: {
+        brands: facets.brands,
         options: facets.options,
         price: facets.price && {
           min: { amount: facets.price.min, currency: facets.price.currency },

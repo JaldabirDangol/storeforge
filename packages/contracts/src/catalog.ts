@@ -283,6 +283,7 @@ const productFields = {
   title: text(200),
   slug: Slug,
   description: optionalText(10_000),
+  brand: optionalText(60),
   seoTitle: optionalText(70),
   seoDescription: optionalText(320),
   categoryIds: z.array(z.uuid()).max(MAX_PRODUCT_CATEGORIES),
@@ -295,6 +296,7 @@ export const ProductCreate = z
     slug: productFields.slug.optional(),
     /** Plain text. */
     description: productFields.description.optional(),
+    brand: productFields.brand.optional(),
     seoTitle: productFields.seoTitle.optional(),
     seoDescription: productFields.seoDescription.optional(),
     categoryIds: productFields.categoryIds.optional(),
@@ -345,6 +347,7 @@ export const ProductUpdate = atLeastOneKey(
     title: productFields.title.optional(),
     slug: productFields.slug.optional(),
     description: productFields.description.optional(),
+    brand: productFields.brand.optional(),
     seoTitle: productFields.seoTitle.optional(),
     seoDescription: productFields.seoDescription.optional(),
     /** The complete list of categories the product is in. */
@@ -452,6 +455,7 @@ export const Product = z
     title: z.string(),
     slug: Slug,
     description: z.string().nullable(),
+    brand: z.string().nullable(),
     status: ProductStatus,
     seoTitle: z.string().nullable(),
     seoDescription: z.string().nullable(),

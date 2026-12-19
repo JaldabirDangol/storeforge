@@ -87,6 +87,11 @@ export const StoreCategoryQuery = listing.extend({
     .enum(['true', 'false'])
     .transform((v) => v === 'true')
     .optional(),
+  /** Repeatable; a product of any of them matches. */
+  brand: z
+    .union([z.string().min(1).max(60), z.array(z.string().min(1).max(60)).max(20)])
+    .transform((v) => (Array.isArray(v) ? v : [v]))
+    .optional(),
   /** Repeatable. Values of one option are alternatives; different options must all match. */
   option: z
     .union([optionFilter, z.array(optionFilter).max(20)])
@@ -109,6 +114,7 @@ export const StoreCategoryPage = z
     total: z.number().int(),
     /** What can be filtered on in this category, ignoring the current filters. */
     facets: z.object({
+      brands: z.array(z.string()),
       options: z.array(z.object({ name: z.string(), values: z.array(z.string()) })),
       price: z.object({ min: Price, max: Price }).nullable(),
     }),

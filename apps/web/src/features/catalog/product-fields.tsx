@@ -7,6 +7,7 @@ export interface DetailsValues {
   title: string;
   slug: string;
   description: string;
+  brand: string;
   seoTitle: string;
   seoDescription: string;
 }
@@ -15,6 +16,7 @@ export interface DetailsErrors {
   title?: string | undefined;
   slug?: string | undefined;
   description?: string | undefined;
+  brand?: string | undefined;
   seoTitle?: string | undefined;
   seoDescription?: string | undefined;
 }
@@ -80,6 +82,15 @@ export function DetailsFields({
         error={errors.description}
         helper="Plain text. Shown on the product page."
         onChange={(e) => onChange({ description: e.target.value })}
+      />
+      <Input
+        label="Brand"
+        value={values.brand}
+        maxLength={60}
+        disabled={disabled}
+        error={errors.brand}
+        helper="Optional. Shoppers can search and filter by it."
+        onChange={(e) => onChange({ brand: e.target.value })}
       />
       <Input
         label="URL name"

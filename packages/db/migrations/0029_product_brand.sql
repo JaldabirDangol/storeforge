@@ -1,0 +1,2 @@
+ALTER TABLE "app"."product" ADD COLUMN "brand" text;--> statement-breakpoint
+ALTER TABLE "app"."product" ADD CONSTRAINT "product_brand_check" CHECK ("app"."product"."brand" IS NULL OR char_length("app"."product"."brand") BETWEEN 1 AND 60);

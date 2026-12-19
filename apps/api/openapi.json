@@ -6025,6 +6025,29 @@
             }
           },
           {
+            "name": "brand",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                {
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  }
+                }
+              ]
+            }
+          },
+          {
             "name": "option",
             "required": false,
             "in": "query",
@@ -7941,6 +7964,17 @@
               }
             ]
           },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "seoTitle": {
             "anyOf": [
               {
@@ -8071,6 +8105,9 @@
           "description": {
             "type": ["string", "null"]
           },
+          "brand": {
+            "type": ["string", "null"]
+          },
           "status": {
             "$ref": "#/components/schemas/ProductStatus"
           },
@@ -8151,6 +8188,7 @@
           "title",
           "slug",
           "description",
+          "brand",
           "status",
           "seoTitle",
           "seoDescription",
@@ -8398,6 +8436,17 @@
               {
                 "type": "string",
                 "maxLength": 10000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
               },
               {
                 "type": "null"
@@ -10783,6 +10832,12 @@
           "facets": {
             "type": "object",
             "properties": {
+              "brands": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
               "options": {
                 "type": "array",
                 "items": {
@@ -10823,7 +10878,7 @@
                 ]
               }
             },
-            "required": ["options", "price"],
+            "required": ["brands", "options", "price"],
             "additionalProperties": false
           },
           "data": {

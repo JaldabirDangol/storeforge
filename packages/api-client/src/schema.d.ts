@@ -1481,6 +1481,7 @@ export interface components {
       title: string;
       slug?: components['schemas']['Slug'];
       description?: string | null;
+      brand?: string | null;
       seoTitle?: string | null;
       seoDescription?: string | null;
       categoryIds?: string[];
@@ -1505,6 +1506,7 @@ export interface components {
       title: string;
       slug: components['schemas']['Slug'];
       description: string | null;
+      brand: string | null;
       status: components['schemas']['ProductStatus'];
       seoTitle: string | null;
       seoDescription: string | null;
@@ -1580,6 +1582,7 @@ export interface components {
       title?: string;
       slug?: components['schemas']['Slug'];
       description?: string | null;
+      brand?: string | null;
       seoTitle?: string | null;
       seoDescription?: string | null;
       categoryIds?: string[];
@@ -2103,6 +2106,7 @@ export interface components {
       };
       total: number;
       facets: {
+        brands: string[];
         options: {
           name: string;
           values: string[];
@@ -6798,6 +6802,7 @@ export interface operations {
         minPrice?: number;
         maxPrice?: number;
         inStock?: 'true' | 'false';
+        brand?: string | string[];
         option?: string | string[];
       };
       header?: never;

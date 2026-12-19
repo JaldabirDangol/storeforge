@@ -95,6 +95,8 @@ export const product = tenantTable(
     /** Plain text. Rich text with sanitizing is not part of task 16. */
     description: text('description'),
     status: text('status').$type<ProductStatus>().notNull().default('draft'),
+    /** The maker's name, for search and the brand filter. */
+    brand: text('brand'),
     seoTitle: text('seo_title'),
     seoDescription: text('seo_description'),
     version: integer('version').notNull().default(1),
@@ -122,6 +124,10 @@ export const product = tenantTable(
       'product_seo_check',
       sql`(${t.seoTitle} IS NULL OR char_length(${t.seoTitle}) <= 70)
         AND (${t.seoDescription} IS NULL OR char_length(${t.seoDescription}) <= 320)`,
+    ),
+    check(
+      'product_brand_check',
+      sql`${t.brand} IS NULL OR char_length(${t.brand}) BETWEEN 1 AND 60`,
     ),
     check('product_status_check', sql`${t.status} IN ('draft', 'published', 'archived')`),
     check(

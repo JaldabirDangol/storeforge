@@ -120,6 +120,7 @@ export function product(over: Partial<Product> = {}): Product {
     title: 'Hemp bag',
     slug: 'hemp-bag',
     description: 'Strong and soft.',
+    brand: null,
     status: 'draft',
     seoTitle: null,
     seoDescription: null,

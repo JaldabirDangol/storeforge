@@ -13,7 +13,7 @@ import {
   variantOptionValue,
   type TenantTx,
 } from '@storeforge/db';
-import { and, asc, desc, eq, inArray, ilike, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, ilike, isNotNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { likeContains } from './keyset.js';
 
 export interface PublishedCategory {
@@ -47,6 +47,8 @@ export interface PublishedProductSummary {
 }
 
 export interface ListingOptions {
+  /** Any of these brands. */
+  brands?: readonly string[] | undefined;
   /** With `q`: words may also name one of these categories. */
   searchCategories?: readonly { id: string; name: string; parentId: string | null }[] | undefined;
   /** Only products in one of these categories. */
@@ -124,7 +126,10 @@ function wordMatch(word: string, categories: NonNullable<ListingOptions['searchC
   const inNamed = categories
     .filter((c) => named.includes(c.id) || (c.parentId !== null && named.includes(c.parentId)))
     .map((c) => c.id);
-  const inTitle = ilike(product.title, likeContains(word));
+  const inTitle = or(
+    ilike(product.title, likeContains(word)),
+    ilike(product.brand, likeContains(word)),
+  )!;
   return inNamed.length > 0 ? or(inTitle, inCategories(inNamed)) : inTitle;
 }
 
@@ -149,6 +154,7 @@ export async function publishedListing(
     opts.excludeProductId ? ne(product.id, opts.excludeProductId) : undefined,
     opts.minPrice === undefined ? undefined : sql`${prices.min} >= ${opts.minPrice}::bigint`,
     opts.maxPrice === undefined ? undefined : sql`${prices.min} <= ${opts.maxPrice}::bigint`,
+    opts.brands ? inArray(product.brand, [...opts.brands]) : undefined,
     variantMatch(opts),
   );
 
@@ -274,11 +280,18 @@ export async function publishedFacets(tx: TenantTx, categoryIds: readonly string
       asc(productOptionValue.value),
     )
     .limit(200);
+  const brands = await tx
+    .selectDistinct({ brand: product.brand })
+    .from(product)
+    .where(and(scope, isNotNull(product.brand)))
+    .orderBy(asc(product.brand))
+    .limit(100);
   const options = new Map<string, string[]>();
   for (const { name, value } of values) {
     options.set(name, [...(options.get(name) ?? []), value]);
   }
   return {
+    brands: brands.map((b) => b.brand!),
     options: [...options].map(([name, list]) => ({ name, values: list })),
     price:
       range && range.min !== null && range.max !== null && range.currency !== null

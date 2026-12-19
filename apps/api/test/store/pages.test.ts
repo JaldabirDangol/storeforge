@@ -298,6 +298,16 @@ describe('search and sitemap', () => {
     expect(await found('hidden')).toEqual([]);
   });
 
+  it('searches and filters by brand', async () => {
+    const found = async (path: string) => titles((await body(path)).data);
+    must(await api(env, a.owner, 'PATCH', `/products/${cheap.id}`, { brand: 'Everest' }), 200);
+    expect(await found('/search?q=everest')).toEqual(['Cotton Shawl']);
+    const page = await body(`/categories/${shawls.slug}`);
+    expect(page.facets.brands).toEqual(['Everest']);
+    expect(await found(`/categories/${shawls.slug}?brand=Everest`)).toEqual(['Cotton Shawl']);
+    expect(await found(`/categories/${shawls.slug}?brand=Nobody`)).toEqual([]);
+  });
+
   it('lists only published slugs of this store', async () => {
     const map = await body('/sitemap');
     expect(map.categories.map((c: any) => c.slug).sort()).toEqual(['shawls', 'winter']);

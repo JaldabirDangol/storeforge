@@ -16,6 +16,7 @@ export interface ListingSearch {
   min?: number | undefined;
   max?: number | undefined;
   inStock?: boolean | undefined;
+  brand?: string[] | undefined;
   /** `Name:Value` entries. */
   option?: string[] | undefined;
   cursor?: string | undefined;
@@ -32,6 +33,10 @@ export function parseListingSearch(raw: Record<string, unknown>): ListingSearch 
   const option = list
     .filter((o): o is string => typeof o === 'string' && /^[^:]+:.+$/.test(o) && o.length <= 121)
     .slice(0, 20);
+  const brands = Array.isArray(raw.brand) ? raw.brand : raw.brand ? [raw.brand] : [];
+  const brand = brands
+    .filter((b): b is string => typeof b === 'string' && b.length > 0 && b.length <= 60)
+    .slice(0, 20);
   const q = typeof raw.q === 'number' ? String(raw.q) : raw.q;
   const out: ListingSearch = {
     q: typeof q === 'string' && q.trim() ? q.trim().slice(0, 100) : undefined,
@@ -40,6 +45,7 @@ export function parseListingSearch(raw: Record<string, unknown>): ListingSearch 
     max: price(raw.max),
     inStock: raw.inStock === true || raw.inStock === 'true' || raw.inStock === 1 ? true : undefined,
     option: option.length > 0 ? option : undefined,
+    brand: brand.length > 0 ? brand : undefined,
     cursor:
       typeof raw.cursor === 'string' && /^[A-Za-z0-9_-]{1,512}$/.test(raw.cursor)
         ? raw.cursor
@@ -66,11 +72,13 @@ export function categoryQuery(s: ListingSearch): string {
   if (s.min !== undefined) p.set('minPrice', String(Math.round(s.min * 100)));
   if (s.max !== undefined) p.set('maxPrice', String(Math.round(s.max * 100)));
   if (s.inStock) p.set('inStock', 'true');
+  for (const b of s.brand ?? []) p.append('brand', b);
   for (const o of s.option ?? []) p.append('option', o);
   return p.toString();
 }
 
 export const filterCount = (s: ListingSearch): number =>
   (s.option?.length ?? 0) +
+  (s.brand?.length ?? 0) +
   (s.inStock ? 1 : 0) +
   (s.min !== undefined || s.max !== undefined ? 1 : 0);

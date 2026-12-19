@@ -117,6 +117,7 @@ function detailsOf(product: Product): DetailsValues {
     title: product.title,
     slug: product.slug,
     description: product.description ?? '',
+    brand: product.brand ?? '',
     seoTitle: product.seoTitle ?? '',
     seoDescription: product.seoDescription ?? '',
   };
@@ -218,6 +219,7 @@ function Editor({
         title: values.title.trim(),
         slug: values.slug.trim(),
         description: values.description.trim() || null,
+        brand: values.brand.trim() || null,
         seoTitle: values.seoTitle.trim() || null,
         seoDescription: values.seoDescription.trim() || null,
         categoryIds,

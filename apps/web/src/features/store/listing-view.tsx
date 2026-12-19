@@ -57,6 +57,7 @@ function FilterForm({
         min: form.get('min'),
         max: form.get('max'),
         inStock: form.get('inStock') ?? undefined,
+        brand: form.getAll('brand'),
         option: form.getAll('option'),
       }),
     );
@@ -97,6 +98,20 @@ function FilterForm({
               />
             ))}
           </div>
+        </fieldset>
+      ) : null}
+      {facets.brands.length > 0 ? (
+        <fieldset className="flex flex-col gap-1">
+          <legend className="mb-1 font-medium">Brand</legend>
+          {facets.brands.map((brand) => (
+            <Checkbox
+              key={brand}
+              label={brand}
+              name="brand"
+              value={brand}
+              defaultChecked={search.brand?.includes(brand) ?? false}
+            />
+          ))}
         </fieldset>
       ) : null}
       {facets.options.map((option) => (

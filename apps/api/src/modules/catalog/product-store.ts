@@ -77,6 +77,7 @@ export async function loadProduct(tx: TenantTx, id: string): Promise<Product | u
     slug: row.slug,
     description: row.description,
     status: row.status,
+    brand: row.brand,
     seoTitle: row.seoTitle,
     seoDescription: row.seoDescription,
     categoryIds: categories.map((c) => c.categoryId),

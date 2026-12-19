@@ -161,6 +161,7 @@ export class ProductsService {
           title: input.title,
           slug,
           description: input.description ?? null,
+          brand: input.brand ?? null,
           seoTitle: input.seoTitle ?? null,
           seoDescription: input.seoDescription ?? null,
           createdAt: now,
@@ -252,6 +253,7 @@ export class ProductsService {
           ...(input.title !== undefined && { title: input.title }),
           ...(input.slug !== undefined && { slug: input.slug }),
           ...(input.description !== undefined && { description: input.description }),
+          ...(input.brand !== undefined && { brand: input.brand }),
           ...(input.seoTitle !== undefined && { seoTitle: input.seoTitle }),
           ...(input.seoDescription !== undefined && { seoDescription: input.seoDescription }),
         });
