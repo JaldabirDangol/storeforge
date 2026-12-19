@@ -109,6 +109,8 @@ export const StaffMe = z
         id: z.uuid(),
         name: z.string(),
         slug: z.string(),
+        /** The store's ISO 4217 currency, which every price uses; null before the store is set up. */
+        currency: z.string().nullable(),
       })
       .nullable(),
     /** The member's role in the active business, or null without one. */

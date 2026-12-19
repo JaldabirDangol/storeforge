@@ -213,6 +213,7 @@ describe('storefront theme', () => {
     expect(r.headers.etag).toBe('"0"');
     expect(r.body).toEqual({
       logoRef: null,
+      logoUrl: null,
       brandColor: null,
       headingFont: null,
       tokens: null,
@@ -326,13 +327,13 @@ describe('GET /api/v1/store/storefront with the theme', () => {
     expect(r.body.theme.dark.accent).toMatch(/^oklch\(/);
   });
 
-  it('shows no logo for an uploaded-asset key until the media service resolves it', async () => {
-    must(
-      await api(env, a.owner, 'PATCH', '/settings/theme', { logoRef: 'media/logo-1.webp' }),
-      200,
-    );
-    expect((await storefront(hostA)).body.logoUrl).toBeNull();
-    must(await api(env, a.owner, 'PATCH', '/settings/theme', { logoRef: '/assets/logo.svg' }), 200);
+  it('refuses an uploaded-asset key the store did not upload (see security/logo-upload)', async () => {
+    const r = await api(env, a.owner, 'PATCH', '/settings/theme', {
+      logoRef: 'media/logo-1.webp',
+    });
+    expect(r.status).toBe(422);
+    expect(r.body.code).toBe('UNKNOWN_ASSET');
+    expect((await storefront(hostA)).body.logoUrl).toBe('/assets/logo.svg');
   });
 
   it("never carries another store's theme, payment details or any other setting", async () => {

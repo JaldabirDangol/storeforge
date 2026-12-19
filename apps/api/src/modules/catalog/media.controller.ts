@@ -1,7 +1,6 @@
 import { Controller, Get, Param, Res } from '@nestjs/common';
 import { ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
-import { pipeline } from 'node:stream/promises';
 import { z } from 'zod';
 import {
   CurrentTenant,
@@ -9,7 +8,7 @@ import {
   RequirePermission,
   type TenantContextOf,
 } from '../../platform/auth/index.js';
-import { StorageService } from '../../platform/storage/index.js';
+import { StorageService, sendImage } from '../../platform/storage/index.js';
 import { CurrentStore, StoreRoute, type StoreContext } from '../../platform/tenancy/index.js';
 import { ImagesService } from './images.service.js';
 import { notFound } from './problems.js';
@@ -22,7 +21,7 @@ const IMAGE_RESPONSE = {
   content: { 'image/webp': { schema: { type: 'string', format: 'binary' } } },
 } as const;
 
-/** Sends a stored image with the headers that keep it an image and nothing else. */
+/** Sends a generated product image file, or 404. */
 async function send(
   res: Response,
   storage: StorageService,
@@ -31,18 +30,7 @@ async function send(
 ): Promise<void> {
   const stored = await storage.open(file.storageKey);
   if (!stored) throw notFound('Image');
-  res.status(200);
-  res.setHeader('Content-Type', file.contentType);
-  res.setHeader('Content-Length', String(stored.size));
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
-  res.setHeader('Cache-Control', cacheControl);
-  try {
-    await pipeline(stored.stream, res);
-  } catch {
-    // Headers are out already: all that is left is to drop the connection.
-    res.destroy();
-  }
+  await sendImage(res, stored, file.contentType, cacheControl);
 }
 
 /** The dashboard's view of product images, draft products included. Needs a staff session. */

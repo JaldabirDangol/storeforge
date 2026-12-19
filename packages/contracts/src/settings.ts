@@ -139,8 +139,8 @@ const ASSET_KEY = new RegExp('^media/[a-z0-9][a-z0-9._/-]{0,250}$');
 
 /**
  * A reference to the store logo: an https URL, a path on the store host (`/assets/logo.svg`), or
- * the key of an uploaded media asset (`media/<key>`, resolved to a URL once the media service of task
- * 17 exists). Anything else, including `javascript:` and `data:` URLs, is refused.
+ * the key of an uploaded logo (`media/<key>`, set by `POST /admin/settings/theme/logo`; a PATCH may
+ * only keep the current one). Anything else, including `javascript:` and `data:` URLs, is refused.
  */
 export function isValidLogoRef(value: string): boolean {
   if (value.startsWith('/') || value.includes(':')) return isSafeStoreHref(value);
@@ -185,6 +185,8 @@ export type ThemeTokens = z.infer<typeof ThemeTokens>;
 export const StoreTheme = z
   .object({
     logoRef: z.string().max(2000).nullable(),
+    /** Where the dashboard can show the logo; null without one. */
+    logoUrl: z.string().nullable(),
     brandColor: z.string().nullable(),
     headingFont: HeadingFont.nullable(),
     /** Computed from `brandColor` by the theme engine; null without a brand colour. */

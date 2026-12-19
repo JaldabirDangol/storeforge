@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import type {
   StoreSettings,
   StoreSettingsUpdate,
@@ -13,11 +13,24 @@ import {
   type TenantTx,
 } from '@storeforge/db';
 import { eq, sql } from 'drizzle-orm';
+import { randomBytes } from 'node:crypto';
 import type pg from 'pg';
 import type { TenantContextOf } from '../../platform/auth/index.js';
 import { PG_POOL } from '../../platform/db/index.js';
+import {
+  StorageService,
+  decodeImageUpload,
+  type StoredFile,
+} from '../../platform/storage/index.js';
 import { audit } from './audit.js';
-import { assertIfMatch, conflict, mapConstraintError, preconditionFailed } from './problems.js';
+import { logoRefOf, logoStorageKey, parseLogoRef, type LogoAsset } from './logo-store.js';
+import {
+  assertIfMatch,
+  conflict,
+  mapConstraintError,
+  preconditionFailed,
+  unprocessable,
+} from './problems.js';
 import { knownFont, resolveLogoUrl, themeTokens, toStoreTheme } from './theme.js';
 
 type SettingsRow = typeof tenantSettings.$inferSelect;
@@ -53,8 +66,12 @@ export interface PublicTheme {
 @Injectable()
 export class SettingsService {
   private readonly tenantDb: TenantDb;
+  private readonly logger = new Logger('StoreSettings');
 
-  constructor(@Inject(PG_POOL) pool: pg.Pool) {
+  constructor(
+    @Inject(PG_POOL) pool: pg.Pool,
+    private readonly storage: StorageService,
+  ) {
     this.tenantDb = createTenantDb(pool);
   }
 
@@ -108,10 +125,61 @@ export class SettingsService {
         : {}),
       ...(input.headingFont !== undefined ? { headingFont: input.headingFont } : {}),
     };
+    return this.saveTheme(ctx, changes, ifMatch);
+  }
+
+  /**
+   * Stores an uploaded logo (checked by magic bytes and re-encoded like a product image, smallest
+   * WebP only) under this store's id and makes it the theme's logo. The replaced file is removed.
+   */
+  async uploadLogo(
+    ctx: TenantContextOf,
+    buffer: Buffer,
+    ifMatch: string | undefined,
+  ): Promise<Tagged<StoreTheme>> {
+    const processed = await decodeImageUpload(buffer);
+    const image = processed.files.find((f) => f.format === 'webp')!;
+    const asset: LogoAsset = { assetKey: randomBytes(16).toString('hex'), file: image.name };
+    const key = logoStorageKey(ctx.tenantId, asset);
+    await this.storage.put(key, image.data);
     try {
-      return await this.tenantDb.run(ctx, async (tx) => {
+      return await this.saveTheme(ctx, { logoRef: logoRefOf(asset) }, ifMatch, true);
+    } catch (err) {
+      await this.discard(key);
+      throw err;
+    }
+  }
+
+  /** The current uploaded logo of `tenantId`, if `asset` names it; anything else is null. */
+  async openLogo(tenantId: string, asset: LogoAsset): Promise<StoredFile | null> {
+    const [row] = await this.tenantDb.run({ tenantId }, (tx) =>
+      tx.select({ logoRef: storefrontTheme.logoRef }).from(storefrontTheme),
+    );
+    if (row?.logoRef !== logoRefOf(asset)) return null;
+    return this.storage.open(logoStorageKey(tenantId, asset));
+  }
+
+  private async saveTheme(
+    ctx: TenantContextOf,
+    changes: { logoRef?: string | null; brandColor?: string | null; headingFont?: string | null },
+    ifMatch: string | undefined,
+    uploaded = false,
+  ): Promise<Tagged<StoreTheme>> {
+    let replaced: LogoAsset | null = null;
+    let saved: Tagged<StoreTheme>;
+    try {
+      saved = await this.tenantDb.run(ctx, async (tx) => {
         const [current] = await tx.select().from(storefrontTheme).for('update');
         assertIfMatch(current?.version ?? 0, ifMatch, 'theme');
+        // Only an upload creates a logo key: a client cannot name a file it did not upload here.
+        const ref = changes.logoRef;
+        if (!uploaded && ref?.startsWith('media/') && ref !== current?.logoRef) {
+          throw unprocessable('UNKNOWN_ASSET', 'Upload the logo instead of naming a file', [
+            { path: 'logoRef', code: 'unknown_asset' },
+          ]);
+        }
+        replaced =
+          ref !== undefined && ref !== current?.logoRef ? parseLogoRef(current?.logoRef) : null;
         const [row] = current
           ? await tx
               .update(storefrontTheme)
@@ -134,6 +202,17 @@ export class SettingsService {
     } catch (err) {
       // Two first saves racing: the second hits the primary key and must reload.
       return mapConstraintError(err, { storefront_theme_pkey: preconditionFailed('theme') });
+    }
+    // After the commit: a failed delete leaves an orphan file, never a dangling reference.
+    if (replaced) await this.discard(logoStorageKey(ctx.tenantId, replaced));
+    return saved;
+  }
+
+  private async discard(key: string): Promise<void> {
+    try {
+      await this.storage.remove([key]);
+    } catch (err) {
+      this.logger.warn(`Could not remove a logo file: ${String(err)}`);
     }
   }
 

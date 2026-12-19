@@ -19,28 +19,11 @@ import { randomBytes } from 'node:crypto';
 import type pg from 'pg';
 import type { TenantContextOf } from '../../platform/auth/index.js';
 import { PG_POOL } from '../../platform/db/index.js';
-import {
-  ImageRejectedError,
-  StorageService,
-  processImage,
-  type ProcessedImage,
-} from '../../platform/storage/index.js';
+import { StorageService, decodeImageUpload } from '../../platform/storage/index.js';
 import { audit } from './audit.js';
 import { imageFileName, imageStorageKey, toImage } from './image-store.js';
 import { conflict, notFound, unprocessable } from './problems.js';
 import { lockProduct, touchProduct } from './product-store.js';
-
-const REJECTIONS = {
-  unsupported_type: {
-    code: 'UNSUPPORTED_IMAGE_TYPE',
-    title: 'Only JPEG, PNG, WebP and AVIF images are accepted',
-  },
-  too_large_dimensions: {
-    code: 'IMAGE_TOO_LARGE',
-    title: 'The image has too many pixels',
-  },
-  corrupt: { code: 'INVALID_IMAGE', title: 'The file is not a readable image' },
-} as const;
 
 export interface ImageFile {
   buffer: Buffer;
@@ -89,7 +72,7 @@ export class ImagesService {
       await assertProduct(tx, productId);
       await assertRoom(tx, productId);
     });
-    const processed = await decode(file.buffer);
+    const processed = await decodeImageUpload(file.buffer);
     const assetKey = randomBytes(16).toString('hex');
     const keys = processed.files.map((f) => imageStorageKey(ctx.tenantId, assetKey, f.name));
     try {
@@ -255,18 +238,6 @@ export class ImagesService {
     } catch (err) {
       this.logger.warn(`Could not remove ${keys.length} image files: ${String(err)}`);
     }
-  }
-}
-
-async function decode(buffer: Buffer): Promise<ProcessedImage> {
-  try {
-    return await processImage(buffer);
-  } catch (err) {
-    if (err instanceof ImageRejectedError) {
-      const { code, title } = REJECTIONS[err.reason];
-      throw unprocessable(code, title, [{ path: 'file', code: err.reason }]);
-    }
-    throw err;
   }
 }
 

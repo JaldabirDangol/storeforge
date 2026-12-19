@@ -45,10 +45,13 @@ describe('OpenAPI document', () => {
       '/api/v1/admin/products/{id}/variants/{variantId}',
       '/api/v1/admin/settings',
       '/api/v1/admin/settings/theme',
+      '/api/v1/admin/settings/theme/logo',
+      '/api/v1/admin/settings/theme/logo/{assetKey}/{file}',
       '/api/v1/admin/shipping-zones',
       '/api/v1/admin/shipping-zones/{id}',
       '/api/v1/health/live',
       '/api/v1/health/ready',
+      '/api/v1/store/logo/{assetKey}/{file}',
       '/api/v1/store/media/{assetKey}/{file}',
       '/api/v1/store/storefront',
     ]);

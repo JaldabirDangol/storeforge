@@ -1,23 +1,17 @@
 import {
-  type CanActivate,
   Body,
   Controller,
   Delete,
-  type ExecutionContext,
   Get,
   Headers,
   HttpCode,
-  Injectable,
   Param,
   Patch,
   Post,
   Put,
   Res,
   UploadedFile,
-  UseGuards,
-  UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBody,
   ApiConsumes,
@@ -30,21 +24,19 @@ import {
 } from '@nestjs/swagger';
 import {
   IMAGE_ALT_MAX,
-  MAX_IMAGE_UPLOAD_BYTES,
   ProductImage,
   ProductImageList,
   ProductImageOrder,
   ProductImageUpdate,
 } from '@storeforge/contracts';
-import type { Request, Response } from 'express';
-import { memoryStorage } from 'multer';
+import type { Response } from 'express';
 import { z } from 'zod';
 import {
   CurrentTenant,
   RequirePermission,
   type TenantContextOf,
 } from '../../platform/auth/index.js';
-import { ProblemException } from '../../platform/http/index.js';
+import { ImageUpload } from '../../platform/storage/index.js';
 import { ImagesService } from './images.service.js';
 import { etagOf, unprocessable } from './problems.js';
 
@@ -52,32 +44,6 @@ const Id = z.uuid();
 
 /** Text fields that may accompany the file in the multipart body. */
 const UploadFields = z.object({ altText: z.string().trim().max(IMAGE_ALT_MAX).optional() });
-
-/** Multipart framing adds a little to the file itself. */
-const MAX_REQUEST_BYTES = MAX_IMAGE_UPLOAD_BYTES + 64 * 1024;
-
-/**
- * Refuses an oversized upload from its `Content-Length` before any of it is read (the 413 the
- * proxy gives at the edge, repeated here for requests that reach the api directly). A chunked
- * request without a length is stopped by the limit in the multipart parser instead.
- */
-@Injectable()
-export class UploadSizeGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
-    const req = context.switchToHttp().getRequest<Request>();
-    const length = Number(req.headers['content-length']);
-    if (Number.isFinite(length) && length > MAX_REQUEST_BYTES) throw payloadTooLarge();
-    return true;
-  }
-}
-
-export const payloadTooLarge = () =>
-  new ProblemException({
-    status: 413,
-    code: 'PAYLOAD_TOO_LARGE',
-    title: 'Payload Too Large',
-    detail: `An image can be at most ${MAX_IMAGE_UPLOAD_BYTES / (1024 * 1024)} MB.`,
-  });
 
 const IfMatch = () =>
   ApiHeader({
@@ -104,13 +70,7 @@ export class ImagesController {
   @Post()
   @RequirePermission('products:write')
   @IfMatch()
-  @UseGuards(UploadSizeGuard)
-  @UseInterceptors(
-    FileInterceptor('file', {
-      storage: memoryStorage(),
-      limits: { fileSize: MAX_IMAGE_UPLOAD_BYTES, files: 1, fields: 4, fieldSize: 2048, parts: 6 },
-    }),
-  )
+  @ImageUpload()
   @ApiOperation({
     summary:
       'Upload an image (multipart: `file`, optional `altText`). JPEG, PNG, WebP or AVIF by content, up to 10 MB; re-encoded, appended to the gallery',

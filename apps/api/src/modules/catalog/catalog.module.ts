@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { CatalogService } from './catalog.service.js';
 import { CategoriesController } from './categories.controller.js';
 import { CategoriesService } from './categories.service.js';
-import { ImagesController, UploadSizeGuard } from './images.controller.js';
+import { ImagesController } from './images.controller.js';
 import { ImagesService } from './images.service.js';
 import { AdminMediaController, StoreMediaController } from './media.controller.js';
 import { ProductsController } from './products.controller.js';
@@ -18,14 +18,7 @@ import { VariantsService } from './variants.service.js';
     AdminMediaController,
     StoreMediaController,
   ],
-  providers: [
-    CatalogService,
-    CategoriesService,
-    ImagesService,
-    ProductsService,
-    UploadSizeGuard,
-    VariantsService,
-  ],
+  providers: [CatalogService, CategoriesService, ImagesService, ProductsService, VariantsService],
   exports: [CatalogService],
 })
 export class CatalogModule {}

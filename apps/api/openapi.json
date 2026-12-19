@@ -2936,6 +2936,251 @@
         "tags": ["settings"]
       }
     },
+    "/api/v1/admin/settings/theme/logo": {
+      "post": {
+        "operationId": "Logo_upload",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The theme ETag you last saw; a stale one is refused with 412",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The updated theme",
+            "headers": {
+              "ETag": {
+                "description": "Version of the theme",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreTheme"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No staff session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing permission or no active business",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Larger than 10 MB",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not a supported image, or no file sent",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Upload the store logo (multipart: `file`). JPEG, PNG, WebP or AVIF by content, up to 10 MB; re-encoded and set as the theme logo",
+        "tags": ["settings"]
+      }
+    },
+    "/api/v1/admin/settings/theme/logo/{assetKey}/{file}": {
+      "get": {
+        "operationId": "Logo_get",
+        "parameters": [
+          {
+            "name": "assetKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          },
+          {
+            "name": "file",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^w\\d{2,5}\\.webp$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The logo file",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No staff session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing permission or no active business",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not the logo of this store",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The uploaded logo, for the preview in the dashboard",
+        "tags": ["settings"]
+      }
+    },
+    "/api/v1/store/logo/{assetKey}/{file}": {
+      "get": {
+        "operationId": "StoreLogo_get",
+        "parameters": [
+          {
+            "name": "assetKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          },
+          {
+            "name": "file",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^w\\d{2,5}\\.webp$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The logo file",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not the logo of this store",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The store's logo",
+        "tags": ["store"]
+      }
+    },
     "/api/v1/admin/shipping-zones": {
       "get": {
         "operationId": "Shipping_list",
@@ -3348,9 +3593,12 @@
                   },
                   "slug": {
                     "type": "string"
+                  },
+                  "currency": {
+                    "type": ["string", "null"]
                   }
                 },
-                "required": ["id", "name", "slug"],
+                "required": ["id", "name", "slug", "currency"],
                 "additionalProperties": false
               },
               {
@@ -4793,6 +5041,9 @@
               }
             ]
           },
+          "logoUrl": {
+            "type": ["string", "null"]
+          },
           "brandColor": {
             "type": ["string", "null"]
           },
@@ -4829,7 +5080,7 @@
             ]
           }
         },
-        "required": ["logoRef", "brandColor", "headingFont", "tokens", "updatedAt"],
+        "required": ["logoRef", "logoUrl", "brandColor", "headingFont", "tokens", "updatedAt"],
         "additionalProperties": false
       },
       "HeadingFont": {
