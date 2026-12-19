@@ -2,12 +2,14 @@
  * Order mail templates (roadmap task 26): what each kind tells the shopper, which details reach
  * the mail and which never do, and that nothing a store or shopper typed can add a header.
  */
+import { randomBytes } from 'node:crypto';
 import { ORDER_MAIL_KINDS, type OrderMail, type OutboxPayload } from '@storeforge/db';
 import { describe, expect, it } from 'vitest';
 import { renderOrderMail, renderOutboxMail } from '../../src/modules/notifications/index.js';
 import { UnknownMailKindError, renderMail, secretsOf } from '../../src/platform/mail/index.js';
 
-const TOKEN = 'Zm9yLXRlc3RzLW9ubHktYS1zdGF0dXMtbGluay10b2tlbg';
+// Made at test time, like checkout makes the real one, so no token-shaped value is committed.
+const TOKEN = randomBytes(32).toString('base64url');
 const URL_ = `https://shop.test/orders/0193f0a2-0000-7000-8000-000000000001#${TOKEN}`;
 
 const order = (over: Partial<OrderMail> = {}): OrderMail => ({

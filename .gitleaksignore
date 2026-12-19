@@ -7,3 +7,7 @@
 f7f6f97771f80f00517538a5f7a6b4eba8c2485d:phase0-review/better-auth-poc/src/auth.ts:generic-api-key:53
 # Made-up marker the upload tests hide in a photo's EXIF, to prove the server strips it.
 533a2b3440dd9249783baaa7908746551d84d07a:apps/api/test/support/images.ts:generic-api-key:9
+# Made-up order status link token in two order mail tests' first commit (PR #5); the tests now
+# make the token at run time.
+5a164a4f30f29b896c8b130ee833d553f16c6a1a:apps/api/test/mail/outbox-delivery.test.ts:generic-api-key:229
+5a164a4f30f29b896c8b130ee833d553f16c6a1a:apps/api/test/mail/order-templates.test.ts:generic-api-key:10
