@@ -133,6 +133,8 @@ The MVP takes cash on delivery and manual bank transfer, so in the MVP only SEC-
 
 **Built for product images (roadmap task 17).** `apps/api/test/security/uploads.test.ts` covers SEC-UPLOAD-01 to 05 and, for 06, the rules that exist with the disk driver (see below), plus authorization per role, cross-tenant and nested-id (SEC-IDOR-04) cases for image routes. The pipeline cases of SEC-UPLOAD-03 and 05 are also unit-tested in `apps/api/test/storage/image-pipeline.test.ts` (the planned `src/.../image-pipeline.test.ts` location is not used: the api's tests live in `test/`). Not yet run: the 413 case through Caddy (`tests/e2e/security/limits.spec.ts`; Caddy's limit is in `infrastructure/caddy/snippets/routes.caddy`), the S3 driver, and RustFS. SEC-UPLOAD-06 as written assumes a private bucket with signed URLs; the disk driver has none, so the test asserts instead that the dashboard route needs a session with `products:read`, the public route answers only for published products of the host's own store (404 for draft, another store's host, the dashboard host and unknown hosts), and made-up keys and unlisted sizes are 404.
 
+**Built for the store logo (roadmap task 28).** `apps/api/test/security/logo-upload.test.ts` covers roles, SEC-UPLOAD-01, 02, 03 (appended payload), 04 (direct to Nest only), 05 and 06, and that one store cannot name, preview or fetch another store's logo.
+
 | ID | Test case | Expected | Tool | Location |
 | --- | --- | --- | --- | --- |
 | SEC-UPLOAD-01 | SVG upload, including an SVG sent as `image/png` and named `.png`. | Rejected (422); nothing stored | Vitest + Supertest | `apps/api/test/security/uploads.test.ts` |

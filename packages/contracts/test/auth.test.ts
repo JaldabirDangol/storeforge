@@ -65,7 +65,7 @@ describe('auth request contracts', () => {
     expect(
       StaffMe.safeParse({
         user,
-        business: { id: user.id, name: 'Shop', slug: 'shop' },
+        business: { id: user.id, name: 'Shop', slug: 'shop', currency: 'NPR' },
         role: 'staff',
         permissions: ['orders:read'],
       }).success,
