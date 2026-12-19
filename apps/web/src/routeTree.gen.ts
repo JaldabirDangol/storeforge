@@ -19,11 +19,14 @@ import { Route as AdminAuthForgotPasswordRouteImport } from './routes/admin/_aut
 import { Route as AdminAuthResetPasswordRouteImport } from './routes/admin/_auth/reset-password'
 import { Route as AdminAuthSignInRouteImport } from './routes/admin/_auth/sign-in'
 import { Route as AdminDashboardIndexRouteImport } from './routes/admin/_dashboard/index'
+import { Route as AdminDashboardCategoriesRouteImport } from './routes/admin/_dashboard/categories'
 import { Route as AdminDashboardCustomersRouteImport } from './routes/admin/_dashboard/customers'
 import { Route as AdminDashboardOrdersRouteImport } from './routes/admin/_dashboard/orders'
-import { Route as AdminDashboardProductsRouteImport } from './routes/admin/_dashboard/products'
 import { Route as AdminDashboardSettingsRouteImport } from './routes/admin/_dashboard/settings'
 import { Route as AdminAuthAcceptInvitationInvitationIdRouteImport } from './routes/admin/_auth/accept-invitation.$invitationId'
+import { Route as AdminDashboardProductsIndexRouteImport } from './routes/admin/_dashboard/products/index'
+import { Route as AdminDashboardProductsProductIdRouteImport } from './routes/admin/_dashboard/products/$productId'
+import { Route as AdminDashboardProductsNewRouteImport } from './routes/admin/_dashboard/products/new'
 
 const AdminRouteRoute = AdminRouteRouteImport.update({
   id: '/admin',
@@ -72,6 +75,12 @@ const AdminDashboardIndexRoute = AdminDashboardIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminDashboardRoute,
 } as any)
+const AdminDashboardCategoriesRoute =
+  AdminDashboardCategoriesRouteImport.update({
+    id: '/categories',
+    path: '/categories',
+    getParentRoute: () => AdminDashboardRoute,
+  } as any)
 const AdminDashboardCustomersRoute = AdminDashboardCustomersRouteImport.update({
   id: '/customers',
   path: '/customers',
@@ -80,11 +89,6 @@ const AdminDashboardCustomersRoute = AdminDashboardCustomersRouteImport.update({
 const AdminDashboardOrdersRoute = AdminDashboardOrdersRouteImport.update({
   id: '/orders',
   path: '/orders',
-  getParentRoute: () => AdminDashboardRoute,
-} as any)
-const AdminDashboardProductsRoute = AdminDashboardProductsRouteImport.update({
-  id: '/products',
-  path: '/products',
   getParentRoute: () => AdminDashboardRoute,
 } as any)
 const AdminDashboardSettingsRoute = AdminDashboardSettingsRouteImport.update({
@@ -98,6 +102,24 @@ const AdminAuthAcceptInvitationInvitationIdRoute =
     path: '/accept-invitation/$invitationId',
     getParentRoute: () => AdminAuthRoute,
   } as any)
+const AdminDashboardProductsIndexRoute =
+  AdminDashboardProductsIndexRouteImport.update({
+    id: '/products/',
+    path: '/products/',
+    getParentRoute: () => AdminDashboardRoute,
+  } as any)
+const AdminDashboardProductsProductIdRoute =
+  AdminDashboardProductsProductIdRouteImport.update({
+    id: '/products/$productId',
+    path: '/products/$productId',
+    getParentRoute: () => AdminDashboardRoute,
+  } as any)
+const AdminDashboardProductsNewRoute =
+  AdminDashboardProductsNewRouteImport.update({
+    id: '/products/new',
+    path: '/products/new',
+    getParentRoute: () => AdminDashboardRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteRouteWithChildren
@@ -106,12 +128,15 @@ export interface FileRoutesByFullPath {
   '/admin/forgot-password': typeof AdminAuthForgotPasswordRoute
   '/admin/reset-password': typeof AdminAuthResetPasswordRoute
   '/admin/sign-in': typeof AdminAuthSignInRoute
+  '/admin/categories': typeof AdminDashboardCategoriesRoute
   '/admin/customers': typeof AdminDashboardCustomersRoute
   '/admin/orders': typeof AdminDashboardOrdersRoute
-  '/admin/products': typeof AdminDashboardProductsRoute
   '/admin/settings': typeof AdminDashboardSettingsRoute
   '/admin/': typeof AdminDashboardIndexRoute
   '/admin/accept-invitation/$invitationId': typeof AdminAuthAcceptInvitationInvitationIdRoute
+  '/admin/products/$productId': typeof AdminDashboardProductsProductIdRoute
+  '/admin/products/new': typeof AdminDashboardProductsNewRoute
+  '/admin/products/': typeof AdminDashboardProductsIndexRoute
 }
 export interface FileRoutesByTo {
   '/admin': typeof AdminDashboardIndexRoute
@@ -119,12 +144,15 @@ export interface FileRoutesByTo {
   '/admin/forgot-password': typeof AdminAuthForgotPasswordRoute
   '/admin/reset-password': typeof AdminAuthResetPasswordRoute
   '/admin/sign-in': typeof AdminAuthSignInRoute
+  '/admin/categories': typeof AdminDashboardCategoriesRoute
   '/admin/customers': typeof AdminDashboardCustomersRoute
   '/admin/orders': typeof AdminDashboardOrdersRoute
-  '/admin/products': typeof AdminDashboardProductsRoute
   '/admin/settings': typeof AdminDashboardSettingsRoute
   '/': typeof storeStoreIndexRoute
   '/admin/accept-invitation/$invitationId': typeof AdminAuthAcceptInvitationInvitationIdRoute
+  '/admin/products/$productId': typeof AdminDashboardProductsProductIdRoute
+  '/admin/products/new': typeof AdminDashboardProductsNewRoute
+  '/admin/products': typeof AdminDashboardProductsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -136,13 +164,16 @@ export interface FileRoutesById {
   '/admin/_auth/forgot-password': typeof AdminAuthForgotPasswordRoute
   '/admin/_auth/reset-password': typeof AdminAuthResetPasswordRoute
   '/admin/_auth/sign-in': typeof AdminAuthSignInRoute
+  '/admin/_dashboard/categories': typeof AdminDashboardCategoriesRoute
   '/admin/_dashboard/customers': typeof AdminDashboardCustomersRoute
   '/admin/_dashboard/orders': typeof AdminDashboardOrdersRoute
-  '/admin/_dashboard/products': typeof AdminDashboardProductsRoute
   '/admin/_dashboard/settings': typeof AdminDashboardSettingsRoute
   '/(store)/_store/': typeof storeStoreIndexRoute
   '/admin/_dashboard/': typeof AdminDashboardIndexRoute
   '/admin/_auth/accept-invitation/$invitationId': typeof AdminAuthAcceptInvitationInvitationIdRoute
+  '/admin/_dashboard/products/$productId': typeof AdminDashboardProductsProductIdRoute
+  '/admin/_dashboard/products/new': typeof AdminDashboardProductsNewRoute
+  '/admin/_dashboard/products/': typeof AdminDashboardProductsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -153,12 +184,15 @@ export interface FileRouteTypes {
     | '/admin/forgot-password'
     | '/admin/reset-password'
     | '/admin/sign-in'
+    | '/admin/categories'
     | '/admin/customers'
     | '/admin/orders'
-    | '/admin/products'
     | '/admin/settings'
     | '/admin/'
     | '/admin/accept-invitation/$invitationId'
+    | '/admin/products/$productId'
+    | '/admin/products/new'
+    | '/admin/products/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/admin'
@@ -166,12 +200,15 @@ export interface FileRouteTypes {
     | '/admin/forgot-password'
     | '/admin/reset-password'
     | '/admin/sign-in'
+    | '/admin/categories'
     | '/admin/customers'
     | '/admin/orders'
-    | '/admin/products'
     | '/admin/settings'
     | '/'
     | '/admin/accept-invitation/$invitationId'
+    | '/admin/products/$productId'
+    | '/admin/products/new'
+    | '/admin/products'
   id:
     | '__root__'
     | '/admin'
@@ -182,13 +219,16 @@ export interface FileRouteTypes {
     | '/admin/_auth/forgot-password'
     | '/admin/_auth/reset-password'
     | '/admin/_auth/sign-in'
+    | '/admin/_dashboard/categories'
     | '/admin/_dashboard/customers'
     | '/admin/_dashboard/orders'
-    | '/admin/_dashboard/products'
     | '/admin/_dashboard/settings'
     | '/(store)/_store/'
     | '/admin/_dashboard/'
     | '/admin/_auth/accept-invitation/$invitationId'
+    | '/admin/_dashboard/products/$productId'
+    | '/admin/_dashboard/products/new'
+    | '/admin/_dashboard/products/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -269,6 +309,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardIndexRouteImport
       parentRoute: typeof AdminDashboardRoute
     }
+    '/admin/_dashboard/categories': {
+      id: '/admin/_dashboard/categories'
+      path: '/categories'
+      fullPath: '/admin/categories'
+      preLoaderRoute: typeof AdminDashboardCategoriesRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
     '/admin/_dashboard/customers': {
       id: '/admin/_dashboard/customers'
       path: '/customers'
@@ -281,13 +328,6 @@ declare module '@tanstack/react-router' {
       path: '/orders'
       fullPath: '/admin/orders'
       preLoaderRoute: typeof AdminDashboardOrdersRouteImport
-      parentRoute: typeof AdminDashboardRoute
-    }
-    '/admin/_dashboard/products': {
-      id: '/admin/_dashboard/products'
-      path: '/products'
-      fullPath: '/admin/products'
-      preLoaderRoute: typeof AdminDashboardProductsRouteImport
       parentRoute: typeof AdminDashboardRoute
     }
     '/admin/_dashboard/settings': {
@@ -303,6 +343,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/accept-invitation/$invitationId'
       preLoaderRoute: typeof AdminAuthAcceptInvitationInvitationIdRouteImport
       parentRoute: typeof AdminAuthRoute
+    }
+    '/admin/_dashboard/products/': {
+      id: '/admin/_dashboard/products/'
+      path: '/products'
+      fullPath: '/admin/products/'
+      preLoaderRoute: typeof AdminDashboardProductsIndexRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
+    '/admin/_dashboard/products/$productId': {
+      id: '/admin/_dashboard/products/$productId'
+      path: '/products/$productId'
+      fullPath: '/admin/products/$productId'
+      preLoaderRoute: typeof AdminDashboardProductsProductIdRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
+    '/admin/_dashboard/products/new': {
+      id: '/admin/_dashboard/products/new'
+      path: '/products/new'
+      fullPath: '/admin/products/new'
+      preLoaderRoute: typeof AdminDashboardProductsNewRouteImport
+      parentRoute: typeof AdminDashboardRoute
     }
   }
 }
@@ -327,19 +388,25 @@ const AdminAuthRouteWithChildren = AdminAuthRoute._addFileChildren(
 )
 
 interface AdminDashboardRouteChildren {
+  AdminDashboardCategoriesRoute: typeof AdminDashboardCategoriesRoute
   AdminDashboardCustomersRoute: typeof AdminDashboardCustomersRoute
   AdminDashboardOrdersRoute: typeof AdminDashboardOrdersRoute
-  AdminDashboardProductsRoute: typeof AdminDashboardProductsRoute
   AdminDashboardSettingsRoute: typeof AdminDashboardSettingsRoute
   AdminDashboardIndexRoute: typeof AdminDashboardIndexRoute
+  AdminDashboardProductsProductIdRoute: typeof AdminDashboardProductsProductIdRoute
+  AdminDashboardProductsNewRoute: typeof AdminDashboardProductsNewRoute
+  AdminDashboardProductsIndexRoute: typeof AdminDashboardProductsIndexRoute
 }
 
 const AdminDashboardRouteChildren: AdminDashboardRouteChildren = {
+  AdminDashboardCategoriesRoute: AdminDashboardCategoriesRoute,
   AdminDashboardCustomersRoute: AdminDashboardCustomersRoute,
   AdminDashboardOrdersRoute: AdminDashboardOrdersRoute,
-  AdminDashboardProductsRoute: AdminDashboardProductsRoute,
   AdminDashboardSettingsRoute: AdminDashboardSettingsRoute,
   AdminDashboardIndexRoute: AdminDashboardIndexRoute,
+  AdminDashboardProductsProductIdRoute: AdminDashboardProductsProductIdRoute,
+  AdminDashboardProductsNewRoute: AdminDashboardProductsNewRoute,
+  AdminDashboardProductsIndexRoute: AdminDashboardProductsIndexRoute,
 }
 
 const AdminDashboardRouteWithChildren = AdminDashboardRoute._addFileChildren(

@@ -22,7 +22,7 @@ export const adminNav: readonly AdminNavItem[] = [
     label: 'Products',
     to: '/admin/products',
     icon: ProductsIcon,
-    keywords: ['catalog'],
+    keywords: ['catalog', 'categories'],
     tab: true,
   },
   { label: 'Customers', to: '/admin/customers', icon: CustomersIcon, tab: true },
