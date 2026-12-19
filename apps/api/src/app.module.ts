@@ -1,4 +1,5 @@
 import { Module, type DynamicModule } from '@nestjs/common';
+import { CatalogModule } from './modules/catalog/index.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { StorefrontModule } from './modules/storefront/storefront.module.js';
 import { StaffAuthModule } from './platform/auth/index.js';
@@ -25,6 +26,7 @@ export class AppModule {
         IdempotencyModule,
         TenancyModule,
         HealthModule,
+        CatalogModule,
         StorefrontModule,
       ],
     };

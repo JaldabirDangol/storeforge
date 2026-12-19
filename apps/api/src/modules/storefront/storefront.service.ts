@@ -5,6 +5,7 @@ import { createTenantDb, tenantSettings, type TenantDb } from '@storeforge/db';
 import type pg from 'pg';
 import { PG_POOL } from '../../platform/db/index.js';
 import { ProblemException } from '../../platform/http/index.js';
+import { CatalogService } from '../catalog/index.js';
 
 /** Public facade of the storefront module: what the store shell shows for one store. */
 const SocialLinks = z.array(StoreLink).max(6);
@@ -14,7 +15,10 @@ export class StorefrontService {
   private readonly logger = new Logger(StorefrontService.name);
   private readonly tenantDb: TenantDb;
 
-  constructor(@Inject(PG_POOL) pool: pg.Pool) {
+  constructor(
+    @Inject(PG_POOL) pool: pg.Pool,
+    private readonly catalog: CatalogService,
+  ) {
     this.tenantDb = createTenantDb(pool);
   }
 
@@ -47,12 +51,11 @@ export class StorefrontService {
     if (!social.success) this.logger.warn({ msg: 'ignoring malformed social_links', tenantId });
     return Storefront.parse({
       name: settings.storeName,
-      // No data source yet: branding (logo, colour) is the storefront theme, Phase 2 task 28;
-      // categories arrive with the catalog (Phase 2).
+      // No data source yet: branding (logo, colour) is the storefront theme, Phase 2 task 28.
       logoUrl: null,
       brandColor: null,
       promo: settings.promoText,
-      categories: [],
+      categories: await this.catalog.headerCategories(tenantId),
       contact: { phone: settings.contactPhone, email: settings.contactEmail },
       social: social.success ? social.data : [],
       returnsUrl: settings.returnsUrl,

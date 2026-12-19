@@ -19,7 +19,7 @@ export type StoreLink = z.infer<typeof StoreLink>;
  *
  * `promo`, `social` and `returnsUrl` come from `tenant_settings` (the dev seed fills sample
  * values; task 28 makes them editable). Fields with no data source yet are always empty:
- * `logoUrl`, `brandColor` (storefront theme, Phase 2 task 28) and `categories` (catalog, Phase 2).
+ * `logoUrl` and `brandColor` (storefront theme, Phase 2 task 28).
  */
 export const Storefront = z
   .object({

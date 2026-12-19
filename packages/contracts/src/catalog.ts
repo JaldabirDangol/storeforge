@@ -3,8 +3,8 @@ import { PageQuery, pageOf, sortParam } from './pagination.js';
 
 /**
  * Catalog contracts (roadmap task 16): categories, products, options and variants of the admin
- * api. Money is `{ amount, currency }` in minor units, never a float. Request schemas are strict:
- * a field they do not declare is a 422.
+ * api. Money is `{ amount, currency }` in minor units, never a float. Request schemas declare every
+ * field they accept; the api's validation pipe turns any other key into a 422 (`unrecognized_keys`).
  */
 
 export const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -26,7 +26,7 @@ export const Slug = z
 
 /** A price: a non-negative whole number of minor units and an ISO 4217 currency code. */
 export const Price = z
-  .strictObject({
+  .object({
     amount: z.number().int().min(0).max(MAX_AMOUNT),
     currency: z.string().regex(/^[A-Z]{3}$/, 'Currency must be a 3-letter ISO 4217 code'),
   })
@@ -57,7 +57,7 @@ const CategoryFields = {
 };
 
 export const CategoryCreate = z
-  .strictObject({
+  .object({
     name: CategoryFields.name,
     /** Made from the name when omitted. */
     slug: CategoryFields.slug.optional(),
@@ -71,7 +71,7 @@ export const CategoryCreate = z
 export type CategoryCreate = z.infer<typeof CategoryCreate>;
 
 export const CategoryUpdate = atLeastOneKey(
-  z.strictObject({
+  z.object({
     name: CategoryFields.name.optional(),
     slug: CategoryFields.slug.optional(),
     description: CategoryFields.description.optional(),
@@ -119,21 +119,23 @@ function boolValue() {
 const OptionName = text(60);
 const OptionValueText = text(60);
 
+function refuseDuplicateValues(option: { values?: string[] | undefined }, ctx: z.RefinementCtx) {
+  const seen = new Set<string>();
+  option.values?.forEach((value, i) => {
+    const key = value.toLowerCase();
+    if (seen.has(key)) {
+      ctx.addIssue({ code: 'custom', path: ['values', i], message: 'Duplicate value' });
+    }
+    seen.add(key);
+  });
+}
+
 export const OptionInput = z
-  .strictObject({
+  .object({
     name: OptionName,
     values: z.array(OptionValueText).min(1).max(MAX_OPTION_VALUES),
   })
-  .superRefine((option, ctx) => {
-    const seen = new Set<string>();
-    option.values.forEach((value, i) => {
-      const key = value.toLowerCase();
-      if (seen.has(key)) {
-        ctx.addIssue({ code: 'custom', path: ['values', i], message: 'Duplicate value' });
-      }
-      seen.add(key);
-    });
-  })
+  .superRefine(refuseDuplicateValues)
   .meta({ id: 'ProductOptionInput' });
 export type OptionInput = z.infer<typeof OptionInput>;
 
@@ -171,7 +173,7 @@ function checkPrices(
 }
 
 export const VariantCreate = z
-  .strictObject({
+  .object({
     sku: variantFields.sku.optional(),
     price: variantFields.price,
     compareAtPrice: variantFields.compareAtPrice.optional(),
@@ -184,7 +186,7 @@ export type VariantCreate = z.infer<typeof VariantCreate>;
 
 export const VariantUpdate = atLeastOneKey(
   z
-    .strictObject({
+    .object({
       sku: variantFields.sku.optional(),
       price: variantFields.price.optional(),
       compareAtPrice: variantFields.compareAtPrice.optional(),
@@ -195,11 +197,13 @@ export const VariantUpdate = atLeastOneKey(
 export type VariantUpdate = z.infer<typeof VariantUpdate>;
 
 export const OptionUpdate = atLeastOneKey(
-  z.strictObject({
-    name: OptionName.optional(),
-    /** The complete list of values. Values no variant uses may be left out; new ones are added. */
-    values: z.array(OptionValueText).min(1).max(MAX_OPTION_VALUES).optional(),
-  }),
+  z
+    .object({
+      name: OptionName.optional(),
+      /** The complete list of values. Values no variant uses may be left out; new ones are added. */
+      values: z.array(OptionValueText).min(1).max(MAX_OPTION_VALUES).optional(),
+    })
+    .superRefine(refuseDuplicateValues),
 ).meta({ id: 'ProductOptionUpdate' });
 export type OptionUpdate = z.infer<typeof OptionUpdate>;
 
@@ -214,10 +218,7 @@ export function variantOptionIssues(
 ): { path: (string | number)[]; message: string }[] {
   const issues: { path: (string | number)[]; message: string }[] = [];
   if (options.length === 0 && variants.length > 1) {
-    issues.push({
-      path: ['variants'],
-      message: 'A product without options has exactly one variant',
-    });
+    issues.push({ path: [], message: 'A product without options has exactly one variant' });
   }
   const byName = new Map(options.map((o) => [o.name, new Set(o.values)]));
   const combos = new Set<string>();
@@ -283,7 +284,7 @@ const productFields = {
 };
 
 export const ProductCreate = z
-  .strictObject({
+  .object({
     title: productFields.title,
     /** Made from the title when omitted. */
     slug: productFields.slug.optional(),
@@ -335,7 +336,7 @@ export const ProductCreate = z
 export type ProductCreate = z.infer<typeof ProductCreate>;
 
 export const ProductUpdate = atLeastOneKey(
-  z.strictObject({
+  z.object({
     title: productFields.title.optional(),
     slug: productFields.slug.optional(),
     description: productFields.description.optional(),
