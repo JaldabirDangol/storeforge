@@ -7,25 +7,84 @@ import { tenantIsolationPolicy } from './tenant-table.js';
 
 /** Mail that belongs to no business: staff are global users (verification, password reset). */
 export const PLATFORM_OUTBOX_KINDS = ['verify-email', 'reset-password'] as const;
-/** Mail written for one business, under its tenant. Order mail joins this list later. */
-export const TENANT_OUTBOX_KINDS = ['invitation', 'shopper-code'] as const;
+/**
+ * Mail to a shopper about their order (roadmap task 26): one kind per order event that the
+ * shopper hears about. Staff notes and nothing else produce no mail.
+ */
+export const ORDER_MAIL_KINDS = [
+  'order-placed',
+  'order-confirmed',
+  'order-shipped',
+  'order-tracking-updated',
+  'order-delivered',
+  'order-cancelled',
+  'order-payment-confirmed',
+] as const;
+/** Mail written for one business, under its tenant. */
+export const TENANT_OUTBOX_KINDS = ['invitation', 'shopper-code', ...ORDER_MAIL_KINDS] as const;
 
 export type PlatformOutboxKind = (typeof PLATFORM_OUTBOX_KINDS)[number];
 export type TenantOutboxKind = (typeof TENANT_OUTBOX_KINDS)[number];
+export type OrderMailKind = (typeof ORDER_MAIL_KINDS)[number];
 export type OutboxKind = PlatformOutboxKind | TenantOutboxKind;
 export type OutboxStatus = 'pending' | 'sending' | 'sent' | 'dead';
 
+/** True for the order mail kinds. */
+export function isOrderMailKind(kind: string): kind is OrderMailKind {
+  return (ORDER_MAIL_KINDS as readonly string[]).includes(kind);
+}
+
+/** One line of an order, as it was bought. Amounts are minor units of the order's currency. */
+export interface OrderMailLine {
+  title: string;
+  variant: string | null;
+  quantity: number;
+  lineTotal: number;
+}
+
 /**
- * What the worker needs to render and send one mail. It holds an address and a one-time link or
- * sign-in code, so it is cleared (NULL) as soon as the row is sent or given up.
+ * The order as it stood when the event happened, copied into the mail row in the same
+ * transaction. The worker renders from this alone, so it reads no order table (it has no grant on
+ * them) and the mail says what was true at that moment, not what is true when it is sent.
+ * No street address or phone number: the mail does not need them.
+ */
+export interface OrderMail {
+  storeName: string;
+  /** The store's contact address and phone from its settings, when set. */
+  storeEmail: string | null;
+  storePhone: string | null;
+  number: number;
+  /** The shopper's name, as they typed it at checkout. */
+  name: string;
+  currency: string;
+  lines: OrderMailLine[];
+  subtotal: number;
+  discountCode: string | null;
+  discountAmount: number;
+  deliveryRateName: string;
+  deliveryAmount: number;
+  total: number;
+  paymentMethod: 'cod' | 'bank_transfer';
+  paymentStatus: 'pending' | 'paid';
+  /** The bank transfer text the shopper was shown; null for cash on delivery. */
+  paymentInstructions: string | null;
+  courier: string | null;
+  trackingNumber: string | null;
+}
+
+/**
+ * What the worker needs to render and send one mail. It holds an address and a one-time link,
+ * sign-in code or order details, so it is cleared (NULL) as soon as the row is sent or given up.
  */
 export interface OutboxPayload {
   to: string;
-  /** The one-time link (staff mail). */
+  /** The one-time link (staff mail), or the order status link (`order-placed`). */
   url?: string;
   /** The shopper's sign-in code (`shopper-code`). */
   code?: string;
   businessName?: string;
+  /** The order (order mail kinds). */
+  order?: OrderMail;
 }
 
 const kindList = (kinds: readonly string[]) => sql.raw(kinds.map((k) => `'${k}'`).join(', '));
@@ -37,7 +96,7 @@ const kindList = (kinds: readonly string[]) => sql.raw(kinds.map((k) => `'${k}'`
  * (`dead`) with the error recorded. See `src/outbox.ts`.
  *
  * Two kinds of row share the table, told apart by `tenant_id`:
- * - tenant mail (`tenant_id` set: invitations, later order mail) is an ordinary tenant row: the
+ * - tenant mail (`tenant_id` set: invitations, shopper codes, order mail) is an ordinary tenant row: the
  *   api writes it only inside `TenantDb.run` for that tenant (`tenant_isolation`);
  * - platform mail (`tenant_id` NULL: email verification and password reset for staff, who are
  *   global users) can be inserted by the api with no tenant (`outbox_platform_insert`), and no

@@ -18,6 +18,7 @@ import {
   refund,
   tenantSettings,
   type OrderEventType,
+  type OrderMailKind,
   type TenantDb,
   type TenantTx,
 } from '@storeforge/db';
@@ -29,6 +30,7 @@ import { PG_POOL } from '../../platform/db/index.js';
 import { buildPage, cursorCodec } from '../../platform/http/index.js';
 import { DiscountsService } from '../discounts/index.js';
 import { InventoryService } from '../inventory/index.js';
+import { queueOrderMail } from '../notifications/index.js';
 import * as problems from './problems.js';
 
 // Numbers are unique per store and only grow, so they are the whole keyset.
@@ -47,7 +49,7 @@ interface Locked {
 /**
  * Staff work on placed orders. Every change locks the order row first, so two requests on one
  * order run one after the other and the second sees what the first did; the change, its history
- * event and its audit row are one transaction.
+ * event, its audit row and the shopper's mail about it are one transaction.
  */
 @Injectable()
 export class OrdersService {
@@ -133,6 +135,7 @@ export class OrdersService {
       }
       await this.setStatus(tx, id, 'confirmed');
       await this.record(tx, ctx, id, 'order.confirm', 'confirmed');
+      await this.notify(tx, ctx, id, 'order-confirmed');
     });
   }
 
@@ -147,6 +150,7 @@ export class OrdersService {
       };
       await tx.insert(fulfillment).values({ tenantId: ctx.tenantId, orderId: id, ...details });
       await this.record(tx, ctx, id, 'order.ship', 'shipped', { data: details });
+      await this.notify(tx, ctx, id, 'order-shipped');
     });
   }
 
@@ -166,6 +170,13 @@ export class OrdersService {
         .set({ ...details, updatedAt: new Date() })
         .where(eq(fulfillment.orderId, id));
       await this.record(tx, ctx, id, 'order.tracking', 'tracking_updated', { data: details });
+      // A save that changes nothing tells the shopper nothing.
+      if (
+        details.courier !== shipment.courier ||
+        details.trackingNumber !== shipment.trackingNumber
+      ) {
+        await this.notify(tx, ctx, id, 'order-tracking-updated');
+      }
     });
   }
 
@@ -181,6 +192,7 @@ export class OrdersService {
         .where(eq(fulfillment.orderId, id));
       await this.setStatus(tx, id, 'fulfilled');
       await this.record(tx, ctx, id, 'order.deliver', 'delivered');
+      await this.notify(tx, ctx, id, 'order-delivered');
     });
   }
 
@@ -216,6 +228,8 @@ export class OrdersService {
         });
       }
       await this.record(tx, ctx, id, 'order.cancel', 'cancelled', { note: reason });
+      // The reason is written for staff and stays out of the shopper's mail.
+      await this.notify(tx, ctx, id, 'order-cancelled');
     });
   }
 
@@ -244,6 +258,7 @@ export class OrdersService {
       await this.record(tx, ctx, id, 'payment.confirm', 'payment_confirmed', {
         data: { method: paid.method, amount: paid.amount, reference: input.reference ?? null },
       });
+      await this.notify(tx, ctx, id, 'order-payment-confirmed');
     });
   }
 
@@ -298,6 +313,19 @@ export class OrdersService {
       entityId: orderId,
       data,
     });
+  }
+
+  /**
+   * Queues the shopper's mail about this change in the same transaction (task 26), so the mail
+   * exists exactly when the change commits. The worker sends it.
+   */
+  private async notify(
+    tx: TenantTx,
+    ctx: TenantContextOf,
+    orderId: string,
+    kind: OrderMailKind,
+  ): Promise<void> {
+    await queueOrderMail(tx, ctx.tenantId, orderId, kind);
   }
 
   private async detail(tx: TenantTx, id: string): Promise<AdminOrder> {

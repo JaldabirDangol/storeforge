@@ -1,7 +1,8 @@
 /**
  * Order management (roadmap task 23): the list and its filters, allowed and illegal status
  * changes, permissions per role, two stores apart, cancel with restock exactly once (also under
- * concurrent requests), payment confirmation and what the shopper sees.
+ * concurrent requests), payment confirmation and what the shopper sees, including the order
+ * mail each change queues (task 26).
  */
 import { ORDER_TOKEN_HEADER } from '@storeforge/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -203,6 +204,86 @@ describe('cancel', () => {
     must(await act(a.manager, o.id, 'payment/confirm'), 200);
     const gone = must(await act(a.manager, o.id, 'cancel'), 200).body;
     expect(gone.refund.amount).toEqual(gone.total);
+  });
+});
+
+/** The order mail queued for one order, oldest first: kind and the order copy in the row. */
+const mails = async (id: string) =>
+  env.sql<{ kind: string; to: string; url: string | null; order: Record<string, unknown> }>(
+    `select o.kind, o.payload->>'to' as to, o.payload->>'url' as url, o.payload->'order' as order
+       from app.outbox o join app."order" r on r.tenant_id = o.tenant_id
+      where r.id = $1 and o.kind like 'order-%' and (o.payload->'order'->>'number')::int = r.number
+      order by o.created_at, o.id`,
+    [id],
+  );
+
+describe('order mail (task 26)', () => {
+  it('queues one mail per change the shopper hears about, with the order as it then stood', async () => {
+    const o = await place(await product(5));
+    must(await act(a.staff, o.id, 'confirm'), 200);
+    must(await act(a.staff, o.id, 'ship', { courier: 'Upaya', trackingNumber: 'UP-1' }), 200);
+    // Saving the same details again changes nothing and sends nothing.
+    must(
+      await api(env, a.staff, 'PATCH', `/orders/${o.id}/fulfillment`, { trackingNumber: 'UP-1' }),
+      200,
+    );
+    must(
+      await api(env, a.staff, 'PATCH', `/orders/${o.id}/fulfillment`, { trackingNumber: 'UP-2' }),
+      200,
+    );
+    must(await api(env, a.staff, 'POST', `/orders/${o.id}/notes`, { note: 'Called her' }), 200);
+    must(await act(a.staff, o.id, 'deliver'), 200);
+    must(await act(a.manager, o.id, 'payment/confirm'), 200);
+
+    const queued = await mails(o.id);
+    expect(queued.map((m) => m.kind)).toEqual([
+      'order-placed',
+      'order-confirmed',
+      'order-shipped',
+      'order-tracking-updated',
+      'order-delivered',
+      'order-payment-confirmed',
+    ]);
+    expect(queued.every((m) => m.to === 'buyer@shop.test')).toBe(true);
+    // Only the confirmation carries the status link: later mail cannot rebuild its token.
+    expect(queued[0]!.url).toMatch(new RegExp(`^https://${host}/orders/${o.id}#[\\w-]{43}$`));
+    expect(queued.slice(1).every((m) => m.url === null)).toBe(true);
+    expect(queued[0]!.order).toMatchObject({
+      number: o.number,
+      name: 'Sita Sharma',
+      paymentMethod: 'cod',
+      paymentStatus: 'pending',
+      courier: null,
+    });
+    expect(queued[2]!.order).toMatchObject({ courier: 'Upaya', trackingNumber: 'UP-1' });
+    expect(queued[3]!.order).toMatchObject({ trackingNumber: 'UP-2' });
+    expect(queued[5]!.order).toMatchObject({ paymentStatus: 'paid' });
+    // No street address, phone number or staff note in the row.
+    const text = JSON.stringify(queued);
+    expect(text).not.toContain('Ward 4');
+    expect(text).not.toContain(String(phone));
+    expect(text).not.toContain('Called her');
+  });
+
+  it('tells the shopper about a cancel without the staff reason, and queues nothing for a refused change', async () => {
+    const o = await place(await product(5));
+    must(await act(a.manager, o.id, 'cancel', { reason: 'Customer seemed fake' }), 200);
+    must(await act(a.manager, o.id, 'cancel'), 409);
+    must(await act(a.staff, o.id, 'confirm'), 409);
+    const queued = await mails(o.id);
+    expect(queued.map((m) => m.kind)).toEqual(['order-placed', 'order-cancelled']);
+    expect(JSON.stringify(queued)).not.toContain('fake');
+  });
+
+  it("writes store B's mail under store B only", async () => {
+    const o = await place(await product(5));
+    must(await act(b, o.id, 'confirm'), 404);
+    const [row] = await env.sql<{ n: number }>(
+      `select count(*)::int as n from app.outbox where tenant_id = $1 and kind like 'order-%'`,
+      [b.businessId],
+    );
+    expect(row!.n).toBe(0);
+    expect((await mails(o.id)).map((m) => m.kind)).toEqual(['order-placed']);
   });
 });
 

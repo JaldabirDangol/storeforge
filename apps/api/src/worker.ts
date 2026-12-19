@@ -1,13 +1,15 @@
 import { Logger } from '@nestjs/common';
 import { createDb } from '@storeforge/db';
 import pg from 'pg';
+import { renderOutboxMail } from './modules/notifications/index.js';
 import { ConfigError, loadWorkerConfig, type WorkerConfig } from './platform/config/index.js';
 import { JsonLogger } from './platform/logging/index.js';
 import { OutboxWorker, createSmtpTransport, describeFailure } from './platform/mail/index.js';
 
 /**
  * Background worker entry (same image as the api, `node dist/worker.js`). It connects as
- * app_worker (its DATABASE_URL) and delivers the outbox: staff auth mail today, order mail later.
+ * app_worker (its DATABASE_URL) and delivers the outbox: staff and shopper auth mail, and the
+ * shopper's order mail (rendered by the notifications module from the order copied into the row).
  * SIGTERM or SIGINT lets the mail being sent finish, hands the rest of its batch back to the
  * queue, closes the SMTP and database connections and exits 0.
  */
@@ -45,7 +47,7 @@ function main(): void {
 
   const pool = createWorkerPool(config);
   const transport = createSmtpTransport(config.smtp);
-  const worker = new OutboxWorker(createDb(pool), transport);
+  const worker = new OutboxWorker(createDb(pool), transport, { render: renderOutboxMail });
   worker.start();
   logger.log({
     msg: 'worker started',

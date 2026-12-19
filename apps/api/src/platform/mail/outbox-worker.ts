@@ -10,7 +10,7 @@ import {
 } from '@storeforge/db';
 import { DEFAULT_RETRY_POLICY, describeFailure, nextAttemptAt, type RetryPolicy } from './retry.js';
 import { isPermanentFailure, type MailTransport } from './smtp-transport.js';
-import { renderMail } from './templates.js';
+import { renderMail, type MailMessage, type MailRenderer } from './templates.js';
 
 export interface OutboxWorkerOptions {
   /** Rows claimed per round. Small, so a stopping worker has little to hand back. */
@@ -20,6 +20,8 @@ export interface OutboxWorkerOptions {
   /** How long a claim holds a row; longer than the transport's timeouts together. */
   leaseMs?: number;
   retry?: RetryPolicy;
+  /** Renders each row; defaults to the platform's auth mail. worker.ts adds the order mail. */
+  render?: MailRenderer;
   now?: () => Date;
   random?: () => number;
   logger?: Pick<LoggerService, 'log' | 'warn' | 'error'>;
@@ -29,10 +31,13 @@ export interface OutboxWorkerOptions {
 export function secretsOf(payload: OutboxPayload): string[] {
   const secrets = [payload.to];
   if (payload.code) secrets.push(payload.code);
+  if (payload.order?.name) secrets.push(payload.order.name);
   if (!payload.url) return secrets;
   secrets.push(payload.url);
   try {
     const url = new URL(payload.url);
+    // The order status link carries its token after `#`.
+    if (url.hash.length > 1) secrets.push(decodeURIComponent(url.hash.slice(1)));
     for (const value of url.searchParams.values()) secrets.push(value);
     for (const segment of url.pathname.split('/')) {
       if (segment.length >= 16) secrets.push(decodeURIComponent(segment));
@@ -59,6 +64,7 @@ export class OutboxWorker {
   private readonly pollIntervalMs: number;
   private readonly leaseMs: number;
   private readonly retry: RetryPolicy;
+  private readonly render: MailRenderer;
   private readonly now: () => Date;
   private readonly random: () => number;
   private readonly logger: Pick<LoggerService, 'log' | 'warn' | 'error'>;
@@ -75,6 +81,7 @@ export class OutboxWorker {
     this.pollIntervalMs = options.pollIntervalMs ?? 5_000;
     this.leaseMs = options.leaseMs ?? 5 * 60_000;
     this.retry = options.retry ?? DEFAULT_RETRY_POLICY;
+    this.render = options.render ?? renderMail;
     this.now = options.now ?? (() => new Date());
     this.random = options.random ?? Math.random;
     this.logger = options.logger ?? new Logger('Outbox');
@@ -147,8 +154,19 @@ export class OutboxWorker {
       return;
     }
 
+    // A row that cannot be rendered (no template, missing fields) never will be: give it up.
+    let mail: MailMessage;
     try {
-      await this.transport.send(renderMail(message.kind, message.payload));
+      mail = this.render(message.kind, message.payload);
+    } catch (err) {
+      const error = describeFailure(err, secretsOf(message.payload));
+      await markOutboxFailed(this.db, { ...message, error, retryAt: null });
+      this.logger.error({ msg: 'mail could not be rendered; given up', ...fields, error });
+      return;
+    }
+
+    try {
+      await this.transport.send(mail);
     } catch (err) {
       const error = describeFailure(err, secretsOf(message.payload));
       const permanent = isPermanentFailure(err);

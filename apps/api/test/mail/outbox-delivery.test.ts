@@ -1,7 +1,16 @@
 import { Logger } from '@nestjs/common';
-import { createDb, uuidv7, type Db } from '@storeforge/db';
+import {
+  createDb,
+  createTenantDb,
+  enqueueOutbox,
+  uuidv7,
+  type Db,
+  type OrderMail,
+  type OrderMailKind,
+} from '@storeforge/db';
 import pg from 'pg';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { renderOutboxMail } from '../../src/modules/notifications/index.js';
 import { OutboxAuthMailer } from '../../src/platform/auth/index.js';
 import { JsonLogger } from '../../src/platform/logging/index.js';
 import {
@@ -214,6 +223,87 @@ describe('auth mail through the outbox', () => {
     }
     await worker().runOnce();
     expect(fake.received.map((m) => m.to[0]).sort()).toEqual(['a@shop.test', 'b@shop.test']);
+  });
+});
+
+const ORDER_TOKEN = 'Zm9yLXRlc3RzLW9ubHktYS1zdGF0dXMtbGluay10b2tlbg';
+const STATUS_URL = `https://shop-a.test/orders/${uuidv7()}#${ORDER_TOKEN}`;
+const orderMail = (over: Partial<OrderMail> = {}): OrderMail => ({
+  storeName: 'Shop A',
+  storeEmail: 'hello@shop-a.test',
+  storePhone: null,
+  number: 1042,
+  name: 'Sita Sharma',
+  currency: 'NPR',
+  lines: [{ title: 'Pashmina shawl', variant: 'Red', quantity: 2, lineTotal: 500_000 }],
+  subtotal: 500_000,
+  discountCode: null,
+  discountAmount: 0,
+  deliveryRateName: 'Valley',
+  deliveryAmount: 10_000,
+  total: 510_000,
+  paymentMethod: 'cod',
+  paymentStatus: 'pending',
+  paymentInstructions: null,
+  courier: null,
+  trackingNumber: null,
+  ...over,
+});
+const enqueueOrderMail = (kind: OrderMailKind, url?: string) =>
+  createTenantDb(userPool).run({ tenantId: tenantA }, (tx) =>
+    enqueueOutbox(
+      tx,
+      {
+        kind,
+        tenantId: tenantA,
+        payload: { to: 'sita@buyer.test', ...(url ? { url } : {}), order: orderMail() },
+      },
+      now,
+    ),
+  );
+
+describe('order mail through the outbox (task 26)', () => {
+  it('becomes one mail to the shopper, with the order and its status link', async () => {
+    const fake = await smtp();
+    await enqueueOrderMail('order-placed', STATUS_URL);
+
+    expect(await worker({ render: renderOutboxMail }).runOnce()).toBe(1);
+
+    expect(fake.received).toHaveLength(1);
+    const [mail] = fake.received;
+    expect(mail!.to).toEqual(['sita@buyer.test']);
+    expect(FakeSmtpServer.headerOf(mail!, 'Subject')).toBe('Order #1042 received | Shop A');
+    const text = FakeSmtpServer.textOf(mail!).replace(/\r\n/g, '\n');
+    expect(text).toContain('Hi Sita Sharma,');
+    expect(text).toContain('- Pashmina shawl (Red) x 2: Rs 5,000');
+    expect(text).toContain('Total: Rs 5,100');
+    expect(text).toContain('Pay Rs 5,100 to the rider');
+    expect(text).toContain(STATUS_URL);
+    expect(text).toContain('Contact Shop A at hello@shop-a.test.');
+    expect(await rows()).toMatchObject([{ status: 'sent', attempts: 1, payload: null }]);
+    expectNoSecretsLogged('sita@buyer.test', ORDER_TOKEN, 'Sita Sharma');
+  });
+
+  it('gives a row up at once when nothing can render it, without sending', async () => {
+    const fake = await smtp();
+    await enqueueOrderMail('order-confirmed');
+    // The platform renderer alone knows no order mail.
+    await worker().runOnce();
+    expect(fake.received).toHaveLength(0);
+    const [dead] = await rows();
+    expect(dead).toMatchObject({ status: 'dead', attempts: 1, payload: null });
+    expect(dead!.last_error).toMatch(/no template for mail kind order-confirmed/);
+    expect(logLines.some((l) => l.includes('"mail could not be rendered; given up"'))).toBe(true);
+  });
+
+  it('keeps the status link token out of the error and the logs when sending fails', async () => {
+    await smtp({ rejectRecipients: ['sita@buyer.test'] });
+    await enqueueOrderMail('order-placed', STATUS_URL);
+    await worker({ render: renderOutboxMail }).runOnce();
+    const [dead] = await rows();
+    expect(dead).toMatchObject({ status: 'dead', payload: null });
+    expect(dead!.last_error).not.toContain('sita@buyer.test');
+    expectNoSecretsLogged('sita@buyer.test', ORDER_TOKEN);
   });
 });
 
