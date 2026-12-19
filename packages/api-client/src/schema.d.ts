@@ -853,6 +853,58 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/store/me/reviews/{slug}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Whether the shopper may review this product, and their review */
+    get: operations['ShopperReviews_mine'];
+    /** Write or rewrite the review of a product received */
+    put: operations['ShopperReviews_save'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/reviews': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Product reviews, newest first, hidden ones included */
+    get: operations['AdminReviews_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/reviews/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Hide a review from the store, or show it again */
+    patch: operations['AdminReviews_moderate'];
+    trace?: never;
+  };
   '/api/v1/admin/settings': {
     parameters: {
       query?: never;
@@ -1933,6 +1985,43 @@ export interface components {
       orders: number;
       averageOrder: components['schemas']['Price'] | null;
     };
+    MyReview: {
+      canReview: boolean;
+      review: {
+        rating: number;
+        title: string;
+        body: string;
+        authorName: string;
+        hidden: boolean;
+      } | null;
+    };
+    ReviewWrite: {
+      rating: number;
+      title: string;
+      body: string;
+      authorName: string;
+    };
+    AdminReviewPage: {
+      data: components['schemas']['AdminReview'][];
+      page: components['schemas']['PageInfo'];
+    };
+    AdminReview: {
+      rating: number;
+      title: string;
+      body: string;
+      authorName: string;
+      variantLabel: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: uuid */
+      id: string;
+      productTitle: string;
+      productSlug: components['schemas']['Slug'];
+      hidden: boolean;
+    };
+    ReviewModeration: {
+      hidden: boolean;
+    };
     StoreSettings: {
       storeName: string;
       contactEmail: string | null;
@@ -2134,6 +2223,11 @@ export interface components {
         values: string[];
       }[];
       quickAddVariantId: string | null;
+      rating: components['schemas']['ReviewSummary'] | null;
+    };
+    ReviewSummary: {
+      average: number;
+      count: number;
     };
     StoreProduct: {
       slug: components['schemas']['Slug'];
@@ -2152,8 +2246,9 @@ export interface components {
         name: string;
         parent: components['schemas']['StoreCategoryRef'] | null;
       } | null;
-      related: components['schemas']['StoreProductCard'][];
+      related: components['schemas']['StoreListingCard'][];
       delivery: components['schemas']['StoreDeliveryZone'][];
+      reviews: components['schemas']['StoreProductReviews'];
     };
     StoreVariant: {
       /** Format: uuid */
@@ -2172,10 +2267,24 @@ export interface components {
         price: components['schemas']['Price'];
       }[];
     };
+    StoreProductReviews: {
+      summary: components['schemas']['ReviewSummary'] | null;
+      stars: number[];
+      latest: components['schemas']['StoreReview'][];
+    };
+    StoreReview: {
+      rating: number;
+      title: string;
+      body: string;
+      authorName: string;
+      variantLabel: string | null;
+      /** Format: date-time */
+      createdAt: string;
+    };
     StoreSearchPage: {
       q: string;
       total: number;
-      data: components['schemas']['StoreProductCard'][];
+      data: components['schemas']['StoreListingCard'][];
       page: components['schemas']['PageInfo'];
     };
     StoreSitemap: {
@@ -6054,6 +6163,229 @@ export interface operations {
       };
       /** @description Missing permission or no active business */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ShopperReviews_mine: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: components['schemas']['Slug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Own review */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyReview'];
+        };
+      };
+      /** @description No shopper session at this store */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such published product */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ShopperReviews_save: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: components['schemas']['Slug'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReviewWrite'];
+      };
+    };
+    responses: {
+      /** @description Saved */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyReview'];
+        };
+      };
+      /** @description No shopper session at this store */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No delivered order with this product */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such published product */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminReviews_list: {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of reviews */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminReviewPage'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminReviews_moderate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReviewModeration'];
+      };
+    };
+    responses: {
+      /** @description The review */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminReview'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such review in this store */
+      404: {
         headers: {
           [name: string]: unknown;
         };

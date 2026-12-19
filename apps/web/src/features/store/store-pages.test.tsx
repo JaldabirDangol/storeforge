@@ -44,6 +44,7 @@ const product: StoreProduct = {
   ],
   category: { slug: 'shawls', name: 'Shawls', parent: null },
   related: [],
+  reviews: { summary: null, stars: [0, 0, 0, 0, 0], latest: [] },
   delivery: [{ name: 'Valley', regions: [], rates: [{ name: 'Standard', price: npr(10000) }] }],
 };
 

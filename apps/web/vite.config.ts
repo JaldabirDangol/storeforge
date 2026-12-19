@@ -9,10 +9,9 @@ export default defineConfig({
     // Without Caddy the browser asks this server for product images and the store logo; send
     // those to the api. The Host header is kept, which is how the api picks the store.
     proxy: {
-      '/api/v1/store/media': { target: 'http://localhost:3000', changeOrigin: false },
-      '/api/v1/store/logo': { target: 'http://localhost:3000', changeOrigin: false },
-      // The shopper's cart is called from the browser; in production Caddy routes it.
-      '/api/v1/store/cart': { target: 'http://localhost:3000', changeOrigin: false },
+      // What the browser calls itself (cart, checkout, account, media); in production Caddy
+      // routes these to the api.
+      '/api/v1/store': { target: 'http://localhost:3000', changeOrigin: false },
     },
   },
   plugins: [

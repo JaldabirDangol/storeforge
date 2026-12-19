@@ -176,6 +176,13 @@
       "when": 1797692712946,
       "tag": "0029_product_brand",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797694490888,
+      "tag": "0030_product_reviews",
+      "breakpoints": true
     }
   ]
 }

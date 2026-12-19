@@ -1,4 +1,4 @@
-import { HeadContent, Outlet, Scripts, createRootRoute } from '@tanstack/react-router';
+import { HeadContent, Outlet, Scripts, createRootRoute, useLocation } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { getPreferences } from '../server/preferences';
 import appCss from '../styles.css?url';
@@ -25,7 +25,10 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: ReactNode }) {
   const { preferences } = Route.useRouteContext();
-  const theme = preferences.theme === 'system' ? undefined : preferences.theme;
+  // The dark theme is the dashboard's; the storefront has one look, the design's.
+  const admin = useLocation({ select: (l) => l.pathname.startsWith('/admin') });
+  const chosen = preferences.theme === 'system' ? undefined : preferences.theme;
+  const theme = admin ? chosen : 'light';
   return (
     <html lang="en" data-theme={theme}>
       <head>

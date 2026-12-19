@@ -4,9 +4,9 @@ One section per release, `## <version>`. The release workflow puts the section i
 
 ## 0.1.0
 
-First release: a single-store shop with products, inventory, storefront, cart, checkout (cash on delivery and bank transfer), shopper accounts, orders, invoices, order emails, store settings and one discount code type. Also a Team screen for staff invitations and roles, a new-order email to the store, a switch for cash on delivery, recording paid refunds, blocking a phone or email from ordering, adding options to existing products, a product brand with its filter, price phrases in search ("shoes under 2k"), and backup, restore and upgrade scripts.
+First release: a single-store shop with products, inventory, storefront, cart, checkout (cash on delivery and bank transfer), shopper accounts, orders, invoices, order emails, store settings and one discount code type. Also a Team screen for staff invitations and roles, a new-order email to the store, a switch for cash on delivery, recording paid refunds, blocking a phone or email from ordering, adding options to existing products, a product brand with its filter, product reviews by verified buyers with staff moderation, price phrases in search ("shoes under 2k"), and backup, restore and upgrade scripts.
 
-- **Migrations:** the initial schema, through `0029_product_brand`.
+- **Migrations:** the initial schema, through `0030_product_reviews`.
 - **Settings:** see `compose/.env.example`.
 - **Manual steps:** none; this is a new install.
 - **Upgrade from:** nothing earlier exists.

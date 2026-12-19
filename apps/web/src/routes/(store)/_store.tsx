@@ -1,8 +1,13 @@
-import { Outlet, createFileRoute, notFound, useLocation } from '@tanstack/react-router';
+import {
+  Outlet,
+  createFileRoute,
+  notFound,
+  useLocation,
+  useRouterState,
+} from '@tanstack/react-router';
 import { StoreNotFound, StoreUnavailable } from '../../features/store/store-errors';
 import { headingFontLinks } from '../../features/store/heading-fonts';
 import { StitchChrome } from '../../features/store/stitch/store-chrome';
-import { StoreShell } from '../../features/store/store-shell';
 import { getStorefront } from '../../server/storefront';
 
 /** Pathless layout for every storefront page, server-rendered for SEO. */
@@ -33,18 +38,22 @@ export const Route = createFileRoute('/(store)/_store')({
 function StoreLayout() {
   const store = Route.useLoaderData();
   const path = useLocation({ select: (l) => l.pathname });
+  // A product page marks its category in the header.
+  const category = useRouterState({
+    select: (s) =>
+      (s.matches.at(-1)?.loaderData as { category?: { slug?: string } } | undefined)?.category
+        ?.slug,
+  });
   // The home page decides on its own chrome.
   if (path === '/') return <Outlet />;
-  if (path.startsWith('/c/')) {
-    return (
-      <StitchChrome store={store} current={path}>
-        <Outlet />
-      </StitchChrome>
-    );
-  }
+  const product = path.startsWith('/p/');
   return (
-    <StoreShell store={store}>
+    <StitchChrome
+      store={store}
+      current={product && category ? `/c/${category}` : path}
+      designed={product || path.startsWith('/c/') || path === '/search'}
+    >
       <Outlet />
-    </StoreShell>
+    </StitchChrome>
   );
 }

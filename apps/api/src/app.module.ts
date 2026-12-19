@@ -6,6 +6,7 @@ import { CustomersModule } from './modules/customers/index.js';
 import { DiscountsModule } from './modules/discounts/index.js';
 import { InventoryModule } from './modules/inventory/index.js';
 import { OrdersModule } from './modules/orders/index.js';
+import { ReviewsModule } from './modules/reviews/index.js';
 import { SettingsModule } from './modules/settings/index.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { StorefrontModule } from './modules/storefront/storefront.module.js';
@@ -41,6 +42,7 @@ export class AppModule {
         InventoryModule,
         DiscountsModule,
         OrdersModule,
+        ReviewsModule,
         SettingsModule,
         StorefrontModule,
         CustomersModule,

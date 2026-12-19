@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { MAX_PRODUCT_OPTIONS, Price, Slug } from './catalog.js';
 import { PageInfo, PageQuery, sortParam } from './pagination.js';
+import { ReviewSummary, StoreProductReviews } from './reviews.js';
 
 /**
  * The public storefront pages (roadmap task 19): `/api/v1/store/home`, `/categories/{slug}`,
@@ -56,6 +57,7 @@ export const StoreListingCard = StoreProductCard.extend({
   options: z.array(z.object({ name: z.string(), values: z.array(z.string()) })),
   /** Set when there is one variant and it is in stock: it can go to the bag from the card. */
   quickAddVariantId: z.uuid().nullable(),
+  rating: ReviewSummary.nullable(),
 }).meta({ id: 'StoreListingCard' });
 export type StoreListingCard = z.infer<typeof StoreListingCard>;
 
@@ -141,7 +143,7 @@ export const StoreSearchPage = z
   .object({
     q: z.string(),
     total: z.number().int(),
-    data: z.array(StoreProductCard),
+    data: z.array(StoreListingCard),
     page: PageInfo,
   })
   .meta({ id: 'StoreSearchPage' });
@@ -183,8 +185,9 @@ export const StoreProduct = z
     /** The first published category of the product, for the breadcrumb. */
     category: StoreCategoryRef.extend({ parent: StoreCategoryRef.nullable() }).nullable(),
     /** "More from this category": published and in stock, never this product. */
-    related: z.array(StoreProductCard).max(STORE_RELATED_LIMIT),
+    related: z.array(StoreListingCard).max(STORE_RELATED_LIMIT),
     delivery: z.array(StoreDeliveryZone),
+    reviews: StoreProductReviews,
   })
   .meta({ id: 'StoreProduct' });
 export type StoreProduct = z.infer<typeof StoreProduct>;

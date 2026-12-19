@@ -27,6 +27,7 @@ import {
   type PublishedProductSummary,
 } from '../catalog/index.js';
 import { InventoryService } from '../inventory/index.js';
+import { ReviewsService } from '../reviews/index.js';
 import { SettingsService } from '../settings/index.js';
 import { parseShopperQuery } from './search-query.js';
 
@@ -81,6 +82,7 @@ export class StorePagesService {
     private readonly catalog: CatalogService,
     private readonly inventory: InventoryService,
     private readonly settings: SettingsService,
+    private readonly reviews: ReviewsService,
   ) {
     this.tenantDb = createTenantDb(pool);
   }
@@ -193,7 +195,11 @@ export class StorePagesService {
         searchCategories: await this.catalog.publishedCategories(tenantId),
       });
     }
-    return StoreSearchPage.parse({ q: query.q, ...listing });
+    return StoreSearchPage.parse({
+      q: query.q,
+      ...listing,
+      data: await this.listingCards(tenantId, listing, undefined, []),
+    });
   }
 
   async product(tenantId: string, slug: string): Promise<StoreProduct> {
@@ -234,8 +240,14 @@ export class StorePagesService {
         };
       }),
       category: main ? { ...ref(main), parent: parent ? ref(parent) : null } : null,
-      related: await this.cards(tenantId, related),
+      related: await this.listingCards(
+        tenantId,
+        { data: await this.cards(tenantId, related), items: related },
+        main,
+        categories,
+      ),
       delivery: await this.settings.publicDelivery(tenantId),
+      reviews: await this.reviews.forProduct(tenantId, found.id),
     });
   }
 
@@ -317,10 +329,14 @@ export class StorePagesService {
   private async listingCards(
     tenantId: string,
     listing: { data: StoreProductCard[]; items: readonly PublishedProductSummary[] },
-    current: PublishedCategory,
+    current: PublishedCategory | undefined,
     categories: readonly PublishedCategory[],
   ): Promise<StoreListingCard[]> {
     const details = await this.catalog.publishedCardDetails(
+      tenantId,
+      listing.items.map((p) => p.id),
+    );
+    const ratings = await this.reviews.summaries(
       tenantId,
       listing.items.map((p) => p.id),
     );
@@ -328,7 +344,7 @@ export class StorePagesService {
       const item = listing.items[i]!;
       const own = details.get(item.id);
       const sub = categories.find(
-        (c) => c.parentId === current.id && own?.categoryIds.includes(c.id),
+        (c) => c.parentId === current?.id && own?.categoryIds.includes(c.id),
       );
       return {
         ...card,
@@ -337,6 +353,7 @@ export class StorePagesService {
         options: own?.options ?? [],
         quickAddVariantId:
           card.inStock && item.variantIds.length === 1 ? item.variantIds[0]! : null,
+        rating: ratings.get(item.id) ?? null,
       };
     });
   }

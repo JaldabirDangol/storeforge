@@ -1,13 +1,14 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter/wght.css';
 @import '@fontsource-variable/instrument-sans/wght.css';
+@import '@fontsource-variable/space-grotesk/wght.css';
 @import '@fontsource/space-mono/latin-400.css';
 @import '@storeforge/ui/theme.css';
 
 /*
  * Storefront look, from the Stitch screen "Himal Homepage (Desktop)": off-white and navy, square
  * corners, hairline borders, rust eyebrows. Scoped to the storefront; the dashboard is unchanged.
- * A merchant's brand colour still overrides the accent.
+ * The pages not drawn in Stitch take these values, so the whole store looks the same.
  */
 @layer base {
   [data-store-theme] {
@@ -38,34 +39,8 @@
 }
 
 @layer base {
-  [data-theme='dark'] [data-store-theme] {
-    --store-rust: #ffb59f;
-    --surface: #111415;
-    --surface-raised: #191c1e;
-    --surface-sunken: #1d2022;
-    --border: #45464e;
-    --text-primary: #e1e2e4;
-    --text-secondary: #c5c6cf;
-    --accent: #b7c6ee;
-    --accent-hover: #d9e2ff;
-    --accent-subtle: #1b2a4a;
-    --on-accent: #213050;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme='light']) [data-store-theme] {
-      --store-rust: #ffb59f;
-      --surface: #111415;
-      --surface-raised: #191c1e;
-      --surface-sunken: #1d2022;
-      --border: #45464e;
-      --text-primary: #e1e2e4;
-      --text-secondary: #c5c6cf;
-      --accent: #b7c6ee;
-      --accent-hover: #d9e2ff;
-      --accent-subtle: #1b2a4a;
-      --on-accent: #213050;
-    }
+  [data-store-theme] :is(h1, h2, h3) {
+    font-family: 'Space Grotesk Variable', var(--font-family-sans);
   }
 }
 

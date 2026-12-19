@@ -43,8 +43,8 @@ async function send(path: string, method: string, body?: unknown): Promise<Cart 
 }
 
 export const fetchCart = () => send('', 'GET');
-export const addCartItem = (variantId: string) =>
-  send('/items', 'POST', { variantId, quantity: 1 });
+export const addCartItem = (variantId: string, quantity = 1) =>
+  send('/items', 'POST', { variantId, quantity });
 export const setCartQuantity = (itemId: string, quantity: number) =>
   send(`/items/${itemId}`, 'PATCH', { quantity });
 export const removeCartItem = (itemId: string) => send(`/items/${itemId}`, 'DELETE');

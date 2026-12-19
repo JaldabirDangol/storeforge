@@ -1,5 +1,4 @@
 import type { StoreSearchPage } from '@storeforge/contracts';
-import { Button, EmptyState } from '@storeforge/ui';
 import { Link } from '@tanstack/react-router';
 import type { FormEvent } from 'react';
 import type { StoreLink } from '../../server/storefront';
@@ -25,10 +24,10 @@ export function SearchView({
     onSearchChange(parseListingSearch({ q, sort: search.sort }));
   }
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Search</h1>
+    <div className="max-w-[1360px] mx-auto px-md md:px-xl py-2xl flex flex-col gap-xl">
+      <h1 className="font-headline text-display-lg text-light-on-surface">Search</h1>
       {/* A plain GET form, so search works before JavaScript loads. */}
-      <form role="search" action="/search" onSubmit={submit} className="flex max-w-160 gap-2">
+      <form role="search" action="/search" onSubmit={submit} className="flex max-w-2xl gap-sm">
         <input
           key={search.q ?? ''}
           type="search"
@@ -38,16 +37,19 @@ export function SearchView({
           placeholder="Search products"
           maxLength={100}
           enterKeyHint="search"
-          className="h-11 min-w-0 flex-1 rounded-md border border-border-strong bg-surface px-3 text-md text-text-primary"
+          className="min-w-0 flex-1 px-md py-sm bg-light-surface-container-lowest border border-light-outline-variant rounded-sm font-body text-body-md text-light-on-surface"
         />
-        <Button type="submit" variant="primary" size="lg" className="h-11">
+        <button
+          type="submit"
+          className="px-lg py-sm bg-light-primary text-light-on-primary rounded-sm border border-light-primary font-label text-label-lg cursor-pointer"
+        >
           Search
-        </Button>
+        </button>
       </form>
       {search.q ? (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p role="status" className="text-base text-text-secondary">
+          <div className="flex flex-wrap items-center justify-between gap-md pb-md border-b border-light-outline-variant">
+            <p role="status" className="font-mono text-mono-sm text-light-on-surface-variant">
               {page.total} {page.total === 1 ? 'result' : 'results'} for “{search.q}”
             </p>
             {page.total > 1 ? <SortSelect search={search} onChange={onSearchChange} /> : null}
@@ -61,20 +63,25 @@ export function SearchView({
               loadMore={loadMore}
             />
           ) : (
-            <EmptyState title="Nothing found">
-              <p>Check the spelling, or try a shorter word.</p>
+            <div className="flex flex-col items-center gap-sm py-2xl text-center">
+              <h2 className="font-title text-title-md">Nothing found</h2>
+              <p className="font-body text-body-md text-light-on-surface-variant">
+                Check the spelling, or try a shorter word.
+              </p>
               {categories.length > 0 ? (
-                <ul className="mt-3 flex flex-wrap gap-4">
+                <ul className="flex flex-wrap justify-center gap-md">
                   {categories.map((c) => (
                     <li key={c.href}>
-                      <a href={c.href}>{c.label}</a>
+                      <a href={c.href} className="font-label text-label-lg text-light-secondary">
+                        {c.label}
+                      </a>
                     </li>
                   ))}
                 </ul>
               ) : (
                 <Link to="/">Go to the home page</Link>
               )}
-            </EmptyState>
+            </div>
           )}
         </>
       ) : null}

@@ -6,6 +6,7 @@ import '@fontsource-variable/space-grotesk/wght.css';
 import '@fontsource-variable/instrument-sans/wght.css';
 import '@fontsource/space-mono/latin-400.css';
 import '@fontsource/space-mono/latin-700.css';
+import { SkipLink } from '@storeforge/ui';
 import { Link } from '@tanstack/react-router';
 import { useEffect, type ReactNode } from 'react';
 import type { Storefront } from '../../../server/storefront';
@@ -58,11 +59,14 @@ const FOOT_LINK = 'font-body text-body-md text-light-on-primary/85 hover:text-li
 export function StitchChrome({
   store,
   current,
+  designed,
   children,
 }: {
   store: Storefront;
   /** The path of the category being shown, to mark it in the header. */
   current: string;
+  /** True when the page is built from the design's own classes. */
+  designed: boolean;
   children: ReactNode;
 }) {
   const bag = useBagCount();
@@ -71,8 +75,10 @@ export function StitchChrome({
   }, []);
   const contact = [store.contact.phone, store.contact.email].filter(Boolean);
   return (
-    <div className="stitch">
-      <div className="flex min-h-screen flex-col bg-light-surface font-body text-light-on-surface antialiased">
+    <div data-store-theme className="flex min-h-dvh flex-col bg-surface text-md text-text-primary">
+      <SkipLink />
+      {/* `contents` keeps the header sticky against the whole page. */}
+      <div className="stitch contents font-body text-light-on-surface antialiased">
         {store.promo ? (
           <p className="bg-light-primary px-md py-xs text-center font-mono text-mono-sm text-light-on-primary tracking-wide">
             {store.promo}
@@ -126,9 +132,20 @@ export function StitchChrome({
             ))}
           </nav>
         </header>
-        <main id="content" className="flex-1">
-          {children}
-        </main>
+      </div>
+      {/* Pages not drawn in Stitch keep the app's components, on the same colours and fonts. */}
+      <main
+        id="main"
+        tabIndex={-1}
+        className={
+          designed
+            ? 'stitch flex-1 bg-light-surface font-body text-light-on-surface antialiased outline-none'
+            : 'mx-auto w-full max-w-340 flex-1 px-4 py-8 outline-none sm:py-12 lg:px-8'
+        }
+      >
+        {children}
+      </main>
+      <div className="stitch font-body antialiased">
         <footer className="bg-light-primary text-light-on-primary">
           <div className="max-w-[1360px] mx-auto px-md md:px-xl py-3xl grid grid-cols-1 sm:grid-cols-3 gap-xl">
             <div className="flex flex-col gap-md">
