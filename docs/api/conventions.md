@@ -199,3 +199,7 @@ Code: `apps/api/src/modules/cart`, contracts in `packages/contracts/src/cart.ts`
 - **Limits:** per client address and store, 120 cart changes a minute and 60 new carts an hour, counted in `app.rate_limit`. Reads are not limited; the general `/store` limit is still open.
 - **Server rendering:** a server-side call must pass the shopper's `Cookie` and `X-Forwarded-Host`. Changes are best called by the browser directly; a server function that proxies them must also pass `Origin`, `Sec-Fetch-Site` and the client address, and hand `Set-Cookie` back.
 - **Audit:** shopper cart changes write no `audit_log` rows; the audit log records sensitive staff and account actions.
+
+### Shopper accounts (as built, Phase 2, task 22)
+
+`POST /store/auth/code`, `/verify`, `/logout` and `GET`, `PATCH /store/me`, described in [authentication.md](../security/authentication.md#phase-2-shopper-accounts-as-built-roadmap-task-22-api-half). A wrong, used, replaced or expired code is one 400 `INVALID_OR_EXPIRED_CODE`; limits answer 429 `RATE_LIMITED` with `Retry-After`. No `Idempotency-Key` is needed.

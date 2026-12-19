@@ -209,3 +209,24 @@ Staff auth is built in `apps/api/src/platform/auth/` on the versions pinned abov
 5. **Auth mail goes through the outbox, but not in Better Auth's own transaction.** Verification, reset and invitation emails go through the `AuthMailer` port, whose default (`OutboxAuthMailer`) writes a row to `app.outbox`; the worker delivers it over SMTP (Mailpit in development). Verification and reset mail belong to no business, because staff are global users, so they are platform rows with no `tenant_id`; invitations are tenant rows of the inviting business ([database.md](../architecture/database.md#outbox-built-in-phase-1b)). Better Auth calls the mail hooks after its own write and exposes no transaction to them, so each mail is its own short transaction right after it. If that insert fails, the request fails and the staff member asks again (resend, re-invite); a mail is never reported as queued when it was not. Links and addresses are never logged: the api logs the outbox id and kind, the worker the id, kind, tenant and attempt. The `create-admin` command still prints the owner's set-password link and sends no mail. The tests use an in-memory mailer, except `test/auth/outbox-mail.test.ts`, which runs the whole invitation through the outbox, the worker and a fake SMTP server.
 6. **Not audited yet:** sign-in failures, which have no business to file them under (they need a platform-level security log), and the IP address. The organization hooks don't receive the request.
 7. **The api host is not wired for auth yet.** The handler answers on `ADMIN_HOST` only. Bearer sign-in on `API_HOST` comes with the mobile app.
+
+## Phase 2: shopper accounts as built (roadmap task 22, API half)
+
+Code: `apps/api/src/modules/customers/`, `packages/contracts/src/shopper.ts`, migration `0015_shopper_accounts`. Tests: `apps/api/test/security/auth-shopper.test.ts` (the Issue 5 checks that need no cart or order, ported, plus more). The storefront pages are not built here.
+
+| Method and path (store hosts) | Answer |
+| --- | --- |
+| `POST /api/v1/store/auth/code` `{ email }` | 202 `{ "status": "if_valid_code_sent" }` for every address; 429 with `Retry-After` for the eleventh request from one IP in 10 minutes |
+| `POST /api/v1/store/auth/verify` `{ email, code }` | 200 `{ customer }` and the `__Host-store_session` cookie; with `X-Client: native`, `{ customer, token }` and no cookie. 400 `INVALID_OR_EXPIRED_CODE`; 429 after ten tries in an hour |
+| `POST /api/v1/store/auth/logout` | 204, revokes the session and clears the cookie |
+| `GET`, `PATCH /api/v1/store/me` | the profile (`name` and `phone` can change); 401 without a session of this store |
+
+- **Tables.** `customer` (unique address per store, stored lower-case), `customer_session` (SHA-256 of the token) and `customer_token` (one sign-in code per address and store, replaced by each new one). All have forced RLS; only `app_user` has grants, without DELETE.
+- **Code storage.** HMAC-SHA256 of store id, row id and code. The key is derived from `BETTER_AUTH_SECRET` with its own label, so there is no new setting; rotating the secret voids live codes.
+- **Mail.** The code goes through the outbox (kind `shopper-code`) in the transaction that stores its HMAC. Until the worker sends or gives up on the mail, the code is in the outbox payload, like a staff reset link: the api can insert but never read it.
+- **Limits** are counted in `app.rate_limit`, keyed by keyed digests of the address or IP. The per-IP limit is across stores. Verifying has no per-IP limit of its own, as in the design.
+- **Origin check.** On `/api/v1/store/*` a cookie write must be same-origin with the store host of the request (before, the guard compared every route with the dashboard origin).
+- **For other modules** (`modules/customers/index.ts`): `ShopperSessions.identify(tenantId, req)` for routes guests may call (cart, checkout); `@ShopperRoute()` and `@CurrentShopper()` for account routes; `ShopperSignInHooks.register()` to claim guest orders or merge a cart inside the sign-in transaction.
+- **Calling it from the web app.** The browser must call these routes on the store host itself. A server-side call has to pass the shopper's `Cookie`, `X-Forwarded-Host` and `X-Forwarded-For` on, and `Set-Cookie` back, or every shopper shares one IP limit.
+
+**Not built:** order history and claiming itself (there are no orders yet: task 23 adds `GET /store/me/orders` and registers the claim hook), saved addresses (`customer_address`), email change, shopper passwords, the api-host route with `X-Store-Id` for native apps, an audit of failed tries, and purging of old codes, sessions and counters.

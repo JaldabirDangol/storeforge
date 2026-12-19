@@ -114,6 +114,8 @@ PoC evidence: RLS cross-tenant reads (RLS spike) and the shopper status-link tok
 
 PoC evidence: SEC-AUTH-01, 02, 03 (sign-out only), 05 (`session_token` only) passed in the Better Auth PoC. SEC-AUTH-04, SEC-AUTH-06, SEC-ABUSE-02, 03 and the shopper half of SEC-ABUSE-04 (median within 3 ms) passed in the shopper auth PoC. Staff rate limiting was switched off in the Better Auth PoC, so SEC-ABUSE-01 and the staff half of SEC-ABUSE-04 are untested; revoke-on-password-change and password reset were not tested.
 
+In the product (task 22): SEC-AUTH-04, SEC-AUTH-05 (store cookie), SEC-AUTH-06, SEC-ABUSE-02, the shopper code half of SEC-ABUSE-04 (60 samples each, medians within 10 ms), SEC-TEN-02 (session only; the cart cookie comes with task 20) and SEC-AUTHZ-01 for `/store/me` run in `apps/api/test/security/auth-shopper.test.ts`. SEC-IDOR-02 is covered only for the profile until orders and addresses exist.
+
 ## 7. Payment confirmation and webhook spoofing
 
 The MVP takes cash on delivery and manual bank transfer, so in the MVP only SEC-WH-07 guards real money movement; SEC-WH-08 (payment data stays hidden) also applies from the MVP. Gateway webhooks arrive after launch (Khalti, eSewa, Fonepay). The webhook tests are written against a test provider adapter when the webhook framework is built, then repeated per real provider using its sandbox. Where a provider sends no signature, the adapter relies on the status re-fetch, and SEC-WH-05 becomes the main test.

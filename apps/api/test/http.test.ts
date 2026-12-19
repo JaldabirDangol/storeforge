@@ -223,7 +223,7 @@ describe('Origin guard', () => {
   });
 
   it('isOriginAllowed covers the rule table', () => {
-    const base = { method: 'POST', adminOrigin: ADMIN_ORIGIN };
+    const base = { method: 'POST', allowedOrigin: ADMIN_ORIGIN };
     expect(
       isOriginAllowed({ ...base, cookie: undefined, origin: undefined, secFetchSite: undefined }),
     ).toBe(true);

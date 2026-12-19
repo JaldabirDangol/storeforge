@@ -27,7 +27,10 @@ export interface OutboxWorkerOptions {
 
 /** The parts of a payload that must never reach a log line or `last_error`. */
 export function secretsOf(payload: OutboxPayload): string[] {
-  const secrets = [payload.to, payload.url];
+  const secrets = [payload.to];
+  if (payload.code) secrets.push(payload.code);
+  if (!payload.url) return secrets;
+  secrets.push(payload.url);
   try {
     const url = new URL(payload.url);
     for (const value of url.searchParams.values()) secrets.push(value);

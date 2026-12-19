@@ -15,7 +15,7 @@ export interface OriginCheckInput {
   origin: string | undefined;
   secFetchSite: string | undefined;
   /** The one origin allowed: the dashboard's, or on a store route the store's own. */
-  adminOrigin: string;
+  allowedOrigin: string;
   storeRoute?: boolean;
 }
 
@@ -44,10 +44,10 @@ export function isOriginAllowed(input: OriginCheckInput): boolean {
   if (input.cookie === undefined || input.cookie.trim() === '') {
     if (!input.storeRoute) return true;
     if (input.secFetchSite !== undefined) return input.secFetchSite === 'same-origin';
-    return input.origin === undefined || input.origin === input.adminOrigin;
+    return input.origin === undefined || input.origin === input.allowedOrigin;
   }
   if (input.secFetchSite !== undefined) return input.secFetchSite === 'same-origin';
-  return input.origin === input.adminOrigin;
+  return input.origin === input.allowedOrigin;
 }
 
 @Injectable()
@@ -70,7 +70,7 @@ export class OriginGuard implements CanActivate {
       cookie: req.headers.cookie,
       origin: req.headers.origin,
       secFetchSite: single(req.headers['sec-fetch-site']),
-      adminOrigin: storeRoute
+      allowedOrigin: storeRoute
         ? httpsOrigin(req.hostname ?? '', this.config.publicHttpsPort)
         : this.config.adminOrigin,
       storeRoute,

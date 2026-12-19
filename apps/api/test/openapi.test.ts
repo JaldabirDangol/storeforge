@@ -52,6 +52,10 @@ describe('OpenAPI document', () => {
       '/api/v1/store/cart',
       '/api/v1/store/cart/items',
       '/api/v1/store/cart/items/{itemId}',
+      '/api/v1/store/auth/code',
+      '/api/v1/store/auth/logout',
+      '/api/v1/store/auth/verify',
+      '/api/v1/store/me',
       '/api/v1/store/media/{assetKey}/{file}',
       '/api/v1/store/storefront',
     ]);

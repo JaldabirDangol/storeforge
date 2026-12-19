@@ -14,7 +14,7 @@ function oneLine(value: string): string {
 }
 
 /**
- * Plain-text staff auth mail. The link is the one-time link Better Auth made; it appears in the
+ * Plain-text auth mail. The one-time link (staff) or sign-in code (shoppers) appears in the
  * body only. Wording follows docs/security/authentication.md (link lifetimes).
  */
 export function renderMail(kind: OutboxKind, payload: OutboxPayload): MailMessage {
@@ -27,7 +27,7 @@ export function renderMail(kind: OutboxKind, payload: OutboxPayload): MailMessag
         text: [
           'Open this link to confirm your email address for Storeforge:',
           '',
-          payload.url,
+          payload.url ?? '',
           '',
           'The link works once and expires in 24 hours.',
           'If you did not create an account, ignore this email.',
@@ -40,12 +40,27 @@ export function renderMail(kind: OutboxKind, payload: OutboxPayload): MailMessag
         text: [
           'Open this link to set a new password for your Storeforge account:',
           '',
-          payload.url,
+          payload.url ?? '',
           '',
           'The link works once and expires in 1 hour. Setting a password signs out every session.',
           'If you did not ask for this, ignore this email; your password stays the same.',
         ].join('\n'),
       };
+    case 'shopper-code': {
+      const store = oneLine(payload.businessName ?? '') || 'the store';
+      return {
+        to,
+        subject: `Your sign-in code for ${store}`,
+        text: [
+          `Enter this code to sign in to ${store}:`,
+          '',
+          payload.code ?? '',
+          '',
+          'The code works once and expires in 10 minutes.',
+          'If you did not ask for it, ignore this email.',
+        ].join('\n'),
+      };
+    }
     case 'invitation': {
       const business = oneLine(payload.businessName ?? '') || 'a business';
       return {
@@ -56,7 +71,7 @@ export function renderMail(kind: OutboxKind, payload: OutboxPayload): MailMessag
           '',
           'Open this link to accept the invitation:',
           '',
-          payload.url,
+          payload.url ?? '',
           '',
           'The invitation expires in 48 hours.',
           'If you did not expect it, ignore this email.',
