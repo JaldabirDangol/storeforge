@@ -119,6 +119,7 @@ export function product(over: Partial<Product> = {}): Product {
     seoTitle: null,
     seoDescription: null,
     categoryIds: [],
+    images: [],
     options: [
       {
         id: optionId,
