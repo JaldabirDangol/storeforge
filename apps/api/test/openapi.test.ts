@@ -80,6 +80,8 @@ describe('OpenAPI document', () => {
       '/api/v1/store/home',
       '/api/v1/store/logo/{assetKey}/{file}',
       '/api/v1/store/me',
+      '/api/v1/store/me/orders',
+      '/api/v1/store/me/orders/{id}',
       '/api/v1/store/media/{assetKey}/{file}',
       '/api/v1/store/orders/{orderId}',
       '/api/v1/store/products/{slug}',

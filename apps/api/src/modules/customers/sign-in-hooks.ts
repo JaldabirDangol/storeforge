@@ -18,9 +18,9 @@ export interface VerifiedShopper {
 export type ShopperSignInHook = (tx: TenantTx, shopper: VerifiedShopper) => Promise<void>;
 
 /**
- * The seam for claiming guest orders (roadmap tasks 21 and 23) and merging a guest cart
- * (task 20). Register from the module's `onModuleInit`; this module knows nothing about orders
- * or carts.
+ * The seam for claiming guest orders (the checkout module's `OrderClaims`) and merging a guest
+ * cart (task 20). Register from the module's `onModuleInit`; this module knows nothing about
+ * orders or carts.
  *
  * ```ts
  * constructor(private readonly signIns: ShopperSignInHooks) {}
@@ -37,8 +37,8 @@ export type ShopperSignInHook = (tx: TenantTx, shopper: VerifiedShopper) => Prom
  * email in any letter case, only this store (row-level security sees to that). A hook only ever
  * runs after a code was verified, so nothing is claimed before that.
  *
- * Order history is the orders module's own route: `@ShopperRoute()` with `@CurrentShopper()`,
- * filtering by `customerId`.
+ * Order history is the checkout module's own route (`store/me/orders`): `@ShopperRoute()` with
+ * `@CurrentShopper()`, filtering by `customerId`.
  */
 @Injectable()
 export class ShopperSignInHooks {

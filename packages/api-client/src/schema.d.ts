@@ -159,6 +159,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/store/me/orders': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Orders of the signed-in shopper, newest first (cursor pagination) */
+    get: operations['ShopperOrders_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/me/orders/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One order of the signed-in shopper */
+    get: operations['ShopperOrders_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/categories': {
     parameters: {
       query?: never;
@@ -1293,6 +1327,30 @@ export interface components {
       shippedAt: string;
       deliveredAt: string | null;
     };
+    ShopperOrderPage: {
+      data: components['schemas']['ShopperOrderSummary'][];
+      page: components['schemas']['PageInfo'];
+    };
+    ShopperOrderSummary: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      /** @enum {string} */
+      status: 'pending' | 'confirmed' | 'fulfilled' | 'cancelled';
+      /** Format: date-time */
+      createdAt: string;
+      fulfillmentStatus: ('out_for_delivery' | 'delivered') | null;
+      /** @enum {string} */
+      paymentMethod: 'cod' | 'bank_transfer';
+      /** @enum {string} */
+      paymentStatus: 'pending' | 'paid';
+      itemCount: number;
+      total: components['schemas']['Price'];
+    };
+    PageInfo: {
+      nextCursor: string | null;
+      hasMore: boolean;
+    };
     CategoryPage: {
       data: components['schemas']['Category'][];
       page: components['schemas']['PageInfo'];
@@ -1313,10 +1371,6 @@ export interface components {
     };
     /** @description URL part, unique per store */
     Slug: string;
-    PageInfo: {
-      nextCursor: string | null;
-      hasMore: boolean;
-    };
     CategoryCreate: {
       name: string;
       slug?: components['schemas']['Slug'];
@@ -2635,6 +2689,105 @@ export interface operations {
         };
       };
       /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ShopperOrders_list: {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of orders */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShopperOrderPage'];
+        };
+      };
+      /** @description No shopper session at this store */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ShopperOrders_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreOrder'];
+        };
+      };
+      /** @description No shopper session at this store */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such order of this shopper */
       404: {
         headers: {
           [name: string]: unknown;
