@@ -1,8 +1,20 @@
 import type { ComponentType, SVGProps } from 'react';
-import { CustomersIcon, HomeIcon, OrdersIcon, ProductsIcon, SettingsIcon } from '../icons';
+import {
+  CustomersIcon,
+  DiscountsIcon,
+  HomeIcon,
+  OrdersIcon,
+  ProductsIcon,
+  SettingsIcon,
+} from '../icons';
 
 export type AdminPath =
-  '/admin' | '/admin/orders' | '/admin/products' | '/admin/customers' | '/admin/settings';
+  | '/admin'
+  | '/admin/orders'
+  | '/admin/products'
+  | '/admin/customers'
+  | '/admin/discounts'
+  | '/admin/settings';
 
 export interface AdminNavItem {
   label: string;
@@ -26,6 +38,12 @@ export const adminNav: readonly AdminNavItem[] = [
     tab: true,
   },
   { label: 'Customers', to: '/admin/customers', icon: CustomersIcon, tab: true },
+  {
+    label: 'Discounts',
+    to: '/admin/discounts',
+    icon: DiscountsIcon,
+    keywords: ['coupons', 'codes'],
+  },
 ];
 
 export const adminSecondaryNav: readonly AdminNavItem[] = [

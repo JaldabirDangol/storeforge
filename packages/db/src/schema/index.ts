@@ -43,3 +43,4 @@ export {
 export { shippingRate, shippingZone, storefrontTheme } from './store-settings.js';
 export { MAX_CART_QUANTITY, cart, cartItem } from './cart.js';
 export { customer, customerSession, customerToken } from './customers.js';
+export { DISCOUNT_TYPES, discount, discountRedemption, type DiscountType } from './discounts.js';

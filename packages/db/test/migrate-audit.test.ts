@@ -28,6 +28,8 @@ describe('migrations', () => {
       { relname: 'customer', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'customer_session', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'customer_token', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'discount', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'discount_redemption', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'idempotency_key', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'inventory_level', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'inventory_movement', owner: 'app_owner', enabled: true, forced: true },

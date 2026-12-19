@@ -203,3 +203,24 @@ Code: `apps/api/src/modules/cart`, contracts in `packages/contracts/src/cart.ts`
 ### Shopper accounts (as built, Phase 2, task 22)
 
 `POST /store/auth/code`, `/verify`, `/logout` and `GET`, `PATCH /store/me`, described in [authentication.md](../security/authentication.md#phase-2-shopper-accounts-as-built-roadmap-task-22-api-half). A wrong, used, replaced or expired code is one 400 `INVALID_OR_EXPIRED_CODE`; limits answer 429 `RATE_LIMITED` with `Retry-After`. No `Idempotency-Key` is needed.
+
+### Discount codes (as built, Phase 2, task 29)
+
+Code: `apps/api/src/modules/discounts`, contracts in `packages/contracts/src/discounts.ts`, dashboard screen `/admin/discounts`. Every route needs a staff session and the new permission `discounts:manage` (owner, admin and manager; staff get 403). Another business's id is a 404.
+
+| Method and path | Notes |
+| --- | --- |
+| `GET /admin/discounts` | newest first, cursor pagination, `q` (code contains). Each row carries `usedCount` and `status` (`active`, `scheduled`, `expired`, `used_up`, `disabled`) |
+| `POST /admin/discounts` | `{ code, type: 'percent'\|'fixed', percentOff \| amountOff, minimumOrder?, startsAt?, endsAt?, usageLimit?, active? }`; 409 `CODE_TAKEN` |
+| `GET`, `PATCH /admin/discounts/{id}` | `PATCH` changes the fields sent; `null` clears `minimumOrder`, `startsAt`, `endsAt`, `usageLimit`; changing `type` needs the matching value |
+| `DELETE /admin/discounts/{id}` | only a code no order used (204); otherwise 409 `DISCOUNT_IN_USE`, and `active: false` disables it |
+
+Settled here:
+
+- **Codes** are 3 to 32 letters, digits, `-` or `_`, stored upper-case, unique per business; matching ignores case.
+- **Amounts.** The code applies to the item subtotal, never the delivery charge. A percentage is a whole number from 1 to 100 and is rounded down to a whole minor unit; a fixed amount takes off at most the subtotal. `amountOff` and `minimumOrder` must be in the store currency. A minimum is inclusive; the window includes `startsAt` and excludes `endsAt`.
+- **Rules that span fields** (value for the type, currency, end after start, limit not below `usedCount`) are 422 `INVALID_DISCOUNT` with a path per field.
+- **Refusal at checkout** is 422 `DISCOUNT_NOT_APPLICABLE` with `errors[0]` = `{ path: 'discountCode', code }`, where `code` is `unknown_code`, `disabled`, `not_started`, `expired`, `used_up`, `below_minimum`, `currency_mismatch` or `nothing_to_discount`.
+- **Audit:** `discount.create`, `discount.update`, `discount.delete`, in the same transaction.
+- No `ETag`: two staff editing one code is last write wins.
+

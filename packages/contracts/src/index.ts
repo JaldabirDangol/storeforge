@@ -1,6 +1,7 @@
 export * from './auth.js';
 export * from './cart.js';
 export * from './catalog.js';
+export * from './discounts.js';
 export * from './health.js';
 export * from './idempotency.js';
 export * from './inventory.js';

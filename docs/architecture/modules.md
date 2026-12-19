@@ -68,6 +68,13 @@ There is no separate reserve step (see [database.md](database.md#inventory-api-b
 
 **Built so far: `cart` (Phase 2, task 20, API half).** `apps/api/src/modules/cart` holds guest carts behind `/api/v1/store/cart` (endpoints in [conventions.md](../api/conventions.md#cart-as-built-phase-2-task-20-api-half)). It reads variants through `CatalogService.sellableVariants` (published products only, with current prices) and `publishedImages`, and stock through `InventoryService.available`; it reserves nothing. Its facade is `CartService`; checkout (task 21) will add to it what it needs. Delivery charges are not part of the cart: the diagram gives `cart` no dependency on shipping.
 
+**Built so far: `discounts` (Phase 2, task 29).** `apps/api/src/modules/discounts`, behind `/api/v1/admin/discounts` (endpoints in [conventions.md](../api/conventions.md#discount-codes-as-built-phase-2-task-29)). `evaluate.ts` is the pure rule. The public facade `DiscountsService` offers cart and checkout two methods, both on the caller's open tenant `TenantTx`:
+
+- `quote(tx, code, { subtotal, currency })`: what the code would take off now; reserves nothing. A public endpoint using it must rate limit, or codes can be guessed.
+- `redeem(tx, tenantId, { code, orderId, subtotal, currency })`: re-checks under a row lock, counts the use and records the redemption; throws 422 `DISCOUNT_NOT_APPLICABLE`, and the caller's transaction must roll back.
+
+Checkout computes `subtotal` from its own prices, never from the client. The cart and checkout do not call these yet.
+
 **Built so far: `settings` (Phase 2, task 28, API half).** `apps/api/src/modules/settings` holds the business settings, the storefront theme inputs and the delivery zones behind `/api/v1/admin/settings` and `/api/v1/admin/shipping-zones` (endpoints in [conventions.md](../api/conventions.md#store-settings-as-built-phase-2-task-28-api-half)). Its public facade is `SettingsService.publicTheme(tenantId)`, which the `storefront` module uses for `logoUrl`, `brandColor`, `headingFont` and the computed `theme` of `GET /api/v1/store/storefront`. The shipping rates are read by checkout (task 21) through a facade added then.
 
 **Built so far: `customers` (Phase 2, task 22, API half).** `apps/api/src/modules/customers` holds shopper sign-in by emailed code, sessions and the profile under `/api/v1/store/auth` and `/api/v1/store/me` ([authentication.md](../security/authentication.md#phase-2-shopper-accounts-as-built-roadmap-task-22-api-half)). Its public facade is `ShopperSessions`, `@ShopperRoute()`/`@CurrentShopper()` and `ShopperSignInHooks`; it knows nothing about carts or orders, which register their sign-in work with it. Staff-facing customer lists (task 25) and saved addresses are not built.
