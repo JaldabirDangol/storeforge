@@ -13,6 +13,8 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
+    "local": "node scripts/local.mjs",
+    "local:reset": "node scripts/local.mjs --reset",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",

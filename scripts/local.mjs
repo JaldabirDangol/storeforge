@@ -1,0 +1,213 @@
+#!/usr/bin/env node
+// One command for local development: `bun run local` (and `bun run local:reset`).
+//
+//   1. checks Node 26 and Docker
+//   2. creates the root .env if it is missing, or adds only the keys it lacks (never changes one)
+//   3. starts PostgreSQL, Mailpit and S3 storage (and Caddy when ports 80 and 443 are free),
+//      moving to free host ports when the defaults are taken
+//   4. applies pending migrations, then the sample seed (both do nothing when up to date)
+//   5. starts the api, the worker and the web app (`bun run dev`)
+//
+// `--reset` first deletes the dev database, mail and file volumes (asks unless `--yes`).
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync, appendFileSync, chmodSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { createInterface } from 'node:readline/promises';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const envPath = `${root}.env`;
+const composeFile = 'infrastructure/compose/compose.dev.yml';
+const args = new Set(process.argv.slice(2));
+
+const say = (msg) => console.log(`\x1b[36m[local]\x1b[0m ${msg}`);
+const warn = (msg) => console.warn(`\x1b[33m[local]\x1b[0m ${msg}`);
+function fail(msg) {
+  console.error(`\x1b[31m[local]\x1b[0m ${msg}`);
+  process.exit(1);
+}
+
+function run(cmd, cmdArgs, env = {}) {
+  const r = spawnSync(cmd, cmdArgs, {
+    cwd: root,
+    stdio: 'inherit',
+    env: { ...process.env, ...env },
+  });
+  if (r.status !== 0) fail(`${cmd} ${cmdArgs.join(' ')} failed (exit ${r.status ?? r.signal}).`);
+}
+
+function portFree(port, host) {
+  return new Promise((resolve) => {
+    const srv = createServer();
+    srv.once('error', () => resolve(false));
+    srv.listen({ port, host, exclusive: true }, () => srv.close(() => resolve(true)));
+  });
+}
+async function isFree(port) {
+  return (await portFree(port, '127.0.0.1')) && (await portFree(port, '::1').catch(() => true));
+}
+/** The host port a running dev container already publishes, so a re-run keeps it. */
+function publishedPort(service, inner) {
+  try {
+    const out = execFileSync(
+      'docker',
+      ['compose', '-f', composeFile, 'port', service, String(inner)],
+      {
+        cwd: root,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      },
+    );
+    return Number(out.trim().split(':').pop()) || undefined;
+  } catch {
+    return undefined;
+  }
+}
+async function freePort(preferred, fallbackStart, service, inner) {
+  const current = service ? publishedPort(service, inner) : undefined;
+  if (current) return current;
+  if (await isFree(preferred)) return preferred;
+  for (let p = fallbackStart; p < fallbackStart + 100; p += 1) if (await isFree(p)) return p;
+  fail(`no free port near ${fallbackStart}.`);
+}
+
+function parseEnv(text) {
+  const out = {};
+  for (const line of text.split('\n')) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (m) out[m[1]] = m[2];
+  }
+  return out;
+}
+const portOf = (url) => {
+  try {
+    return Number(new URL(url).port) || undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+// 1. Tools ------------------------------------------------------------------------------------
+const nodeMajor = Number(process.versions.node.split('.')[0]);
+if (nodeMajor < 26) fail(`Node 26 is required (this is ${process.version}). Run: nvm use`);
+try {
+  execFileSync('docker', ['compose', 'version'], { stdio: 'ignore' });
+} catch {
+  fail('Docker with Compose v2 is required, and the Docker daemon must be running.');
+}
+
+// 2. Reset (optional) -------------------------------------------------------------------------
+if (args.has('--reset')) {
+  if (!args.has('--yes')) {
+    const rl = createInterface({ input: process.stdin, output: process.stdout });
+    const answer = await rl.question(
+      'This deletes the local database, Mailpit mail and stored files. Type "yes" to continue: ',
+    );
+    rl.close();
+    if (answer.trim() !== 'yes') fail('Nothing was deleted.');
+  }
+  run('docker', ['compose', '-f', composeFile, 'down', '-v']);
+  say('Dev volumes deleted. Setting up from scratch.');
+}
+
+// 3. Ports and .env ---------------------------------------------------------------------------
+const existing = existsSync(envPath) ? parseEnv(readFileSync(envPath, 'utf8')) : null;
+
+const pgPort = portOf(existing?.DATABASE_URL) ?? (await freePort(5432, 55433, 'postgres', 5432));
+const smtpPort = Number(existing?.SMTP_PORT) || (await freePort(1025, 51025, 'mailpit', 1025));
+const ports = {
+  POSTGRES_PORT: String(pgPort),
+  MAILPIT_SMTP_PORT: String(smtpPort),
+  MAILPIT_UI_PORT: String(await freePort(8025, 58025, 'mailpit', 8025)),
+  STORAGE_PORT: String(await freePort(9000, 59000, 'storage', 9000)),
+  STORAGE_CONSOLE_PORT: String(await freePort(9001, 59001, 'storage', 9001)),
+};
+
+const db = (user, pass) => `postgres://${user}:${pass}@127.0.0.1:${pgPort}/storeforge`;
+const wanted = [
+  ['NODE_ENV', 'development'],
+  ['DEPLOYMENT_MODE', 'single'],
+  ['DATABASE_URL', db('app_user', 'app_user_dev')],
+  ['WORKER_DATABASE_URL', db('app_worker', 'app_worker_dev')],
+  ['MIGRATION_DATABASE_URL', db('app_migrate', 'app_migrate_dev')],
+  ['TEST_DATABASE_ADMIN_URL', `postgres://postgres:postgres@127.0.0.1:${pgPort}/postgres`],
+  ['ADMIN_HOST', 'app.localhost'],
+  ['STORE_HOST', 'shop.localhost'],
+  ['SMTP_HOST', '127.0.0.1'],
+  ['SMTP_PORT', String(smtpPort)],
+  ['SMTP_FROM', 'StoreForge <no-reply@shop.localhost>'],
+  ['BETTER_AUTH_SECRET', randomBytes(32).toString('base64')],
+];
+
+if (!existing) {
+  const lines = [
+    '# Local development only, written by `bun run local`. Never commit this file (gitignored).',
+    '# Database URLs point at the PostgreSQL container in infrastructure/compose/compose.dev.yml',
+    '# and use its fixed dev passwords.',
+    ...wanted.map(([k, v]) => `${k}=${v}`),
+    '',
+  ];
+  writeFileSync(envPath, lines.join('\n'), { mode: 0o600 });
+  say(`Created .env (database on port ${pgPort}, random BETTER_AUTH_SECRET).`);
+} else {
+  const missing = wanted.filter(([k]) => !(k in existing));
+  if (missing.length > 0) {
+    appendFileSync(
+      envPath,
+      `\n# Added by \`bun run local\` (existing values are never changed)\n${missing
+        .map(([k, v]) => `${k}=${v}`)
+        .join('\n')}\n`,
+    );
+    say(`Added to .env: ${missing.map(([k]) => k).join(', ')}.`);
+  }
+  chmodSync(envPath, 0o600);
+}
+const env = { ...wanted.reduce((o, [k, v]) => ({ ...o, [k]: v }), {}), ...(existing ?? {}) };
+if (!existing) Object.assign(env, parseEnv(readFileSync(envPath, 'utf8')));
+
+// The api (3000) and web (3001) must be free before anything else changes.
+for (const [port, what] of [
+  [3000, 'api'],
+  [3001, 'web'],
+]) {
+  if (!(await isFree(port))) {
+    fail(`Port ${port} (${what}) is in use. Is \`bun run dev\` already running? Stop it first.`);
+  }
+}
+
+// 4. Services ---------------------------------------------------------------------------------
+const caddy = (await isFree(80)) && (await isFree(443));
+const services = ['postgres', 'mailpit', 'storage', ...(caddy ? ['caddy'] : [])];
+say(`Starting ${services.join(', ')} (PostgreSQL on ${pgPort}).`);
+run('docker', ['compose', '-f', composeFile, 'up', '-d', '--wait', ...services], ports);
+run('docker', ['compose', '-f', composeFile, 'up', 'storage-init'], ports);
+
+// 5. Migrations and seed ----------------------------------------------------------------------
+say('Applying pending migrations.');
+run('bun', ['run', 'db:migrate'], { MIGRATION_DATABASE_URL: env.MIGRATION_DATABASE_URL });
+say('Seeding sample data (only what is missing).');
+run('bun', ['run', 'db:seed']);
+
+// 6. Start ------------------------------------------------------------------------------------
+const lines = caddy
+  ? [
+      'Storefront   https://shop.localhost',
+      'Dashboard    https://app.localhost/admin   (owner@example.com; set the password with the link above)',
+    ]
+  : [
+      'Storefront   http://shop.localhost:3001',
+      'Dashboard    http://app.localhost:3001/admin/sign-in   (pages only: signing in needs Caddy,',
+      '             and ports 80 and 443 are in use on this machine)',
+    ];
+say(
+  [
+    'Ready:',
+    ...lines,
+    `Mailpit      http://127.0.0.1:${ports.MAILPIT_UI_PORT}`,
+    'API          http://localhost:3000/api/v1/health/ready',
+  ].join('\n        '),
+);
+const dev = spawn('bun', ['run', 'dev'], { cwd: root, stdio: 'inherit' });
+dev.on('exit', (code) => process.exit(code ?? 0));
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => dev.kill(sig));

@@ -40,46 +40,29 @@ storeforge/
 ## Quick start (local development)
 
 ```sh
-bun install                 # install every workspace
-bun run dev:services        # PostgreSQL 18, Mailpit, S3 storage and Caddy (infrastructure/compose/compose.dev.yml)
+nvm use                 # Node 26
+bun install
+bun run local
 ```
 
-On its first start the dev database runs `packages/db/sql/000_roles.sql`, which creates the six database roles with dev passwords (listed at the top of `compose.dev.yml`). Then apply the migrations as `app_migrate`:
+`bun run local` does everything, and is safe to run every time:
 
-```sh
-bunx turbo run build --filter=@storeforge/db
-MIGRATION_DATABASE_URL=postgres://app_migrate:app_migrate_dev@127.0.0.1:5432/storeforge \
-  bun run --filter @storeforge/db db:migrate
-```
+1. creates the root `.env` if it is missing (database URLs for the dev PostgreSQL container, a random `BETTER_AUTH_SECRET`), or adds only the keys it lacks; it never changes an existing value;
+2. starts PostgreSQL 18, Mailpit and S3 storage (RustFS) from `infrastructure/compose/compose.dev.yml`, and Caddy when ports 80 and 443 are free; a taken port (5432 for example) moves to a free one;
+3. applies pending migrations, then seeds the sample store "Himal Sample Store" with the owner `owner@example.com` (it prints a one-time link to set that password); both do nothing when already up to date;
+4. starts the api (port 3000), the worker and the web app (port 3001).
 
-Create a `.env` at the repository root for development (the api, the seed and Bun read it; git ignores it):
+Then open:
 
-```sh
-NODE_ENV=development
-DEPLOYMENT_MODE=single
-DATABASE_URL=postgres://app_user:app_user_dev@127.0.0.1:5432/storeforge
-# The worker's own login; `bun run dev` starts the worker only when it is set. Mail goes to Mailpit.
-WORKER_DATABASE_URL=postgres://app_worker:app_worker_dev@127.0.0.1:5432/storeforge
-ADMIN_HOST=app.localhost
-STORE_HOST=shop.localhost
-# Signs staff sessions. Paste the output of: openssl rand -base64 32
-BETTER_AUTH_SECRET=
-TEST_DATABASE_ADMIN_URL=postgres://postgres:postgres@127.0.0.1:5432/postgres
-```
+| | With Caddy (ports 80 and 443 free) | Without Caddy |
+| --- | --- | --- |
+| Storefront | https://shop.localhost | http://shop.localhost:3001 |
+| Dashboard | https://app.localhost/admin | http://app.localhost:3001/admin/sign-in (pages only: signing in needs HTTPS) |
+| Mail | Mailpit, URL printed at start | same |
 
-The api refuses to start while `BETTER_AUTH_SECRET` is empty or shorter than 32 characters. Then load the sample store (development only; it refuses `NODE_ENV=production`):
+The first time with Caddy, trust its local CA once (the command is at the `caddy` service in `compose.dev.yml`). `bun run local:reset` deletes the dev database, mail and files (it asks first) and sets everything up again.
 
-```sh
-bun run db:seed
-```
-
-It creates the sample business "Himal Sample Store" with its settings, `shop.localhost` as its store host, and the owner account `owner@example.com`, and prints a one-time link (valid 1 hour) where you set that owner's password. Running it again creates nothing new and prints a fresh link. Then start everything:
-
-```sh
-bun run dev
-```
-
-Then open https://app.localhost (dashboard) and https://shop.localhost (storefront). Caddy serves them with certificates from its local CA; trust its root once (the command is at the `caddy` service in `compose.dev.yml`). Email in development goes to Mailpit at http://127.0.0.1:8025; files go to the local S3 storage (RustFS) at http://127.0.0.1:9000, bucket `storeforge-media`. If port 5432 (or another one) is taken, set `POSTGRES_PORT` and friends; see the top of `compose.dev.yml`.
+To run the steps by hand instead: `bun run dev:services`, `bun run db:migrate`, `bun run db:seed`, `bun run dev`, with the `.env` keys listed in `scripts/local.mjs`.
 
 ## Common commands
 
