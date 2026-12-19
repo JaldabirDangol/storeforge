@@ -1,4 +1,4 @@
-import { Outlet, createFileRoute, notFound } from '@tanstack/react-router';
+import { Outlet, createFileRoute, notFound, useLocation } from '@tanstack/react-router';
 import { StoreNotFound, StoreUnavailable } from '../../features/store/store-errors';
 import { headingFontLinks } from '../../features/store/heading-fonts';
 import { StoreShell } from '../../features/store/store-shell';
@@ -31,6 +31,9 @@ export const Route = createFileRoute('/(store)/_store')({
 
 function StoreLayout() {
   const store = Route.useLoaderData();
+  const isHome = useLocation({ select: (l) => l.pathname === '/' });
+  // The home page decides on its own chrome.
+  if (isHome) return <Outlet />;
   return (
     <StoreShell store={store}>
       <Outlet />

@@ -47,9 +47,11 @@ export function StoreHeader({ store }: { store: Storefront }) {
   return (
     <>
       {store.promo ? (
-        <p className="bg-brand px-4 py-2 text-center text-sm text-on-brand">{store.promo}</p>
+        <p className="store-eyebrow bg-brand px-4 py-1.5 text-center text-on-brand normal-case!">
+          {store.promo}
+        </p>
       ) : null}
-      <header className="border-b border-border bg-surface">
+      <header className="sticky top-0 z-20 border-b border-border bg-surface">
         <div className="mx-auto flex h-14 max-w-310 items-center gap-1 px-1.5 lg:h-16 lg:gap-10 lg:px-8">
           {hasCategories ? (
             <IconButton
@@ -76,7 +78,7 @@ export function StoreHeader({ store }: { store: Storefront }) {
                   <li key={category.href} className="flex">
                     <a
                       href={category.href}
-                      className="flex items-center border-b-2 border-transparent pt-0.5 text-base font-medium whitespace-nowrap text-text-secondary no-underline hover:text-text-primary"
+                      className="flex items-center border-b-2 border-transparent pt-0.5 text-sm font-semibold whitespace-nowrap text-text-primary no-underline hover:text-(--store-rust)"
                     >
                       {category.label}
                     </a>

@@ -1,6 +1,73 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/instrument-sans/wght.css';
+@import '@fontsource/space-mono/latin-400.css';
 @import '@storeforge/ui/theme.css';
+
+/*
+ * Storefront look, from the Stitch screen "Himal Homepage (Desktop)": off-white and navy, square
+ * corners, hairline borders, rust eyebrows. Scoped to the storefront; the dashboard is unchanged.
+ * A merchant's brand colour still overrides the accent.
+ */
+@layer base {
+  [data-store-theme] {
+    --store-ink: #041534;
+    --store-rust: #97472e;
+    --surface: #f8f9fb;
+    --surface-raised: #ffffff;
+    --surface-sunken: #edeef0;
+    --border: #c5c6cf;
+    --text-primary: #191c1e;
+    --text-secondary: #45464e;
+    --accent: #041534;
+    --accent-hover: #1b2a4a;
+    --accent-subtle: #e1e2eb;
+    --on-accent: #ffffff;
+    --radius-badge: 2px;
+    --radius-control: 2px;
+    --radius-card: 2px;
+    font-family: 'Instrument Sans Variable', var(--font-family-sans);
+  }
+
+  [data-store-theme] .store-eyebrow {
+    font-family: 'Space Mono', ui-monospace, monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+}
+
+@layer base {
+  [data-theme='dark'] [data-store-theme] {
+    --store-rust: #ffb59f;
+    --surface: #111415;
+    --surface-raised: #191c1e;
+    --surface-sunken: #1d2022;
+    --border: #45464e;
+    --text-primary: #e1e2e4;
+    --text-secondary: #c5c6cf;
+    --accent: #b7c6ee;
+    --accent-hover: #d9e2ff;
+    --accent-subtle: #1b2a4a;
+    --on-accent: #213050;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) [data-store-theme] {
+      --store-rust: #ffb59f;
+      --surface: #111415;
+      --surface-raised: #191c1e;
+      --surface-sunken: #1d2022;
+      --border: #45464e;
+      --text-primary: #e1e2e4;
+      --text-secondary: #c5c6cf;
+      --accent: #b7c6ee;
+      --accent-hover: #d9e2ff;
+      --accent-subtle: #1b2a4a;
+      --on-accent: #213050;
+    }
+  }
+}
 
 @layer base {
   body {

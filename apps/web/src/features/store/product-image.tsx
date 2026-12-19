@@ -14,14 +14,22 @@ export interface ProductImageProps {
   sizes: string;
   /** The first visible image of a page: fetched early, never lazy. */
   priority?: boolean;
+  /** Shape and placement of the picture; square unless given. */
+  className?: string;
 }
 
 /** A square product picture: AVIF with a WebP fallback, several widths, lazy unless `priority`. */
-export function ProductImage({ image, alt, sizes, priority = false }: ProductImageProps) {
+export function ProductImage({
+  image,
+  alt,
+  sizes,
+  priority = false,
+  className = 'aspect-square w-full',
+}: ProductImageProps) {
   const webp = image?.files.filter((f) => f.format === 'webp') ?? [];
   const fallback = webp.at(Math.min(1, webp.length - 1)) ?? image?.files[0];
   if (!image || !fallback) {
-    return <span aria-hidden="true" className="block aspect-square w-full bg-surface-sunken" />;
+    return <span aria-hidden="true" className={`block bg-surface-sunken ${className}`} />;
   }
   const avif = srcSet(image, 'avif');
   return (
@@ -37,7 +45,7 @@ export function ProductImage({ image, alt, sizes, priority = false }: ProductIma
         loading={priority ? 'eager' : 'lazy'}
         fetchPriority={priority ? 'high' : undefined}
         decoding="async"
-        className="aspect-square w-full bg-surface-sunken object-cover"
+        className={`bg-surface-sunken object-cover ${className}`}
       />
     </picture>
   );

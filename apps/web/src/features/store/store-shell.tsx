@@ -16,7 +16,10 @@ export function StoreShell({ store, children }: { store: Storefront; children: R
     .filter(Boolean)
     .join('\n');
   return (
-    <div data-store-theme className="flex min-h-dvh flex-col bg-surface text-md text-text-primary">
+    <div
+      data-store-theme
+      className="flex min-h-dvh flex-col overflow-x-clip bg-surface text-md text-text-primary"
+    >
       {themeCss ? (
         <style href="sf-store-theme" precedence="default">
           {themeCss}

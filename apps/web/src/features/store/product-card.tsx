@@ -22,18 +22,26 @@ export function ProductCard({
       params={{ slug: product.slug }}
       className="flex h-full flex-col gap-2 text-text-primary no-underline"
     >
-      <span className="block overflow-hidden rounded-lg border border-border">
+      <span className="block overflow-hidden bg-surface-sunken">
         {/* The link text names the product already. */}
-        <ProductImage image={product.image} alt="" sizes={CARD_SIZES} priority={priority} />
+        <ProductImage
+          image={product.image}
+          alt=""
+          sizes={CARD_SIZES}
+          priority={priority}
+          className="aspect-3/4 w-full"
+        />
       </span>
-      {/* Product names stay in the body face; heading faces are for page headings. */}
-      <Heading data-card-title className="text-base font-medium">
-        {product.title}
-      </Heading>
-      <p className="text-base">
-        {product.priceVaries ? <span className="text-text-secondary">From </span> : null}
-        <Money value={product.priceFrom} compareAt={product.compareAtPrice} />
-      </p>
+      <div className="flex flex-1 flex-col gap-1 border-b border-border pt-1 pb-3 sm:flex-row sm:justify-between sm:gap-3">
+        {/* Product names stay in the body face; heading faces are for page headings. */}
+        <Heading data-card-title className="text-base font-semibold">
+          {product.title}
+        </Heading>
+        <p className="text-base sm:text-right">
+          {product.priceVaries ? <span className="text-text-secondary">From </span> : null}
+          <Money value={product.priceFrom} compareAt={product.compareAtPrice} />
+        </p>
+      </div>
       {product.inStock ? null : <p className="text-sm text-text-secondary">Sold out</p>}
     </Link>
   );
