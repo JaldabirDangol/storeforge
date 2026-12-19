@@ -43,6 +43,13 @@
       "when": 1797636897766,
       "tag": "0005_idempotency_key",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797661499690,
+      "tag": "0006_outbox",
+      "breakpoints": true
     }
   ]
 }

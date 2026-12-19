@@ -1,0 +1,116 @@
+import { sql } from 'drizzle-orm';
+import { check, index, integer, jsonb, pgPolicy, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { uuidv7 } from '../uuidv7.js';
+import { app, appUser, appWorker } from './app.js';
+import { organization } from './organization.js';
+import { tenantIsolationPolicy } from './tenant-table.js';
+
+/** Mail that belongs to no business: staff are global users (verification, password reset). */
+export const PLATFORM_OUTBOX_KINDS = ['verify-email', 'reset-password'] as const;
+/** Mail written for one business, under its tenant. Order mail joins this list later. */
+export const TENANT_OUTBOX_KINDS = ['invitation'] as const;
+
+export type PlatformOutboxKind = (typeof PLATFORM_OUTBOX_KINDS)[number];
+export type TenantOutboxKind = (typeof TENANT_OUTBOX_KINDS)[number];
+export type OutboxKind = PlatformOutboxKind | TenantOutboxKind;
+export type OutboxStatus = 'pending' | 'sending' | 'sent' | 'dead';
+
+/**
+ * What the worker needs to render and send one mail. It holds a one-time link and an address,
+ * so it is cleared (NULL) as soon as the row is sent or given up.
+ */
+export interface OutboxPayload {
+  to: string;
+  url: string;
+  businessName?: string;
+}
+
+const kindList = (kinds: readonly string[]) => sql.raw(kinds.map((k) => `'${k}'`).join(', '));
+
+/**
+ * The transactional outbox (architecture overview, "Transactional outbox"). The api inserts a row
+ * in the transaction that causes the mail; the worker claims due rows with
+ * `FOR UPDATE SKIP LOCKED`, sends them, and marks them sent, or schedules a retry, or gives up
+ * (`dead`) with the error recorded. See `src/outbox.ts`.
+ *
+ * Two kinds of row share the table, told apart by `tenant_id`:
+ * - tenant mail (`tenant_id` set: invitations, later order mail) is an ordinary tenant row: the
+ *   api writes it only inside `TenantDb.run` for that tenant (`tenant_isolation`);
+ * - platform mail (`tenant_id` NULL: email verification and password reset for staff, who are
+ *   global users) can be inserted by the api with no tenant (`outbox_platform_insert`), and no
+ *   tenant can ever read it.
+ *
+ * RLS is enabled and forced. The api (`app_user`) may only INSERT: it cannot read or change any
+ * outbox row, its own tenant's included. The worker (`app_worker`) sees and updates every row
+ * through two policies on this table only (multi-tenancy, "How the worker is restricted"), with
+ * UPDATE granted on the delivery columns only, so it cannot move a row to another tenant, change
+ * its kind or insert or delete rows. Grants are in migration 0006.
+ */
+export const outbox = app
+  .table(
+    'outbox',
+    {
+      id: uuid('id')
+        .primaryKey()
+        .$defaultFn(() => uuidv7()),
+      /** NULL for platform mail; see the table comment. */
+      tenantId: uuid('tenant_id').references(() => organization.id),
+      kind: text('kind').$type<OutboxKind>().notNull(),
+      payload: jsonb('payload').$type<OutboxPayload>(),
+      status: text('status').$type<OutboxStatus>().notNull().default('pending'),
+      /** Delivery attempts started so far (a claim counts as one). */
+      attempts: integer('attempts').notNull().default(0),
+      /** A pending row is due from this time (retries are scheduled with backoff). */
+      nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true, mode: 'date' }).notNull(),
+      /** While `sending`: the claim's lease. A row whose lease ran out is claimed again. */
+      lockedUntil: timestamp('locked_until', { withTimezone: true, mode: 'date' }),
+      /** The last failure, redacted (no address, link or token). */
+      lastError: text('last_error'),
+      createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
+      sentAt: timestamp('sent_at', { withTimezone: true, mode: 'date' }),
+    },
+    (t) => [
+      // The worker's claim: due pending rows, and sending rows whose lease ran out.
+      index('outbox_pending_due_idx')
+        .on(t.nextAttemptAt)
+        .where(sql`${t.status} = 'pending'`),
+      index('outbox_sending_lease_idx')
+        .on(t.lockedUntil)
+        .where(sql`${t.status} = 'sending'`),
+      check(
+        'outbox_kind_check',
+        sql`(${t.tenantId} IS NULL AND ${t.kind} IN (${kindList(PLATFORM_OUTBOX_KINDS)}))
+          OR (${t.tenantId} IS NOT NULL AND ${t.kind} IN (${kindList(TENANT_OUTBOX_KINDS)}))`,
+      ),
+      check(
+        'outbox_status_check',
+        sql`(${t.status} IN ('pending', 'sending') AND ${t.payload} IS NOT NULL)
+          OR (${t.status} IN ('sent', 'dead') AND ${t.payload} IS NULL)`,
+      ),
+      check('outbox_lease_check', sql`(${t.status} = 'sending') = (${t.lockedUntil} IS NOT NULL)`),
+      check('outbox_attempts_check', sql`${t.attempts} >= 0`),
+      tenantIsolationPolicy(),
+      // Platform mail: the api inserts it with or without a tenant set; nobody can read it back.
+      pgPolicy('outbox_platform_insert', {
+        as: 'permissive',
+        for: 'insert',
+        to: [appUser],
+        withCheck: sql`tenant_id IS NULL`,
+      }),
+      // The worker's queue view: every row, every tenant (this table only).
+      pgPolicy('outbox_worker_select', {
+        as: 'permissive',
+        for: 'select',
+        to: [appWorker],
+        using: sql`true`,
+      }),
+      pgPolicy('outbox_worker_update', {
+        as: 'permissive',
+        for: 'update',
+        to: [appWorker],
+        using: sql`true`,
+        withCheck: sql`true`,
+      }),
+    ],
+  )
+  .enableRLS();

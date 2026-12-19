@@ -55,6 +55,7 @@ owned by `app_owner`. Pending migrations run in one transaction.
 | `0003_force_rls_and_grants` | hand-written: FORCE RLS and grants (drizzle-kit emits neither) |
 | `0004_staff_auth` | generated, plus hand-written grants at the end: Better Auth's staff tables (`user`, `session`, `account`, `verification`, `member`, `invitation`, `rate_limit`) and `organization.logo`/`metadata`. Global tables, no RLS; only `app_user` gets rights |
 | `0005_idempotency_key` | generated table, ENABLE RLS and policy, then hand-written FORCE and `app_user` grants in the same file |
+| `0006_outbox` | generated table, ENABLE RLS and four policies, then hand-written FORCE, `app_user` INSERT and `app_worker` SELECT plus column-level UPDATE |
 
 Under FORCE, a data backfill run as `app_owner` silently updates 0 rows. Cross-tenant backfills
 run as `app_xtenant` with a grant made for that migration only.
@@ -119,6 +120,30 @@ as `app_user`. Keep every query parameterised.
 (24 hours) and the abandoned-claim lock (5 minutes) are tested without waiting. Expired rows are
 ignored and overwritten by the next claim; nothing purges them yet (that will be a reviewed
 cross-tenant function for the worker).
+
+## Outbox
+
+`app.outbox` is the transactional outbox for mail; `src/outbox.ts` has `enqueueOutbox` (api),
+and `claimOutbox`, `markOutboxSent` and `markOutboxFailed` (worker). The time is a parameter, as
+for idempotency keys.
+
+- **Tenant mail** (invitations, later order mail) has `tenant_id` set and is written inside
+  `TenantDb.run` for that tenant, like any tenant row.
+- **Platform mail** (staff email verification and password reset: staff are global users) has
+  `tenant_id` NULL. The `outbox_platform_insert` policy lets `app_user` insert it with no tenant
+  set. A check constraint ties each kind to one of the two.
+- RLS is enabled and forced. `app_user` has INSERT only: it reads no outbox row, its own tenant's
+  included. `app_worker` sees and updates every row through two policies on this table only (the
+  job table rule of the multi-tenancy design) and may update only the delivery columns, so it
+  cannot insert, delete, or move a row to another tenant. It still sees no business table
+  without a tenant set.
+- The worker claims with one `UPDATE ... WHERE id IN (SELECT ... FOR UPDATE SKIP LOCKED)` that
+  sets `status = 'sending'`, counts the attempt and sets a lease (`locked_until`); the claim
+  commits at once, so no transaction is open while mail is sent. A row whose lease ran out is
+  claimed again (delivery is at least once). The attempt count fences an outdated claim out.
+- When a row is sent or given up (`dead`), its payload (address and one-time link) is cleared;
+  `last_error` holds the redacted reason. Nothing purges old rows yet (that will be a reviewed
+  `app_xtenant` function or a worker DELETE policy limited to finished rows).
 
 ## CI audit
 
