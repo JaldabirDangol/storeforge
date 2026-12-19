@@ -55,7 +55,7 @@
   --stitch-tw-contain-paint:  ;
   --stitch-tw-contain-style:  ;
 }
- {
+.stitch ::backdrop {
   --stitch-tw-border-spacing-x: 0;
   --stitch-tw-border-spacing-y: 0;
   --stitch-tw-translate-x: 0;
