@@ -5,8 +5,9 @@
 # fill it in, chmod 600). Nothing secret is baked into an image.
 #
 #   ../scripts/install.sh                                first install: .env, start, migrate, first owner
-#   docker compose up -d                                 start caddy, web, api, worker, postgres
-#   docker compose run --rm migrate                      run database migrations (one-off)
+#   docker compose up -d                                 apply migrations, then start caddy, web, api, worker, postgres
+#   docker compose run --rm migrate                      run database migrations on their own
+#   ../scripts/upgrade.sh                                move this install to a new release (run from the new release)
 #   docker compose -f compose.yml -f compose.build.yml build   build the images from source
 #   ../scripts/backup.sh                                 nightly backup (cron), see the script
 #   ../scripts/restore.sh latest                         restore the database and uploaded files
@@ -118,6 +119,10 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      # Migrations on start: a new image never serves against an old schema. If migrate
+      # fails, compose stops here and the running api is left as it was.
+      migrate:
+        condition: service_completed_successfully
 
   worker:
     <<: *node-service
@@ -149,11 +154,17 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
+  # Runs on every `docker compose up` before api and worker start, then exits. It applies
+  # only what is new, and stops without changing anything if a migration would be skipped
+  # (packages/db/src/migrate.ts). An older version's migrate, after a rollback, finds nothing
+  # to do. `docker compose run --rm migrate node dist/migrate.js --status` shows what an
+  # image would apply without applying it.
   migrate:
     <<: *node-service
     image: ghcr.io/${IMAGE_OWNER}/storeforge-api:${IMAGE_TAG}
-    profiles: [tools]
     restart: 'no'
     working_dir: /app/packages/db
     command: ['node', 'dist/migrate.js']

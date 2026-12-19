@@ -87,6 +87,21 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Releasing $TAG ($sha), prerelease: $prerelease"
 
+      # Checked here, before any image is pushed: a tag without valid release notes stops
+      # the run with nothing published. upgrade.sh reads these notes on every server.
+      - name: Check the release notes
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+          RELEASE_SHA: ${{ steps.tag.outputs.sha }}
+        run: |
+          git checkout --quiet "$RELEASE_SHA"
+          notes="docs/releases/$VERSION.md"
+          if [[ ! -f "$notes" ]]; then
+            echo "::error::$notes is missing; rename docs/releases/next.md to it (docs/releases/README.md)"
+            exit 1
+          fi
+          infrastructure/scripts/check-release-notes.sh "$notes" --version "$VERSION"
+
   images:
     name: Build and push images (${{ matrix.image }})
     needs: check
