@@ -15,7 +15,8 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { uuidv7 } from '../uuidv7.js';
-import { tenantTable } from './tenant-table.js';
+import { app } from './app.js';
+import { tenantIsolationPolicy, tenantTable } from './tenant-table.js';
 
 /**
  * The catalog (roadmap task 16, docs/architecture/database.md "Catalog"). Every table is a tenant
@@ -337,3 +338,22 @@ export const productImage = tenantTable(
     check('product_image_format_check', sql`${t.sourceFormat} IN ('jpeg', 'png', 'webp', 'avif')`),
   ],
 );
+
+/**
+ * A number per store that changes whenever its catalog does, so the api can cache published
+ * reads. Triggers (migration 0028) bump it at commit, once per transaction; nothing else
+ * writes it. No reference to the organization: the row is derived and may outlive the last
+ * catalog row.
+ */
+export const catalogRevision = app
+  .table(
+    'catalog_revision',
+    {
+      tenantId: uuid('tenant_id').primaryKey(),
+      revision: bigint('revision', { mode: 'number' }).notNull(),
+      /** The transaction that made the last bump. */
+      xact: bigint('xact', { mode: 'number' }).notNull(),
+    },
+    () => [tenantIsolationPolicy()],
+  )
+  .enableRLS();

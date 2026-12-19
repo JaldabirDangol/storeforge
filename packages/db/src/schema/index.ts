@@ -35,6 +35,7 @@ export {
   productVariant,
   variantOptionValue,
   type ProductStatus,
+  catalogRevision,
 } from './catalog.js';
 export {
   MANUAL_MOVEMENT_REASONS,

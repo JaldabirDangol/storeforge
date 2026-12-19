@@ -144,9 +144,12 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
       SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS:-}
-    # The worker serves no HTTP, so the image's HTTP health check does not apply.
+    # The worker serves no HTTP, so the image's HTTP health check does not apply. A check
+    # that always passes replaces it rather than `disable: true`: some Compose releases
+    # fail `up --wait` on a container without one. A crashed worker exits and restarts.
     healthcheck:
-      disable: true
+      test: ['CMD', 'true']
+      interval: 5s
     networks: [internal]
     depends_on:
       postgres:

@@ -11,11 +11,13 @@ import {
   variantOptionValue,
   type TenantDb,
   type TenantTx,
+  catalogRevision,
 } from '@storeforge/db';
 import { and, asc, eq, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import type pg from 'pg';
 import { PG_POOL } from '../../platform/db/index.js';
 import { imageFileName, storeImagePath } from './image-store.js';
+import { RevisionCache } from './revision-cache.js';
 import { likeContains } from './keyset.js';
 import {
   categoriesOfProduct,
@@ -82,6 +84,7 @@ function linkLabel(name: string): string {
 @Injectable()
 export class CatalogService {
   private readonly tenantDb: TenantDb;
+  private readonly reads = new RevisionCache(1000);
 
   constructor(@Inject(PG_POOL) pool: pg.Pool) {
     this.tenantDb = createTenantDb(pool);
@@ -152,11 +155,28 @@ export class CatalogService {
   }
 
   publishedListing(tenantId: string, opts: ListingOptions) {
-    return this.tenantDb.run({ tenantId }, (tx) => publishedListing(tx, opts));
+    // The in-stock filter depends on stock, which does not move the catalog revision.
+    if (opts.variantIds) {
+      return this.tenantDb.run({ tenantId }, (tx) => publishedListing(tx, opts));
+    }
+    const key = JSON.stringify({ ...opts, options: [...(opts.options ?? [])] });
+    return this.cached(tenantId, `list:${key}`, (tx) => publishedListing(tx, opts));
   }
 
   publishedFacets(tenantId: string, categoryIds: readonly string[]) {
-    return this.tenantDb.run({ tenantId }, (tx) => publishedFacets(tx, categoryIds));
+    const key = `facets:${[...categoryIds].sort().join()}`;
+    return this.cached(tenantId, key, (tx) => publishedFacets(tx, categoryIds));
+  }
+
+  /**
+   * `load`, or its earlier result while the store's catalog is unchanged. The revision is read
+   * first, so a result is never older than the revision it is kept under.
+   */
+  private cached<T>(tenantId: string, key: string, load: (tx: TenantTx) => Promise<T>) {
+    return this.tenantDb.run({ tenantId }, async (tx) => {
+      const [row] = await tx.select({ revision: catalogRevision.revision }).from(catalogRevision);
+      return this.reads.get(`${tenantId}:${key}`, row?.revision ?? 0, () => load(tx));
+    });
   }
 
   /** A published product by slug with the ids of the categories it is in; else undefined. */

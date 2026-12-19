@@ -6,7 +6,7 @@ One section per release, `## <version>`. The release workflow puts the section i
 
 First release: a single-store shop with products, inventory, storefront, cart, checkout (cash on delivery and bank transfer), shopper accounts, orders, invoices, order emails, store settings and one discount code type. Also a Team screen for staff invitations and roles, a new-order email to the store, a switch for cash on delivery, recording paid refunds, blocking a phone or email from ordering, adding options to existing products, and backup, restore and upgrade scripts.
 
-- **Migrations:** the initial schema.
+- **Migrations:** the initial schema, through `0028_catalog_revision`.
 - **Settings:** see `compose/.env.example`.
 - **Manual steps:** none; this is a new install.
 - **Upgrade from:** nothing earlier exists.

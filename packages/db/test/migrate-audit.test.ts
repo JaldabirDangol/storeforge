@@ -25,6 +25,7 @@ describe('migrations', () => {
       { relname: 'blocked_contact', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'cart', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'cart_item', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'catalog_revision', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'category', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'customer', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'customer_session', owner: 'app_owner', enabled: true, forced: true },
