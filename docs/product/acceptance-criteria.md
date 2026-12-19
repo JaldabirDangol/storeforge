@@ -105,7 +105,7 @@ The supported methods at launch are cash on delivery and manual bank transfer. P
 
 - **Demonstration:** adjust stock with a reason and see the history per variant; two shoppers race for the last unit, one order succeeds and the other gets a clear "not enough stock" message; cancel an order and see its stock return with a matching history entry.
 - **Automated tests:** the "last unit sells out between cart and Place order" failure journey and the cancel part of E2E 10; concurrent checkout test on the last unit never leaves `available` below zero (conditional `available >= qty` update inside the order transaction); a failed checkout leaves no inventory movement behind; every stock change writes an append-only `inventory_movement` with reason and user; cancel restocks in the same transaction as the status change; stock is per variant; cross-tenant tests for inventory tables.
-- **Phase:** 2 (T18, T21, T23). **Status:** Not started.
+- **Phase:** 2 (T18, T21, T23). **Status:** Partly built (T18, API half). Done: stock per variant, adjustments with reason, note and actor, history per variant, the non-negative check in the database, append-only ledger, cross-tenant and role tests, and a race test (parallel adjustments, and two to six orders racing for the last unit through `InventoryService.decrement`). Not built: the dashboard screens, and the order-side parts (checkout decrement in the order transaction, cancel restock, T21 and T23), which will call `decrement` and `restock`.
 
 ### 11. Tenant data remains isolated.
 

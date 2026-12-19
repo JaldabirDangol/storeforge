@@ -2,6 +2,7 @@ export * from './auth.js';
 export * from './catalog.js';
 export * from './health.js';
 export * from './idempotency.js';
+export * from './inventory.js';
 export * from './money.js';
 export * from './pagination.js';
 export * from './problem.js';

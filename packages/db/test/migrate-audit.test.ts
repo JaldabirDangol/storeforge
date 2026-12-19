@@ -24,6 +24,8 @@ describe('migrations', () => {
       { relname: 'audit_log', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'category', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'idempotency_key', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'inventory_level', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'inventory_movement', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'invitation', owner: 'app_owner', enabled: false, forced: false },
       { relname: 'member', owner: 'app_owner', enabled: false, forced: false },
       { relname: 'organization', owner: 'app_owner', enabled: false, forced: false },

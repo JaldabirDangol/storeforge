@@ -250,25 +250,41 @@ export interface paths {
     patch: operations['Products_updateOption'];
     trace?: never;
   };
-  '/api/v1/admin/products/{id}/images': {
+  '/api/v1/admin/inventory': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    /** A product's images in gallery order */
-    get: operations['Images_list'];
+    /** Stock of every variant (cursor pagination, search by title or SKU) */
+    get: operations['Inventory_list'];
     put?: never;
-    /** Upload an image (multipart: `file`, optional `altText`). JPEG, PNG, WebP or AVIF by content, up to 10 MB; re-encoded, appended to the gallery */
-    post: operations['Images_upload'];
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
     patch?: never;
     trace?: never;
   };
-  '/api/v1/admin/products/{id}/images/order': {
+  '/api/v1/admin/inventory/variants/{variantId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Stock of one variant */
+    get: operations['Inventory_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/inventory/variants/{variantId}/adjustments': {
     parameters: {
       query?: never;
       header?: never;
@@ -276,59 +292,24 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** Set the gallery order: every image id of the product, once */
-    put: operations['Images_reorder'];
-    post?: never;
+    put?: never;
+    /** Add or remove stock, or set a counted quantity, with a reason (409 if it would go below zero) */
+    post: operations['Inventory_adjust'];
     delete?: never;
     options?: never;
     head?: never;
     patch?: never;
     trace?: never;
   };
-  '/api/v1/admin/products/{id}/images/{imageId}': {
+  '/api/v1/admin/inventory/variants/{variantId}/movements': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    get?: never;
-    put?: never;
-    post?: never;
-    /** Delete an image and its files */
-    delete: operations['Images_remove'];
-    options?: never;
-    head?: never;
-    /** Change an image's alt text */
-    patch: operations['Images_update'];
-    trace?: never;
-  };
-  '/api/v1/admin/media/{assetKey}/{file}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** A generated file of a product image, for previews in the dashboard */
-    get: operations['AdminMedia_get'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/store/media/{assetKey}/{file}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** A generated file of a published product image */
-    get: operations['StoreMedia_get'];
+    /** History of one variant, newest first (cursor pagination) */
+    get: operations['Inventory_movements'];
     put?: never;
     post?: never;
     delete?: never;
@@ -499,7 +480,6 @@ export interface components {
       categoryIds: string[];
       options: components['schemas']['ProductOption'][];
       variants: components['schemas']['ProductVariant'][];
-      images: components['schemas']['ProductImage'][];
       version: number;
       publishedAt: string | null;
       archivedAt: string | null;
@@ -542,28 +522,6 @@ export interface components {
       valueId: string;
       value: string;
     };
-    ProductImage: {
-      /** Format: uuid */
-      id: string;
-      assetKey: string;
-      altText: string | null;
-      position: number;
-      width: number;
-      height: number;
-      files: components['schemas']['ProductImageFile'][];
-      /** Format: date-time */
-      createdAt: string;
-      /** Format: date-time */
-      updatedAt: string;
-    };
-    ProductImageFile: {
-      width: number;
-      height: number;
-      /** @enum {string} */
-      format: 'webp' | 'avif';
-      url: string;
-      bytes: number;
-    };
     ProductUpdate: {
       title?: string;
       slug?: components['schemas']['Slug'];
@@ -587,14 +545,72 @@ export interface components {
       name?: string;
       values?: string[];
     };
-    ProductImageList: {
-      data: components['schemas']['ProductImage'][];
+    StockPage: {
+      data: components['schemas']['StockItem'][];
+      page: components['schemas']['PageInfo'];
     };
-    ProductImageOrder: {
-      imageIds: string[];
+    StockItem: {
+      /** Format: uuid */
+      variantId: string;
+      /** Format: uuid */
+      productId: string;
+      productTitle: string;
+      variantLabel: string | null;
+      sku: string | null;
+      available: number;
+      updatedAt: string | null;
     };
-    ProductImageUpdate: {
-      altText: string | null;
+    StockAdjust: {
+      delta?: number;
+      quantity?: number;
+      reason: components['schemas']['StockAdjustmentReason'];
+      note?: string;
+    };
+    /**
+     * @description Why staff changed the stock
+     * @enum {string}
+     */
+    StockAdjustmentReason:
+      'received' | 'recount' | 'damaged' | 'lost' | 'returned' | 'correction' | 'other';
+    StockAdjustResult: {
+      stock: components['schemas']['StockItem'];
+      movement: components['schemas']['StockMovement'];
+    };
+    StockMovement: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      variantId: string;
+      delta: number;
+      balanceAfter: number;
+      reason: components['schemas']['StockMovementReason'];
+      note: string | null;
+      actorUserId: string | null;
+      reference: {
+        type: string;
+        /** Format: uuid */
+        id: string;
+      } | null;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    /**
+     * @description Why the stock moved
+     * @enum {string}
+     */
+    StockMovementReason:
+      | 'received'
+      | 'recount'
+      | 'damaged'
+      | 'lost'
+      | 'returned'
+      | 'correction'
+      | 'other'
+      | 'order_placed'
+      | 'order_cancelled';
+    StockMovementPage: {
+      data: components['schemas']['StockMovement'][];
+      page: components['schemas']['PageInfo'];
     };
     Storefront: {
       name: string;
@@ -1878,24 +1894,27 @@ export interface operations {
       };
     };
   };
-  Images_list: {
+  Inventory_list: {
     parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
+      query?: {
+        limit?: number;
+        cursor?: string;
+        q?: string;
+        productId?: string;
       };
+      header?: never;
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
     responses: {
-      /** @description The images */
+      /** @description A page of stock levels */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['ProductImageList'];
+          'application/json': components['schemas']['StockPage'];
         };
       };
       /** @description No staff session */
@@ -1916,7 +1935,56 @@ export interface operations {
           'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
-      /** @description No such product in this store */
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Inventory_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        variantId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The stock level */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StockItem'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such variant in this store */
       404: {
         headers: {
           [name: string]: unknown;
@@ -1936,35 +2004,28 @@ export interface operations {
       };
     };
   };
-  Images_upload: {
+  Inventory_adjust: {
     parameters: {
       query?: never;
-      header?: {
-        /** @description The product ETag you last saw; a stale one is refused with 412 */
-        'If-Match'?: string;
-      };
+      header?: never;
       path: {
-        id: string;
+        variantId: string;
       };
       cookie?: never;
     };
     requestBody: {
       content: {
-        'multipart/form-data': {
-          altText?: string;
-        };
+        'application/json': components['schemas']['StockAdjust'];
       };
     };
     responses: {
-      /** @description Created */
+      /** @description The new stock level and the history entry */
       201: {
         headers: {
-          /** @description Version of the product */
-          ETag?: string;
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['ProductImage'];
+          'application/json': components['schemas']['StockAdjustResult'];
         };
       };
       /** @description No staff session */
@@ -1985,92 +2046,7 @@ export interface operations {
           'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
-      /** @description No such product in this store */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Larger than 10 MB */
-      413: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Not a supported image, or no file sent */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Problem details (RFC 9457) */
-      default: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  Images_reorder: {
-    parameters: {
-      query?: never;
-      header?: {
-        /** @description The product ETag you last saw; a stale one is refused with 412 */
-        'If-Match'?: string;
-      };
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ProductImageOrder'];
-      };
-    };
-    responses: {
-      /** @description The images in their new order */
-      200: {
-        headers: {
-          /** @description Version of the product */
-          ETag?: string;
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ProductImageList'];
-        };
-      };
-      /** @description No staff session */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Missing permission or no active business */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description No such product in this store */
+      /** @description No such variant in this store */
       404: {
         headers: {
           [name: string]: unknown;
@@ -2090,155 +2066,27 @@ export interface operations {
       };
     };
   };
-  Images_remove: {
+  Inventory_movements: {
     parameters: {
-      query?: never;
-      header?: {
-        /** @description The product ETag you last saw; a stale one is refused with 412 */
-        'If-Match'?: string;
+      query?: {
+        limit?: number;
+        cursor?: string;
       };
-      path: {
-        id: string;
-        imageId: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Deleted */
-      204: {
-        headers: {
-          /** @description Version of the product */
-          ETag?: string;
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description No staff session */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Missing permission or no active business */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description No such product or image in this store */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Problem details (RFC 9457) */
-      default: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  Images_update: {
-    parameters: {
-      query?: never;
-      header?: {
-        /** @description The product ETag you last saw; a stale one is refused with 412 */
-        'If-Match'?: string;
-      };
-      path: {
-        id: string;
-        imageId: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ProductImageUpdate'];
-      };
-    };
-    responses: {
-      /** @description The updated image */
-      200: {
-        headers: {
-          /** @description Version of the product */
-          ETag?: string;
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ProductImage'];
-        };
-      };
-      /** @description No staff session */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Missing permission or no active business */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description No such product or image in this store */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Problem details (RFC 9457) */
-      default: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  AdminMedia_get: {
-    parameters: {
-      query?: never;
       header?: never;
       path: {
-        assetKey: string;
-        file: string;
+        variantId: string;
       };
       cookie?: never;
     };
     requestBody?: never;
     responses: {
-      /** @description The image file */
+      /** @description A page of stock movements */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'image/webp': string;
+          'application/json': components['schemas']['StockMovementPage'];
         };
       };
       /** @description No staff session */
@@ -2259,48 +2107,7 @@ export interface operations {
           'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
-      /** @description No such image in this store */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Problem details (RFC 9457) */
-      default: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  StoreMedia_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        assetKey: string;
-        file: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description The image file */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'image/webp': string;
-        };
-      };
-      /** @description No such image, or its product is not published */
+      /** @description No such variant in this store */
       404: {
         headers: {
           [name: string]: unknown;
