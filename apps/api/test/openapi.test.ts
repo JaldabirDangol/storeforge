@@ -49,6 +49,9 @@ describe('OpenAPI document', () => {
       '/api/v1/admin/shipping-zones/{id}',
       '/api/v1/health/live',
       '/api/v1/health/ready',
+      '/api/v1/store/cart',
+      '/api/v1/store/cart/items',
+      '/api/v1/store/cart/items/{itemId}',
       '/api/v1/store/media/{assetKey}/{file}',
       '/api/v1/store/storefront',
     ]);
