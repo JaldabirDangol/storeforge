@@ -47,6 +47,7 @@ describe('OpenAPI document', () => {
       '/api/v1/admin/orders/{id}/notes',
       '/api/v1/admin/orders/{id}/payment/confirm',
       '/api/v1/admin/orders/{id}/ship',
+      '/api/v1/admin/overview/sales',
       '/api/v1/admin/products',
       '/api/v1/admin/products/{id}',
       '/api/v1/admin/products/{id}/images',
