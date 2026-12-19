@@ -92,6 +92,13 @@
       "when": 1797665080000,
       "tag": "0012_store_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797667617642,
+      "tag": "0015_shopper_accounts",
+      "breakpoints": true
     }
   ]
 }

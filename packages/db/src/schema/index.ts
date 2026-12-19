@@ -41,3 +41,4 @@ export {
   type MovementReason,
 } from './inventory.js';
 export { shippingRate, shippingZone, storefrontTheme } from './store-settings.js';
+export { customer, customerSession, customerToken } from './customers.js';

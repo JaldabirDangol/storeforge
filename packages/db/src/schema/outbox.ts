@@ -8,7 +8,7 @@ import { tenantIsolationPolicy } from './tenant-table.js';
 /** Mail that belongs to no business: staff are global users (verification, password reset). */
 export const PLATFORM_OUTBOX_KINDS = ['verify-email', 'reset-password'] as const;
 /** Mail written for one business, under its tenant. Order mail joins this list later. */
-export const TENANT_OUTBOX_KINDS = ['invitation'] as const;
+export const TENANT_OUTBOX_KINDS = ['invitation', 'shopper-code'] as const;
 
 export type PlatformOutboxKind = (typeof PLATFORM_OUTBOX_KINDS)[number];
 export type TenantOutboxKind = (typeof TENANT_OUTBOX_KINDS)[number];
@@ -16,12 +16,15 @@ export type OutboxKind = PlatformOutboxKind | TenantOutboxKind;
 export type OutboxStatus = 'pending' | 'sending' | 'sent' | 'dead';
 
 /**
- * What the worker needs to render and send one mail. It holds a one-time link and an address,
- * so it is cleared (NULL) as soon as the row is sent or given up.
+ * What the worker needs to render and send one mail. It holds an address and a one-time link or
+ * sign-in code, so it is cleared (NULL) as soon as the row is sent or given up.
  */
 export interface OutboxPayload {
   to: string;
-  url: string;
+  /** The one-time link (staff mail). */
+  url?: string;
+  /** The shopper's sign-in code (`shopper-code`). */
+  code?: string;
   businessName?: string;
 }
 
