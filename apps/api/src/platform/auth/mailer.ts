@@ -1,4 +1,6 @@
 import { Logger } from '@nestjs/common';
+import { createDb, createTenantDb, enqueueOutbox, type Db, type TenantDb } from '@storeforge/db';
+import type pg from 'pg';
 
 /** Injection token for the {@link AuthMailer}. */
 export const AUTH_MAILER = Symbol('AUTH_MAILER');
@@ -8,16 +10,18 @@ export type AuthMailKind = 'verify-email' | 'reset-password' | 'invitation';
 export interface AuthMail {
   kind: AuthMailKind;
   to: string;
-  /** The one-time link. Secret: it must never be logged outside development. */
+  /** The one-time link. Secret: it must never be logged. */
   url: string;
   /** Business name, for invitations. */
   businessName?: string;
+  /** The business (organization id) an invitation belongs to. Required for invitations. */
+  tenantId?: string;
 }
 
 /**
- * Sends staff auth emails (verification, password reset, invitation). The outbox and the real
- * mail transport come with the notifications work (roadmap task 26); until then this port is
- * the boundary that tests replace with an in-memory outbox.
+ * Sends staff auth emails (verification, password reset, invitation). The api writes them to the
+ * outbox ({@link OutboxAuthMailer}); the worker delivers them. Tests replace this port with an
+ * in-memory one.
  */
 export interface AuthMailer {
   send(mail: AuthMail): Promise<void>;
@@ -26,20 +30,44 @@ export interface AuthMailer {
 const logger = new Logger('AuthMail');
 
 /**
- * The default until a mail transport exists. In development it prints the link so a developer
- * can follow it; in any other environment it refuses, so a missing transport fails loudly
- * instead of silently dropping invitations. It never logs the link outside development.
+ * Writes auth mail to `app.outbox` for the worker to deliver (apps/api/src/worker.ts).
+ *
+ * - Verification and password reset belong to no business (staff are global users): they are
+ *   platform rows, written with no tenant set.
+ * - Invitations are written inside `TenantDb.run` for the inviting business.
+ *
+ * Better Auth calls these hooks after its own write has committed and gives us no handle on its
+ * transaction, so each mail is its own short transaction right after it. If the insert fails, the
+ * request fails and the staff member can ask again (resend the verification, re-invite); a mail
+ * is never reported as sent when it was not queued.
  */
-export class UnconfiguredAuthMailer implements AuthMailer {
-  constructor(private readonly nodeEnv: string) {}
+export class OutboxAuthMailer implements AuthMailer {
+  private readonly db: Db;
+  private readonly tenantDb: TenantDb;
+
+  /** `pool` connects as app_user. */
+  constructor(pool: pg.Pool) {
+    this.db = createDb(pool);
+    this.tenantDb = createTenantDb(pool);
+  }
 
   async send(mail: AuthMail): Promise<void> {
-    if (this.nodeEnv === 'development') {
-      logger.log(`[development only] ${mail.kind} mail for ${mail.to}: ${mail.url}`);
-      return;
+    const payload = {
+      to: mail.to,
+      url: mail.url,
+      ...(mail.businessName !== undefined ? { businessName: mail.businessName } : {}),
+    };
+    let outboxId: string;
+    if (mail.kind === 'invitation') {
+      const tenantId = mail.tenantId;
+      if (!tenantId) throw new Error('An invitation mail needs its business (tenantId)');
+      outboxId = await this.tenantDb.run({ tenantId }, (tx) =>
+        enqueueOutbox(tx, { kind: 'invitation', tenantId, payload }),
+      );
+    } else {
+      outboxId = await enqueueOutbox(this.db, { kind: mail.kind, payload });
     }
-    logger.error(`Cannot send ${mail.kind} mail: no mail transport is configured`);
-    throw new Error('Mail delivery is not configured');
+    logger.log({ msg: 'mail queued', kind: mail.kind, outboxId });
   }
 }
 

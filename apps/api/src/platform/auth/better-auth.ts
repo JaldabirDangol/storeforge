@@ -298,6 +298,7 @@ export function createStaffAuth({ config, db, store, mailer }: StaffAuthDeps) {
             to: data.email,
             url: `${adminOrigin}/accept-invitation/${data.id}`,
             businessName: data.organization.name,
+            tenantId: data.organization.id,
           }),
         organizationHooks: {
           beforeCreateInvitation: async ({ invitation: inv }) => {

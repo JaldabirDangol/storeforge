@@ -5,3 +5,13 @@ export { tenantSettings } from './tenant-settings.js';
 export { auditLog } from './audit-log.js';
 export { account, invitation, member, rateLimit, session, user, verification } from './auth.js';
 export { idempotencyKey } from './idempotency-key.js';
+export {
+  PLATFORM_OUTBOX_KINDS,
+  TENANT_OUTBOX_KINDS,
+  outbox,
+  type OutboxKind,
+  type OutboxPayload,
+  type OutboxStatus,
+  type PlatformOutboxKind,
+  type TenantOutboxKind,
+} from './outbox.js';

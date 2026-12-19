@@ -1,4 +1,5 @@
-import { EnvSchema, type AppConfig } from './config.schema.js';
+import { z } from 'zod';
+import { EnvSchema, WorkerEnvSchema, type AppConfig, type WorkerConfig } from './config.schema.js';
 
 /** Thrown when the environment is missing or has invalid settings. */
 export class ConfigError extends Error {
@@ -10,17 +11,7 @@ export class ConfigError extends Error {
  * names every bad variable. Values are never echoed, since some are secrets.
  */
 export function loadConfig(env: Record<string, string | undefined> = process.env): AppConfig {
-  const result = EnvSchema.safeParse(env);
-  if (!result.success) {
-    const lines = result.error.issues.map((issue) => {
-      const name = issue.path.join('.') || '(environment)';
-      const reason =
-        issue.code === 'invalid_type' && env[name] === undefined ? 'is required' : issue.message;
-      return `  - ${name}: ${reason}`;
-    });
-    throw new ConfigError(`Invalid environment configuration:\n${lines.join('\n')}`);
-  }
-  const e = result.data;
+  const e = parseEnv(EnvSchema, env);
   return {
     nodeEnv: e.NODE_ENV,
     port: e.PORT,
@@ -32,4 +23,53 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     adminOrigin: `https://${e.ADMIN_HOST}`,
     authSecret: e.BETTER_AUTH_SECRET,
   };
+}
+
+/** Development default: Mailpit from infrastructure/compose/compose.dev.yml. */
+const DEV_SMTP = {
+  host: '127.0.0.1',
+  port: 1025,
+  from: 'Storeforge <no-reply@storeforge.localhost>',
+};
+
+/**
+ * The worker's configuration (`node dist/worker.js`): its database login and the SMTP server.
+ * Like {@link loadConfig}, it names every bad variable and never echoes a value.
+ */
+export function loadWorkerConfig(
+  env: Record<string, string | undefined> = process.env,
+): WorkerConfig {
+  const e = parseEnv(WorkerEnvSchema, env);
+  const host = e.SMTP_HOST ?? DEV_SMTP.host;
+  return {
+    nodeEnv: e.NODE_ENV,
+    databaseUrl: e.DATABASE_URL,
+    smtp: {
+      host,
+      port: e.SMTP_PORT ?? (e.SMTP_HOST === undefined ? DEV_SMTP.port : 587),
+      auth:
+        e.SMTP_USER !== undefined && e.SMTP_PASSWORD !== undefined
+          ? { user: e.SMTP_USER, pass: e.SMTP_PASSWORD }
+          : undefined,
+      from: e.SMTP_FROM ?? DEV_SMTP.from,
+      requireTls: e.NODE_ENV === 'production',
+    },
+  };
+}
+
+function parseEnv<S extends z.ZodType>(
+  schema: S,
+  env: Record<string, string | undefined>,
+): z.output<S> {
+  const result = schema.safeParse(env);
+  if (!result.success) {
+    const lines = result.error.issues.map((issue) => {
+      const name = issue.path.join('.') || '(environment)';
+      const reason =
+        issue.code === 'invalid_type' && env[name] === undefined ? 'is required' : issue.message;
+      return `  - ${name}: ${reason}`;
+    });
+    throw new ConfigError(`Invalid environment configuration:\n${lines.join('\n')}`);
+  }
+  return result.data;
 }

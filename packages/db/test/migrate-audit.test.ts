@@ -26,6 +26,7 @@ describe('migrations', () => {
       { relname: 'invitation', owner: 'app_owner', enabled: false, forced: false },
       { relname: 'member', owner: 'app_owner', enabled: false, forced: false },
       { relname: 'organization', owner: 'app_owner', enabled: false, forced: false },
+      { relname: 'outbox', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'rate_limit', owner: 'app_owner', enabled: false, forced: false },
       { relname: 'session', owner: 'app_owner', enabled: false, forced: false },
       { relname: 'tenant_settings', owner: 'app_owner', enabled: true, forced: true },

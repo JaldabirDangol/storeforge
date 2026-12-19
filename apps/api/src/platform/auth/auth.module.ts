@@ -9,7 +9,7 @@ import { APP_CONFIG, type AppConfig } from '../config/index.js';
 import { PG_POOL } from '../db/index.js';
 import { requestIdOf } from '../http/request-id.js';
 import { createStaffAuth, type StaffAuth } from './better-auth.js';
-import { AUTH_MAILER, UnconfiguredAuthMailer, type AuthMailer } from './mailer.js';
+import { AUTH_MAILER, OutboxAuthMailer, type AuthMailer } from './mailer.js';
 import { StaffAuthGuard } from './staff-auth.guard.js';
 import { StaffMeController } from './staff-me.controller.js';
 import { StaffStore } from './staff-store.js';
@@ -52,8 +52,8 @@ export function dashboardHostOnly(config: Pick<AppConfig, 'adminHost'>) {
   providers: [
     {
       provide: AUTH_MAILER,
-      inject: [APP_CONFIG],
-      useFactory: (config: AppConfig): AuthMailer => new UnconfiguredAuthMailer(config.nodeEnv),
+      inject: [PG_POOL],
+      useFactory: (pool: pg.Pool): AuthMailer => new OutboxAuthMailer(pool),
     },
     {
       provide: STAFF_STORE,

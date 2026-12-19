@@ -19,7 +19,7 @@ export {
 export {
   AUTH_MAILER,
   InMemoryAuthMailer,
-  UnconfiguredAuthMailer,
+  OutboxAuthMailer,
   type AuthMail,
   type AuthMailer,
 } from './mailer.js';

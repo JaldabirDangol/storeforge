@@ -10,3 +10,16 @@ export {
   releaseIdempotencyKey,
 } from './idempotency.js';
 export type { ClaimOptions, IdempotencyClaim, IdempotencyKeyRef } from './idempotency.js';
+export {
+  claimOutbox,
+  enqueueOutbox,
+  markOutboxFailed,
+  markOutboxSent,
+  releaseOutboxClaim,
+} from './outbox.js';
+export type {
+  ClaimOutboxOptions,
+  ClaimedOutboxMessage,
+  OutboxClaimRef,
+  OutboxMessage,
+} from './outbox.js';

@@ -1,38 +1,83 @@
 import { Logger } from '@nestjs/common';
-import { ConfigError, loadConfig } from './platform/config/index.js';
+import { createDb } from '@storeforge/db';
+import pg from 'pg';
+import { ConfigError, loadWorkerConfig, type WorkerConfig } from './platform/config/index.js';
+import { JsonLogger } from './platform/logging/index.js';
+import { OutboxWorker, createSmtpTransport, describeFailure } from './platform/mail/index.js';
 
 /**
- * Background worker entry (same image as the api, `node dist/worker.js`).
- *
- * Placeholder: it validates configuration, logs that it started and waits for
- * SIGTERM. The transactional outbox and job processing (emails, low-stock
- * alerts, webhook retries, cleanup) land here later, polling PostgreSQL with
- * FOR UPDATE SKIP LOCKED.
+ * Background worker entry (same image as the api, `node dist/worker.js`). It connects as
+ * app_worker (its DATABASE_URL) and delivers the outbox: staff auth mail today, order mail later.
+ * SIGTERM or SIGINT lets the mail being sent finish, hands the rest of its batch back to the
+ * queue, closes the SMTP and database connections and exits 0.
  */
+Logger.overrideLogger(new JsonLogger());
 const logger = new Logger('Worker');
-const IDLE_TICK_MS = 30_000;
+
+/** Docker sends SIGKILL 10 s after SIGTERM; leave before that. Unfinished claims expire anyway. */
+const STOP_TIMEOUT_MS = 8_000;
+
+function createWorkerPool(config: Pick<WorkerConfig, 'databaseUrl'>): pg.Pool {
+  const pool = new pg.Pool({
+    connectionString: config.databaseUrl,
+    application_name: 'storeforge-worker',
+    // app_worker may open 5 connections; one loop needs one at a time.
+    max: 2,
+    connectionTimeoutMillis: 5_000,
+    idleTimeoutMillis: 30_000,
+  });
+  pool.on('error', (err) =>
+    logger.error({ msg: 'idle database client error', error: describeFailure(err, []) }),
+  );
+  return pool;
+}
 
 function main(): void {
-  let config;
+  let config: WorkerConfig;
   try {
-    config = loadConfig();
+    config = loadWorkerConfig();
   } catch (err) {
     console.error(err instanceof ConfigError ? err.message : err);
     process.exit(1);
   }
 
-  logger.log(`Worker started (${config.nodeEnv}, ${config.deploymentMode} mode); no jobs yet`);
+  const pool = createWorkerPool(config);
+  const transport = createSmtpTransport(config.smtp);
+  const worker = new OutboxWorker(createDb(pool), transport);
+  worker.start();
+  logger.log({
+    msg: 'worker started',
+    nodeEnv: config.nodeEnv,
+    smtpHost: config.smtp.host,
+    smtpPort: config.smtp.port,
+    smtpRequireTls: config.smtp.requireTls,
+  });
 
-  // Keeps the process alive; the job loop replaces this.
-  const timer = setInterval(() => {}, IDLE_TICK_MS);
-
+  let stopping = false;
   const stop = (signal: NodeJS.Signals): void => {
-    logger.log(`${signal} received, worker stopping`);
-    clearInterval(timer);
-    process.exit(0);
+    if (stopping) return;
+    stopping = true;
+    logger.log({ msg: 'worker stopping', signal });
+    const timeout = setTimeout(() => {
+      logger.error({ msg: 'worker did not stop in time; unfinished claims will expire' });
+      process.exit(1);
+    }, STOP_TIMEOUT_MS);
+    timeout.unref();
+    worker
+      .stop()
+      .then(async () => {
+        transport.close();
+        await pool.end();
+        logger.log({ msg: 'worker stopped' });
+        process.exit(0);
+      })
+      .catch((err: unknown) => {
+        logger.error({ msg: 'worker stop failed', error: describeFailure(err, []) });
+        process.exit(1);
+      });
   };
-  process.once('SIGTERM', stop);
-  process.once('SIGINT', stop);
+  process.on('SIGTERM', stop);
+  process.on('SIGINT', stop);
 }
 
 main();

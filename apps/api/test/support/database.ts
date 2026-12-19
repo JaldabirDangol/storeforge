@@ -39,6 +39,8 @@ export interface MigratedTestDatabase extends TestDatabase {
   superuserUrl: string;
   /** The runtime role the api uses (`app_user`, no BYPASSRLS). */
   appUserUrl: string;
+  /** The worker's role (`app_worker`, no BYPASSRLS). */
+  appWorkerUrl: string;
 }
 
 /**
@@ -67,7 +69,12 @@ export async function createMigratedTestDatabase(): Promise<MigratedTestDatabase
     await db.drop();
     throw err;
   }
-  return { ...db, superuserUrl: db.url, appUserUrl: as('app_user', passwords.appUser) };
+  return {
+    ...db,
+    superuserUrl: db.url,
+    appUserUrl: as('app_user', passwords.appUser),
+    appWorkerUrl: as('app_worker', passwords.appWorker),
+  };
 }
 
 /** Another run may be granting to the same cluster-wide roles; the roles file is idempotent. */

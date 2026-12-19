@@ -1,3 +1,11 @@
 export { APP_CONFIG, ConfigModule } from './config.module.js';
-export { EnvSchema, type AppConfig, type Env } from './config.schema.js';
-export { ConfigError, loadConfig } from './load-config.js';
+export {
+  EnvSchema,
+  WorkerEnvSchema,
+  type AppConfig,
+  type Env,
+  type SmtpConfig,
+  type WorkerConfig,
+  type WorkerEnv,
+} from './config.schema.js';
+export { ConfigError, loadConfig, loadWorkerConfig } from './load-config.js';
