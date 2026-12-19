@@ -115,11 +115,35 @@ Migration `0009_catalog`, schema in `packages/db/src/schema/catalog.ts`, code in
 
 Decisions where the plan left room:
 
-- **No stock columns.** Stock is `inventory_level` (task 18). A variant has no quantity.
+- **No stock columns.** Stock is `inventory_level` (task 18, built; see [Inventory](#inventory-api-built-in-phase-2-roadmap-task-18)). A variant has no quantity.
 - **Soft delete is `status = 'archived'`** on products (as planned: "archive instead of delete"). Categories are deleted for real, which removes their `product_category` rows only, because no order refers to a category. Variants are deleted for real too, because nothing refers to them yet; once carts and orders do (tasks 20 and 21) their foreign keys must be `restrict` and variant removal must become an archive.
 - **`version` is the ETag.** Every change to a product, its options, its variants or its categories raises it by one, and `If-Match` is compared inside the transaction that holds a row lock on the product.
 - **Timestamps are written by the api** at millisecond precision, so keyset cursors that carry them compare exactly (PostgreSQL stores microseconds; the column default `now()` is only a backstop).
 - **Not built yet:** `product_image` and `media_asset` (task 17), `collection` and `collection_product` (after launch, cut list), the trigram or full-text title index (task 19; the admin list filters with `ILIKE`).
+
+#### Inventory (API built in Phase 2, roadmap task 18)
+
+Migration `0011_inventory`, schema in `packages/db/src/schema/inventory.ts`, code in `apps/api/src/modules/inventory`. Two tenant tables with RLS enabled and forced, owned by `app_owner`. Both reference `product_variant` with the composite key `(tenant_id, variant_id)` and `on delete cascade`, so a deleted variant takes its stock and history with it (referential actions run as the table owner, which is why the ledger can stay append-only for the runtime roles). `packages/db/test/inventory.test.ts` proves isolation, the checks and the append-only grants directly in SQL.
+
+| Table | Holds | Rules the database enforces |
+| --- | --- | --- |
+| `inventory_level` | `variant_id`, `available`, `updated_at`; primary key `(tenant_id, variant_id)` | `available` between 0 and 1,000,000,000 (`inventory_level_available_check`): stock can never go negative, whatever the code does. `app_user` has SELECT, INSERT, UPDATE and DELETE. A variant without a row has 0 |
+| `inventory_movement` | the append-only ledger: `variant_id`, `delta`, `balance_after`, `reason`, `note`, `actor_user_id` (NULL for system changes), `reference_type` and `reference_id` (the order), `created_at` | `delta <> 0`; `balance_after` in range; `reason` in a fixed list (`received`, `recount`, `damaged`, `lost`, `returned`, `correction`, `other` chosen by staff; `order_placed`, `order_cancelled` written by orders); note 1 to 500 characters; reference type and id both set or both NULL. `app_user` has SELECT and INSERT only: no UPDATE, no DELETE |
+
+How a change is applied (one SQL statement that reads and writes the level together, so concurrent changes queue on the row lock and none is lost):
+
+- **Decrease** (`delta < 0`): `update inventory_level set available = available + $delta where variant_id = $v and available >= -$delta returning available`. No row back means not enough stock; nothing is written.
+- **Increase** (`delta > 0`): `insert ... on conflict (tenant_id, variant_id) do update set available = inventory_level.available + $delta returning available`, which also creates the level of a variant that was never stocked.
+- **Set to a counted quantity** (admin only): inserts a 0 level if missing, locks the row (`for update`), computes the delta from the locked value, then applies it as above.
+- Each applied change inserts its `inventory_movement` row in the same transaction; the admin adjustment also adds an `audit_log` row.
+
+Decisions where the plan left room:
+
+- **No `stock_location` table yet.** The plan lists it ("one default location in MVP"). With a single location it would be a constant join, so stock is per variant and a location column is added when a second location is real.
+- **No reservation column.** `decrement` at order placement is the reservation (database.md, "Place order": the conditional update inside the order transaction); `restock` returns it on cancel. A separate `reserved` count only makes sense for carts that hold stock, which the plan does not do.
+- **Lazy rows.** Creating a variant does not create an `inventory_level`; the catalog module stays unaware of inventory. A missing row reads as 0.
+- **Ledger rows follow their variant.** Variants are deleted for real today (see the catalog section), and then their history goes too. When orders reference variants (task 21), variant removal becomes an archive and history stays.
+- **Not built yet:** low-stock alerts (the partial index `inventory_level_low_idx` on `available <= 10` is in place for them), stock locations, bulk import of counts, and any dashboard screen.
 
 #### Issue 1: Drizzle 1.0 RC or stable
 

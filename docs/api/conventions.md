@@ -115,3 +115,23 @@ Settled here:
 - **Unknown or other-store ids inside a body** (`categoryIds`, `parentId`) are 422 (`UNKNOWN_CATEGORY`, `INVALID_PARENT`) with the path of the offending entry; ids in the URL are 404.
 - **Audit**: each write adds an `audit_log` row in the same transaction.
 - Products and categories have no `Idempotency-Key` requirement (the convention asks for it on checkout, payment and refund endpoints only).
+
+### Inventory (as built, Phase 2, task 18)
+
+Code: `apps/api/src/modules/inventory`, contracts in `packages/contracts/src/inventory.ts`. Every route needs a staff session and `inventory:adjust`, for reads too: a staff member has `inventory:adjust` but not `products:read`, and must be able to see the stock they change. Owner, admin, manager and staff all hold it today. Another business's variant id is a 404 on every route.
+
+| Method and path | Notes |
+| --- | --- |
+| `GET /admin/inventory` | stock of every variant of non-archived products; `?q=` (product title or SKU contains), `?productId=`, `?limit`, `?cursor`. Rows carry `variantId`, `productId`, `productTitle`, `variantLabel` (`M / Red`, null for a simple product), `sku`, `available`, `updatedAt` (null if never stocked). Ordered by product creation, then variant position; it has no sort parameter |
+| `GET /admin/inventory/variants/{variantId}` | one stock row |
+| `POST /admin/inventory/variants/{variantId}/adjustments` | body `{ delta \| quantity, reason, note? }`: send exactly one of `delta` (whole number, not 0, positive adds, negative removes) or `quantity` (counted total, 0 or more). `reason` is one of `received`, `recount`, `damaged`, `lost`, `returned`, `correction`, `other`; `note` up to 500 characters. 201 with `{ stock, movement }` |
+| `GET /admin/inventory/variants/{variantId}/movements` | the history, newest first, cursor pagination |
+
+Settled here:
+
+- **Never below zero.** Removing more than is there is 409 `INSUFFICIENT_STOCK` and changes nothing (no history, no audit row). A change that would pass 1,000,000,000 is the same 409; a `delta` or `quantity` beyond that is a 422.
+- **`quantity` equal to the current stock** is 422 `NO_CHANGE`, because a ledger row needs a non-zero delta. A `quantity` adjustment is recorded as the delta it made.
+- **No lost updates.** Concurrent adjustments of one variant all apply: the tests run 15 parallel additions (all land, 15 distinct balances), 5 parallel removals of the last unit (one wins, four get 409) and a mixed batch (exact sum).
+- **Staff cannot write `order_placed` or `order_cancelled`**; those reasons are for the orders flow and are refused in the body (422).
+- **Audit:** each adjustment adds an `inventory.adjust` row (`entity_type` `variant`) in the same transaction; the ledger row names the actor.
+- **No `Idempotency-Key`, no `ETag`:** an adjustment is a relative change recorded in the ledger, and a client that retries sees the new row in the history. Add `@Idempotent()` if the dashboard needs blind retries.

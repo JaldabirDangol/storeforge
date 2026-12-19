@@ -1,9 +1,41 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { MAX_HEADER_CATEGORIES, type StoreLink } from '@storeforge/contracts';
-import { category, createTenantDb, type TenantDb } from '@storeforge/db';
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import {
+  category,
+  createTenantDb,
+  product,
+  productOption,
+  productOptionValue,
+  productVariant,
+  variantOptionValue,
+  type TenantDb,
+  type TenantTx,
+} from '@storeforge/db';
+import { and, asc, eq, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import type pg from 'pg';
 import { PG_POOL } from '../../platform/db/index.js';
+import { likeContains } from './keyset.js';
+
+/** What other modules may know about a variant: enough to name it, nothing about its price. */
+export interface VariantInfo {
+  variantId: string;
+  productId: string;
+  productTitle: string;
+  /** Archived products are still reported (their history stays readable). */
+  productStatus: 'draft' | 'published' | 'archived';
+  sku: string | null;
+  /** Option values joined as `M / Red`; null for the default variant of a simple product. */
+  label: string | null;
+  /** Position of the variant inside its product, part of the listing order. */
+  position: number;
+}
+
+/** Where a {@link CatalogService.listVariantInfos} page continues: after this variant. */
+export interface VariantListPosition {
+  productId: string;
+  position: number;
+  variantId: string;
+}
 
 /**
  * Public facade of the catalog module: what other modules may ask of it. They never import its
@@ -31,5 +63,104 @@ export class CatalogService {
         .limit(MAX_HEADER_CATEGORIES),
     );
     return rows.map((r) => ({ label: r.name, href: `/c/${r.slug}` }));
+  }
+
+  /**
+   * The named variants among `variantIds`. Ids that are not this store's (or do not exist) are
+   * simply missing from the result, so callers treat a missing id as a 404.
+   */
+  async variantInfos(tenantId: string, variantIds: readonly string[]): Promise<VariantInfo[]> {
+    if (variantIds.length === 0) return [];
+    return this.tenantDb.run({ tenantId }, (tx) =>
+      this.loadInfos(tx, inArray(productVariant.id, [...variantIds])),
+    );
+  }
+
+  /**
+   * Variants of products that are not archived, in a stable order (product creation, then the
+   * variant's position), `limit` rows after `after`. `q` matches the product title or the SKU.
+   */
+  async listVariantInfos(
+    tenantId: string,
+    opts: {
+      limit: number;
+      after?: VariantListPosition | undefined;
+      q?: string;
+      productId?: string;
+    },
+  ): Promise<VariantInfo[]> {
+    const { after } = opts;
+    return this.tenantDb.run({ tenantId }, (tx) =>
+      this.loadInfos(
+        tx,
+        and(
+          ne(product.status, 'archived'),
+          opts.productId ? eq(productVariant.productId, opts.productId) : undefined,
+          opts.q
+            ? or(
+                ilike(product.title, likeContains(opts.q)),
+                ilike(productVariant.sku, likeContains(opts.q)),
+              )
+            : undefined,
+          after
+            ? sql`(${productVariant.productId}, ${productVariant.position}, ${productVariant.id}) > (${after.productId}::uuid, ${after.position}, ${after.variantId}::uuid)`
+            : undefined,
+        ),
+        opts.limit,
+      ),
+    );
+  }
+
+  private async loadInfos(
+    tx: TenantTx,
+    where: ReturnType<typeof and>,
+    limit?: number,
+  ): Promise<VariantInfo[]> {
+    const query = tx
+      .select({
+        variantId: productVariant.id,
+        productId: productVariant.productId,
+        productTitle: product.title,
+        productStatus: product.status,
+        sku: productVariant.sku,
+        position: productVariant.position,
+      })
+      .from(productVariant)
+      .innerJoin(
+        product,
+        sql`${product.tenantId} = ${productVariant.tenantId} and ${product.id} = ${productVariant.productId}`,
+      )
+      .where(where)
+      .orderBy(asc(productVariant.productId), asc(productVariant.position), asc(productVariant.id));
+    const rows = await (limit === undefined ? query : query.limit(limit));
+    if (rows.length === 0) return [];
+    const values = await tx
+      .select({
+        variantId: variantOptionValue.variantId,
+        optionPosition: productOption.position,
+        optionId: productOption.id,
+        value: productOptionValue.value,
+      })
+      .from(variantOptionValue)
+      .innerJoin(
+        productOption,
+        sql`${productOption.tenantId} = ${variantOptionValue.tenantId} and ${productOption.id} = ${variantOptionValue.optionId}`,
+      )
+      .innerJoin(
+        productOptionValue,
+        sql`${productOptionValue.tenantId} = ${variantOptionValue.tenantId} and ${productOptionValue.id} = ${variantOptionValue.optionValueId}`,
+      )
+      .where(
+        inArray(
+          variantOptionValue.variantId,
+          rows.map((r) => r.variantId),
+        ),
+      );
+    return rows.map((r) => {
+      const mine = values
+        .filter((v) => v.variantId === r.variantId)
+        .sort((a, b) => a.optionPosition - b.optionPosition || (a.optionId < b.optionId ? -1 : 1));
+      return { ...r, label: mine.length > 0 ? mine.map((v) => v.value).join(' / ') : null };
+    });
   }
 }

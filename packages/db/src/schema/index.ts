@@ -27,3 +27,12 @@ export {
   variantOptionValue,
   type ProductStatus,
 } from './catalog.js';
+export {
+  MANUAL_MOVEMENT_REASONS,
+  MAX_STOCK,
+  MOVEMENT_REASONS,
+  SYSTEM_MOVEMENT_REASONS,
+  inventoryLevel,
+  inventoryMovement,
+  type MovementReason,
+} from './inventory.js';
