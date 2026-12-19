@@ -16,7 +16,7 @@ import {
   createFirstOwner,
   createStaffAuth,
 } from './platform/auth/index.js';
-import { ConfigError, loadConfig, type AppConfig } from './platform/config/index.js';
+import { ConfigError, httpsOrigin, loadConfig, type AppConfig } from './platform/config/index.js';
 import { createPool } from './platform/db/index.js';
 import { withoutPort } from './platform/tenancy/index.js';
 
@@ -100,7 +100,7 @@ async function main(): Promise<number> {
   try {
     const result = await runSeed(config, pool);
     console.log(
-      `Sample store "${SAMPLE_STORE.businessName}" is ready at https://${result.storeHost}`,
+      `Sample store "${SAMPLE_STORE.businessName}" is ready at ${httpsOrigin(result.storeHost, config.publicHttpsPort)}`,
     );
     console.log(
       result.created

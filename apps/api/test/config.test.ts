@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ConfigError, loadConfig, loadWorkerConfig } from '../src/platform/config/index.js';
+import {
+  ConfigError,
+  httpsOrigin,
+  loadConfig,
+  loadWorkerConfig,
+} from '../src/platform/config/index.js';
 
 const minimal = {
   DATABASE_URL: 'postgres://app_user:secret@postgres:5432/app',
@@ -39,6 +44,44 @@ describe('loadConfig', () => {
       apiHost: 'api.example.com',
       adminOrigin: 'https://app.localhost:8443',
     });
+  });
+
+  it('leaves the origin without a port when PUBLIC_HTTPS_PORT is unset or empty', () => {
+    for (const value of [undefined, '']) {
+      const config = loadConfig({ ...minimal, PUBLIC_HTTPS_PORT: value });
+      expect(config.publicHttpsPort).toBeUndefined();
+      expect(config.adminOrigin).toBe('https://admin.example.com');
+    }
+  });
+
+  it('puts PUBLIC_HTTPS_PORT in the origin in development', () => {
+    const config = loadConfig({
+      ...minimal,
+      ADMIN_HOST: 'app.localhost',
+      PUBLIC_HTTPS_PORT: '8443',
+    });
+    expect(config.publicHttpsPort).toBe(8443);
+    expect(config.adminOrigin).toBe('https://app.localhost:8443');
+    expect(config.adminHost).toBe('app.localhost');
+    expect(httpsOrigin(config.storeHost, config.publicHttpsPort)).toBe(
+      'https://shop.example.com:8443',
+    );
+  });
+
+  it('refuses PUBLIC_HTTPS_PORT in production, naming it and nothing else', () => {
+    expect(() =>
+      loadConfig({ ...minimal, NODE_ENV: 'production', PUBLIC_HTTPS_PORT: '8443' }),
+    ).toThrow(/PUBLIC_HTTPS_PORT: .*NODE_ENV=production/);
+    expect(() => loadConfig({ ...minimal, NODE_ENV: 'production' })).not.toThrow();
+  });
+
+  it('refuses a bad PUBLIC_HTTPS_PORT: out of range, 443, or a port already in a host', () => {
+    for (const bad of ['0', '65536', 'abc', '443', '84.43']) {
+      expect(() => loadConfig({ ...minimal, PUBLIC_HTTPS_PORT: bad })).toThrow(/PUBLIC_HTTPS_PORT/);
+    }
+    expect(() =>
+      loadConfig({ ...minimal, ADMIN_HOST: 'app.localhost:8443', PUBLIC_HTTPS_PORT: '8443' }),
+    ).toThrow(/PUBLIC_HTTPS_PORT: cannot be combined/);
   });
 
   it('treats an empty API_HOST as unset', () => {

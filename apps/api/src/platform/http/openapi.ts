@@ -24,6 +24,7 @@ export const OPENAPI_EMIT_CONFIG: AppConfig = {
   adminHost: 'admin.example.com',
   storeHost: 'shop.example.com',
   apiHost: undefined,
+  publicHttpsPort: undefined,
   adminOrigin: 'https://admin.example.com',
   // Not a secret: the emitter never signs anything or serves a request.
   authSecret: 'openapi-emit-placeholder-not-a-secret-0000',

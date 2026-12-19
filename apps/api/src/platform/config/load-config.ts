@@ -20,9 +20,18 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     adminHost: e.ADMIN_HOST,
     storeHost: e.STORE_HOST,
     apiHost: e.API_HOST,
-    adminOrigin: `https://${e.ADMIN_HOST}`,
+    publicHttpsPort: e.PUBLIC_HTTPS_PORT,
+    adminOrigin: httpsOrigin(e.ADMIN_HOST, e.PUBLIC_HTTPS_PORT),
     authSecret: e.BETTER_AUTH_SECRET,
   };
+}
+
+/**
+ * `https://host`, or `https://host:port` for a development HTTPS port. A host that already
+ * names a port keeps it (the schema refuses setting both).
+ */
+export function httpsOrigin(host: string, port?: number): string {
+  return port === undefined ? `https://${host}` : `https://${host}:${port}`;
 }
 
 /** Development default: Mailpit from infrastructure/compose/compose.dev.yml. */
