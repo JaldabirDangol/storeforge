@@ -157,3 +157,24 @@ Settled here:
 - **Staff cannot write `order_placed` or `order_cancelled`**; those reasons are for the orders flow and are refused in the body (422).
 - **Audit:** each adjustment adds an `inventory.adjust` row (`entity_type` `variant`) in the same transaction; the ledger row names the actor.
 - **No `Idempotency-Key`, no `ETag`:** an adjustment is a relative change recorded in the ledger, and a client that retries sees the new row in the history. Add `@Idempotent()` if the dashboard needs blind retries.
+
+### Store settings (as built, Phase 2, task 28, API half)
+
+Code: `apps/api/src/modules/settings`, contracts in `packages/contracts/src/settings.ts`, theme engine in `packages/ui/src/lib/store-theme.ts` (`describeStoreTheme`, imported by the api as `@storeforge/ui/store-theme`). Every route needs a staff session and `settings:manage` (owner and admin; manager and staff get 403). Another business's id is a 404.
+
+| Method and path | Notes |
+| --- | --- |
+| `GET`, `PATCH /admin/settings` | store name, contact email and phone, promo text, returns link, social links (at most 6), `bankTransferInstructions` (plain text, 2000 characters); `currency`, `timezone` and `locale` are returned but read only. `ETag` and `If-Match` (412 when stale). Links must be a path on the store or an https URL |
+| `GET`, `PATCH /admin/settings/theme` | `logoRef`, `brandColor` (`#rrggbb`, stored lower-case), `headingFont` (one of `inter`, `fraunces`, `playfair-display`, `lora`, `space-grotesk`, `dm-serif-display`; null is Inter); a field sent as `null` is cleared. The response adds `tokens`, the computed accent family for light and dark with the measured contrast of each label. An unsaved theme is ETag `"0"` |
+| `GET`, `POST /admin/shipping-zones` | a zone is a name, a list of region names, a position, an active flag and its flat rates (at most 50 zones, 10 rates each) |
+| `GET`, `PATCH`, `DELETE /admin/shipping-zones/{id}` | `PATCH` with `rates` sets the zone's full list: a rate with a known `id` is updated and keeps its id, one without an id is added, one left out is deleted. An id that is not a rate of this zone is 422 `UNKNOWN_RATE`. `DELETE` removes the zone and its rates |
+
+Settled here:
+
+- **Theme engine.** `describeStoreTheme(hex)` is a pure function (hex in, OKLCH strings and numbers out): hue kept, chroma clamped to 0.16, light accent lowered until white text reaches 4.5:1, dark accent raised until near-black text reaches 4.5:1, hover at L minus 0.05 (plus 0.05 in dark), `accent-subtle` at L 0.95 (0.28 in dark). `adjusted` says the accent differs from the merchant's colour; the original stays as `brand`, for banners and borders only. The engine never emits merchant text: every output value is built from numbers.
+- **Public theme.** `GET /store/storefront` now also carries `headingFont` and `theme` (the `tokens` above, or null without a brand colour), and fills `logoUrl` and `brandColor` from the saved theme. The web app can render the CSS from `theme` without colour maths, or keep calling `storeThemeCss(brandColor)` from `@storeforge/ui`; both give the same values. Payment instructions, contact-only settings and ids are not part of it.
+- **Logo.** Stored as a reference only: an https URL, a path on the store host, or a media asset key `media/<key>`. Anything else (`javascript:`, `data:`, `http:`, `//host`, `..`) is a 422. Hand-off to the media service (task 17): until it can turn an asset key into a public URL, `logoUrl` is null for a `media/` key (`resolveLogoUrl` in `modules/settings/theme.ts` is the one place to change). The dashboard upload flow should upload the image, then PATCH the theme with the returned key.
+- **Heading font files** are not served yet: the api publishes the key and the CSS stack (`HEADING_FONT_STACKS` in the contracts); the web app (task 14 follow-up) self-hosts the subsets.
+- **Rates** are `{ amount, currency }` in minor units; the currency must equal the store's (422 `CURRENCY_MISMATCH`). A duplicate zone name is 409 `NAME_TAKEN`. Matching a shopper's district to a zone and picking a rate belongs to checkout (task 21).
+- **Audit.** Each write adds an `audit_log` row (`settings.update`, `theme.update`, `shipping_zone.create`, `.update`, `.delete`). Settings rows hold the names of the changed fields only, never the values, so bank details stay out of the audit data.
+

@@ -16,6 +16,10 @@
       "types": "./dist/lib/money.d.ts",
       "import": "./dist/lib/money.js"
     },
+    "./store-theme": {
+      "types": "./dist/lib/store-theme.d.ts",
+      "import": "./dist/lib/store-theme.js"
+    },
     "./contrast": {
       "types": "./dist/lib/contrast.d.ts",
       "import": "./dist/lib/contrast.js"

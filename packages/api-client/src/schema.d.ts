@@ -250,72 +250,77 @@ export interface paths {
     patch: operations['Products_updateOption'];
     trace?: never;
   };
-  '/api/v1/admin/inventory': {
+  '/api/v1/admin/settings': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    /** Stock of every variant (cursor pagination, search by title or SKU) */
-    get: operations['Inventory_list'];
+    /** The store settings: name, contact, promo, links, payment instructions */
+    get: operations['Settings_get'];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change the store settings (only the fields sent) */
+    patch: operations['Settings_update'];
+    trace?: never;
+  };
+  '/api/v1/admin/settings/theme': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The storefront theme inputs (logo reference, brand colour, heading font) and the computed tokens */
+    get: operations['Settings_getTheme'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change the storefront theme (only the fields sent; null clears one) */
+    patch: operations['Settings_updateTheme'];
+    trace?: never;
+  };
+  '/api/v1/admin/shipping-zones': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** All delivery zones with their flat rates */
+    get: operations['Shipping_list'];
+    put?: never;
+    /** Create a delivery zone, optionally with its rates */
+    post: operations['Shipping_create'];
     delete?: never;
     options?: never;
     head?: never;
     patch?: never;
     trace?: never;
   };
-  '/api/v1/admin/inventory/variants/{variantId}': {
+  '/api/v1/admin/shipping-zones/{id}': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    /** Stock of one variant */
-    get: operations['Inventory_get'];
+    /** One delivery zone with its rates */
+    get: operations['Shipping_get'];
     put?: never;
     post?: never;
-    delete?: never;
+    /** Delete a delivery zone and its rates */
+    delete: operations['Shipping_remove'];
     options?: never;
     head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/admin/inventory/variants/{variantId}/adjustments': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Add or remove stock, or set a counted quantity, with a reason (409 if it would go below zero) */
-    post: operations['Inventory_adjust'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/admin/inventory/variants/{variantId}/movements': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** History of one variant, newest first (cursor pagination) */
-    get: operations['Inventory_movements'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
+    /** Change a delivery zone; `rates`, when sent, is the full list (rates left out are deleted) */
+    patch: operations['Shipping_update'];
     trace?: never;
   };
   '/api/v1/store/storefront': {
@@ -545,77 +550,117 @@ export interface components {
       name?: string;
       values?: string[];
     };
-    StockPage: {
-      data: components['schemas']['StockItem'][];
-      page: components['schemas']['PageInfo'];
+    StoreSettings: {
+      storeName: string;
+      contactEmail: string | null;
+      contactPhone: string | null;
+      promoText: string | null;
+      returnsUrl: string | null;
+      socialLinks: {
+        label: string;
+        href: string;
+      }[];
+      bankTransferInstructions: string | null;
+      currency: string;
+      timezone: string;
+      locale: string;
+      /** Format: date-time */
+      updatedAt: string;
     };
-    StockItem: {
-      /** Format: uuid */
-      variantId: string;
-      /** Format: uuid */
-      productId: string;
-      productTitle: string;
-      variantLabel: string | null;
-      sku: string | null;
-      available: number;
+    StoreSettingsUpdate: {
+      storeName?: string;
+      contactEmail?: string | null;
+      contactPhone?: string | null;
+      promoText?: string | null;
+      returnsUrl?: string | null;
+      socialLinks?: {
+        label: string;
+        href: string;
+      }[];
+      bankTransferInstructions?: string | null;
+    };
+    StoreTheme: {
+      logoRef: string | null;
+      brandColor: string | null;
+      headingFont: components['schemas']['HeadingFont'] | null;
+      tokens: components['schemas']['ThemeTokens'] | null;
       updatedAt: string | null;
     };
-    StockAdjust: {
-      delta?: number;
-      quantity?: number;
-      reason: components['schemas']['StockAdjustmentReason'];
-      note?: string;
+    /** @enum {string} */
+    HeadingFont:
+      'inter' | 'fraunces' | 'playfair-display' | 'lora' | 'space-grotesk' | 'dm-serif-display';
+    ThemeTokens: {
+      brand: string;
+      onBrand: string;
+      light: components['schemas']['ThemeTokenSet'];
+      dark: components['schemas']['ThemeTokenSet'];
     };
-    /**
-     * @description Why staff changed the stock
-     * @enum {string}
-     */
-    StockAdjustmentReason:
-      'received' | 'recount' | 'damaged' | 'lost' | 'returned' | 'correction' | 'other';
-    StockAdjustResult: {
-      stock: components['schemas']['StockItem'];
-      movement: components['schemas']['StockMovement'];
+    ThemeTokenSet: {
+      accent: string;
+      accentHover: string;
+      accentSubtle: string;
+      onAccent: string;
+      contrast: number;
+      adjusted: boolean;
     };
-    StockMovement: {
+    StoreThemeUpdate: {
+      logoRef?: components['schemas']['LogoRef'] | null;
+      brandColor?: components['schemas']['BrandColor'] | null;
+      headingFont?: components['schemas']['HeadingFont'] | null;
+    };
+    LogoRef: string;
+    BrandColor: string;
+    ShippingZoneList: {
+      items: components['schemas']['ShippingZone'][];
+    };
+    ShippingZone: {
       /** Format: uuid */
       id: string;
-      /** Format: uuid */
-      variantId: string;
-      delta: number;
-      balanceAfter: number;
-      reason: components['schemas']['StockMovementReason'];
-      note: string | null;
-      actorUserId: string | null;
-      reference: {
-        type: string;
-        /** Format: uuid */
-        id: string;
-      } | null;
+      name: string;
+      regions: string[];
+      position: number;
+      active: boolean;
+      rates: components['schemas']['ShippingRate'][];
       /** Format: date-time */
       createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
     };
-    /**
-     * @description Why the stock moved
-     * @enum {string}
-     */
-    StockMovementReason:
-      | 'received'
-      | 'recount'
-      | 'damaged'
-      | 'lost'
-      | 'returned'
-      | 'correction'
-      | 'other'
-      | 'order_placed'
-      | 'order_cancelled';
-    StockMovementPage: {
-      data: components['schemas']['StockMovement'][];
-      page: components['schemas']['PageInfo'];
+    ShippingRate: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      amount: components['schemas']['Price'];
+      position: number;
+      active: boolean;
+    };
+    ShippingZoneCreate: {
+      name: string;
+      regions?: string[];
+      position?: number;
+      active?: boolean;
+      rates?: components['schemas']['ShippingRateInput'][];
+    };
+    ShippingRateInput: {
+      /** Format: uuid */
+      id?: string;
+      name: string;
+      amount: components['schemas']['Price'];
+      active?: boolean;
+    };
+    ShippingZoneUpdate: {
+      name?: string;
+      regions?: string[];
+      position?: number;
+      active?: boolean;
+      rates?: components['schemas']['ShippingRateInput'][];
     };
     Storefront: {
       name: string;
       logoUrl: string | null;
       brandColor: string | null;
+      headingFont: components['schemas']['HeadingFont'] | null;
+      theme: components['schemas']['ThemeTokens'] | null;
       promo: string | null;
       categories: components['schemas']['StoreLink'][];
       contact: {
@@ -1894,27 +1939,24 @@ export interface operations {
       };
     };
   };
-  Inventory_list: {
+  Settings_get: {
     parameters: {
-      query?: {
-        limit?: number;
-        cursor?: string;
-        q?: string;
-        productId?: string;
-      };
+      query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
     requestBody?: never;
     responses: {
-      /** @description A page of stock levels */
+      /** @description The settings */
       200: {
         headers: {
+          /** @description Version of the resource */
+          ETag?: string;
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['StockPage'];
+          'application/json': components['schemas']['StoreSettings'];
         };
       };
       /** @description No staff session */
@@ -1946,86 +1988,234 @@ export interface operations {
       };
     };
   };
-  Inventory_get: {
+  Settings_update: {
     parameters: {
       query?: never;
-      header?: never;
-      path: {
-        variantId: string;
+      header?: {
+        /** @description The settings ETag you last saw; a stale one is refused with 412 */
+        'If-Match'?: string;
       };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description The stock level */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['StockItem'];
-        };
-      };
-      /** @description No staff session */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Missing permission or no active business */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description No such variant in this store */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Problem details (RFC 9457) */
-      default: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  Inventory_adjust: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        variantId: string;
-      };
+      path?: never;
       cookie?: never;
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['StockAdjust'];
+        'application/json': components['schemas']['StoreSettingsUpdate'];
       };
     };
     responses: {
-      /** @description The new stock level and the history entry */
+      /** @description The updated settings */
+      200: {
+        headers: {
+          /** @description Version of the resource */
+          ETag?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreSettings'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Settings_getTheme: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The theme; an unsaved theme has ETag "0" */
+      200: {
+        headers: {
+          /** @description Version of the resource */
+          ETag?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreTheme'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Settings_updateTheme: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description The theme ETag you last saw; a stale one is refused with 412 */
+        'If-Match'?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StoreThemeUpdate'];
+      };
+    };
+    responses: {
+      /** @description The updated theme with its computed tokens */
+      200: {
+        headers: {
+          /** @description Version of the resource */
+          ETag?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreTheme'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Shipping_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The zones */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShippingZoneList'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Shipping_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ShippingZoneCreate'];
+      };
+    };
+    responses: {
+      /** @description Created */
       201: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['StockAdjustResult'];
+          'application/json': components['schemas']['ShippingZone'];
         };
       };
       /** @description No staff session */
@@ -2046,7 +2236,56 @@ export interface operations {
           'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
-      /** @description No such variant in this store */
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Shipping_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The zone */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShippingZone'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such zone in this store */
       404: {
         headers: {
           [name: string]: unknown;
@@ -2066,27 +2305,84 @@ export interface operations {
       };
     };
   };
-  Inventory_movements: {
+  Shipping_remove: {
     parameters: {
-      query?: {
-        limit?: number;
-        cursor?: string;
-      };
+      query?: never;
       header?: never;
       path: {
-        variantId: string;
+        id: string;
       };
       cookie?: never;
     };
     requestBody?: never;
     responses: {
-      /** @description A page of stock movements */
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such zone in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Shipping_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ShippingZoneUpdate'];
+      };
+    };
+    responses: {
+      /** @description The updated zone */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['StockMovementPage'];
+          'application/json': components['schemas']['ShippingZone'];
         };
       };
       /** @description No staff session */
@@ -2107,7 +2403,7 @@ export interface operations {
           'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
-      /** @description No such variant in this store */
+      /** @description No such zone in this store */
       404: {
         headers: {
           [name: string]: unknown;

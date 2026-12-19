@@ -40,3 +40,4 @@ export {
   inventoryMovement,
   type MovementReason,
 } from './inventory.js';
+export { shippingRate, shippingZone, storefrontTheme } from './store-settings.js';

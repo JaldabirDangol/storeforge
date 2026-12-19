@@ -25,11 +25,13 @@ const STOREFRONT_KEYS = [
   'brandColor',
   'categories',
   'contact',
+  'headingFont',
   'logoUrl',
   'name',
   'promo',
   'returnsUrl',
   'social',
+  'theme',
 ];
 
 let storeWrites = 0;
@@ -120,6 +122,8 @@ describe('single mode: STORE_HOST is the one store', () => {
       name: 'Single Shop',
       logoUrl: null,
       brandColor: null,
+      headingFont: null,
+      theme: null,
       promo: null,
       categories: [],
       contact: { phone: null, email: null },

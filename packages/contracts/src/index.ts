@@ -6,4 +6,5 @@ export * from './inventory.js';
 export * from './money.js';
 export * from './pagination.js';
 export * from './problem.js';
+export * from './settings.js';
 export * from './storefront.js';

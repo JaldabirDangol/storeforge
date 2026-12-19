@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { HeadingFont, ThemeTokens } from './settings.js';
 
 /**
  * A link the storefront shows: a same-host path (`/c/shawls`) or an https URL. The web app
@@ -17,9 +18,10 @@ export type StoreLink = z.infer<typeof StoreLink>;
  * render for the store host of the request. Public data only: the business's own name and
  * contact details, never a shopper's, a staff member's or another business's.
  *
- * `promo`, `social` and `returnsUrl` come from `tenant_settings` (the dev seed fills sample
- * values; task 28 makes them editable). Fields with no data source yet are always empty:
- * `logoUrl` and `brandColor` (storefront theme, Phase 2 task 28).
+ * `promo`, `social` and `returnsUrl` come from `tenant_settings`; `logoUrl`, `brandColor`,
+ * `headingFont` and `theme` from the store's `storefront_theme` (task 28; all empty until the
+ * merchant sets them). `theme` is the engine's computed accent family, so the web app needs no
+ * colour maths. Payment instructions are not part of this public response.
  */
 export const Storefront = z
   .object({
@@ -32,6 +34,10 @@ export const Storefront = z
       .string()
       .regex(/^#[0-9a-fA-F]{6}$/)
       .nullable(),
+    /** Heading face key from the curated list; null is Inter. */
+    headingFont: HeadingFont.nullable(),
+    /** Computed accent tokens for light and dark; null when the merchant set no brand colour. */
+    theme: ThemeTokens.nullable(),
     /** One-line promo bar text. */
     promo: z.string().max(160).nullable(),
     /** Top-level categories for the header navigation, at most 8. */

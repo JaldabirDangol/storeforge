@@ -65,3 +65,5 @@ Rules that keep it acyclic:
 - `restock(tx, tenantId, lines, { type: 'order', id })`: the cancel path; writes `order_cancelled` movements.
 
 There is no separate reserve step (see [database.md](database.md#inventory-api-built-in-phase-2-roadmap-task-18)). Checkout is the only module expected to call `decrement`; orders calls `restock`.
+
+**Built so far: `settings` (Phase 2, task 28, API half).** `apps/api/src/modules/settings` holds the business settings, the storefront theme inputs and the delivery zones behind `/api/v1/admin/settings` and `/api/v1/admin/shipping-zones` (endpoints in [conventions.md](../api/conventions.md#store-settings-as-built-phase-2-task-28-api-half)). Its public facade is `SettingsService.publicTheme(tenantId)`, which the `storefront` module uses for `logoUrl`, `brandColor`, `headingFont` and the computed `theme` of `GET /api/v1/store/storefront`. The shipping rates are read by checkout (task 21) through a facade added then.
