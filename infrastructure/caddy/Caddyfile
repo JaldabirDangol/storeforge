@@ -11,8 +11,13 @@
 # (HostAudienceGuard) is planned, not built.
 # The Content-Security-Policy comes from the web app (per-request nonces).
 #
-# Values come from the caddy container's environment (compose.yml): ADMIN_HOST, API_HOST.
+# Values come from the caddy container's environment (compose.yml): ADMIN_HOST, API_HOST,
+# ACME_EMAIL.
 {
+	# Certificates come from Let's Encrypt, with ZeroSSL as Caddy's fallback. No acme_ca line
+	# on purpose: naming one CA turns that fallback off. The address goes to the certificate
+	# authority for account recovery and notices.
+	email {$ACME_EMAIL}
 	# Caddy asks the api before it requests a certificate for a store host. The api
 	# answers 2xx only for a verified tenant_domain row, so nobody can make this
 	# server request certificates for names it does not serve. The api answers this

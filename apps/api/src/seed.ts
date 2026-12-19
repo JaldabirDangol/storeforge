@@ -83,7 +83,10 @@ export async function runSeed(
   if (setPasswordUrl === null) {
     // Second run: the owner exists. Hand out a new link the same way create-admin does.
     await auth.api.requestPasswordReset({
-      body: { email: SAMPLE_STORE.ownerEmail, redirectTo: `${config.adminOrigin}/reset-password` },
+      body: {
+        email: SAMPLE_STORE.ownerEmail,
+        redirectTo: `${config.adminOrigin}/admin/reset-password`,
+      },
     });
     const mail = mailer.last('reset-password', SAMPLE_STORE.ownerEmail);
     if (!mail) throw new Error('Better Auth did not issue a password link');

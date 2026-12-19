@@ -87,14 +87,12 @@ To run the steps by hand instead: `bun run dev:services`, `bun run db:migrate`, 
 One business per server: Caddy, web, api, worker and PostgreSQL 18 in Docker Compose.
 
 ```sh
-cp .env.example infrastructure/compose/.env    # fill in every value, then:
-chmod 600 infrastructure/compose/.env
-cd infrastructure/compose
-docker compose up -d
-docker compose run --rm migrate
+# from a release package (storeforge-<version>/scripts) or a checkout (add --build):
+cd infrastructure/scripts
+./install.sh
 ```
 
-Point DNS for `ADMIN_HOST` and `STORE_HOST` at the server first; Caddy gets the certificates. Backups run nightly from cron with `infrastructure/scripts/backup.sh`; `restore.sh` restores from a snapshot. The full install, upgrade and restore steps are in `docs/`.
+`install.sh` writes `compose/.env` with generated passwords, checks DNS for `ADMIN_HOST` and `STORE_HOST`, starts the stack, runs the migrations and creates the first owner, who gets a one-time link to set a password. Caddy gets the HTTPS certificates. Backups run nightly from cron with `infrastructure/scripts/backup.sh`; `restore.sh` restores from a snapshot. The full guide is [docs/deployment/self-hosting.md](docs/deployment/self-hosting.md).
 
 ## Where the plans live
 

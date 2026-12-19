@@ -38,7 +38,7 @@ Follow [self-hosting.md](self-hosting.md) steps 1, 2 and 5 (VPS hardening, Docke
    ```sh
    ssh-keyscan -p 22 staging.example.com   # compare with: ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub on the server
    ```
-4. Create `/opt/storeforge/infrastructure/compose/.env` from `.env.example` (`chmod 600`, owned by `deploy`) with staging-only values: staging hosts (for example `ADMIN_HOST=admin.staging.example.com`, `STORE_HOST=shop.staging.example.com`), fresh passwords and secrets made with `openssl rand -hex 32`, and a staging bucket or the `storage` profile (`COMPOSE_PROFILES=storage` in `.env`). Never reuse a production secret. `IMAGE_OWNER` and `IMAGE_TAG` are filled in by every deploy.
+4. Create `/opt/storeforge/infrastructure/compose/.env` from `.env.example` (`chmod 600`, owned by `deploy`) with staging-only values: staging hosts (for example `ADMIN_HOST=admin.staging.example.com`, `STORE_HOST=shop.staging.example.com`), `ACME_EMAIL` (the Let's Encrypt contact address, required since task 30), fresh passwords and secrets made with `openssl rand -hex 32`, and a staging bucket or the `storage` profile (`COMPOSE_PROFILES=storage` in `.env`). Never reuse a production secret. `IMAGE_OWNER` and `IMAGE_TAG` are filled in by every deploy.
 5. Staging holds sample data only; never restore a production backup onto it.
 
 The first deploy copies the files and starts the stack; PostgreSQL runs the role setup on its first start, then the migrate job applies the migrations.

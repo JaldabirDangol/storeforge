@@ -1,67 +1,64 @@
 # Self-hosting: install on your own VPS
 
-This guide is for a store owner, or the developer who sets up a store for them, installing the platform on a VPS they own. It follows the nine install steps in the master specification (§15) and the deployment design in [architecture.md](architecture.md): one Docker Compose file, Caddy in front, PostgreSQL inside a private network, and one `.env` file for every setting. The result is a single store (`DEPLOYMENT_MODE=single`) with its own dashboard host and shop host.
+This guide is for a store owner, or the developer who sets up a store for them, installing storeforge on a VPS they own. The result is one store (`DEPLOYMENT_MODE=single`) with its own dashboard host and shop host, behind Caddy with automatic HTTPS. The deployment design behind it is in [architecture.md](architecture.md).
 
-> **Planned — the deployment package is built in Phase 5; commands may change.**
-> Status: not built yet. Nothing in this guide has been run against a real release. In the approved one-developer roadmap, the production install, backups and upgrades are scheduled in the release-and-pilot phase (weeks 25 to 30, see [../roadmap/roadmap.md](../roadmap/roadmap.md)). Its gate is that a fresh VPS install from these docs takes under an hour. This page is rewritten from the real package before that gate.
+> **Status (19 Dec 2026, roadmap task 30).** The production Compose file, the Caddy configuration, the release package and `install.sh` are built. The whole install was run end to end on one machine with `infrastructure/scripts/smoke-test-production.sh` (Caddy's local certificate authority instead of Let's Encrypt, because there was no public DNS). It has not yet been run on a real VPS with a real domain; the Phase 3 gate (a fresh VPS install from this page in under an hour) is still to be checked. Backups (task 31) and the upgrade script (task 32) come next.
 
 ## What you end up with
 
 | Piece | Where it runs | Reachable from the internet |
 | --- | --- | --- |
-| Caddy (HTTPS, security headers) | `caddy` container | Yes, ports 80 and 443 only |
+| Caddy (HTTPS certificates, security headers) | `caddy` container | Yes, ports 80 and 443 only |
 | Storefront and dashboard (TanStack Start) | `web` container | Only through Caddy |
 | API (NestJS, `/api/v1`) | `api` container | Only through Caddy, on the paths each host allows |
 | Background jobs, emails | `worker` container | No |
 | PostgreSQL 18 | `postgres` container, `pgdata` volume | No |
-| Nightly backups | `backup` container | No (it connects out to your backup storage) |
-| File storage | The `media` volume on this server (`STORAGE_DRIVER=disk`, the default) | Yes: `backup.sh` copies it off-site with the database |
+| Uploaded files (product images, invoices) | `media` volume on this server | Only through the api |
+| Backups | `backup` and `restic` containers, run by `backup.sh` | No (they connect out to your backup storage) |
 
-Hosts in single mode:
+Hosts:
 
-- **Admin host**, for example `admin.example.com` (`ADMIN_HOST`): the dashboard and its `/api/v1/auth`, `/api/v1/admin` and `/api/v1/health` paths.
-- **Shop host**, for example `shop.example.com` or `example.com` (`STORE_HOST`): the storefront and `/api/v1/store`.
-- **API host** (`API_HOST`): leave empty until a mobile app or an integration needs it. It takes bearer tokens and API keys only and strips cookies.
+- **Dashboard host**, for example `admin.example.com` (`ADMIN_HOST`). The dashboard is at `https://admin.example.com/admin`; the bare host redirects there. Only `/api/v1/auth`, `/api/v1/admin` and `/api/v1/health` reach the api.
+- **Shop host**, for example `shop.example.com` or `example.com` (`STORE_HOST`). Only `/api/v1/store` reaches the api, and the dashboard pages answer 404 here.
+- **API host** (`API_HOST`): leave empty until a mobile app or an integration needs it.
 
-Why separate hosts: each audience gets its own `__Host-` session cookies with no cross-origin requests. See [../security/authentication.md](../security/authentication.md) and Issue 3 in the Phase 0 proposal.
+Why two hosts: each audience gets its own `__Host-` cookies and every browser call is same-origin. See [../security/authentication.md](../security/authentication.md).
+
+How HTTPS works: Caddy gets a Let's Encrypt certificate for the dashboard host on start (ZeroSSL is its fallback). The shop host uses on-demand TLS: on the first visit, Caddy asks the api whether the name belongs to a store, and only then requests a certificate. `install.sh` registers `STORE_HOST` as the store's domain when it creates the business, so the shop's certificate is requested on its first visit. Any other name pointed at the server gets no certificate.
 
 ## Before you start
 
 You need:
 
-- A VPS running Ubuntu LTS with a public IPv4 address and root or sudo access over SSH.
+- A VPS running Ubuntu LTS (or another Linux with Docker) with a public IPv4 address and sudo access over SSH. Size for one store: **2 vCPU, 4 GB RAM, 40 GB SSD**. For shoppers in Nepal, a Singapore or Mumbai region keeps latency low.
 - A domain where you can add DNS records.
-- An SMTP account for sending email (order confirmations, sign-in codes, staff invitations). Which provider to document as the default is still an open, non-blocking decision.
-- Disk space for product images and invoices. They are stored on this server in the `media` volume and backed up with the database. An external S3-compatible service (R2, B2, S3) is planned as an option but not supported yet.
-- A separate S3-compatible bucket, ideally with a different provider or account, for off-site backups. See [backup-and-restore.md](backup-and-restore.md).
+- An SMTP account for outgoing email (order confirmations, sign-in codes, staff invitations): host, port, user name, password and a sender address.
+- For backups (before taking real orders): an S3-compatible bucket, ideally with another provider or account. See [backup-and-restore.md](backup-and-restore.md).
 
-Plan about one hour for the first install.
+Plan about one hour.
 
-## Step 1: Provision a VPS
+## Step 1: Prepare the server
 
-Recommended size for a single store: **2 vCPU, 4 GB RAM, 40 GB SSD**, Ubuntu LTS. For shoppers in Nepal, choose a Singapore or Mumbai region to keep latency low.
-
-Basic hardening before installing anything (standard practice, not specific to this platform):
+Standard hardening, not specific to storeforge:
 
 ```bash
 # as root, once
 adduser deploy && usermod -aG sudo deploy        # work as a normal user
-# copy your SSH key to the deploy user, then disable password logins in /etc/ssh/sshd_config:
+# copy your SSH key to the deploy user, then in /etc/ssh/sshd_config set:
 #   PasswordAuthentication no
 #   PermitRootLogin no
 systemctl reload ssh
 
 apt update && apt -y upgrade
-apt -y install unattended-upgrades ufw
+apt -y install unattended-upgrades ufw openssl curl
 ufw allow OpenSSH
 ufw allow 80/tcp
 ufw allow 443/tcp
+ufw allow 443/udp      # HTTP/3
 ufw enable
 ```
 
-Only ports 22, 80 and 443 need to be open. PostgreSQL and the API never publish ports.
-
-Note: Docker writes its own firewall rules and can bypass `ufw` for published ports. That is safe here because only Caddy publishes ports; do not add `ports:` to any other service.
+Docker writes its own firewall rules and can bypass `ufw` for published ports. That is safe here because only Caddy publishes ports; do not add `ports:` to any other service.
 
 ## Step 2: Install Docker
 
@@ -69,135 +66,172 @@ Note: Docker writes its own firewall rules and can bypass `ufw` for published po
 curl -fsSL https://get.docker.com | sh
 sudo usermod -aG docker deploy     # log out and back in afterwards
 docker --version
-docker compose version             # Compose v2 plugin is required
+docker compose version             # the Compose v2 plugin is required
 ```
 
-## Step 3: Download the deployment package
+## Step 3: Point your domain at the server
 
-Each release ships a tarball with `compose.yml`, `Caddyfile`, `.env.example` and the scripts (backup, restore, create-admin, upgrade). Images are pulled from GitHub Container Registry by version tag.
-
-```bash
-mkdir -p ~/platform && cd ~
-curl -fsSL -o platform.tar.gz <release URL>
-tar xzf platform.tar.gz && cd platform
-ls    # compose.yml  Caddyfile  .env.example  scripts/
-```
-
-The release URL and a checksum file are published with each release. Planned: verify the checksum (`sha256sum -c`) before unpacking; the release workflow will publish it.
-
-## Step 4: Configure environment variables
-
-```bash
-cp .env.example .env
-nano .env          # fill in the values below
-chmod 600 .env     # readable only by its owner
-```
-
-Nothing is baked into the images; every setting and secret lives in this one file. Do not commit it anywhere or send it by email or chat.
-
-| Variable | Example | Meaning |
-| --- | --- | --- |
-| `DEPLOYMENT_MODE` | `single` | `single` for one store on your own VPS. `multi` is the hosted multi-store mode (after launch). |
-| `ADMIN_HOST` | `admin.example.com` | Dashboard host. |
-| `STORE_HOST` | `shop.example.com` | Shop host. `create-admin` (step 8) writes it into `tenant_domain`, which is how the api finds the store and will also allow Caddy to get its certificate. |
-| `API_HOST` | *(empty)* | Leave empty until a mobile app or integration needs it. |
-| `DATABASE_URL` | `postgres://app_user:<password>@postgres:5432/platform` | Used by api and worker. `app_user` is subject to row-level security. |
-| `MIGRATION_DATABASE_URL` | `postgres://app_owner:<password>@postgres:5432/platform` | Used only by the one-off `migrate` container. |
-| `BETTER_AUTH_SECRET` | 32+ random bytes, base64 | Signs staff sessions. Generate with `openssl rand -base64 32`. Changing it signs every staff member out. |
-| `STORAGE_DRIVER` | `disk` | Where uploaded files go. `disk` (default) keeps them in the `media` volume. `s3` will use the `S3_*` settings once external storage is supported. |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | your mail provider | Outgoing email, sent by the worker only. `SMTP_HOST` and `SMTP_FROM` are required; the worker refuses to start without them. Port 465 uses TLS from the start; any other port (default 587) must offer STARTTLS, which the worker requires in production. `SMTP_USER` and `SMTP_PASSWORD` go together, or both stay empty for a server without login. Set `SMTP_REQUIRE_TLS=false` only for a relay on the same host or a private network that cannot do TLS. |
-| `BACKUP_REPOSITORY` | `s3:https://<endpoint>/<backup-bucket>` | Off-site restic repository. |
-| `BACKUP_PASSWORD` | long random string | Encrypts backups. **Store a copy outside the VPS** (a password manager). Without it, backups cannot be restored. |
-
-Also in `.env`: the release version tag that `compose.yml` pulls (named when the package is built; this documentation calls it `PLATFORM_VERSION`). The database passwords inside the two URLs must be long random strings; planned: the setup script generates them and the other secrets on first run.
-
-Optional profiles:
-
-- `observability`: runs the OpenTelemetry collector and Grafana. Off by default so a small shop does not pay for it in RAM.
-
-Planned: the setup script writes the Caddyfile host blocks from `ADMIN_HOST`, `STORE_HOST` and `API_HOST`, so you do not edit the Caddyfile by hand.
-
-## Step 5: Point your domain
-
-Create DNS **A records** (and AAAA if the VPS has IPv6) to the VPS address:
+Create DNS **A records** (and AAAA if the VPS has IPv6) for both hosts:
 
 | Name | Type | Value |
 | --- | --- | --- |
-| `admin.example.com` (same as `ADMIN_HOST`) | A | VPS IPv4 |
-| `shop.example.com` (same as `STORE_HOST`) | A | VPS IPv4 |
-| `api.example.com` (only once `API_HOST` is set) | A | VPS IPv4 |
+| `admin.example.com` | A | VPS IPv4 |
+| `shop.example.com` | A | VPS IPv4 |
 
-Check before you continue, because Caddy needs the names to resolve to the VPS to get certificates:
+If you use Cloudflare, set both to "DNS only" (grey cloud), at least for the first start, so Caddy can complete the certificate challenge. Check from the server:
 
 ```bash
-dig +short admin.example.com
-dig +short shop.example.com
+getent hosts admin.example.com
+getent hosts shop.example.com
 ```
 
-If you use Cloudflare, set these records to "DNS only" for the first start so Caddy can complete the certificate challenge.
+`install.sh` checks this too and stops if a host does not point at the server yet.
 
-## Step 6: Start the stack
+## Step 4: Download the release package
+
+Each release on GitHub has a package `storeforge-<version>.tar.gz` and a `SHA256SUMS` file. Replace `0.1.0` with the version you install:
 
 ```bash
-docker compose pull
-docker compose up -d
-docker compose ps
+cd ~
+v=0.1.0
+base=https://github.com/JaldabirDangol/storeforge/releases/download/v$v
+curl -fsSLO "$base/storeforge-$v.tar.gz"
+curl -fsSLO "$base/SHA256SUMS"
+sha256sum -c SHA256SUMS           # must print: storeforge-0.1.0.tar.gz: OK
+tar xzf "storeforge-$v.tar.gz"
+cd "storeforge-$v"
+ls                                # compose/  caddy/  scripts/  VERSION  README.md
 ```
 
-Start order is enforced by health checks: `postgres` must report healthy (`pg_isready`) before `api` starts, and Caddy starts only after `api` and `web` are healthy. Until migrations have run (step 7), `/api/v1/health/ready` reports not ready, which is expected.
+The images (`ghcr.io/<owner>/storeforge-api` and `storeforge-web`, tagged with the version) are pulled by the install script. `compose/.env.example` in the package already names them.
 
-Add `--profile storage` and/or `--profile observability` to the `up` command if you enabled them.
-
-## Step 7: Run database migrations
+## Step 5: Run the installer
 
 ```bash
-docker compose run --rm migrate
+cd scripts
+./install.sh
 ```
 
-The `migrate` container connects as `app_owner` through `MIGRATION_DATABASE_URL`, applies the Drizzle migrations (tables, row-level security policies, roles). The `tenant_domain` row for `STORE_HOST` is written in step 8, when the business is created. The running api and worker never hold `app_owner` credentials. See [../architecture/database.md](../architecture/database.md) and [../architecture/multi-tenancy.md](../architecture/multi-tenancy.md).
+It asks for:
 
-## Step 8: Create the first administrator
+1. the dashboard host and the shop host;
+2. an email address for Let's Encrypt (certificate notices);
+3. the SMTP host, port, user name, password (typed hidden) and sender, for example `Shop Name <no-reply@example.com>`;
+4. after the stack is running: the owner's email, the owner's name and the shop name.
+
+Then it:
+
+- writes `compose/.env` (mode 600) from `.env.example`, with every database password, `BETTER_AUTH_SECRET` and `BACKUP_PASSWORD` generated (`openssl rand -hex 32`);
+- checks that both hosts resolve to this server;
+- pulls the images, starts PostgreSQL (its first start creates the database roles), runs the migrations, and starts Caddy, web, api and worker, waiting until each is healthy;
+- creates the business, its owner and the shop's domain in one transaction, and prints a **one-time link, valid for 1 hour**, where the owner sets a password. No password is printed or typed on the server.
+
+Every answer can also be given as a flag, for a scripted install (`./install.sh --help`). The SMTP password is then read from the `SMTP_PASSWORD` environment variable, never from a flag, so it does not end up in the process list:
 
 ```bash
-../scripts/create-admin.sh --email owner@example.com --name "Owner Name" --business "Shop Name"
-# same as: docker compose run --rm api node dist/cli.js create-admin --email ... --name ... --business ...
+SMTP_PASSWORD='...' ./install.sh --yes \
+  --admin-host admin.example.com --store-host shop.example.com --acme-email you@example.com \
+  --smtp-host smtp.example.com --smtp-port 587 --smtp-user apikey \
+  --smtp-from "Shop Name <no-reply@example.com>" \
+  --owner-email owner@example.com --owner-name "Owner Name" --business "Shop Name"
 ```
 
-The command creates the business and its owner in one transaction and prints a one-time link, valid for 1 hour, on `https://$ADMIN_HOST` where the owner sets a password. No password is printed or typed on the server. In a single-store install it runs once; a second run is refused. More staff are invited later from the dashboard.
+Running `install.sh` again is safe: it keeps an existing `.env` unchanged, brings the stack up to date and skips the owner step once the business exists.
 
-## Step 9: Verify
+**Keep a copy of `BACKUP_PASSWORD`** from `compose/.env` in a password manager outside the server. Without it, backups cannot be restored.
+
+### What is in `compose/.env`
+
+Every setting and secret lives in this one file; nothing is baked into the images. Do not commit it or send it by email or chat.
+
+| Variable | Set by | Meaning |
+| --- | --- | --- |
+| `ADMIN_HOST`, `STORE_HOST` | you | Dashboard and shop hosts. |
+| `ACME_EMAIL` | you | Contact address for Let's Encrypt. Required: Caddy does not start without it. |
+| `API_HOST` | empty | Leave empty until a mobile app needs it (then see `caddy/sites/api-host.caddy.example`). |
+| `DEPLOYMENT_MODE` | `single` | One store per server. |
+| `IMAGE_OWNER`, `IMAGE_TAG` | the package | Which images run. An upgrade changes `IMAGE_TAG` ([upgrades.md](upgrades.md)). |
+| `POSTGRES_PASSWORD`, `APP_*_PASSWORD` | generated | One login per role: the api uses `app_user`, the worker `app_worker`, migrations `app_migrate`, backups `app_backup`. Each container only sees its own. |
+| `DATABASE_URL`, `WORKER_DATABASE_URL`, `MIGRATION_DATABASE_URL`, `BACKUP_DATABASE_URL` | built from the passwords | Leave as they are. |
+| `BETTER_AUTH_SECRET` | generated | Signs staff sessions. Changing it signs every staff member out. |
+| `SMTP_*` | you | Outgoing email, sent by the worker only. Port 465 uses TLS from the start; any other port must offer STARTTLS. |
+| `STORAGE_DRIVER` | `disk` | Uploaded files stay in the `media` volume. External S3 storage is not supported yet. |
+| `BACKUP_*` | you, later | Off-site backups ([backup-and-restore.md](backup-and-restore.md)). `BACKUP_PASSWORD` is generated. |
+
+## Step 6: Hand over the dashboard
+
+1. Give the owner the one-time link. It opens the "set a password" page at `https://admin.example.com/admin/reset-password`. If an hour has passed, use **Forgot password** on the sign-in page instead (this needs working SMTP).
+2. The owner signs in at `https://admin.example.com/admin` and invites more staff from the dashboard.
+
+## Step 7: Verify
 
 ```bash
-curl -fsS https://admin.example.com/api/v1/health/ready    # expect HTTP 200
-curl -fsS https://admin.example.com/api/v1/health/live     # expect HTTP 200
-curl -sI https://shop.example.com | head -1                 # expect HTTP/2 200
+curl -fsS https://admin.example.com/api/v1/health/ready    # 200 once migrations are applied
+curl -sI https://shop.example.com | head -1                 # HTTP/2 200
+curl -sI https://shop.example.com/admin | head -1           # HTTP/2 404 (the dashboard is not on the shop host)
 ```
 
 Then:
 
-1. Open `https://admin.example.com` and sign in with the administrator account.
-2. Open `https://shop.example.com` and check the storefront loads with a valid certificate.
-3. In the dashboard, send a test email (planned settings action) to confirm SMTP works.
-4. Upload one product image to confirm file storage works.
-5. Run the first backup by hand and check it appears in the off-site repository (see [backup-and-restore.md](backup-and-restore.md)).
-6. Confirm the database is not reachable from outside: `nc -zv <VPS IP> 5432` from your own computer should fail.
+1. Open `https://shop.example.com` and check the storefront loads with a valid certificate. The first visit can take a few seconds while Caddy gets the certificate.
+2. Add one product with an image in the dashboard and see it on the shop (file storage works).
+3. Place a test order and check its confirmation email arrives (SMTP works).
+4. Set up backups and run the first one by hand ([backup-and-restore.md](backup-and-restore.md)).
+5. From your own computer, `nc -zv <VPS IP> 5432` must fail: the database is not reachable from outside.
 
-An install counts as done only after step 5 succeeds, because a store with no working backup is not ready for real orders.
+An install counts as done only after the first backup succeeds, because a store with no working backup is not ready for real orders.
+
+## Building the images yourself
+
+Without a release (a fork, an unreleased commit, a server that cannot reach ghcr.io), install from a repository checkout and build the images on the server:
+
+```bash
+git clone https://github.com/JaldabirDangol/storeforge.git && cd storeforge/infrastructure/scripts
+./install.sh --build
+```
+
+`--build` layers `compose/compose.build.yml` on top of `compose.yml` and names the images `ghcr.io/local/storeforge-{api,web}:local` (`IMAGE_OWNER=local`, `IMAGE_TAG=local` in `.env`). Building needs about 4 GB of RAM and several minutes. Images moved over with `docker save` and `docker load` work too: tag them as `.env` names them and run `./install.sh --no-pull`.
+
+## Day-to-day commands
+
+From `compose/`:
+
+```bash
+docker compose ps                         # status and health
+docker compose logs -f caddy              # certificates and requests
+docker compose logs -f api worker         # application logs
+docker compose restart caddy              # after changing anything under caddy/
+../scripts/create-admin.sh --help         # first owner by hand (install.sh already ran it)
+```
+
+Logs never include passwords, session tokens or sign-in codes (see [../security/threat-model.md](../security/threat-model.md)).
 
 ## Troubleshooting
 
 | Symptom | Likely cause | What to check |
 | --- | --- | --- |
-| Browser shows a certificate error | DNS not pointing at the VPS yet, or port 80/443 blocked | `dig`, `ufw status`, `docker compose logs caddy` |
-| Shop host returns no certificate, or the shop shows "not found" | `STORE_HOST` not in `tenant_domain`, so the TLS `ask` check and the store routes refuse it | Was `create-admin` run with this `STORE_HOST`? `docker compose logs api` warns about it |
-| `/api/...` returns 404 on a host | Each host only forwards its own API paths (by design, fails closed) | Store calls must go to `/api/v1/store/*` on the shop host, dashboard calls to the admin host |
+| `install.sh` stops at the DNS check | A host does not resolve to this server yet | `getent hosts <host>`; wait for DNS, or `--skip-dns-check` to start anyway |
+| Certificate error in the browser | DNS not pointing here yet, port 80 or 443 blocked, or a Cloudflare proxy in front | `docker compose logs caddy`, `sudo ufw status` |
+| Shop host gets no certificate | `STORE_HOST` is not registered as the store's domain (the TLS check refuses it) | Was the business created with this `STORE_HOST`? `docker compose logs api` |
+| `/api/...` answers 404 on a host | Each host only forwards its own api paths (by design) | Store calls go to `/api/v1/store/*` on the shop host, dashboard calls to the dashboard host |
 | `health/ready` not 200 | Database down or migrations not applied | `docker compose ps`, `docker compose run --rm migrate` |
+| Compose stops with `set ACME_EMAIL in .env` | A `.env` from before this setting existed | Add `ACME_EMAIL=you@example.com` to `compose/.env` |
 | Emails not arriving | SMTP settings | `docker compose logs worker` |
+| One-time link expired | It lasts 1 hour | **Forgot password** on the sign-in page |
 
-Logs: `docker compose logs -f <service>`. Logs never include passwords, session tokens or sign-in codes (see [../security/threat-model.md](../security/threat-model.md)).
+## Testing the install without a server
+
+`infrastructure/scripts/smoke-test-production.sh` (repository checkouts only) builds a release package, runs `install.sh` from it non-interactively against locally built images, and checks the running stack through Caddy: HTTPS on both hosts, the routing rules, that unknown hosts get no certificate, that only Caddy publishes ports, the owner's one-time link, setting the password, signing in with a `__Host-` session cookie, and that a second `install.sh` run changes nothing. It uses Caddy's local certificate authority and ports 80 and 443 on the machine, and removes everything afterwards unless you pass `--keep`.
+
+```bash
+docker build -f infrastructure/docker/Dockerfile.api -t storeforge-api:local .
+docker build -f infrastructure/docker/Dockerfile.web -t storeforge-web:local .
+infrastructure/scripts/smoke-test-production.sh
+```
 
 ## Related
 
-- [architecture.md](architecture.md): containers, networks, Caddyfile, hosts and cookies.
+- [architecture.md](architecture.md): containers, networks, hosts and cookies.
 - [backup-and-restore.md](backup-and-restore.md): backups, restore and the monthly restore drill.
 - [upgrades.md](upgrades.md): moving to a new release and rolling back.
+- [staging.md](staging.md): the staging server that main deploys to.
