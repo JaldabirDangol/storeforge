@@ -41,3 +41,4 @@ export {
   type MovementReason,
 } from './inventory.js';
 export { shippingRate, shippingZone, storefrontTheme } from './store-settings.js';
+export { DISCOUNT_TYPES, discount, discountRedemption, type DiscountType } from './discounts.js';

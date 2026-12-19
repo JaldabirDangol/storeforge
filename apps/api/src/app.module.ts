@@ -1,5 +1,6 @@
 import { Module, type DynamicModule } from '@nestjs/common';
 import { CatalogModule } from './modules/catalog/index.js';
+import { DiscountsModule } from './modules/discounts/index.js';
 import { InventoryModule } from './modules/inventory/index.js';
 import { SettingsModule } from './modules/settings/index.js';
 import { HealthModule } from './modules/health/health.module.js';
@@ -32,6 +33,7 @@ export class AppModule {
         HealthModule,
         CatalogModule,
         InventoryModule,
+        DiscountsModule,
         SettingsModule,
         StorefrontModule,
       ],

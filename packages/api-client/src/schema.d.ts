@@ -405,6 +405,43 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/discounts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Discount codes, newest first (cursor pagination, search by code) */
+    get: operations['Discounts_list'];
+    put?: never;
+    /** Create a discount code (409 if the code exists) */
+    post: operations['Discounts_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/discounts/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One discount code */
+    get: operations['Discounts_get'];
+    put?: never;
+    post?: never;
+    /** Delete an unused code (409 once an order used it) */
+    delete: operations['Discounts_remove'];
+    options?: never;
+    head?: never;
+    /** Change a discount code */
+    patch: operations['Discounts_update'];
+    trace?: never;
+  };
   '/api/v1/admin/settings': {
     parameters: {
       query?: never;
@@ -530,6 +567,7 @@ export interface components {
       | 'inventory:adjust'
       | 'customers:read'
       | 'customers:export'
+      | 'discounts:manage'
       | 'team:manage'
       | 'settings:manage'
       | 'billing:manage';
@@ -803,6 +841,56 @@ export interface components {
     StockMovementPage: {
       data: components['schemas']['StockMovement'][];
       page: components['schemas']['PageInfo'];
+    };
+    DiscountPage: {
+      data: components['schemas']['Discount'][];
+      page: components['schemas']['PageInfo'];
+    };
+    Discount: {
+      /** Format: uuid */
+      id: string;
+      code: string;
+      type: components['schemas']['DiscountType'];
+      percentOff: number | null;
+      amountOff: components['schemas']['Price'] | null;
+      minimumOrder: components['schemas']['Price'] | null;
+      startsAt: string | null;
+      endsAt: string | null;
+      usageLimit: number | null;
+      usedCount: number;
+      active: boolean;
+      status: components['schemas']['DiscountStatus'];
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    /** @enum {string} */
+    DiscountType: 'percent' | 'fixed';
+    /** @enum {string} */
+    DiscountStatus: 'active' | 'scheduled' | 'expired' | 'used_up' | 'disabled';
+    DiscountCreate: {
+      code: components['schemas']['DiscountCode'];
+      type: components['schemas']['DiscountType'];
+      percentOff?: number;
+      amountOff?: components['schemas']['Price'];
+      minimumOrder?: components['schemas']['Price'] | null;
+      startsAt?: string | null;
+      endsAt?: string | null;
+      usageLimit?: number | null;
+      active?: boolean;
+    };
+    DiscountCode: string;
+    DiscountUpdate: {
+      code?: components['schemas']['DiscountCode'];
+      type?: components['schemas']['DiscountType'];
+      percentOff?: number;
+      amountOff?: components['schemas']['Price'];
+      minimumOrder?: components['schemas']['Price'] | null;
+      startsAt?: string | null;
+      endsAt?: string | null;
+      usageLimit?: number | null;
+      active?: boolean;
     };
     StoreSettings: {
       storeName: string;
@@ -2849,6 +2937,284 @@ export interface operations {
         };
       };
       /** @description No such variant in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Discounts_list: {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        q?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of codes */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DiscountPage'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Discounts_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DiscountCreate'];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Discount'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Discounts_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The code */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Discount'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such discount code in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Discounts_remove: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such discount code in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Discounts_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DiscountUpdate'];
+      };
+    };
+    responses: {
+      /** @description The updated code */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Discount'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such discount code in this store */
       404: {
         headers: {
           [name: string]: unknown;

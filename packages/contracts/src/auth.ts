@@ -30,6 +30,7 @@ export const PERMISSIONS = [
   'inventory:adjust',
   'customers:read',
   'customers:export',
+  'discounts:manage',
   'team:manage',
   'settings:manage',
   'billing:manage',
@@ -56,6 +57,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<StaffRole, readonly Permission[]>
     'inventory:adjust',
     'customers:read',
     'customers:export',
+    'discounts:manage',
   ],
   staff: ['orders:read', 'orders:fulfil', 'inventory:adjust'],
 };
