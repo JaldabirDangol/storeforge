@@ -248,358 +248,6 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "app.cart": {
-      "name": "cart",
-      "schema": "app",
-      "columns": {
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "token_hash": {
-          "name": "token_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "customer_id": {
-          "name": "customer_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "cart_token_hash_key": {
-          "name": "cart_token_hash_key",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "token_hash",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "cart_customer_idx": {
-          "name": "cart_customer_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "customer_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"app\".\"cart\".\"customer_id\" IS NOT NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "cart_expires_idx": {
-          "name": "cart_expires_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "expires_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "cart_tenant_id_organization_id_fk": {
-          "name": "cart_tenant_id_organization_id_fk",
-          "tableFrom": "cart",
-          "tableTo": "organization",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "cart_pkey": {
-          "name": "cart_pkey",
-          "columns": [
-            "tenant_id",
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {
-        "tenant_isolation": {
-          "name": "tenant_isolation",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "app_user",
-            "app_worker"
-          ],
-          "using": "tenant_id = app.current_tenant_id()",
-          "withCheck": "tenant_id = app.current_tenant_id()"
-        }
-      },
-      "checkConstraints": {
-        "cart_token_hash_check": {
-          "name": "cart_token_hash_check",
-          "value": "\"app\".\"cart\".\"token_hash\" ~ '^[0-9a-f]{64}$'"
-        }
-      },
-      "isRLSEnabled": true
-    },
-    "app.cart_item": {
-      "name": "cart_item",
-      "schema": "app",
-      "columns": {
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cart_id": {
-          "name": "cart_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "variant_id": {
-          "name": "variant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "product_title": {
-          "name": "product_title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "variant_label": {
-          "name": "variant_label",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "quantity": {
-          "name": "quantity",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "cart_item_variant_key": {
-          "name": "cart_item_variant_key",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "cart_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "variant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "cart_item_variant_idx": {
-          "name": "cart_item_variant_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "variant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "cart_item_tenant_id_organization_id_fk": {
-          "name": "cart_item_tenant_id_organization_id_fk",
-          "tableFrom": "cart_item",
-          "tableTo": "organization",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "cart_item_cart_fk": {
-          "name": "cart_item_cart_fk",
-          "tableFrom": "cart_item",
-          "tableTo": "cart",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "tenant_id",
-            "cart_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "cart_item_variant_fk": {
-          "name": "cart_item_variant_fk",
-          "tableFrom": "cart_item",
-          "tableTo": "product_variant",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "tenant_id",
-            "variant_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "cart_item_pkey": {
-          "name": "cart_item_pkey",
-          "columns": [
-            "tenant_id",
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {
-        "tenant_isolation": {
-          "name": "tenant_isolation",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "app_user",
-            "app_worker"
-          ],
-          "using": "tenant_id = app.current_tenant_id()",
-          "withCheck": "tenant_id = app.current_tenant_id()"
-        }
-      },
-      "checkConstraints": {
-        "cart_item_quantity_check": {
-          "name": "cart_item_quantity_check",
-          "value": "\"app\".\"cart_item\".\"quantity\" BETWEEN 1 AND 999"
-        }
-      },
-      "isRLSEnabled": true
-    },
     "app.category": {
       "name": "category",
       "schema": "app",
@@ -2091,221 +1739,6 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "app.product_image": {
-      "name": "product_image",
-      "schema": "app",
-      "columns": {
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "product_id": {
-          "name": "product_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "asset_key": {
-          "name": "asset_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "alt_text": {
-          "name": "alt_text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "width": {
-          "name": "width",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "height": {
-          "name": "height",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source_format": {
-          "name": "source_format",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "variants": {
-          "name": "variants",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "product_image_asset_key": {
-          "name": "product_image_asset_key",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "asset_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "product_image_product_idx": {
-          "name": "product_image_product_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "product_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "position",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "product_image_tenant_id_organization_id_fk": {
-          "name": "product_image_tenant_id_organization_id_fk",
-          "tableFrom": "product_image",
-          "tableTo": "organization",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "product_image_product_fk": {
-          "name": "product_image_product_fk",
-          "tableFrom": "product_image",
-          "tableTo": "product",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "tenant_id",
-            "product_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "product_image_pkey": {
-          "name": "product_image_pkey",
-          "columns": [
-            "tenant_id",
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {
-        "tenant_isolation": {
-          "name": "tenant_isolation",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "app_user",
-            "app_worker"
-          ],
-          "using": "tenant_id = app.current_tenant_id()",
-          "withCheck": "tenant_id = app.current_tenant_id()"
-        }
-      },
-      "checkConstraints": {
-        "product_image_asset_key_check": {
-          "name": "product_image_asset_key_check",
-          "value": "\"app\".\"product_image\".\"asset_key\" ~ '^[0-9a-f]{32}$'"
-        },
-        "product_image_alt_check": {
-          "name": "product_image_alt_check",
-          "value": "\"app\".\"product_image\".\"alt_text\" IS NULL OR char_length(\"app\".\"product_image\".\"alt_text\") <= 300"
-        },
-        "product_image_position_check": {
-          "name": "product_image_position_check",
-          "value": "\"app\".\"product_image\".\"position\" BETWEEN 0 AND 1000"
-        },
-        "product_image_size_check": {
-          "name": "product_image_size_check",
-          "value": "\"app\".\"product_image\".\"width\" BETWEEN 1 AND 20000 AND \"app\".\"product_image\".\"height\" BETWEEN 1 AND 20000"
-        },
-        "product_image_format_check": {
-          "name": "product_image_format_check",
-          "value": "\"app\".\"product_image\".\"source_format\" IN ('jpeg', 'png', 'webp', 'avif')"
-        }
-      },
-      "isRLSEnabled": true
-    },
     "app.product_option": {
       "name": "product_option",
       "schema": "app",
@@ -3000,393 +2433,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "app.shipping_rate": {
-      "name": "shipping_rate",
-      "schema": "app",
-      "columns": {
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "zone_id": {
-          "name": "zone_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "amount": {
-          "name": "amount",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "active": {
-          "name": "active",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        }
-      },
-      "indexes": {
-        "shipping_rate_zone_idx": {
-          "name": "shipping_rate_zone_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "zone_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "position",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "shipping_rate_tenant_id_organization_id_fk": {
-          "name": "shipping_rate_tenant_id_organization_id_fk",
-          "tableFrom": "shipping_rate",
-          "tableTo": "organization",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "shipping_rate_zone_fk": {
-          "name": "shipping_rate_zone_fk",
-          "tableFrom": "shipping_rate",
-          "tableTo": "shipping_zone",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "tenant_id",
-            "zone_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "shipping_rate_pkey": {
-          "name": "shipping_rate_pkey",
-          "columns": [
-            "tenant_id",
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {
-        "tenant_isolation": {
-          "name": "tenant_isolation",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "app_user",
-            "app_worker"
-          ],
-          "using": "tenant_id = app.current_tenant_id()",
-          "withCheck": "tenant_id = app.current_tenant_id()"
-        }
-      },
-      "checkConstraints": {
-        "shipping_rate_name_check": {
-          "name": "shipping_rate_name_check",
-          "value": "char_length(\"app\".\"shipping_rate\".\"name\") BETWEEN 1 AND 80"
-        },
-        "shipping_rate_amount_check": {
-          "name": "shipping_rate_amount_check",
-          "value": "\"app\".\"shipping_rate\".\"amount\" BETWEEN 0 AND 9007199254740991"
-        },
-        "shipping_rate_position_check": {
-          "name": "shipping_rate_position_check",
-          "value": "\"app\".\"shipping_rate\".\"position\" BETWEEN 0 AND 100000"
-        }
-      },
-      "isRLSEnabled": true
-    },
-    "app.shipping_zone": {
-      "name": "shipping_zone",
-      "schema": "app",
-      "columns": {
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "regions": {
-          "name": "regions",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "active": {
-          "name": "active",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "shipping_zone_name_key": {
-          "name": "shipping_zone_name_key",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "name",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "shipping_zone_tenant_id_organization_id_fk": {
-          "name": "shipping_zone_tenant_id_organization_id_fk",
-          "tableFrom": "shipping_zone",
-          "tableTo": "organization",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "shipping_zone_pkey": {
-          "name": "shipping_zone_pkey",
-          "columns": [
-            "tenant_id",
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {
-        "tenant_isolation": {
-          "name": "tenant_isolation",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "app_user",
-            "app_worker"
-          ],
-          "using": "tenant_id = app.current_tenant_id()",
-          "withCheck": "tenant_id = app.current_tenant_id()"
-        }
-      },
-      "checkConstraints": {
-        "shipping_zone_name_check": {
-          "name": "shipping_zone_name_check",
-          "value": "char_length(\"app\".\"shipping_zone\".\"name\") BETWEEN 1 AND 80"
-        },
-        "shipping_zone_regions_check": {
-          "name": "shipping_zone_regions_check",
-          "value": "cardinality(\"app\".\"shipping_zone\".\"regions\") <= 100"
-        },
-        "shipping_zone_position_check": {
-          "name": "shipping_zone_position_check",
-          "value": "\"app\".\"shipping_zone\".\"position\" BETWEEN 0 AND 100000"
-        }
-      },
-      "isRLSEnabled": true
-    },
-    "app.storefront_theme": {
-      "name": "storefront_theme",
-      "schema": "app",
-      "columns": {
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "logo_ref": {
-          "name": "logo_ref",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "brand_color": {
-          "name": "brand_color",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "heading_font": {
-          "name": "heading_font",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "storefront_theme_tenant_id_organization_id_fk": {
-          "name": "storefront_theme_tenant_id_organization_id_fk",
-          "tableFrom": "storefront_theme",
-          "tableTo": "organization",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "storefront_theme_pkey": {
-          "name": "storefront_theme_pkey",
-          "columns": [
-            "tenant_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {
-        "tenant_isolation": {
-          "name": "tenant_isolation",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "app_user",
-            "app_worker"
-          ],
-          "using": "tenant_id = app.current_tenant_id()",
-          "withCheck": "tenant_id = app.current_tenant_id()"
-        }
-      },
-      "checkConstraints": {
-        "storefront_theme_logo_ref_check": {
-          "name": "storefront_theme_logo_ref_check",
-          "value": "\"app\".\"storefront_theme\".\"logo_ref\" IS NULL OR char_length(\"app\".\"storefront_theme\".\"logo_ref\") BETWEEN 1 AND 2000"
-        },
-        "storefront_theme_brand_color_check": {
-          "name": "storefront_theme_brand_color_check",
-          "value": "\"app\".\"storefront_theme\".\"brand_color\" IS NULL OR \"app\".\"storefront_theme\".\"brand_color\" ~ '^#[0-9a-f]{6}$'"
-        },
-        "storefront_theme_heading_font_check": {
-          "name": "storefront_theme_heading_font_check",
-          "value": "\"app\".\"storefront_theme\".\"heading_font\" IS NULL OR \"app\".\"storefront_theme\".\"heading_font\" ~ '^[a-z0-9-]{1,40}$'"
-        },
-        "storefront_theme_version_check": {
-          "name": "storefront_theme_version_check",
-          "value": "\"app\".\"storefront_theme\".\"version\" >= 1"
-        }
-      },
-      "isRLSEnabled": true
-    },
     "app.tenant_domain": {
       "name": "tenant_domain",
       "schema": "app",
@@ -3954,6 +3000,960 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
+    },
+    "app.product_image": {
+      "name": "product_image",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "asset_key": {
+          "name": "asset_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "alt_text": {
+          "name": "alt_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "width": {
+          "name": "width",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "height": {
+          "name": "height",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_format": {
+          "name": "source_format",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "variants": {
+          "name": "variants",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "product_image_asset_key": {
+          "name": "product_image_asset_key",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "asset_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "product_image_product_idx": {
+          "name": "product_image_product_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "product_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "position",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "product_image_tenant_id_organization_id_fk": {
+          "name": "product_image_tenant_id_organization_id_fk",
+          "tableFrom": "product_image",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "product_image_product_fk": {
+          "name": "product_image_product_fk",
+          "tableFrom": "product_image",
+          "tableTo": "product",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "product_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "product_image_pkey": {
+          "name": "product_image_pkey",
+          "columns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {
+        "product_image_asset_key_check": {
+          "name": "product_image_asset_key_check",
+          "value": "\"app\".\"product_image\".\"asset_key\" ~ '^[0-9a-f]{32}$'"
+        },
+        "product_image_alt_check": {
+          "name": "product_image_alt_check",
+          "value": "\"app\".\"product_image\".\"alt_text\" IS NULL OR char_length(\"app\".\"product_image\".\"alt_text\") <= 300"
+        },
+        "product_image_position_check": {
+          "name": "product_image_position_check",
+          "value": "\"app\".\"product_image\".\"position\" BETWEEN 0 AND 1000"
+        },
+        "product_image_size_check": {
+          "name": "product_image_size_check",
+          "value": "\"app\".\"product_image\".\"width\" BETWEEN 1 AND 20000 AND \"app\".\"product_image\".\"height\" BETWEEN 1 AND 20000"
+        },
+        "product_image_format_check": {
+          "name": "product_image_format_check",
+          "value": "\"app\".\"product_image\".\"source_format\" IN ('jpeg', 'png', 'webp', 'avif')"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "app.shipping_rate": {
+      "name": "shipping_rate",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "zone_id": {
+          "name": "zone_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount": {
+          "name": "amount",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "active": {
+          "name": "active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        }
+      },
+      "indexes": {
+        "shipping_rate_zone_idx": {
+          "name": "shipping_rate_zone_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "zone_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "position",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "shipping_rate_tenant_id_organization_id_fk": {
+          "name": "shipping_rate_tenant_id_organization_id_fk",
+          "tableFrom": "shipping_rate",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "shipping_rate_zone_fk": {
+          "name": "shipping_rate_zone_fk",
+          "tableFrom": "shipping_rate",
+          "tableTo": "shipping_zone",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "zone_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "shipping_rate_pkey": {
+          "name": "shipping_rate_pkey",
+          "columns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {
+        "shipping_rate_name_check": {
+          "name": "shipping_rate_name_check",
+          "value": "char_length(\"app\".\"shipping_rate\".\"name\") BETWEEN 1 AND 80"
+        },
+        "shipping_rate_amount_check": {
+          "name": "shipping_rate_amount_check",
+          "value": "\"app\".\"shipping_rate\".\"amount\" BETWEEN 0 AND 9007199254740991"
+        },
+        "shipping_rate_position_check": {
+          "name": "shipping_rate_position_check",
+          "value": "\"app\".\"shipping_rate\".\"position\" BETWEEN 0 AND 100000"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "app.shipping_zone": {
+      "name": "shipping_zone",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "regions": {
+          "name": "regions",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::text[]"
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "active": {
+          "name": "active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "shipping_zone_name_key": {
+          "name": "shipping_zone_name_key",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "name",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "shipping_zone_tenant_id_organization_id_fk": {
+          "name": "shipping_zone_tenant_id_organization_id_fk",
+          "tableFrom": "shipping_zone",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "shipping_zone_pkey": {
+          "name": "shipping_zone_pkey",
+          "columns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {
+        "shipping_zone_name_check": {
+          "name": "shipping_zone_name_check",
+          "value": "char_length(\"app\".\"shipping_zone\".\"name\") BETWEEN 1 AND 80"
+        },
+        "shipping_zone_regions_check": {
+          "name": "shipping_zone_regions_check",
+          "value": "cardinality(\"app\".\"shipping_zone\".\"regions\") <= 100"
+        },
+        "shipping_zone_position_check": {
+          "name": "shipping_zone_position_check",
+          "value": "\"app\".\"shipping_zone\".\"position\" BETWEEN 0 AND 100000"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "app.storefront_theme": {
+      "name": "storefront_theme",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "logo_ref": {
+          "name": "logo_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "brand_color": {
+          "name": "brand_color",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "heading_font": {
+          "name": "heading_font",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "storefront_theme_tenant_id_organization_id_fk": {
+          "name": "storefront_theme_tenant_id_organization_id_fk",
+          "tableFrom": "storefront_theme",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "storefront_theme_pkey": {
+          "name": "storefront_theme_pkey",
+          "columns": [
+            "tenant_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {
+        "storefront_theme_logo_ref_check": {
+          "name": "storefront_theme_logo_ref_check",
+          "value": "\"app\".\"storefront_theme\".\"logo_ref\" IS NULL OR char_length(\"app\".\"storefront_theme\".\"logo_ref\") BETWEEN 1 AND 2000"
+        },
+        "storefront_theme_brand_color_check": {
+          "name": "storefront_theme_brand_color_check",
+          "value": "\"app\".\"storefront_theme\".\"brand_color\" IS NULL OR \"app\".\"storefront_theme\".\"brand_color\" ~ '^#[0-9a-f]{6}$'"
+        },
+        "storefront_theme_heading_font_check": {
+          "name": "storefront_theme_heading_font_check",
+          "value": "\"app\".\"storefront_theme\".\"heading_font\" IS NULL OR \"app\".\"storefront_theme\".\"heading_font\" ~ '^[a-z0-9-]{1,40}$'"
+        },
+        "storefront_theme_version_check": {
+          "name": "storefront_theme_version_check",
+          "value": "\"app\".\"storefront_theme\".\"version\" >= 1"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "app.cart": {
+      "name": "cart",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "cart_token_hash_key": {
+          "name": "cart_token_hash_key",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "token_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cart_customer_idx": {
+          "name": "cart_customer_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "customer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"app\".\"cart\".\"customer_id\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cart_expires_idx": {
+          "name": "cart_expires_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cart_tenant_id_organization_id_fk": {
+          "name": "cart_tenant_id_organization_id_fk",
+          "tableFrom": "cart",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "cart_pkey": {
+          "name": "cart_pkey",
+          "columns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {
+        "cart_token_hash_check": {
+          "name": "cart_token_hash_check",
+          "value": "\"app\".\"cart\".\"token_hash\" ~ '^[0-9a-f]{64}$'"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "app.cart_item": {
+      "name": "cart_item",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cart_id": {
+          "name": "cart_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "variant_id": {
+          "name": "variant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "product_title": {
+          "name": "product_title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "variant_label": {
+          "name": "variant_label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quantity": {
+          "name": "quantity",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "cart_item_variant_key": {
+          "name": "cart_item_variant_key",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "cart_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "variant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cart_item_variant_idx": {
+          "name": "cart_item_variant_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "variant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cart_item_tenant_id_organization_id_fk": {
+          "name": "cart_item_tenant_id_organization_id_fk",
+          "tableFrom": "cart_item",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "cart_item_cart_fk": {
+          "name": "cart_item_cart_fk",
+          "tableFrom": "cart_item",
+          "tableTo": "cart",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "cart_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "cart_item_variant_fk": {
+          "name": "cart_item_variant_fk",
+          "tableFrom": "cart_item",
+          "tableTo": "product_variant",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "variant_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "cart_item_pkey": {
+          "name": "cart_item_pkey",
+          "columns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {
+        "cart_item_quantity_check": {
+          "name": "cart_item_quantity_check",
+          "value": "\"app\".\"cart_item\".\"quantity\" BETWEEN 1 AND 999"
+        }
+      },
+      "isRLSEnabled": true
     }
   },
   "enums": {},

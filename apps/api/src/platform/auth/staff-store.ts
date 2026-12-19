@@ -7,6 +7,7 @@ import {
   member,
   organization,
   rateLimit,
+  tenantSettings,
   user,
   uuidv7,
   verification,
@@ -104,6 +105,14 @@ export class StaffStore {
       .where(eq(organization.id, organizationId))
       .limit(1);
     return rows[0];
+  }
+
+  /** The store's currency (a tenant row, read under RLS), or null before settings exist. */
+  async currency(organizationId: string): Promise<string | null> {
+    const [row] = await this.tenantDb.run({ tenantId: organizationId }, (tx) =>
+      tx.select({ currency: tenantSettings.currency }).from(tenantSettings).limit(1),
+    );
+    return row?.currency ?? null;
   }
 
   /** True when `invitationId` is a pending, unexpired invitation to this address. */

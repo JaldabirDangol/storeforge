@@ -27,6 +27,7 @@ import { Route as AdminDashboardCustomersRouteImport } from './routes/admin/_das
 import { Route as AdminDashboardDiscountsRouteImport } from './routes/admin/_dashboard/discounts'
 import { Route as AdminDashboardOrdersRouteImport } from './routes/admin/_dashboard/orders'
 import { Route as AdminDashboardSettingsRouteImport } from './routes/admin/_dashboard/settings'
+import { Route as AdminDashboardStockRouteImport } from './routes/admin/_dashboard/stock'
 import { Route as storeStoreCSlugRouteImport } from './routes/(store)/_store/c.$slug'
 import { Route as storeStorePSlugRouteImport } from './routes/(store)/_store/p.$slug'
 import { Route as AdminAuthAcceptInvitationInvitationIdRouteImport } from './routes/admin/_auth/accept-invitation.$invitationId'
@@ -122,6 +123,11 @@ const AdminDashboardSettingsRoute = AdminDashboardSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AdminDashboardRoute,
 } as any)
+const AdminDashboardStockRoute = AdminDashboardStockRouteImport.update({
+  id: '/stock',
+  path: '/stock',
+  getParentRoute: () => AdminDashboardRoute,
+} as any)
 const storeStoreCSlugRoute = storeStoreCSlugRouteImport.update({
   id: '/c/$slug',
   path: '/c/$slug',
@@ -172,6 +178,7 @@ export interface FileRoutesByFullPath {
   '/admin/discounts': typeof AdminDashboardDiscountsRoute
   '/admin/orders': typeof AdminDashboardOrdersRoute
   '/admin/settings': typeof AdminDashboardSettingsRoute
+  '/admin/stock': typeof AdminDashboardStockRoute
   '/admin/': typeof AdminDashboardIndexRoute
   '/c/$slug': typeof storeStoreCSlugRoute
   '/p/$slug': typeof storeStorePSlugRoute
@@ -194,6 +201,7 @@ export interface FileRoutesByTo {
   '/admin/discounts': typeof AdminDashboardDiscountsRoute
   '/admin/orders': typeof AdminDashboardOrdersRoute
   '/admin/settings': typeof AdminDashboardSettingsRoute
+  '/admin/stock': typeof AdminDashboardStockRoute
   '/': typeof storeStoreIndexRoute
   '/c/$slug': typeof storeStoreCSlugRoute
   '/p/$slug': typeof storeStorePSlugRoute
@@ -220,6 +228,7 @@ export interface FileRoutesById {
   '/admin/_dashboard/discounts': typeof AdminDashboardDiscountsRoute
   '/admin/_dashboard/orders': typeof AdminDashboardOrdersRoute
   '/admin/_dashboard/settings': typeof AdminDashboardSettingsRoute
+  '/admin/_dashboard/stock': typeof AdminDashboardStockRoute
   '/(store)/_store/': typeof storeStoreIndexRoute
   '/admin/_dashboard/': typeof AdminDashboardIndexRoute
   '/(store)/_store/c/$slug': typeof storeStoreCSlugRoute
@@ -246,6 +255,7 @@ export interface FileRouteTypes {
     | '/admin/discounts'
     | '/admin/orders'
     | '/admin/settings'
+    | '/admin/stock'
     | '/admin/'
     | '/c/$slug'
     | '/p/$slug'
@@ -268,6 +278,7 @@ export interface FileRouteTypes {
     | '/admin/discounts'
     | '/admin/orders'
     | '/admin/settings'
+    | '/admin/stock'
     | '/'
     | '/c/$slug'
     | '/p/$slug'
@@ -293,6 +304,7 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/discounts'
     | '/admin/_dashboard/orders'
     | '/admin/_dashboard/settings'
+    | '/admin/_dashboard/stock'
     | '/(store)/_store/'
     | '/admin/_dashboard/'
     | '/(store)/_store/c/$slug'
@@ -439,6 +451,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardSettingsRouteImport
       parentRoute: typeof AdminDashboardRoute
     }
+    '/admin/_dashboard/stock': {
+      id: '/admin/_dashboard/stock'
+      path: '/stock'
+      fullPath: '/admin/stock'
+      preLoaderRoute: typeof AdminDashboardStockRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
     '/(store)/_store/c/$slug': {
       id: '/(store)/_store/c/$slug'
       path: '/c/$slug'
@@ -509,6 +528,7 @@ interface AdminDashboardRouteChildren {
   AdminDashboardDiscountsRoute: typeof AdminDashboardDiscountsRoute
   AdminDashboardOrdersRoute: typeof AdminDashboardOrdersRoute
   AdminDashboardSettingsRoute: typeof AdminDashboardSettingsRoute
+  AdminDashboardStockRoute: typeof AdminDashboardStockRoute
   AdminDashboardIndexRoute: typeof AdminDashboardIndexRoute
   AdminDashboardProductsProductIdRoute: typeof AdminDashboardProductsProductIdRoute
   AdminDashboardProductsNewRoute: typeof AdminDashboardProductsNewRoute
@@ -521,6 +541,7 @@ const AdminDashboardRouteChildren: AdminDashboardRouteChildren = {
   AdminDashboardDiscountsRoute: AdminDashboardDiscountsRoute,
   AdminDashboardOrdersRoute: AdminDashboardOrdersRoute,
   AdminDashboardSettingsRoute: AdminDashboardSettingsRoute,
+  AdminDashboardStockRoute: AdminDashboardStockRoute,
   AdminDashboardIndexRoute: AdminDashboardIndexRoute,
   AdminDashboardProductsProductIdRoute: AdminDashboardProductsProductIdRoute,
   AdminDashboardProductsNewRoute: AdminDashboardProductsNewRoute,

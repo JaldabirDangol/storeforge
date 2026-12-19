@@ -30,11 +30,13 @@ export type CategoryCreate = Schemas['CategoryCreate'];
 export type CategoryUpdate = Schemas['CategoryUpdate'];
 export type ProductStatus = Schemas['ProductStatus'];
 export type Price = Schemas['Price'];
+export type ProductImage = Schemas['ProductImage'];
 
 export interface StaffMe {
+  user?: { id: string };
   role: StaffRole | null;
   permissions: readonly Permission[];
-  business: { id: string; name: string; slug: string } | null;
+  business: { id: string; name: string; slug: string; currency?: string | null } | null;
 }
 
 export interface Page<T> {
@@ -97,6 +99,19 @@ export interface CatalogApi {
     body: OptionUpdate,
     etag: string,
   ): Promise<ApiResult<ProductOption>>;
+  uploadImage(id: string, file: File, etag: string): Promise<ApiResult<ProductImage>>;
+  reorderImages(
+    id: string,
+    imageIds: string[],
+    etag: string,
+  ): Promise<ApiResult<{ data: ProductImage[] }>>;
+  updateImage(
+    id: string,
+    imageId: string,
+    altText: string,
+    etag: string,
+  ): Promise<ApiResult<ProductImage>>;
+  deleteImage(id: string, imageId: string, etag: string): Promise<ApiResult<null>>;
   listCategories(params: CategoryListParams): Promise<ApiResult<Page<Category>>>;
   createCategory(body: CategoryCreate): Promise<ApiResult<Category>>;
   updateCategory(id: string, body: CategoryUpdate): Promise<ApiResult<Category>>;
@@ -145,6 +160,15 @@ export async function toResult<T>(run: () => Promise<RawResult<T>>): Promise<Api
     message: problemMessage(code, response.status),
     ...(requestId ? { requestId } : {}),
     fields,
+  };
+}
+
+/** The `multipart/form-data` body of an image upload, for openapi-fetch's `bodySerializer`. */
+export function fileForm(file: File): () => FormData {
+  return () => {
+    const form = new FormData();
+    form.append('file', file);
+    return form;
   };
 }
 
@@ -218,6 +242,36 @@ export function createCatalogApi(client: ApiClient): CatalogApi {
           body,
         }),
       ),
+    uploadImage: (id, file, etag) =>
+      toResult(() =>
+        client.POST('/api/v1/admin/products/{id}/images', {
+          params: { path: { id }, header: ifMatch(etag) },
+          body: { file: '' },
+          bodySerializer: fileForm(file),
+        }),
+      ),
+    reorderImages: (id, imageIds, etag) =>
+      toResult(() =>
+        client.PUT('/api/v1/admin/products/{id}/images/order', {
+          params: { path: { id }, header: ifMatch(etag) },
+          body: { imageIds },
+        }),
+      ),
+    updateImage: (id, imageId, altText, etag) =>
+      toResult(() =>
+        client.PATCH('/api/v1/admin/products/{id}/images/{imageId}', {
+          params: { path: { id, imageId }, header: ifMatch(etag) },
+          body: { altText },
+        }),
+      ),
+    deleteImage: async (id, imageId, etag) => {
+      const result = await toResult(() =>
+        client.DELETE('/api/v1/admin/products/{id}/images/{imageId}', {
+          params: { path: { id, imageId }, header: ifMatch(etag) },
+        }),
+      );
+      return result.ok ? { ok: true, data: null, etag: result.etag } : result;
+    },
     listCategories: (params) =>
       toResult(() => client.GET('/api/v1/admin/categories', { params: { query: params } })),
     createCategory: (body) => toResult(() => client.POST('/api/v1/admin/categories', { body })),

@@ -94,9 +94,30 @@
       "breakpoints": true
     },
     {
-      "idx": 17,
+      "idx": 13,
       "version": "7",
-      "when": 1797665130000,
+      "when": 1797666080000,
+      "tag": "0013_cart",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797667080000,
+      "tag": "0015_shopper_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797668080000,
+      "tag": "0016_discounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797669080000,
       "tag": "0017_audit_log_ip",
       "breakpoints": true
     }

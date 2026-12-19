@@ -26,7 +26,7 @@ beforeAll(async () => {
     config: {
       adminHost: config.adminHost,
       storeHost: config.storeHost,
-      allowedOrigin: config.adminOrigin,
+      adminOrigin: config.adminOrigin,
       publicHttpsPort: config.publicHttpsPort,
     },
   });
@@ -46,7 +46,7 @@ describe('dashboard on https://app.localhost:8443', () => {
   it('the Origin guard accepts the port origin and refuses other ports and origins', () => {
     const base = { method: 'POST', cookie: 'a=b', secFetchSite: undefined };
     const allowed = (origin: string) =>
-      isOriginAllowed({ ...base, origin, allowedOrigin: env.config.allowedOrigin });
+      isOriginAllowed({ ...base, origin, allowedOrigin: env.config.adminOrigin });
     expect(allowed(ORIGIN)).toBe(true);
     expect(allowed('https://app.localhost')).toBe(false);
     expect(allowed('https://app.localhost:443')).toBe(false);

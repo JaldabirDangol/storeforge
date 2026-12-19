@@ -12,6 +12,7 @@ export type AdminPath =
   | '/admin'
   | '/admin/orders'
   | '/admin/products'
+  | '/admin/stock'
   | '/admin/customers'
   | '/admin/discounts'
   | '/admin/settings';
@@ -36,6 +37,12 @@ export const adminNav: readonly AdminNavItem[] = [
     icon: ProductsIcon,
     keywords: ['catalog', 'categories'],
     tab: true,
+  },
+  {
+    label: 'Stock',
+    to: '/admin/stock',
+    icon: ProductsIcon,
+    keywords: ['inventory', 'quantity'],
   },
   { label: 'Customers', to: '/admin/customers', icon: CustomersIcon, tab: true },
   {

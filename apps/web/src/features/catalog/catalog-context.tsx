@@ -1,6 +1,7 @@
 import type { Permission } from '@storeforge/contracts';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { browserCatalogApi, type CatalogApi } from './api';
+import { DEFAULT_CURRENCY } from './money-input';
 import { useResource } from './use-resource';
 
 const CatalogApiContext = createContext<CatalogApi | null>(null);
@@ -19,6 +20,8 @@ export interface CatalogAccess {
   status: 'loading' | 'ready' | 'error';
   canRead: boolean;
   canWrite: boolean;
+  /** The store's currency; NPR until it is known. */
+  currency: string;
   retry: () => void;
 }
 
@@ -30,13 +33,20 @@ export function useCatalogAccess(): CatalogAccess {
   const api = useCatalogApi();
   const { state, retry } = useResource(() => api.me(), 'me');
   if (state.status !== 'ready') {
-    return { status: state.status, canRead: false, canWrite: false, retry };
+    return {
+      status: state.status,
+      canRead: false,
+      canWrite: false,
+      currency: DEFAULT_CURRENCY,
+      retry,
+    };
   }
   const has = (permission: Permission) => state.data.permissions.includes(permission);
   return {
     status: 'ready',
     canRead: has('products:read'),
     canWrite: has('products:write'),
+    currency: state.data.business?.currency ?? DEFAULT_CURRENCY,
     retry,
   };
 }

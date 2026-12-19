@@ -56,6 +56,10 @@ export function fakeApi(
     updateVariant: missing,
     deleteVariant: missing,
     updateOption: missing,
+    uploadImage: missing,
+    reorderImages: missing,
+    updateImage: missing,
+    deleteImage: missing,
     createCategory: missing,
     updateCategory: missing,
     publishCategory: missing,
@@ -120,7 +124,6 @@ export function product(over: Partial<Product> = {}): Product {
     seoDescription: null,
     images: [],
     categoryIds: [],
-    images: [],
     options: [
       {
         id: optionId,

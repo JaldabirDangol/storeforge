@@ -4,7 +4,7 @@
  */
 const MINOR_DIGITS: Record<string, number> = { NPR: 2, INR: 2, USD: 2, EUR: 2, JPY: 0 };
 
-/** The store currency until the settings API (task 28) exposes it. */
+/** Used until `GET /admin/me` has told us the store's currency. */
 export const DEFAULT_CURRENCY = 'NPR';
 
 export function minorDigits(currency: string): number {

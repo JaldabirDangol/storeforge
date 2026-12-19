@@ -184,15 +184,3 @@ export function CategoryPicker({
     </Section>
   );
 }
-
-/** Where product images go once media upload exists (roadmap task 17). */
-export function ImagesPlaceholder() {
-  return (
-    <Section title="Images" description="Photos of the product.">
-      <p className="rounded-md border border-dashed border-border-strong px-3 py-6 text-sm text-text-secondary">
-        Image upload is not available yet. It arrives with the media update; until then products are
-        saved without photos.
-      </p>
-    </Section>
-  );
-}

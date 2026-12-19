@@ -33,6 +33,13 @@ export class StaffMeController {
       // No active business, or the user was removed from it: the dashboard shows the picker.
       return { user, business: null, role: null, permissions: [] };
     }
-    return { user, business, role: membership.role, permissions: permissionsOf(membership.role) };
+    // The currency is here, not behind settings:manage: everyone who sees or types a price needs it.
+    const currency = await this.store.currency(business.id);
+    return {
+      user,
+      business: { ...business, currency },
+      role: membership.role,
+      permissions: permissionsOf(membership.role),
+    };
   }
 }

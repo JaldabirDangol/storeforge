@@ -2,7 +2,7 @@
 
 This file lists every storefront and dashboard screen the platform needs, with its layout concept and the roadmap phase that builds it. It also sets the identity rules that keep the storefront and the dashboard apart, the owner's design quality rules, and the visual review process every screen goes through before it counts as done. The design decisions behind it are in [design-system.md](design-system.md) (approved 17 December 2026); tokens are in [tokens.md](tokens.md) and components in [components.md](components.md). Anything this file adds beyond the approved documents is marked **proposed**.
 
-**Status: partly built.** The dashboard shell, sign-in pages and storefront shell exist (Phase 1b), and so do the products and categories screens (see [Built so far](#built-so-far-products-and-categories-roadmap-task-16)); the other screens are not built. Three screens have static mockups: the dashboard overview, the orders list and the storefront product page ([research-and-mockups.md](research-and-mockups.md), updated versions in [mockups/README.md](mockups/README.md)).
+**Status: partly built.** The dashboard shell, sign-in pages and storefront shell exist (Phase 1b), and so do the products and categories screens (see [Built so far](#built-so-far-products-and-categories-roadmap-task-16)) and the images, stock and settings screens (see [Built so far](#built-so-far-images-stock-and-settings-roadmap-tasks-17-18-and-28)); the other screens are not built. Three screens have static mockups: the dashboard overview, the orders list and the storefront product page ([research-and-mockups.md](research-and-mockups.md), updated versions in [mockups/README.md](mockups/README.md)).
 
 Phases follow [../roadmap/roadmap.md](../roadmap/roadmap.md): **1b** foundation (weeks 3 to 10), **2** store MVP (weeks 11 to 24), **3** release and pilot (weeks 25 to 30), **4** after launch (from week 31). Task numbers refer to the Issue 7 task table in the roadmap.
 
@@ -162,12 +162,22 @@ Code: `apps/web/src/features/catalog` and the routes under `apps/web/src/routes/
 
 | Screen | Built | Differs from the table above |
 | --- | --- | --- |
-| Products list `/admin/products` | Search, status and category filters (kept in the URL), sort by name or last change, cursor pages, publish, unpublish and archive per row, loading, empty, no-match and error states | No stock or category column, no stock filter, no bulk actions; image is a blank box until task 17; the table scrolls sideways on phones |
-| New product `/admin/products/new` | Details, up to three options, one row per variant combination with SKU, price and compare-at price, "apply to all", categories, search listing; saved as a draft | No images or stock; prices are in NPR until the settings API exists |
+| Products list `/admin/products` | Search, status and category filters (kept in the URL), sort by name or last change, cursor pages, publish, unpublish and archive per row, loading, empty, no-match and error states | No stock or category column, no stock filter, no bulk actions; image is a blank box (the list API sends no image); the table scrolls sideways on phones |
+| New product `/admin/products/new` | Details, up to three options, one row per variant combination with SKU, price and compare-at price, "apply to all", categories, search listing; saved as a draft | No images or stock: photos are added on the product page after the first save |
 | Product editor `/admin/products/{id}` | Details, categories and search listing with a sticky save bar; publish, unpublish, restore, archive; add, edit and delete variants; rename options and change their values; stale-edit (412) handling | Options cannot be added to or removed from an existing product (no API endpoint) |
 | Categories `/admin/categories` | Two levels, move up and down, add and edit in a dialog, show or hide, delete | No product count (the API does not send one) |
 
 The `staff` role has no `products:read` permission, so these screens tell staff they are not available to their role. A role with read but not write access would get them read-only.
+
+### Built so far: images, stock and settings (roadmap tasks 17, 18 and 28)
+
+Code: `apps/web/src/features/catalog/product-images.tsx`, `features/stock` and `features/settings`. Covered by component tests with a fake API; not yet through the visual review process, in a real browser or on a phone. Prices everywhere use the store's currency from `GET /api/v1/admin/me`.
+
+| Screen | Built | Differs from the table above |
+| --- | --- | --- |
+| Product editor, images | Upload several files, main image, move up and down, description (alt text), delete; each change is saved at once and keeps the editor's ETag | No drag and drop, no upload progress bar, no media library |
+| Stock `/admin/stock` | Every variant, search by name or SKU, one product from the editor's "See and adjust stock" link, add, remove or set a counted total with reason and note, history per variant; open to staff | No low-stock filter or thresholds, no bulk edit; history names "You", "A team member" or "Automatic" because the API sends only the user id |
+| Settings `/admin/settings` | One page: business details, promo line, returns link, social links, bank transfer instructions, logo, brand colour with light and dark preview and contrast, heading font, delivery zones and flat rates | Not split into sub-pages; no team, payment method switches, notifications, delivery time or free-delivery threshold (no API). The font preview uses the device's fonts because the web app does not serve the faces yet |
 
 ### Release (Phase 3)
 

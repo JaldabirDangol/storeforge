@@ -3,7 +3,6 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useCatalogAccess, useCatalogApi } from './catalog-context';
 import { loadAllCategories } from './categories-tree';
-import { DEFAULT_CURRENCY } from './money-input';
 import { OptionsVariantsEditor } from './options-variants-editor';
 import {
   buildProductCreate,
@@ -13,7 +12,7 @@ import {
   type DraftErrors,
   type ProductDraft,
 } from './product-draft';
-import { CategoryPicker, DetailsFields, ImagesPlaceholder, SeoFields } from './product-fields';
+import { CategoryPicker, DetailsFields, Section, SeoFields } from './product-fields';
 import { fieldMessage } from './messages';
 import { useResource } from './use-resource';
 
@@ -54,7 +53,7 @@ export function ProductCreate() {
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setFailure(null);
-    const built = buildProductCreate(draft, DEFAULT_CURRENCY);
+    const built = buildProductCreate(draft, access.currency);
     if (!built.ok) {
       setErrors(built.errors);
       setFailure('Some fields need attention. Fix the highlighted fields and try again.');
@@ -101,7 +100,7 @@ export function ProductCreate() {
             options={draft.options}
             variants={draft.variants}
             errors={errors}
-            currency={DEFAULT_CURRENCY}
+            currency={access.currency}
             disabled={saving}
             onChange={patch}
           />
@@ -116,7 +115,11 @@ export function ProductCreate() {
             onChange={(categoryIds) => patch({ categoryIds })}
           />
           <SeoFields values={draft} errors={errors} disabled={saving} onChange={(p) => patch(p)} />
-          <ImagesPlaceholder />
+          <Section title="Images" description="Photos of the product.">
+            <p className="text-sm text-text-secondary">
+              Save the product first, then add its photos on the product page.
+            </p>
+          </Section>
         </div>
       </div>
       <div className="sticky bottom-0 z-10 mt-4 flex items-center justify-end gap-2 border-t border-border bg-bg py-3 max-sm:bottom-16">
