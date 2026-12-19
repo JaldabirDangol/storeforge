@@ -78,11 +78,11 @@ The merchant picks one brand colour in store settings. The theme engine, run on 
 4. In dark mode, raises lightness until near-black text passes 4.5:1.
 5. If no lightness passes (bright yellow, neon green), the original colour is kept as `brand-decorative` for banners and borders only, and buttons and links use the computed shade.
 
-The settings screen previews both themes and shows the contrast result before saving ([screens.md](screens.md#store-mvp-phase-2)). Only the accent family changes per store; neutrals, status colours and type stay platform tokens.
+The api half is built (task 28): `describeStoreTheme` in `packages/ui/src/lib/store-theme.ts` returns both themes with the measured contrast, `PATCH /admin/settings/theme` returns it, and `GET /store/storefront` publishes it as `theme`; the 4.5:1 rule is tested for yellow, neon green, black and white as well as normal colours. The settings screen previews both themes and shows the contrast result before saving ([screens.md](screens.md#store-mvp-phase-2)). Only the accent family changes per store; neutrals, status colours and type stay platform tokens.
 
 ## Typography
 
-**Families (approved).** Inter (variable) for both products, with true tabular figures. Noto Sans Devanagari is the fallback for Nepali text, loaded only when a Nepali locale or Devanagari content is present. Storefront themes may swap the heading face from a curated list of six; body text stays Inter. Proposed: the six heading faces are chosen in Phase 2 with task 28 (store settings), each subset and self-hosted; until then the list is empty and headings use Inter.
+**Families (approved).** Inter (variable) for both products, with true tabular figures. Noto Sans Devanagari is the fallback for Nepali text, loaded only when a Nepali locale or Devanagari content is present. Storefront themes may swap the heading face from a curated list of six; body text stays Inter. The six heading faces were chosen with task 28 (store settings): Fraunces, Playfair Display, Lora, Space Grotesk and DM Serif Display, plus Inter itself as the default (keys in `HEADING_FONTS`, `packages/contracts/src/settings.ts`). The api stores and publishes the key; subsetting and self-hosting the font files is still to do in the web app, and until then headings use Inter.
 
 | Token | Size / line height (px) | Weight | Use |
 | --- | --- | --- | --- |

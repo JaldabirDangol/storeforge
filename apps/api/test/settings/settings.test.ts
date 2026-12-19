@@ -177,7 +177,7 @@ describe('business settings', () => {
       '/settings',
       { promoText: 'Second' },
       {
-        'If-Match': current.headers.etag!,
+        'If-Match': String(current.headers.etag),
       },
     );
     expect(stale.status).toBe(412);
@@ -191,7 +191,7 @@ describe('business settings', () => {
         '/settings',
         { promoText: 'Third' },
         {
-          'If-Match': fresh.headers.etag!,
+          'If-Match': String(fresh.headers.etag),
         },
       ),
       200,
@@ -386,7 +386,7 @@ describe('delivery zones and flat rates', () => {
       ['Standard', npr(10000)],
       ['Express', npr(25000)],
     ]);
-    zone = r.body;
+    zone = r.body as typeof zone;
     expect(must(await api(env, a.owner, 'GET', `/shipping-zones/${zone.id}`), 200).body).toEqual(
       zone,
     );

@@ -19,9 +19,18 @@ function atLeastOneKey<T extends z.ZodType>(schema: T) {
 
 const HTTPS_URL = z.url({ protocol: /^https$/ });
 
+/** Control characters, whitespace and backslashes never belong in a href. */
+function hasUnsafeChar(value: string): boolean {
+  for (const ch of value) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (code <= 0x20 || code === 0x7f || ch === '\\' || /\s/.test(ch)) return true;
+  }
+  return false;
+}
+
 /** A same-host path (`/pages/returns`) or an https URL, as the storefront renders hrefs. */
 export function isSafeStoreHref(value: string): boolean {
-  if (value.length > 2000 || /[\u0000-\u001f\u007f\s\\]/.test(value)) return false;
+  if (value.length > 2000 || hasUnsafeChar(value)) return false;
   if (value.startsWith('/')) return !value.startsWith('//');
   // https only, with no credentials in the authority part.
   return HTTPS_URL.safeParse(value).success && !/^https:\/\/[^/?#]*@/i.test(value);
@@ -126,7 +135,7 @@ export const BrandColor = z
   .regex(/^#[0-9a-fA-F]{6}$/, 'Use a hex colour such as #7a2e1f')
   .meta({ id: 'BrandColor' });
 
-const ASSET_KEY = /^media\/[a-z0-9][a-z0-9._\/-]{0,250}$/;
+const ASSET_KEY = new RegExp('^media/[a-z0-9][a-z0-9._/-]{0,250}$');
 
 /**
  * A reference to the store logo: an https URL, a path on the store host (`/assets/logo.svg`), or
