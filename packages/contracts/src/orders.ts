@@ -136,3 +136,58 @@ export type ConfirmPaymentRequest = z.infer<typeof ConfirmPaymentRequest>;
 
 export const OrderNoteRequest = z.object({ note: text(500) }).meta({ id: 'OrderNoteRequest' });
 export type OrderNoteRequest = z.infer<typeof OrderNoteRequest>;
+
+/**
+ * A printable invoice for one order (roadmap task 24): the store's details and the order exactly
+ * as it was placed. Prices, titles and the delivery address are the order's own snapshot, so a
+ * product renamed or repriced later does not change an invoice. Staff notes and history stay out.
+ */
+export const OrderInvoice = z
+  .object({
+    store: z.object({
+      name: z.string(),
+      email: z.string().nullable(),
+      phone: z.string().nullable(),
+      /** An https URL, or the dashboard path of the uploaded logo; null without a logo. */
+      logoUrl: z.string().nullable(),
+    }),
+    /** The store's IANA time zone: dates on the invoice are shown in it. */
+    timezone: z.string(),
+    number: z.number().int(),
+    placedAt: z.iso.datetime(),
+    status: OrderStatus,
+    customer: z.object({
+      name: z.string(),
+      email: z.string(),
+      phone: z.string(),
+      province: z.string(),
+      district: z.string(),
+      municipality: z.string(),
+      street: z.string(),
+      landmark: z.string().nullable(),
+    }),
+    lines: z.array(
+      z.object({
+        productTitle: z.string(),
+        variantLabel: z.string().nullable(),
+        sku: z.string().nullable(),
+        unitPrice: Price,
+        quantity: z.number().int(),
+        lineTotal: Price,
+      }),
+    ),
+    subtotal: Price,
+    discount: z.object({ code: z.string(), amount: Price }).nullable(),
+    delivery: z.object({ zoneName: z.string(), rateName: z.string(), price: Price }),
+    total: Price,
+    payment: z.object({
+      method: PaymentMethod,
+      status: PaymentStatus,
+      reference: z.string().nullable(),
+      confirmedAt: z.iso.datetime().nullable(),
+    }),
+    /** Set when a paid order was cancelled and the money is owed back. */
+    refund: z.object({ amount: Price }).nullable(),
+  })
+  .meta({ id: 'OrderInvoice' });
+export type OrderInvoice = z.infer<typeof OrderInvoice>;

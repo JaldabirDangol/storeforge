@@ -7,3 +7,15 @@
     min-height: 100dvh;
   }
 }
+
+/* Printing: an A4 page with even margins (the invoice, task 24). */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  body {
+    print-color-adjust: exact;
+  }
+}
