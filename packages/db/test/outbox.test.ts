@@ -1,6 +1,12 @@
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
-import { claimOutbox, enqueueOutbox, markOutboxFailed, markOutboxSent } from '../src/outbox.js';
+import {
+  claimOutbox,
+  enqueueOutbox,
+  markOutboxFailed,
+  markOutboxSent,
+  releaseOutboxClaim,
+} from '../src/outbox.js';
 import { createDb, createTenantDb } from '../src/tenant-db.js';
 import type { Db, TenantDb } from '../src/tenant-db.js';
 import { uuidv7 } from '../src/uuidv7.js';
