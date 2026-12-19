@@ -178,3 +178,7 @@ Settled here:
 - **Rates** are `{ amount, currency }` in minor units; the currency must equal the store's (422 `CURRENCY_MISMATCH`). A duplicate zone name is 409 `NAME_TAKEN`. Matching a shopper's district to a zone and picking a rate belongs to checkout (task 21).
 - **Audit.** Each write adds an `audit_log` row (`settings.update`, `theme.update`, `shipping_zone.create`, `.update`, `.delete`). Settings rows hold the names of the changed fields only, never the values, so bank details stay out of the audit data.
 
+
+### Shopper accounts (as built, Phase 2, task 22)
+
+`POST /store/auth/code`, `/verify`, `/logout` and `GET`, `PATCH /store/me`, described in [authentication.md](../security/authentication.md#phase-2-shopper-accounts-as-built-roadmap-task-22-api-half). A wrong, used, replaced or expired code is one 400 `INVALID_OR_EXPIRED_CODE`; limits answer 429 `RATE_LIMITED` with `Retry-After`. No `Idempotency-Key` is needed.

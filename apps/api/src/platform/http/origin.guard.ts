@@ -1,6 +1,6 @@
 import { type CanActivate, type ExecutionContext, Inject, Injectable } from '@nestjs/common';
 import type { Request } from 'express';
-import { APP_CONFIG, type AppConfig } from '../config/index.js';
+import { APP_CONFIG, httpsOrigin, type AppConfig } from '../config/index.js';
 import { ProblemException } from './problem.exception.js';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -10,7 +10,8 @@ export interface OriginCheckInput {
   cookie: string | undefined;
   origin: string | undefined;
   secFetchSite: string | undefined;
-  adminOrigin: string;
+  /** The one origin that may send cookie writes to the route: the dashboard's, or the store's own. */
+  allowedOrigin: string;
 }
 
 /**
@@ -25,14 +26,15 @@ export interface OriginCheckInput {
  * A request whose `Sec-Fetch-Site` is `same-site`, `cross-site` or `none` is
  * refused even with a matching `Origin`: on a self-hosted install the shop host
  * is same-site with the admin host, and that is the case this check stops.
- * Requests without cookies (bearer tokens, API keys, native apps) are not
+ * On `/api/v1/store/*` the origin compared is the store host of the request itself, not the
+ * dashboard's. Requests without cookies (bearer tokens, API keys, native apps) are not
  * affected: they carry no ambient credentials.
  */
 export function isOriginAllowed(input: OriginCheckInput): boolean {
   if (SAFE_METHODS.has(input.method.toUpperCase())) return true;
   if (input.cookie === undefined || input.cookie.trim() === '') return true;
   if (input.secFetchSite !== undefined) return input.secFetchSite === 'same-origin';
-  return input.origin === input.adminOrigin;
+  return input.origin === input.allowedOrigin;
 }
 
 @Injectable()
@@ -47,7 +49,7 @@ export class OriginGuard implements CanActivate {
       cookie: req.headers.cookie,
       origin: req.headers.origin,
       secFetchSite: single(req.headers['sec-fetch-site']),
-      adminOrigin: this.config.adminOrigin,
+      allowedOrigin: this.allowedOrigin(req),
     });
     if (!allowed) {
       throw new ProblemException({
@@ -58,6 +60,11 @@ export class OriginGuard implements CanActivate {
       });
     }
     return true;
+  }
+
+  private allowedOrigin(req: Request): string {
+    if (!req.path.startsWith('/api/v1/store/')) return this.config.adminOrigin;
+    return httpsOrigin((req.hostname ?? '').toLowerCase(), this.config.publicHttpsPort);
   }
 }
 
