@@ -2,7 +2,7 @@
 
 This guide is for a store owner, or the developer who sets up a store for them, installing storeforge on a VPS they own. The result is one store (`DEPLOYMENT_MODE=single`) with its own dashboard host and shop host, behind Caddy with automatic HTTPS. The deployment design behind it is in [architecture.md](architecture.md).
 
-> **Status (19 Dec 2026, roadmap task 30).** The production Compose file, the Caddy configuration, the release package and `install.sh` are built. The whole install was run end to end on one machine with `infrastructure/scripts/smoke-test-production.sh` (Caddy's local certificate authority instead of Let's Encrypt, because there was no public DNS). It has not yet been run on a real VPS with a real domain; the Phase 3 gate (a fresh VPS install from this page in under an hour) is still to be checked. Backups and restore (task 31) are built and were proven by a restore drill on one machine; the upgrade script (task 32) comes next.
+> **Status (19 Dec 2026, roadmap task 30).** The production Compose file, the Caddy configuration, the release package and `install.sh` are built. The whole install was run end to end on one machine with `infrastructure/scripts/smoke-test-production.sh` (Caddy's local certificate authority instead of Let's Encrypt, because there was no public DNS). It has not yet been run on a real VPS with a real domain; the Phase 3 gate (a fresh VPS install from this page in under an hour) is still to be checked. Backups and restore (task 31) are built and were proven by a restore drill on one machine. Upgrades (task 32): migrations run on every start and `scripts/upgrade.sh` moves an install to a new release, tested end to end with `infrastructure/scripts/smoke-test-upgrade.sh` ([upgrades.md](upgrades.md)).
 
 ## What you end up with
 
@@ -214,7 +214,7 @@ Logs never include passwords, session tokens or sign-in codes (see [../security/
 | Certificate error in the browser | DNS not pointing here yet, port 80 or 443 blocked, or a Cloudflare proxy in front | `docker compose logs caddy`, `sudo ufw status` |
 | Shop host gets no certificate | `STORE_HOST` is not registered as the store's domain (the TLS check refuses it) | Was the business created with this `STORE_HOST`? `docker compose logs api` |
 | `/api/...` answers 404 on a host | Each host only forwards its own api paths (by design) | Store calls go to `/api/v1/store/*` on the shop host, dashboard calls to the dashboard host |
-| `health/ready` not 200 | Database down or migrations not applied | `docker compose ps`, `docker compose run --rm migrate` |
+| `health/ready` not 200 | Database down or migrations not applied | `docker compose ps -a` (is `migrate` exited 0?), `docker compose logs migrate` |
 | Compose stops with `set ACME_EMAIL in .env` | A `.env` from before this setting existed | Add `ACME_EMAIL=you@example.com` to `compose/.env` |
 | Emails not arriving | SMTP settings | `docker compose logs worker` |
 | One-time link expired | It lasts 1 hour | **Forgot password** on the sign-in page |

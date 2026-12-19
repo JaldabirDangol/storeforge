@@ -20,8 +20,8 @@
 #     compose/compose.yml, compose/.env.example, compose/postgres-init/, compose/db-sql/
 #     caddy/Caddyfile, caddy/snippets/, caddy/sites/*.example
 #     scripts/*.sh   (all but package-release.sh, check-compose-credentials.sh,
-#                    check-release-notes.sh, smoke-test-production.sh and restore-drill.sh,
-#                    which need a repository checkout)
+#                    check-release-notes.sh, restore-drill.sh and the smoke-test-*.sh
+#                    scripts, which need a repository checkout)
 #
 # RELEASE-NOTES.md is docs/releases/<version>.md, front matter included (upgrade_from
 # says which installs can upgrade straight to this release). Packaging stops unless
@@ -155,7 +155,7 @@ fi
 for script in "$infra"/scripts/*.sh; do
   case "$(basename -- "$script")" in
     package-release.sh | check-compose-credentials.sh | check-release-notes.sh | \
-      smoke-test-production.sh | restore-drill.sh) continue ;;
+      smoke-test-*.sh | restore-drill.sh) continue ;;
   esac
   cp -p "$script" "$pkg/scripts/"
 done

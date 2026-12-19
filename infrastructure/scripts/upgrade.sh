@@ -138,6 +138,16 @@ env_set() {
   mv "$tmp" "$env_file"
 }
 
+# Off-site backups count as set up when BACKUP_REPOSITORY is filled in with something other
+# than .env.example's placeholder (and, for S3, the keys are not placeholders either).
+offsite_configured() {
+  local repo
+  repo="$(env_get "$env_file" BACKUP_REPOSITORY)"
+  [[ -n "$repo" && "$repo" != *example.com* ]] || return 1
+  if [[ "$repo" == s3:* && "$(env_get "$env_file" BACKUP_S3_ACCESS_KEY)" == change-me ]]; then return 1; fi
+  return 0
+}
+
 # Front matter value from RELEASE-NOTES.md (the block between the first two --- lines).
 note_get() {
   awk -v key="$1" '
@@ -313,7 +323,7 @@ echo "IMAGE_TAG: $old_tag -> $new_version"
 backup_note=""
 if [[ "$skip_backup" -eq 1 ]]; then
   warn "no backup taken (--skip-backup)"
-elif [[ -n "$(env_get "$env_file" BACKUP_REPOSITORY)" ]]; then
+elif offsite_configured; then
   say "Backup (off-site, scripts/backup.sh)"
   STOREFORGE_COMPOSE_FILE="$compose_dir/compose.yml" "$script_dir/backup.sh" ||
     die "the backup failed, so nothing was upgraded. Fix it (see the output above) or pass --skip-backup after taking one yourself."

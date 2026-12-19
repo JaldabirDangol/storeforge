@@ -14,7 +14,7 @@ Each customer runs one Docker Compose file on one VPS they own: their domain, th
 | `web` | Node 26, `node .output/server/index.mjs` | edge | Non-root user, read-only root filesystem, no database credentials |
 | `api` | Node 26, `node dist/main.js` | edge, internal | Non-root, read-only root filesystem, connects as `app_user` |
 | `worker` | Same image as api, `node dist/worker.js` | internal | Jobs, outbox, emails; no published port |
-| `migrate` | Same image as api, `node dist/migrate.js` | internal | One-off: `docker compose run --rm migrate`, connects as `app_owner` |
+| `migrate` | Same image as api, `node dist/migrate.js` | internal | Runs on every `docker compose up` before api and worker start, then exits; also `docker compose run --rm migrate`. Connects as `app_migrate`, works as `app_owner` |
 | `postgres` | PostgreSQL 18 | internal | No published port; data on the `pgdata` volume |
 | `backup`, `restic` | One-off containers: `pg_dump` (PostgreSQL 18 image) and restic | internal | Run nightly by `backup.sh` from cron, see Backups |
 | `media-files` | One-off container that puts uploaded files back during a restore | none | Run by `restore.sh` only |
@@ -113,7 +113,7 @@ The Content Security Policy is set by the web app, because it needs per-request 
 - `scripts/restore.sh <snapshot>` stages the uploaded files, stops api and worker, keeps the current database under another name, restores the dump into a fresh one, swaps the files, runs `migrate`, starts the services again and compares row counts with the manifest.
 - A restore drill runs monthly on a scratch VPS (and `infrastructure/scripts/restore-drill.sh` on one machine after any change to the backup path), and its result goes into `docs/operations/restore-log.md`. A backup counts as working only after a restore from it has succeeded.
 
-**Upgrades.** Change the image tag in `.env`, run `docker compose pull`, run `docker compose run --rm migrate`, then `docker compose up -d`. Migrations follow expand-then-contract: a release only adds columns and tables, and removal waits for the next release, so the old api keeps working while the new one starts. Rolling back means returning to the previous tag, which is safe only because migrations in a release are additive.
+**Upgrades.** Unpack the new release folder and run its `scripts/upgrade.sh --from <old folder>`: it carries `.env` over, takes a backup, pulls, and runs `docker compose up -d`, which applies the migrations before the new api starts ([upgrades.md](upgrades.md)). Migrations follow expand-then-contract: a release only adds columns and tables, and removal waits for the next release, so the old api keeps working while the new one starts. Rolling back means returning to the previous tag, which is safe only because migrations in a release are additive.
 
 **Customer install, step by step**
 
