@@ -441,6 +441,21 @@ export function createStaffAuth({ config, db, store, mailer }: StaffAuthDeps) {
       ipAddress: { ipAddressHeaders: ['x-forwarded-for'] },
     },
     hooks: { before: beforeHook, after: afterHook },
+    databaseHooks: {
+      session: {
+        create: {
+          // A new session opens in the user's business when they belong to exactly one, so the
+          // dashboard works straight after sign-in. Several businesses: they pick one with
+          // organization/set-active. None: the session has no business, as before.
+          before: async (newSession) => {
+            if (newSession.activeOrganizationId) return;
+            const businessId = await store.onlyBusinessOf(newSession.userId);
+            if (!businessId) return;
+            return { data: { ...newSession, activeOrganizationId: businessId } };
+          },
+        },
+      },
+    },
     plugins: [
       organization({
         ac: accessControl,

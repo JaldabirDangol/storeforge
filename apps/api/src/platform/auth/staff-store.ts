@@ -66,6 +66,20 @@ export class StaffStore {
     return rows[0];
   }
 
+  /**
+   * The business to open a new session in: the user's only membership, or undefined when they
+   * belong to none or to several (then they choose one with organization/set-active).
+   */
+  async onlyBusinessOf(userId: string): Promise<string | undefined> {
+    if (!isUuid(userId)) return undefined;
+    const rows = await this.db
+      .select({ organizationId: member.organizationId })
+      .from(member)
+      .where(eq(member.userId, userId))
+      .limit(2);
+    return rows.length === 1 ? rows[0]!.organizationId : undefined;
+  }
+
   async memberById(memberId: string): Promise<Membership | undefined> {
     if (!isUuid(memberId)) return undefined;
     const rows = await this.db
