@@ -43,7 +43,7 @@ openapi.json           generated, committed; packages/api-client is generated fr
 - **Retry-safe writes are `@Idempotent()`.** Checkout, payment and refund routes. The route needs a tenant set with `setRequestTenant`. Details in `docs/api/conventions.md`.
 - **Logs are JSON and redacted.** Use Nest's `Logger`; pass an object for structured fields. Never log headers or bodies yourself.
 - **Errors are problem details.** Throw `ProblemException({ status, code, detail })` for errors clients should see. Anything else becomes a generic 500; stack traces, SQL and error messages stay in the server log, tied to the response by `requestId`.
-- **Cookies need the dashboard origin.** A POST, PUT, PATCH or DELETE that carries a cookie needs `Sec-Fetch-Site: same-origin`, or, from a browser that sends no `Sec-Fetch-Site`, `Origin` equal to `https://$ADMIN_HOST`. Otherwise it gets 403 `ORIGIN_NOT_ALLOWED`. Requests without cookies (bearer tokens, API keys) are not affected.
+- **Cookies need the dashboard origin.** A POST, PUT, PATCH or DELETE that carries a cookie needs `Sec-Fetch-Site: same-origin`, or, from a browser that sends no `Sec-Fetch-Site`, `Origin` equal to `https://$ADMIN_HOST`. Otherwise it gets 403 `ORIGIN_NOT_ALLOWED`. Requests without cookies (bearer tokens, API keys) are not affected. On store routes the store's own origin counts instead, and a cookieless request that names another origin is refused too.
 - No business modules yet. Add them one at a time when their phase starts, not as empty scaffolds.
 
 ## Environment
