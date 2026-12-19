@@ -109,7 +109,7 @@ export class CatalogService {
     return out;
   }
 
-
+  /**
    * The named variants among `variantIds`. Ids that are not this store's (or do not exist) are
    * simply missing from the result, so callers treat a missing id as a 404.
    */
