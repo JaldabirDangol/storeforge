@@ -7,6 +7,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   primaryKey,
   text,
   timestamp,
@@ -274,5 +275,61 @@ export const productCategory = tenantTable(
       columns: [t.tenantId, t.categoryId],
       foreignColumns: [category.tenantId, category.id],
     }).onDelete('cascade'),
+  ],
+);
+
+export const IMAGE_SOURCE_FORMATS = ['jpeg', 'png', 'webp', 'avif'] as const;
+export type ImageSourceFormat = (typeof IMAGE_SOURCE_FORMATS)[number];
+
+/** One generated file of an image: a width in one output format. */
+export interface ImageVariantFile {
+  width: number;
+  height: number;
+  format: 'webp' | 'avif';
+  bytes: number;
+}
+
+/**
+ * A picture of a product (roadmap task 17). The files live in storage under `asset_key`, a random
+ * server-made key that is also the public URL segment; the uploaded file name is never kept.
+ * `variants` lists the generated widths and formats. `position` orders the gallery (the first
+ * image is the product's main image). Deleting the product row cascades, but the files are
+ * removed by the api, not by the database.
+ */
+export const productImage = tenantTable(
+  'product_image',
+  {
+    id: id(),
+    productId: uuid('product_id').notNull(),
+    /** 32 hex characters from a CSPRNG. */
+    assetKey: text('asset_key').notNull(),
+    altText: text('alt_text'),
+    position: integer('position').notNull().default(0),
+    /** Pixel size of the largest generated file (after rotation by EXIF orientation). */
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+    /** What the upload really was, from its magic bytes (never from its name or content type). */
+    sourceFormat: text('source_format').$type<ImageSourceFormat>().notNull(),
+    variants: jsonb('variants').$type<ImageVariantFile[]>().notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    primaryKey({ name: 'product_image_pkey', columns: [t.tenantId, t.id] }),
+    uniqueIndex('product_image_asset_key').on(t.tenantId, t.assetKey),
+    index('product_image_product_idx').on(t.tenantId, t.productId, t.position, t.id),
+    foreignKey({
+      name: 'product_image_product_fk',
+      columns: [t.tenantId, t.productId],
+      foreignColumns: [product.tenantId, product.id],
+    }).onDelete('cascade'),
+    check('product_image_asset_key_check', sql`${t.assetKey} ~ '^[0-9a-f]{32}$'`),
+    check('product_image_alt_check', sql`${t.altText} IS NULL OR char_length(${t.altText}) <= 300`),
+    check('product_image_position_check', sql`${t.position} BETWEEN 0 AND 1000`),
+    check(
+      'product_image_size_check',
+      sql`${t.width} BETWEEN 1 AND 20000 AND ${t.height} BETWEEN 1 AND 20000`,
+    ),
+    check('product_image_format_check', sql`${t.sourceFormat} IN ('jpeg', 'png', 'webp', 'avif')`),
   ],
 );

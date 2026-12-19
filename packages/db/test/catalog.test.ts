@@ -5,6 +5,7 @@ import {
   category,
   product,
   productCategory,
+  productImage,
   productOption,
   productOptionValue,
   productVariant,
@@ -355,6 +356,68 @@ describe('catalog constraints', () => {
       ).toHaveLength(0);
       expect(
         await tx.select().from(productCategory).where(eq(productCategory.productId, productId)),
+      ).toHaveLength(0);
+    });
+  });
+
+  it('product images: isolated per tenant, tied to a product of the same tenant, constrained', async () => {
+    const image = (tenantId: string, productId: string, over: Record<string, unknown> = {}) => ({
+      tenantId,
+      productId,
+      assetKey: 'a'.repeat(31) + (over.k ?? '1'),
+      width: 800,
+      height: 600,
+      sourceFormat: 'jpeg' as const,
+      variants: [{ width: 800, height: 600, format: 'webp' as const, bytes: 1000 }],
+      ...over,
+    });
+    await tenantDb.run({ tenantId: t.a }, (tx) =>
+      tx.insert(productImage).values(image(t.a, seeded.a.productId)),
+    );
+    // Another tenant sees none of it and cannot attach an image to this tenant's product.
+    expect(await tenantDb.run({ tenantId: t.b }, (tx) => tx.select().from(productImage))).toEqual(
+      [],
+    );
+    expect(
+      await errorOf(() =>
+        tenantDb.run({ tenantId: t.b }, (tx) =>
+          tx.insert(productImage).values(image(t.b, seeded.a.productId, { k: '2' })),
+        ),
+      ),
+    ).toMatch(/product_image_product_fk/);
+    expect(
+      await errorOf(() =>
+        tenantDb.run({ tenantId: t.b }, (tx) =>
+          tx.insert(productImage).values(image(t.a, seeded.a.productId, { k: '3' })),
+        ),
+      ),
+    ).toMatch(RLS_ERROR);
+    expect(
+      await errorOf(() =>
+        tenantDb.run({ tenantId: t.a }, (tx) =>
+          tx.insert(productImage).values(image(t.a, seeded.a.productId)),
+        ),
+      ),
+    ).toMatch(/product_image_asset_key/);
+    expect(
+      await errorOf(() =>
+        tenantDb.run({ tenantId: t.a }, (tx) =>
+          tx
+            .insert(productImage)
+            .values(image(t.a, seeded.a.productId, { k: '4', assetKey: '../../etc/passwd' })),
+        ),
+      ),
+    ).toMatch(/product_image_asset_key_check/);
+    // Deleting the product removes its image rows.
+    await tenantDb.run({ tenantId: t.a }, async (tx) => {
+      const productId = uuidv7();
+      await tx
+        .insert(product)
+        .values({ tenantId: t.a, id: productId, title: 'Gone', slug: 'gone-img' });
+      await tx.insert(productImage).values(image(t.a, productId, { k: '5' }));
+      await tx.delete(product).where(eq(product.id, productId));
+      expect(
+        await tx.select().from(productImage).where(eq(productImage.productId, productId)),
       ).toHaveLength(0);
     });
   });
