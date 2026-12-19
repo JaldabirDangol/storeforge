@@ -10,3 +10,4 @@ export {
   releaseIdempotencyKey,
 } from './idempotency.js';
 export type { ClaimOptions, IdempotencyClaim, IdempotencyKeyRef } from './idempotency.js';
+export { addVerifiedStoreHost, normalizeStoreHost, resolveTenantByHost } from './tenant-domain.js';

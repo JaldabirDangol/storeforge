@@ -55,6 +55,7 @@ owned by `app_owner`. Pending migrations run in one transaction.
 | `0003_force_rls_and_grants` | hand-written: FORCE RLS and grants (drizzle-kit emits neither) |
 | `0004_staff_auth` | generated, plus hand-written grants at the end: Better Auth's staff tables (`user`, `session`, `account`, `verification`, `member`, `invitation`, `rate_limit`) and `organization.logo`/`metadata`. Global tables, no RLS; only `app_user` gets rights |
 | `0005_idempotency_key` | generated table, ENABLE RLS and policy, then hand-written FORCE and `app_user` grants in the same file |
+| `0007_tenant_domain` | hand-written `app.current_request_host()` first, then generated: `tenant_domain` with its `tenant_isolation` and `host_lookup` policies, `tenant_settings.contact_email`/`contact_phone`; hand-written FORCE and `app_user` grants at the end. Numbered 0007 because a parallel branch adds 0006; the numbering is reconciled at merge |
 
 Under FORCE, a data backfill run as `app_owner` silently updates 0 rows. Cross-tenant backfills
 run as `app_xtenant` with a grant made for that migration only.
@@ -111,6 +112,24 @@ as `app_user`. Keep every query parameterised.
 4. Add a test that tenant A cannot list, get, update or delete tenant B rows, and that a row with
    another tenant's id is rejected. A restrictive policy may narrow the permissive one, never
    replace it: alone it hides every row.
+
+## Store host lookup
+
+Store requests name a host, not a tenant, so the api must read `tenant_domain` before any tenant is
+set. `resolveTenantByHost(db, host)` (`src/tenant-domain.ts`) does it without a bypass role: in one
+read-only transaction it sets only `app.request_host` (transaction-local, bound parameter) and
+selects the row with that host. The `host_lookup` policy (SELECT only, `app_user` only) shows a
+row only when it is verified and its host equals that setting, so the lookup can see exactly the
+one row for the host it was given; `tenant_isolation` still sees no tenant, so every other tenant
+row stays hidden. `addVerifiedStoreHost(tx, ...)` adds a host inside a tenant transaction; a host
+belongs to one business (`tenant_domain_host_key`). Tests: `test/tenant-domain.test.ts`.
+
+## Development seed
+
+`src/seed.ts` (`@storeforge/db/seed`) holds the sample business and `seedSampleStore`, which fills
+in its settings and store host as `app_user`. It refuses to run with `NODE_ENV=production`. The
+business and its owner are created by the api's first-owner setup, so the command is the api's:
+`bun run db:seed` at the repository root (see docs/development/workflow.md).
 
 ## Idempotency keys
 
