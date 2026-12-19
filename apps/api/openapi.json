@@ -612,6 +612,139 @@
         "tags": ["store"]
       }
     },
+    "/api/v1/store/me/orders": {
+      "get": {
+        "operationId": "ShopperOrders_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of orders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopperOrderPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No shopper session at this store",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The host is not a store of this install",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Orders of the signed-in shopper, newest first (cursor pagination)",
+        "tags": ["store"]
+      }
+    },
+    "/api/v1/store/me/orders/{id}": {
+      "get": {
+        "operationId": "ShopperOrders_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreOrder"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No shopper session at this store",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such order of this shopper",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One order of the signed-in shopper",
+        "tags": ["store"]
+      }
+    },
     "/api/v1/admin/categories": {
       "get": {
         "operationId": "Categories_list",
@@ -7021,6 +7154,98 @@
         "required": ["status", "courier", "trackingNumber", "shippedAt", "deliveredAt"],
         "additionalProperties": false
       },
+      "ShopperOrderPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopperOrderSummary"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": ["data", "page"],
+        "additionalProperties": false
+      },
+      "ShopperOrderSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "confirmed", "fulfilled", "cancelled"]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "fulfillmentStatus": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["out_for_delivery", "delivered"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": ["cod", "bank_transfer"]
+          },
+          "paymentStatus": {
+            "type": "string",
+            "enum": ["pending", "paid"]
+          },
+          "itemCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "total": {
+            "$ref": "#/components/schemas/Price"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "createdAt",
+          "fulfillmentStatus",
+          "paymentMethod",
+          "paymentStatus",
+          "itemCount",
+          "total"
+        ],
+        "additionalProperties": false
+      },
+      "PageInfo": {
+        "type": "object",
+        "properties": {
+          "nextCursor": {
+            "type": ["string", "null"]
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": ["nextCursor", "hasMore"],
+        "additionalProperties": false
+      },
       "CategoryPage": {
         "type": "object",
         "properties": {
@@ -7104,19 +7329,6 @@
         "maxLength": 80,
         "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
         "description": "URL part, unique per store"
-      },
-      "PageInfo": {
-        "type": "object",
-        "properties": {
-          "nextCursor": {
-            "type": ["string", "null"]
-          },
-          "hasMore": {
-            "type": "boolean"
-          }
-        },
-        "required": ["nextCursor", "hasMore"],
-        "additionalProperties": false
       },
       "CategoryCreate": {
         "type": "object",

@@ -2,7 +2,7 @@ import { IconButton, Sheet } from '@storeforge/ui';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import type { Storefront } from '../../server/storefront';
-import { BagIcon, MenuIcon, SearchIcon } from '../icons';
+import { BagIcon, CustomersIcon, MenuIcon, SearchIcon } from '../icons';
 import { fetchCart, useBagCount } from './cart-client';
 
 /** Logo image if the merchant has one, otherwise their initial on the brand colour. */
@@ -33,8 +33,8 @@ function bagLabel(count: number) {
 
 /**
  * Storefront header: optional promo bar, menu (phones, when there are
- * categories), the merchant's mark and name, categories from 1024 px, search
- * and bag. 56 px on phones, 64 px from 1024 px; 44 px touch targets.
+ * categories), the merchant's mark and name, categories from 1024 px, search,
+ * account and bag. 56 px on phones, 64 px from 1024 px; 44 px touch targets.
  */
 export function StoreHeader({ store }: { store: Storefront }) {
   const bagCount = useBagCount();
@@ -92,6 +92,13 @@ export function StoreHeader({ store }: { store: Storefront }) {
               className="inline-flex size-11 items-center justify-center rounded-md text-text-primary hover:bg-surface-sunken"
             >
               <SearchIcon />
+            </Link>
+            <Link
+              to="/account"
+              aria-label="Your account"
+              className="inline-flex size-11 items-center justify-center rounded-md text-text-primary hover:bg-surface-sunken"
+            >
+              <CustomersIcon />
             </Link>
             <Link
               to="/cart"

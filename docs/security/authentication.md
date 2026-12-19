@@ -215,7 +215,7 @@ Staff auth is built in `apps/api/src/platform/auth/` on the versions pinned abov
 
 ## Phase 2: shopper accounts as built (roadmap task 22, API half)
 
-Code: `apps/api/src/modules/customers/`, `packages/contracts/src/shopper.ts`, migration `0015_shopper_accounts`. Tests: `apps/api/test/security/auth-shopper.test.ts` (the Issue 5 checks that need no cart or order, ported, plus more). The storefront pages are not built here.
+Code: `apps/api/src/modules/customers/`, order history and claiming in `apps/api/src/modules/checkout/` (`shopper-orders.controller.ts`, `order-claims.ts`), `packages/contracts/src/shopper.ts`, migrations `0015_shopper_accounts` and `0020_order_claim`. Tests: `apps/api/test/security/auth-shopper.test.ts` (the Issue 5 checks that need no cart or order, ported, plus more) and `apps/api/test/store/shopper-orders.test.ts` (claiming and order history). The storefront pages are in `apps/web/src/features/account`.
 
 | Method and path (store hosts) | Answer |
 | --- | --- |
@@ -223,6 +223,8 @@ Code: `apps/api/src/modules/customers/`, `packages/contracts/src/shopper.ts`, mi
 | `POST /api/v1/store/auth/verify` `{ email, code }` | 200 `{ customer }` and the `__Host-store_session` cookie; with `X-Client: native`, `{ customer, token }` and no cookie. 400 `INVALID_OR_EXPIRED_CODE`; 429 after ten tries in an hour |
 | `POST /api/v1/store/auth/logout` | 204, revokes the session and clears the cookie |
 | `GET`, `PATCH /api/v1/store/me` | the profile (`name` and `phone` can change); 401 without a session of this store |
+| `GET /api/v1/store/me/orders` | the shopper's orders at this store, newest first, cursor pagination (`limit` up to 50); 401 without a session |
+| `GET /api/v1/store/me/orders/{id}` | one of the shopper's orders; 404 for another customer's order, as for an id that does not exist |
 
 - **Tables.** `customer` (unique address per store, stored lower-case), `customer_session` (SHA-256 of the token) and `customer_token` (one sign-in code per address and store, replaced by each new one). All have forced RLS; only `app_user` has grants, without DELETE.
 - **Code storage.** HMAC-SHA256 of store id, row id and code. The key is derived from `BETTER_AUTH_SECRET` with its own label, so there is no new setting; rotating the secret voids live codes.
@@ -230,6 +232,8 @@ Code: `apps/api/src/modules/customers/`, `packages/contracts/src/shopper.ts`, mi
 - **Limits** are counted in `app.rate_limit`, keyed by keyed digests of the address or IP. The per-IP limit is across stores. Verifying has no per-IP limit of its own, as in the design.
 - **Origin check.** On `/api/v1/store/*` a cookie write must be same-origin with the store host of the request (before, the guard compared every route with the dashboard origin).
 - **For other modules** (`modules/customers/index.ts`): `ShopperSessions.identify(tenantId, req)` for routes guests may call (cart, checkout); `@ShopperRoute()` and `@CurrentShopper()` for account routes; `ShopperSignInHooks.register()` to claim guest orders or merge a cart inside the sign-in transaction.
+- **Claiming** (as built). The checkout module registers a sign-in hook (`OrderClaims`). Inside the sign-in transaction, after the code was checked, it sets `customer_id` on this store's orders that have no customer and the same email in any letter case. It filters by `tenant_id` as well as relying on row-level security, and never moves an order that already has a customer. Migration `0020_order_claim` grants `app_user` UPDATE on `order.customer_id`; besides that it can change only `status` and `updated_at` (0019), never what was bought or the address. A wrong code claims nothing.
+- **Order history** shows only orders whose `customer_id` is the shopper's, so guest orders appear after the sign-in that claims them. Both routes answer `Cache-Control: no-store`. The 30-day limit applies only to the emailed token link.
 - **Calling it from the web app.** The browser must call these routes on the store host itself. A server-side call has to pass the shopper's `Cookie`, `X-Forwarded-Host` and `X-Forwarded-For` on, and `Set-Cookie` back, or every shopper shares one IP limit.
 
-**Not built:** order history and claiming itself (there are no orders yet: task 23 adds `GET /store/me/orders` and registers the claim hook), saved addresses (`customer_address`), email change, shopper passwords, the api-host route with `X-Store-Id` for native apps, an audit of failed tries, and purging of old codes, sessions and counters.
+**Not built:** saved addresses (`customer_address`), email change, shopper passwords, the api-host route with `X-Store-Id` for native apps, an audit of failed tries, and purging of old codes, sessions and counters.

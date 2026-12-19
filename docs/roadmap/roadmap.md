@@ -70,7 +70,7 @@ Ship a smaller first product: a single-store install that one shop can run on it
 | 19 | Storefront pages: home with fixed sections, category, product, search, related products from the same category, sitemap and robots.txt per store host | 8.5 | 2 | partly | Medium |
 | 20 | Cart for guests and signed-in shoppers | 3 | 2 | partly | Medium |
 | 21 | Checkout: address, flat shipping rates, COD and bank transfer, stock check, order placed once (built: API, `/checkout` and confirmation page; see API conventions) | 6 | 2 | partly | High: money and stock |
-| 22 | Shopper accounts: email-code sign-in, order history, claiming guest orders | 4 | 2 | partly | High: account takeover |
+| 22 | Shopper accounts: email-code sign-in, order history, claiming guest orders (built: API, claim at sign-in, `/account/sign-in`, `/account`, order and profile pages; see [authentication](../security/authentication.md)) | 4 | 2 | yes | High: account takeover |
 | 23 | Orders in the dashboard: list, filters, detail, status changes, cancel with restock, tracking number and courier on the fulfilment, shown to the shopper (built: API, dashboard list and detail, shopper order page; see [API conventions](../api/conventions.md)) | 6 | 2 | partly | Medium |
 | 24 | Printable invoice | 1 | 2 | yes | Low |
 | 25 | Customers: list and detail (built: admin API and dashboard screens, read only; see [API conventions](../api/conventions.md)) | 2 | 2 | yes | Low |

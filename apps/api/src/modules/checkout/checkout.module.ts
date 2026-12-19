@@ -8,8 +8,13 @@ import { InventoryModule } from '../inventory/index.js';
 import { SettingsModule } from '../settings/index.js';
 import { CheckoutController } from './checkout.controller.js';
 import { CheckoutService } from './checkout.service.js';
+import { OrderClaims } from './order-claims.js';
+import { ShopperOrdersController } from './shopper-orders.controller.js';
 
-/** Turns a cart into an order. It calls the modules below it; nothing calls it. */
+/**
+ * Turns a cart into an order. It calls the modules below it; nothing calls it. It also shows
+ * shoppers their orders and claims guest orders at sign-in (task 22).
+ */
 @Module({
   imports: [
     CartModule,
@@ -19,7 +24,7 @@ import { CheckoutService } from './checkout.service.js';
     InventoryModule,
     SettingsModule,
   ],
-  controllers: [CheckoutController],
-  providers: [CheckoutService, RateLimitService],
+  controllers: [CheckoutController, ShopperOrdersController],
+  providers: [CheckoutService, OrderClaims, RateLimitService],
 })
 export class CheckoutModule {}

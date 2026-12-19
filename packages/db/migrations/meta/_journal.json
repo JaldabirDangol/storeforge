@@ -134,6 +134,13 @@
       "when": 1797671080000,
       "tag": "0019_orders_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797672080000,
+      "tag": "0020_order_claim",
+      "breakpoints": true
     }
   ]
 }
