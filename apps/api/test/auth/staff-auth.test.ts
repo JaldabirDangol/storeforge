@@ -455,3 +455,36 @@ describe('5. access without cookies, and CSRF', () => {
     expect(store.setCookies).toEqual([]);
   });
 });
+
+describe('6. the business a new session opens in', () => {
+  it('6a signing in opens the session in your business when you belong to only one', async () => {
+    // No set-active call: the dashboard makes none, so the session must start in the business.
+    const fresh = await env.signIn('alice@a.test');
+    const me = await env.call('GET', '/api/v1/admin/me', { cookie: fresh.cookie });
+    expect(me.status).toBe(200);
+    expect(me.body).toMatchObject({ business: { id: orgA, name: 'Shop A' }, role: 'owner' });
+    const orders = await env.call('GET', '/api/v1/admin/__test/orders', { cookie: fresh.cookie });
+    expect(orders.status).toBe(200);
+  });
+
+  it('6b a member of two businesses gets no business until they choose one', async () => {
+    const frank = await env.join(alice, 'frank@a.test', 'staff', orgA);
+    const inv = await env.invite(bob, 'frank@a.test', 'staff', orgB);
+    expect(inv.status).toBe(200);
+    const acc = await env.call('POST', '/api/v1/auth/organization/accept-invitation', {
+      cookie: frank.cookie,
+      body: { invitationId: inv.body.id },
+    });
+    expect(acc.status).toBe(200);
+    const fresh = await env.signIn('frank@a.test');
+    const me = await env.call('GET', '/api/v1/admin/me', { cookie: fresh.cookie });
+    expect(me.body).toMatchObject({ business: null, role: null, permissions: [] });
+    const pick = await env.call('POST', '/api/v1/auth/organization/set-active', {
+      cookie: fresh.cookie,
+      body: { organizationId: orgB },
+    });
+    expect(pick.status).toBe(200);
+    const after = await env.call('GET', '/api/v1/admin/me', { cookie: fresh.cookie });
+    expect(after.body).toMatchObject({ business: { id: orgB }, role: 'staff' });
+  });
+});
