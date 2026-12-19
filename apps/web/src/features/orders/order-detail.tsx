@@ -94,7 +94,14 @@ export function OrderDetail({ orderId, api: injected }: { orderId: string; api?:
       <PageHeader
         title={`Order #${order.number}`}
         description={`Placed ${shortDate(order.createdAt)}`}
-        actions={<Link to="/admin/orders">All orders</Link>}
+        actions={
+          <span className="flex flex-wrap items-center gap-4">
+            <Link to="/admin/orders/$orderId/invoice" params={{ orderId: order.id }}>
+              Print invoice
+            </Link>
+            <Link to="/admin/orders">All orders</Link>
+          </span>
+        }
       />
       <p className="flex flex-wrap gap-2">
         <FulfillmentBadge status={order.status} fulfillmentStatus={fulfillment?.status ?? null} />

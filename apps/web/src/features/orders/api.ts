@@ -5,6 +5,7 @@ import { toResult, type ApiResult, type Page, type StaffMe } from '../catalog/ap
 export type AdminOrder = components['schemas']['AdminOrder'];
 export type AdminOrderSummary = components['schemas']['AdminOrderSummary'];
 export type Shipment = components['schemas']['ShipmentDetails'];
+export type OrderInvoice = components['schemas']['OrderInvoice'];
 
 export interface OrderListParams {
   q?: string;
@@ -29,6 +30,11 @@ export interface OrdersApi {
   list(params: OrderListParams): Promise<ApiResult<Page<AdminOrderSummary>>>;
   get(id: string): Promise<ApiResult<AdminOrder>>;
   act(id: string, action: OrderAction): Promise<ApiResult<AdminOrder>>;
+}
+
+/** What the printable invoice page uses. Tests pass a fake with the same shape. */
+export interface InvoiceApi {
+  invoice(id: string): Promise<ApiResult<OrderInvoice>>;
 }
 
 /** Sentences for the codes only these screens can get; the rest come from the catalog's list. */
@@ -90,7 +96,25 @@ export function createOrdersApi(client: ApiClient): OrdersApi {
   };
 }
 
+export function createInvoiceApi(client: ApiClient): InvoiceApi {
+  return {
+    invoice: (id) =>
+      result(() => client.GET('/api/v1/admin/orders/{id}/invoice', { params: { path: { id } } })),
+  };
+}
+
 let browserApi: OrdersApi | undefined;
+let browserInvoice: InvoiceApi | undefined;
+
+export function browserInvoiceApi(): InvoiceApi {
+  browserInvoice ??= createInvoiceApi(
+    createApiClient({
+      baseUrl: window.location.origin,
+      fetch: (request) => globalThis.fetch(request),
+    }),
+  );
+  return browserInvoice;
+}
 
 export function browserOrdersApi(): OrdersApi {
   browserApi ??= createOrdersApi(

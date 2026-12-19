@@ -8,6 +8,14 @@ export const notFound = () =>
     detail: 'Order not found',
   });
 
+export const logoNotFound = () =>
+  new ProblemException({
+    status: 404,
+    code: 'NOT_FOUND',
+    title: 'Not Found',
+    detail: 'Logo not found',
+  });
+
 export const invalidState = (detail: string) =>
   new ProblemException({
     status: 409,

@@ -580,6 +580,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/orders/{id}/invoice': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The printable invoice: store details and the order as placed */
+    get: operations['Orders_invoice'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/orders/invoice-logo/{assetKey}/{file}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The store's uploaded logo, for the printable invoice */
+    get: operations['Orders_invoiceLogo'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/orders/{id}/confirm': {
     parameters: {
       query?: never;
@@ -1655,6 +1689,60 @@ export interface components {
         /** Format: date-time */
         createdAt: string;
       }[];
+    };
+    OrderInvoice: {
+      store: {
+        name: string;
+        email: string | null;
+        phone: string | null;
+        logoUrl: string | null;
+      };
+      timezone: string;
+      number: number;
+      /** Format: date-time */
+      placedAt: string;
+      /** @enum {string} */
+      status: 'pending' | 'confirmed' | 'fulfilled' | 'cancelled';
+      customer: {
+        name: string;
+        email: string;
+        phone: string;
+        province: string;
+        district: string;
+        municipality: string;
+        street: string;
+        landmark: string | null;
+      };
+      lines: {
+        productTitle: string;
+        variantLabel: string | null;
+        sku: string | null;
+        unitPrice: components['schemas']['Price'];
+        quantity: number;
+        lineTotal: components['schemas']['Price'];
+      }[];
+      subtotal: components['schemas']['Price'];
+      discount: {
+        code: string;
+        amount: components['schemas']['Price'];
+      } | null;
+      delivery: {
+        zoneName: string;
+        rateName: string;
+        price: components['schemas']['Price'];
+      };
+      total: components['schemas']['Price'];
+      payment: {
+        /** @enum {string} */
+        method: 'cod' | 'bank_transfer';
+        /** @enum {string} */
+        status: 'pending' | 'paid';
+        reference: string | null;
+        confirmedAt: string | null;
+      };
+      refund: {
+        amount: components['schemas']['Price'];
+      } | null;
     };
     ShipmentDetails: {
       courier?: string | null;
@@ -4752,6 +4840,123 @@ export interface operations {
         };
       };
       /** @description No such order in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Orders_invoice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The invoice */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrderInvoice'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such order in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Orders_invoiceLogo: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assetKey: string;
+        file: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The logo file */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'image/webp': string;
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not the current logo of this store */
       404: {
         headers: {
           [name: string]: unknown;
