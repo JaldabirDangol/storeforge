@@ -1,0 +1,57 @@
+import { Button } from '@storeforge/ui';
+import { Link, useRouter } from '@tanstack/react-router';
+import { useState } from 'react';
+import { signOut } from './account-client';
+
+const tab =
+  'inline-flex h-11 items-center border-b-2 border-transparent px-1 text-text-secondary no-underline hover:text-text-primary data-[status=active]:border-text-primary data-[status=active]:text-text-primary';
+
+/** Heading and links shared by the account pages. */
+export function AccountNav() {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function onSignOut() {
+    setBusy(true);
+    setFailed(false);
+    const reply = await signOut();
+    setBusy(false);
+    // A session that already ended is signed out too.
+    if (reply.ok || reply.status === 401) router.history.push('/');
+    else setFailed(true);
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold">Your account</h1>
+        <Button variant="quiet" loading={busy} onClick={() => void onSignOut()}>
+          Sign out
+        </Button>
+      </div>
+      {failed ? (
+        <p role="alert" className="text-danger">
+          Signing out did not work. Check your connection and try again.
+        </p>
+      ) : null}
+      <nav aria-label="Account" className="flex gap-6 border-b border-border">
+        <Link to="/account" activeOptions={{ exact: true }} className={tab}>
+          Orders
+        </Link>
+        <Link to="/account/profile" className={tab}>
+          Profile
+        </Link>
+      </nav>
+    </div>
+  );
+}
+
+/** Sends a shopper without a session to sign in, and back here afterwards. */
+export function useSignInRedirect() {
+  const router = useRouter();
+  return () => {
+    const here = router.state.location.pathname;
+    void router.navigate({ to: '/account/sign-in', search: { redirect: here }, replace: true });
+  };
+}

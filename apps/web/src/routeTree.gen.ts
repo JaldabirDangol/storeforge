@@ -16,6 +16,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as storeStoreRouteImport } from './routes/(store)/_store'
 import { Route as AdminAuthRouteImport } from './routes/admin/_auth'
 import { Route as AdminDashboardRouteImport } from './routes/admin/_dashboard'
+import { Route as AdminPrintRouteImport } from './routes/admin/_print'
 import { Route as storeStoreIndexRouteImport } from './routes/(store)/_store/index'
 import { Route as storeStoreCartRouteImport } from './routes/(store)/_store/cart'
 import { Route as storeStoreCheckoutRouteImport } from './routes/(store)/_store/checkout'
@@ -28,6 +29,9 @@ import { Route as AdminDashboardCategoriesRouteImport } from './routes/admin/_da
 import { Route as AdminDashboardDiscountsRouteImport } from './routes/admin/_dashboard/discounts'
 import { Route as AdminDashboardSettingsRouteImport } from './routes/admin/_dashboard/settings'
 import { Route as AdminDashboardStockRouteImport } from './routes/admin/_dashboard/stock'
+import { Route as storeStoreAccountIndexRouteImport } from './routes/(store)/_store/account/index'
+import { Route as storeStoreAccountProfileRouteImport } from './routes/(store)/_store/account/profile'
+import { Route as storeStoreAccountSignInRouteImport } from './routes/(store)/_store/account/sign-in'
 import { Route as storeStoreCSlugRouteImport } from './routes/(store)/_store/c.$slug'
 import { Route as storeStoreOrdersOrderIdRouteImport } from './routes/(store)/_store/orders.$orderId'
 import { Route as storeStorePSlugRouteImport } from './routes/(store)/_store/p.$slug'
@@ -39,6 +43,8 @@ import { Route as AdminDashboardOrdersOrderIdRouteImport } from './routes/admin/
 import { Route as AdminDashboardProductsIndexRouteImport } from './routes/admin/_dashboard/products/index'
 import { Route as AdminDashboardProductsProductIdRouteImport } from './routes/admin/_dashboard/products/$productId'
 import { Route as AdminDashboardProductsNewRouteImport } from './routes/admin/_dashboard/products/new'
+import { Route as storeStoreAccountOrdersOrderIdRouteImport } from './routes/(store)/_store/account/orders.$orderId'
+import { Route as AdminPrintOrdersOrderIdInvoiceRouteImport } from './routes/admin/_print/orders.$orderId.invoice'
 
 const AdminRouteRoute = AdminRouteRouteImport.update({
   id: '/admin',
@@ -70,6 +76,10 @@ const AdminAuthRoute = AdminAuthRouteImport.update({
 } as any)
 const AdminDashboardRoute = AdminDashboardRouteImport.update({
   id: '/_dashboard',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminPrintRoute = AdminPrintRouteImport.update({
+  id: '/_print',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const storeStoreIndexRoute = storeStoreIndexRouteImport.update({
@@ -132,6 +142,22 @@ const AdminDashboardStockRoute = AdminDashboardStockRouteImport.update({
   id: '/stock',
   path: '/stock',
   getParentRoute: () => AdminDashboardRoute,
+} as any)
+const storeStoreAccountIndexRoute = storeStoreAccountIndexRouteImport.update({
+  id: '/account/',
+  path: '/account/',
+  getParentRoute: () => storeStoreRoute,
+} as any)
+const storeStoreAccountProfileRoute =
+  storeStoreAccountProfileRouteImport.update({
+    id: '/account/profile',
+    path: '/account/profile',
+    getParentRoute: () => storeStoreRoute,
+  } as any)
+const storeStoreAccountSignInRoute = storeStoreAccountSignInRouteImport.update({
+  id: '/account/sign-in',
+  path: '/account/sign-in',
+  getParentRoute: () => storeStoreRoute,
 } as any)
 const storeStoreCSlugRoute = storeStoreCSlugRouteImport.update({
   id: '/c/$slug',
@@ -196,6 +222,18 @@ const AdminDashboardProductsNewRoute =
     path: '/products/new',
     getParentRoute: () => AdminDashboardRoute,
   } as any)
+const storeStoreAccountOrdersOrderIdRoute =
+  storeStoreAccountOrdersOrderIdRouteImport.update({
+    id: '/account/orders/$orderId',
+    path: '/account/orders/$orderId',
+    getParentRoute: () => storeStoreRoute,
+  } as any)
+const AdminPrintOrdersOrderIdInvoiceRoute =
+  AdminPrintOrdersOrderIdInvoiceRouteImport.update({
+    id: '/orders/$orderId/invoice',
+    path: '/orders/$orderId/invoice',
+    getParentRoute: () => AdminPrintRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteRouteWithChildren
@@ -214,6 +252,8 @@ export interface FileRoutesByFullPath {
   '/admin/settings': typeof AdminDashboardSettingsRoute
   '/admin/stock': typeof AdminDashboardStockRoute
   '/admin/': typeof AdminDashboardIndexRoute
+  '/account/profile': typeof storeStoreAccountProfileRoute
+  '/account/sign-in': typeof storeStoreAccountSignInRoute
   '/c/$slug': typeof storeStoreCSlugRoute
   '/orders/$orderId': typeof storeStoreOrdersOrderIdRoute
   '/p/$slug': typeof storeStorePSlugRoute
@@ -222,9 +262,12 @@ export interface FileRoutesByFullPath {
   '/admin/orders/$orderId': typeof AdminDashboardOrdersOrderIdRoute
   '/admin/products/$productId': typeof AdminDashboardProductsProductIdRoute
   '/admin/products/new': typeof AdminDashboardProductsNewRoute
+  '/account/': typeof storeStoreAccountIndexRoute
   '/admin/customers/': typeof AdminDashboardCustomersIndexRoute
   '/admin/orders/': typeof AdminDashboardOrdersIndexRoute
   '/admin/products/': typeof AdminDashboardProductsIndexRoute
+  '/account/orders/$orderId': typeof storeStoreAccountOrdersOrderIdRoute
+  '/admin/orders/$orderId/invoice': typeof AdminPrintOrdersOrderIdInvoiceRoute
 }
 export interface FileRoutesByTo {
   '/admin': typeof AdminDashboardIndexRoute
@@ -242,6 +285,8 @@ export interface FileRoutesByTo {
   '/admin/settings': typeof AdminDashboardSettingsRoute
   '/admin/stock': typeof AdminDashboardStockRoute
   '/': typeof storeStoreIndexRoute
+  '/account/profile': typeof storeStoreAccountProfileRoute
+  '/account/sign-in': typeof storeStoreAccountSignInRoute
   '/c/$slug': typeof storeStoreCSlugRoute
   '/orders/$orderId': typeof storeStoreOrdersOrderIdRoute
   '/p/$slug': typeof storeStorePSlugRoute
@@ -250,9 +295,12 @@ export interface FileRoutesByTo {
   '/admin/orders/$orderId': typeof AdminDashboardOrdersOrderIdRoute
   '/admin/products/$productId': typeof AdminDashboardProductsProductIdRoute
   '/admin/products/new': typeof AdminDashboardProductsNewRoute
+  '/account': typeof storeStoreAccountIndexRoute
   '/admin/customers': typeof AdminDashboardCustomersIndexRoute
   '/admin/orders': typeof AdminDashboardOrdersIndexRoute
   '/admin/products': typeof AdminDashboardProductsIndexRoute
+  '/account/orders/$orderId': typeof storeStoreAccountOrdersOrderIdRoute
+  '/admin/orders/$orderId/invoice': typeof AdminPrintOrdersOrderIdInvoiceRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -263,6 +311,7 @@ export interface FileRoutesById {
   '/(store)/_store': typeof storeStoreRouteWithChildren
   '/admin/_auth': typeof AdminAuthRouteWithChildren
   '/admin/_dashboard': typeof AdminDashboardRouteWithChildren
+  '/admin/_print': typeof AdminPrintRouteWithChildren
   '/(store)/_store/cart': typeof storeStoreCartRoute
   '/(store)/_store/checkout': typeof storeStoreCheckoutRoute
   '/(store)/_store/search': typeof storeStoreSearchRoute
@@ -275,6 +324,8 @@ export interface FileRoutesById {
   '/admin/_dashboard/stock': typeof AdminDashboardStockRoute
   '/(store)/_store/': typeof storeStoreIndexRoute
   '/admin/_dashboard/': typeof AdminDashboardIndexRoute
+  '/(store)/_store/account/profile': typeof storeStoreAccountProfileRoute
+  '/(store)/_store/account/sign-in': typeof storeStoreAccountSignInRoute
   '/(store)/_store/c/$slug': typeof storeStoreCSlugRoute
   '/(store)/_store/orders/$orderId': typeof storeStoreOrdersOrderIdRoute
   '/(store)/_store/p/$slug': typeof storeStorePSlugRoute
@@ -283,9 +334,12 @@ export interface FileRoutesById {
   '/admin/_dashboard/orders/$orderId': typeof AdminDashboardOrdersOrderIdRoute
   '/admin/_dashboard/products/$productId': typeof AdminDashboardProductsProductIdRoute
   '/admin/_dashboard/products/new': typeof AdminDashboardProductsNewRoute
+  '/(store)/_store/account/': typeof storeStoreAccountIndexRoute
   '/admin/_dashboard/customers/': typeof AdminDashboardCustomersIndexRoute
   '/admin/_dashboard/orders/': typeof AdminDashboardOrdersIndexRoute
   '/admin/_dashboard/products/': typeof AdminDashboardProductsIndexRoute
+  '/(store)/_store/account/orders/$orderId': typeof storeStoreAccountOrdersOrderIdRoute
+  '/admin/_print/orders/$orderId/invoice': typeof AdminPrintOrdersOrderIdInvoiceRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -306,6 +360,8 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/stock'
     | '/admin/'
+    | '/account/profile'
+    | '/account/sign-in'
     | '/c/$slug'
     | '/orders/$orderId'
     | '/p/$slug'
@@ -314,9 +370,12 @@ export interface FileRouteTypes {
     | '/admin/orders/$orderId'
     | '/admin/products/$productId'
     | '/admin/products/new'
+    | '/account/'
     | '/admin/customers/'
     | '/admin/orders/'
     | '/admin/products/'
+    | '/account/orders/$orderId'
+    | '/admin/orders/$orderId/invoice'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/admin'
@@ -334,6 +393,8 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/stock'
     | '/'
+    | '/account/profile'
+    | '/account/sign-in'
     | '/c/$slug'
     | '/orders/$orderId'
     | '/p/$slug'
@@ -342,9 +403,12 @@ export interface FileRouteTypes {
     | '/admin/orders/$orderId'
     | '/admin/products/$productId'
     | '/admin/products/new'
+    | '/account'
     | '/admin/customers'
     | '/admin/orders'
     | '/admin/products'
+    | '/account/orders/$orderId'
+    | '/admin/orders/$orderId/invoice'
   id:
     | '__root__'
     | '/admin'
@@ -354,6 +418,7 @@ export interface FileRouteTypes {
     | '/(store)/_store'
     | '/admin/_auth'
     | '/admin/_dashboard'
+    | '/admin/_print'
     | '/(store)/_store/cart'
     | '/(store)/_store/checkout'
     | '/(store)/_store/search'
@@ -366,6 +431,8 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/stock'
     | '/(store)/_store/'
     | '/admin/_dashboard/'
+    | '/(store)/_store/account/profile'
+    | '/(store)/_store/account/sign-in'
     | '/(store)/_store/c/$slug'
     | '/(store)/_store/orders/$orderId'
     | '/(store)/_store/p/$slug'
@@ -374,9 +441,12 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/orders/$orderId'
     | '/admin/_dashboard/products/$productId'
     | '/admin/_dashboard/products/new'
+    | '/(store)/_store/account/'
     | '/admin/_dashboard/customers/'
     | '/admin/_dashboard/orders/'
     | '/admin/_dashboard/products/'
+    | '/(store)/_store/account/orders/$orderId'
+    | '/admin/_print/orders/$orderId/invoice'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -436,6 +506,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/admin'
       preLoaderRoute: typeof AdminDashboardRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/_print': {
+      id: '/admin/_print'
+      path: ''
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminPrintRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/(store)/_store/': {
@@ -522,6 +599,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardStockRouteImport
       parentRoute: typeof AdminDashboardRoute
     }
+    '/(store)/_store/account/': {
+      id: '/(store)/_store/account/'
+      path: '/account'
+      fullPath: '/account/'
+      preLoaderRoute: typeof storeStoreAccountIndexRouteImport
+      parentRoute: typeof storeStoreRoute
+    }
+    '/(store)/_store/account/profile': {
+      id: '/(store)/_store/account/profile'
+      path: '/account/profile'
+      fullPath: '/account/profile'
+      preLoaderRoute: typeof storeStoreAccountProfileRouteImport
+      parentRoute: typeof storeStoreRoute
+    }
+    '/(store)/_store/account/sign-in': {
+      id: '/(store)/_store/account/sign-in'
+      path: '/account/sign-in'
+      fullPath: '/account/sign-in'
+      preLoaderRoute: typeof storeStoreAccountSignInRouteImport
+      parentRoute: typeof storeStoreRoute
+    }
     '/(store)/_store/c/$slug': {
       id: '/(store)/_store/c/$slug'
       path: '/c/$slug'
@@ -599,6 +697,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardProductsNewRouteImport
       parentRoute: typeof AdminDashboardRoute
     }
+    '/(store)/_store/account/orders/$orderId': {
+      id: '/(store)/_store/account/orders/$orderId'
+      path: '/account/orders/$orderId'
+      fullPath: '/account/orders/$orderId'
+      preLoaderRoute: typeof storeStoreAccountOrdersOrderIdRouteImport
+      parentRoute: typeof storeStoreRoute
+    }
+    '/admin/_print/orders/$orderId/invoice': {
+      id: '/admin/_print/orders/$orderId/invoice'
+      path: '/orders/$orderId/invoice'
+      fullPath: '/admin/orders/$orderId/invoice'
+      preLoaderRoute: typeof AdminPrintOrdersOrderIdInvoiceRouteImport
+      parentRoute: typeof AdminPrintRoute
+    }
   }
 }
 
@@ -656,14 +768,28 @@ const AdminDashboardRouteWithChildren = AdminDashboardRoute._addFileChildren(
   AdminDashboardRouteChildren,
 )
 
+interface AdminPrintRouteChildren {
+  AdminPrintOrdersOrderIdInvoiceRoute: typeof AdminPrintOrdersOrderIdInvoiceRoute
+}
+
+const AdminPrintRouteChildren: AdminPrintRouteChildren = {
+  AdminPrintOrdersOrderIdInvoiceRoute: AdminPrintOrdersOrderIdInvoiceRoute,
+}
+
+const AdminPrintRouteWithChildren = AdminPrintRoute._addFileChildren(
+  AdminPrintRouteChildren,
+)
+
 interface AdminRouteRouteChildren {
   AdminAuthRoute: typeof AdminAuthRouteWithChildren
   AdminDashboardRoute: typeof AdminDashboardRouteWithChildren
+  AdminPrintRoute: typeof AdminPrintRouteWithChildren
 }
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminAuthRoute: AdminAuthRouteWithChildren,
   AdminDashboardRoute: AdminDashboardRouteWithChildren,
+  AdminPrintRoute: AdminPrintRouteWithChildren,
 }
 
 const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
@@ -675,9 +801,13 @@ interface storeStoreRouteChildren {
   storeStoreCheckoutRoute: typeof storeStoreCheckoutRoute
   storeStoreSearchRoute: typeof storeStoreSearchRoute
   storeStoreIndexRoute: typeof storeStoreIndexRoute
+  storeStoreAccountProfileRoute: typeof storeStoreAccountProfileRoute
+  storeStoreAccountSignInRoute: typeof storeStoreAccountSignInRoute
   storeStoreCSlugRoute: typeof storeStoreCSlugRoute
   storeStoreOrdersOrderIdRoute: typeof storeStoreOrdersOrderIdRoute
   storeStorePSlugRoute: typeof storeStorePSlugRoute
+  storeStoreAccountIndexRoute: typeof storeStoreAccountIndexRoute
+  storeStoreAccountOrdersOrderIdRoute: typeof storeStoreAccountOrdersOrderIdRoute
 }
 
 const storeStoreRouteChildren: storeStoreRouteChildren = {
@@ -685,9 +815,13 @@ const storeStoreRouteChildren: storeStoreRouteChildren = {
   storeStoreCheckoutRoute: storeStoreCheckoutRoute,
   storeStoreSearchRoute: storeStoreSearchRoute,
   storeStoreIndexRoute: storeStoreIndexRoute,
+  storeStoreAccountProfileRoute: storeStoreAccountProfileRoute,
+  storeStoreAccountSignInRoute: storeStoreAccountSignInRoute,
   storeStoreCSlugRoute: storeStoreCSlugRoute,
   storeStoreOrdersOrderIdRoute: storeStoreOrdersOrderIdRoute,
   storeStorePSlugRoute: storeStorePSlugRoute,
+  storeStoreAccountIndexRoute: storeStoreAccountIndexRoute,
+  storeStoreAccountOrdersOrderIdRoute: storeStoreAccountOrdersOrderIdRoute,
 }
 
 const storeStoreRouteWithChildren = storeStoreRoute._addFileChildren(

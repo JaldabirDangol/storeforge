@@ -4,6 +4,9 @@ import type {
   CheckoutQuoteRequest,
   CheckoutRequest,
   CheckoutResult,
+  Page,
+  ShopperOrderListQuery,
+  ShopperOrderSummary,
   StoreOrder,
 } from '@storeforge/contracts';
 import {
@@ -22,10 +25,12 @@ import {
   type TenantDb,
   type TenantTx,
 } from '@storeforge/db';
-import { and, asc, eq, gt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm';
 import { createHash, randomBytes } from 'node:crypto';
 import type pg from 'pg';
+import { z } from 'zod';
 import { PG_POOL } from '../../platform/db/index.js';
+import { buildPage, cursorCodec } from '../../platform/http/index.js';
 import { CartService } from '../cart/index.js';
 import { CatalogService } from '../catalog/index.js';
 import type { Shopper } from '../customers/index.js';
@@ -45,6 +50,11 @@ const sha256 = (value: string) => createHash('sha256').update(value).digest('hex
 export function orderStatusUrl(storeOrigin: string, orderId: string, accessToken: string): string {
   return `${storeOrigin}/orders/${encodeURIComponent(orderId)}#${accessToken}`;
 }
+
+// Numbers are unique per store and only grow, so they are the whole keyset.
+const shopperCursors = cursorCodec('store.me.orders', z.int32());
+
+type OrderRow = typeof order.$inferSelect;
 
 /** The only orchestrator: cart, catalog, delivery, discounts and stock become one order. */
 @Injectable()
@@ -280,63 +290,139 @@ export class CheckoutService {
           ),
         );
       if (!row) throw problems.orderNotFound();
-      const lines = await tx
-        .select()
-        .from(orderLine)
-        .where(eq(orderLine.orderId, orderId))
-        .orderBy(asc(orderLine.position));
-      const [paid] = await tx.select().from(payment).where(eq(payment.orderId, orderId));
-      const [shipment] = await tx
-        .select()
-        .from(fulfillment)
-        .where(eq(fulfillment.orderId, orderId));
-      const money = (amount: number) => ({ amount, currency: row.currency });
-      return {
+      return this.storeOrder(tx, row);
+    });
+  }
+
+  /** The signed-in shopper's orders at this store, newest first. */
+  async shopperOrders(
+    shopper: Shopper,
+    query: ShopperOrderListQuery,
+  ): Promise<Page<ShopperOrderSummary>> {
+    const after = shopperCursors.decode(query.cursor);
+    const { rows, items } = await this.tenantDb.run({ tenantId: shopper.tenantId }, async (tx) => {
+      const rows = await tx
+        .select({ row: order, paid: payment, shipped: fulfillment.status })
+        .from(order)
+        .innerJoin(payment, eq(payment.orderId, order.id))
+        .leftJoin(fulfillment, eq(fulfillment.orderId, order.id))
+        .where(
+          and(
+            eq(order.tenantId, shopper.tenantId),
+            eq(order.customerId, shopper.customerId),
+            after === undefined ? undefined : lt(order.number, after),
+          ),
+        )
+        .orderBy(desc(order.number))
+        .limit(query.limit + 1);
+      const ids = rows.map((r) => r.row.id);
+      const items: { orderId: string; count: number }[] =
+        ids.length === 0
+          ? []
+          : await tx
+              .select({
+                orderId: orderLine.orderId,
+                count: sql<number>`sum(${orderLine.quantity})::int`.mapWith(Number),
+              })
+              .from(orderLine)
+              .where(inArray(orderLine.orderId, ids))
+              .groupBy(orderLine.orderId);
+      return { rows, items };
+    });
+    const counts = new Map(items.map((i) => [i.orderId, i.count] as const));
+    const page = buildPage(rows, query.limit, (r) => r.row.number, shopperCursors);
+    return {
+      page: page.page,
+      data: page.data.map(({ row, paid, shipped }) => ({
         id: row.id,
         number: row.number,
         status: row.status,
         createdAt: row.createdAt.toISOString(),
-        email: row.email,
-        name: row.name,
-        phone: row.phone,
-        province: row.province,
-        district: row.district,
-        municipality: row.municipality,
-        street: row.street,
-        landmark: row.landmark,
-        lines: lines.map((l) => ({
-          productTitle: l.productTitle,
-          variantLabel: l.variantLabel,
-          unitPrice: money(l.unitPrice),
-          quantity: l.quantity,
-          lineTotal: money(l.lineTotal),
-        })),
-        subtotal: money(row.subtotal),
-        discount: row.discountCode
-          ? { code: row.discountCode, amount: money(row.discountAmount) }
-          : null,
-        delivery: {
-          zoneName: row.deliveryZoneName,
-          rateName: row.deliveryRateName,
-          price: money(row.deliveryAmount),
-        },
-        total: money(row.total),
-        fulfillment: shipment
-          ? {
-              status: shipment.status,
-              courier: shipment.courier,
-              trackingNumber: shipment.trackingNumber,
-              shippedAt: shipment.shippedAt.toISOString(),
-              deliveredAt: shipment.deliveredAt?.toISOString() ?? null,
-            }
-          : null,
-        payment: {
-          method: paid!.method,
-          status: paid!.status,
-          instructions: paid!.instructions,
-        },
-      };
+        fulfillmentStatus: shipped,
+        paymentMethod: paid.method,
+        paymentStatus: paid.status,
+        itemCount: counts.get(row.id) ?? 0,
+        total: { amount: row.total, currency: row.currency },
+      })),
+    };
+  }
+
+  /**
+   * One of the signed-in shopper's orders. Another customer's order looks like one that does not
+   * exist. No 30-day limit: that is only for the emailed link.
+   */
+  async shopperOrder(shopper: Shopper, orderId: string): Promise<StoreOrder> {
+    return this.tenantDb.run({ tenantId: shopper.tenantId }, async (tx) => {
+      const [row] = await tx
+        .select()
+        .from(order)
+        .where(
+          and(
+            eq(order.tenantId, shopper.tenantId),
+            eq(order.id, orderId),
+            eq(order.customerId, shopper.customerId),
+          ),
+        );
+      if (!row) throw problems.orderNotFound();
+      return this.storeOrder(tx, row);
     });
+  }
+
+  /** An order as the shopper sees it, with its lines, payment and shipment. */
+  private async storeOrder(tx: TenantTx, row: OrderRow): Promise<StoreOrder> {
+    const lines = await tx
+      .select()
+      .from(orderLine)
+      .where(eq(orderLine.orderId, row.id))
+      .orderBy(asc(orderLine.position));
+    const [paid] = await tx.select().from(payment).where(eq(payment.orderId, row.id));
+    const [shipment] = await tx.select().from(fulfillment).where(eq(fulfillment.orderId, row.id));
+    const money = (amount: number) => ({ amount, currency: row.currency });
+    return {
+      id: row.id,
+      number: row.number,
+      status: row.status,
+      createdAt: row.createdAt.toISOString(),
+      email: row.email,
+      name: row.name,
+      phone: row.phone,
+      province: row.province,
+      district: row.district,
+      municipality: row.municipality,
+      street: row.street,
+      landmark: row.landmark,
+      lines: lines.map((l) => ({
+        productTitle: l.productTitle,
+        variantLabel: l.variantLabel,
+        unitPrice: money(l.unitPrice),
+        quantity: l.quantity,
+        lineTotal: money(l.lineTotal),
+      })),
+      subtotal: money(row.subtotal),
+      discount: row.discountCode
+        ? { code: row.discountCode, amount: money(row.discountAmount) }
+        : null,
+      delivery: {
+        zoneName: row.deliveryZoneName,
+        rateName: row.deliveryRateName,
+        price: money(row.deliveryAmount),
+      },
+      total: money(row.total),
+      fulfillment: shipment
+        ? {
+            status: shipment.status,
+            courier: shipment.courier,
+            trackingNumber: shipment.trackingNumber,
+            shippedAt: shipment.shippedAt.toISOString(),
+            deliveredAt: shipment.deliveredAt?.toISOString() ?? null,
+          }
+        : null,
+      payment: {
+        method: paid!.method,
+        status: paid!.status,
+        instructions: paid!.instructions,
+      },
+    };
   }
 
   private async currency(tx: TenantTx): Promise<string> {

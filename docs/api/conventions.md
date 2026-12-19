@@ -207,7 +207,7 @@ Code: `apps/api/src/modules/cart`, contracts in `packages/contracts/src/cart.ts`
 
 ### Shopper accounts (as built, Phase 2, task 22)
 
-`POST /store/auth/code`, `/verify`, `/logout` and `GET`, `PATCH /store/me`, described in [authentication.md](../security/authentication.md#phase-2-shopper-accounts-as-built-roadmap-task-22-api-half). A wrong, used, replaced or expired code is one 400 `INVALID_OR_EXPIRED_CODE`; limits answer 429 `RATE_LIMITED` with `Retry-After`. No `Idempotency-Key` is needed.
+`POST /store/auth/code`, `/verify`, `/logout`, `GET`, `PATCH /store/me` and `GET /store/me/orders` (see Checkout below), described in [authentication.md](../security/authentication.md#phase-2-shopper-accounts-as-built-roadmap-task-22-api-half). A wrong, used, replaced or expired code is one 400 `INVALID_OR_EXPIRED_CODE`; limits answer 429 `RATE_LIMITED` with `Retry-After`. No `Idempotency-Key` is needed.
 
 ### Discount codes (as built, Phase 2, task 29)
 
@@ -251,17 +251,20 @@ Code: `apps/api/src/modules/checkout`, contracts in `packages/contracts/src/chec
 | `POST /store/checkout/quote` | `{ province?, district?, rateId?, discountCode? }`; lines, delivery options, discount (or `discountError`), total, payment methods. Writes nothing |
 | `POST /store/checkout` | `Idempotency-Key` required; address, `rateId`, `paymentMethod` (`cod`, `bank_transfer`), `discountCode?`, `expectedTotal?`; 201 `{ orderId, number, accessToken }` |
 | `GET /store/orders/{orderId}` | token in the `X-Order-Token` header, valid 30 days; a wrong token or another store's order is 404 |
+| `GET /store/me/orders` | signed-in shopper (task 22): their orders at this store, newest first, cursor pagination (`limit` up to 50). Each row: number, statuses, payment, `itemCount`, total |
+| `GET /store/me/orders/{id}` | signed-in shopper: one of their orders, as the token route answers it. Another customer's order is 404. No 30-day limit |
 
 - **One transaction** locks the cart, re-prices it, takes stock, takes the next order number of the store, writes `order`, `order_line`, `payment` (status `pending`) and the discount redemption, empties the cart, writes the `order.place` audit row (no personal data) and completes the idempotency key. So a retry cannot place a second order, even after a crash.
 - **Money.** The server computes every amount; unknown body fields are 422. `expectedTotal` only refuses (409 `PRICE_CHANGED`). A discount applies to items, never delivery.
 - **Delivery.** Zones naming the district apply; else those naming the province; else those with no regions. Names match ignoring case. Bank transfer is offered only when the store has instructions.
 - **Errors:** 409 `CART_EMPTY`, `ITEM_UNAVAILABLE`, `INSUFFICIENT_STOCK`, `PRICE_CHANGED`; 422 `DELIVERY_UNAVAILABLE`, `PAYMENT_UNAVAILABLE`, `EMAIL_REQUIRED` (guest), `DISCOUNT_NOT_APPLICABLE`.
 - **Limits** (429 with `Retry-After`), per client address and store: 120 quotes a minute, 20 code tries per 10 minutes, 20 orders per 10 minutes, 60 order views a minute. Cash on delivery: 5 orders a day per phone number and store.
-- **Planned, not built:** the outbox row (task 26), claiming guest orders at sign-in (task 22 hook), the token link in email, district dropdowns. The stored idempotency response holds the access token for 24 hours.
+- **Claiming.** A shopper's code sign-in gives them this store's guest orders with the same email in any letter case (`OrderClaims`, a sign-in hook). An order that has a customer is never moved. Migration `0020_order_claim` lets the api change `customer_id` of an order.
+- **Planned, not built:** the outbox row (task 26), the token link in email, district dropdowns. The stored idempotency response holds the access token for 24 hours.
 
 ### Order management (as built, Phase 2, task 23)
 
-Code: `apps/api/src/modules/orders`, contracts in `packages/contracts/src/orders.ts`, dashboard `/admin/orders`. Migration `0019_orders_admin` adds `order_event` (append-only), `fulfillment` and `refund`, and lets the api change only the status columns of `order` and `payment`.
+Code: `apps/api/src/modules/orders`, contracts in `packages/contracts/src/orders.ts`, dashboard `/admin/orders`. Migration `0019_orders_admin` adds `order_event` (append-only), `fulfillment` and `refund`, and lets the api change only the status columns of `order` and `payment` (`0020_order_claim` adds `order.customer_id`, for claiming at sign-in).
 
 | Endpoint | Permission | Behaviour |
 | --- | --- | --- |
@@ -277,7 +280,21 @@ Code: `apps/api/src/modules/orders`, contracts in `packages/contracts/src/orders
 
 - An action the order's state does not allow is 409 `INVALID_ORDER_STATE`. Every change locks the order row, so concurrent requests run in turn and a cancel restocks once. The change, its `order_event` and its audit row are one transaction.
 - The shopper's order page shows the delivery state, courier, tracking number and whether payment was received.
-- **Not built:** emails (task 26), invoice (24), returns and paying out refunds, bulk actions, label printing, tab counts, the separate verify-payment sheet. Shipping is not blocked while a bank transfer is unpaid. Orders placed before 0019 have no `placed` history entry.
+- **Not built:** emails (task 26), returns and paying out refunds, bulk actions, label printing, tab counts, the separate verify-payment sheet. Shipping is not blocked while a bank transfer is unpaid. Orders placed before 0019 have no `placed` history entry.
+
+### Printable invoice (as built, Phase 2, task 24)
+
+Code: `OrdersService.invoice` in `apps/api/src/modules/orders`, contract `OrderInvoice` in `packages/contracts/src/orders.ts`, page `apps/web/src/features/orders/invoice.tsx` at `/admin/orders/{id}/invoice` (linked as "Print invoice" from the order page).
+
+| Endpoint | Permission | Behaviour |
+| --- | --- | --- |
+| `GET /admin/orders/{id}/invoice` | `orders:read` | store name, contact email and phone, logo URL and time zone, with the order's own snapshot: number, date, status, customer and address, lines, subtotal, discount, delivery, total, payment state and any refund due. No history or staff notes. Another store's order is 404 |
+| `GET /admin/orders/invoice-logo/{assetKey}/{file}` | `orders:read` | the store's current uploaded logo (`private, max-age=3600`), so staff who cannot open settings still see it; any other asset is 404 |
+
+- Store details and the order are read in one transaction. Prices and titles come from `order_line`, so renaming or repricing a product later does not change an invoice.
+- The page is an A4 sheet (`@page size: A4`, 14 mm margins) without the dashboard sidebar, always in light colours, dated in the store's time zone. Print uses the browser's print dialog, which can also save a PDF; the worker does not generate invoice PDFs yet.
+- A cancelled order prints with a "Cancelled" line. An https logo is shown as is; a logo given as a store-host path is not shown on the dashboard host.
+- **Not built:** a shopper-facing invoice (the shopper's order page already shows the same figures), a business tax number (PAN or VAT) on the invoice, separate invoice numbers, and stored PDF copies.
 
 ### Storefront pages (as built, Phase 2, task 19)
 

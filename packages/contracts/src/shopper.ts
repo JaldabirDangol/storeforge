@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { Price } from './catalog.js';
+import { FulfillmentStatus, PaymentMethod } from './checkout.js';
+import { PageQuery, pageOf } from './pagination.js';
 
 /**
  * Shopper accounts on the storefront: `/api/v1/store/auth/*` and `/api/v1/store/me`
@@ -64,3 +67,32 @@ export const ShopperProfileUpdate = z
   })
   .meta({ id: 'ShopperProfileUpdate' });
 export type ShopperProfileUpdate = z.infer<typeof ShopperProfileUpdate>;
+
+/**
+ * Order history (`GET /api/v1/store/me/orders`): the signed-in shopper's orders at this store,
+ * newest first, including guest orders claimed at sign-in. One order in full is
+ * `GET /api/v1/store/me/orders/{id}`, answered as a `StoreOrder`.
+ */
+export const ShopperOrderListQuery = PageQuery.extend({
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type ShopperOrderListQuery = z.infer<typeof ShopperOrderListQuery>;
+
+export const ShopperOrderSummary = z
+  .object({
+    id: z.uuid(),
+    number: z.number().int(),
+    status: z.enum(['pending', 'confirmed', 'fulfilled', 'cancelled']),
+    createdAt: z.iso.datetime(),
+    /** Null until the parcel is handed to the courier. */
+    fulfillmentStatus: FulfillmentStatus.nullable(),
+    paymentMethod: PaymentMethod,
+    paymentStatus: z.enum(['pending', 'paid']),
+    itemCount: z.number().int(),
+    total: Price,
+  })
+  .meta({ id: 'ShopperOrderSummary' });
+export type ShopperOrderSummary = z.infer<typeof ShopperOrderSummary>;
+
+export const ShopperOrderPage = pageOf(ShopperOrderSummary).meta({ id: 'ShopperOrderPage' });
+export type ShopperOrderPage = z.infer<typeof ShopperOrderPage>;

@@ -179,6 +179,21 @@ Code: `apps/web/src/features/catalog/product-images.tsx`, `features/stock` and `
 | Stock `/admin/stock` | Every variant, search by name or SKU, one product from the editor's "See and adjust stock" link, add, remove or set a counted total with reason and note, history per variant; open to staff | No low-stock filter or thresholds, no bulk edit; history names "You", "A team member" or "Automatic" because the API sends only the user id |
 | Settings `/admin/settings` | One page: business details, promo line, returns link, social links, bank transfer instructions, logo, brand colour with light and dark preview and contrast, heading font, delivery zones and flat rates | Not split into sub-pages; no team, payment method switches, notifications, delivery time or free-delivery threshold (no API). The font preview uses the device's fonts because the web app does not serve the faces yet |
 
+### Built so far: overview key figures (roadmap task 27)
+
+Code: `apps/web/src/features/overview` (tiles), `apps/api/src/modules/orders/sales-overview.service.ts` (`GET /api/v1/admin/overview/sales`, permission `orders:read`). Covered by component tests with a fake API and integration tests against PostgreSQL; not yet through the visual review process, in a real browser or on a phone.
+
+| Figure | How it is counted |
+| --- | --- |
+| Revenue | Sum of order totals (after discount, with delivery) for orders placed in the last 30 days (today and the 29 days before, in the store's time zone), paid or not. Compared with the 30 days before. |
+| Orders | Number of those orders. |
+| Average order | Revenue divided by orders, rounded half up to a whole paisa. |
+| Cash still to collect | Cash on delivery not yet marked received, whenever the order was placed, with how many of those orders are with a courier (shipped or delivered). |
+
+Cancelled orders never count, and orders in a currency other than the store's are left out. The same days in the orders list (From and To set to the period, cancelled orders left out) give the same revenue and order count; an integration test checks this.
+
+Differs from the table above: only the four figures are built. "Needs attention", the revenue chart and recent orders are not; the placeholder for "Needs attention" stays. The mockup's courier payout line has no data behind it and is left out.
+
 ### Release (Phase 3)
 
 | Screen | Layout concept | Phase (task) |

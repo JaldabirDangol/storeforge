@@ -4,6 +4,7 @@ import type {
   AdminOrderListQuery,
   AdminOrderSummary,
   ConfirmPaymentRequest,
+  OrderInvoice,
   Page,
   ShipmentDetails,
 } from '@storeforge/contracts';
@@ -31,6 +32,7 @@ import { buildPage, cursorCodec } from '../../platform/http/index.js';
 import { DiscountsService } from '../discounts/index.js';
 import { InventoryService } from '../inventory/index.js';
 import { queueOrderMail } from '../notifications/index.js';
+import { SettingsService, type LogoAsset } from '../settings/index.js';
 import * as problems from './problems.js';
 
 // Numbers are unique per store and only grow, so they are the whole keyset.
@@ -59,6 +61,7 @@ export class OrdersService {
     @Inject(PG_POOL) pool: pg.Pool,
     private readonly inventory: InventoryService,
     private readonly discounts: DiscountsService,
+    private readonly settings: SettingsService,
   ) {
     this.tenantDb = createTenantDb(pool);
   }
@@ -126,6 +129,57 @@ export class OrdersService {
 
   get(ctx: TenantContextOf, id: string): Promise<AdminOrder> {
     return this.tenantDb.run(ctx, (tx) => this.detail(tx, id));
+  }
+
+  /**
+   * The invoice for one order: the store's details and the order's own snapshot, read in one
+   * transaction so the two agree. Another store's order is a 404 like every other route.
+   */
+  invoice(ctx: TenantContextOf, id: string): Promise<OrderInvoice> {
+    return this.tenantDb.run(ctx, async (tx) => {
+      const o = await this.detail(tx, id);
+      const store = await this.settings.invoiceStore(tx);
+      const logo = store.logo;
+      return {
+        store: {
+          name: store.name,
+          email: store.email,
+          phone: store.phone,
+          logoUrl: !logo ? null : 'url' in logo ? logo.url : invoiceLogoPath(logo.asset),
+        },
+        timezone: store.timezone,
+        number: o.number,
+        placedAt: o.createdAt,
+        status: o.status,
+        customer: {
+          name: o.name,
+          email: o.email,
+          phone: o.phone,
+          province: o.province,
+          district: o.district,
+          municipality: o.municipality,
+          street: o.street,
+          landmark: o.landmark,
+        },
+        lines: o.lines,
+        subtotal: o.subtotal,
+        discount: o.discount,
+        delivery: o.delivery,
+        total: o.total,
+        payment: {
+          method: o.payment.method,
+          status: o.payment.status,
+          reference: o.payment.reference,
+          confirmedAt: o.payment.confirmedAt,
+        },
+        refund: o.refund ? { amount: o.refund.amount } : null,
+      };
+    });
+  }
+
+  /** The store's current uploaded logo for the invoice, if `asset` names it. */
+  invoiceLogo(ctx: TenantContextOf, asset: LogoAsset) {
+    return this.settings.openLogo(ctx.tenantId, asset);
   }
 
   confirm(ctx: TenantContextOf, id: string): Promise<AdminOrder> {
@@ -402,6 +456,10 @@ export class OrdersService {
     };
   }
 }
+
+/** Where the invoice reads an uploaded logo: under orders, so `orders:read` is enough. */
+export const invoiceLogoPath = ({ assetKey, file }: LogoAsset) =>
+  `/api/v1/admin/orders/invoice-logo/${assetKey}/${file}`;
 
 /** By order number (`1042` or `#1042`), or part of the name, email or phone. */
 function search(q: string): SQL | undefined {

@@ -58,6 +58,19 @@ function toSettings(row: SettingsRow): StoreSettings {
   };
 }
 
+/**
+ * What an order invoice shows of the store (task 24): its name, public contact details, time zone
+ * and logo. An uploaded logo is named by its asset so the orders module can serve it to staff who
+ * may read orders but not settings; an https logo is passed as is; anything else is no logo.
+ */
+export interface InvoiceStore {
+  name: string;
+  email: string | null;
+  phone: string | null;
+  timezone: string;
+  logo: { asset: LogoAsset } | { url: string } | null;
+}
+
 /** What the public storefront endpoint needs from the theme (never any other setting). */
 export interface PublicTheme {
   logoUrl: string | null;
@@ -151,6 +164,22 @@ export class SettingsService {
       await this.discard(key);
       throw err;
     }
+  }
+
+  /** The store details an invoice prints, read in the caller's transaction (RLS scopes it). */
+  async invoiceStore(tx: TenantTx): Promise<InvoiceStore> {
+    const [settings] = await tx.select().from(tenantSettings);
+    if (!settings) throw conflict('STORE_NOT_CONFIGURED', 'The store has no settings yet');
+    const [theme] = await tx.select({ logoRef: storefrontTheme.logoRef }).from(storefrontTheme);
+    const ref = theme?.logoRef ?? null;
+    const asset = parseLogoRef(ref);
+    return {
+      name: settings.storeName,
+      email: settings.contactEmail,
+      phone: settings.contactPhone,
+      timezone: settings.timezone,
+      logo: asset ? { asset } : ref?.startsWith('https://') ? { url: ref } : null,
+    };
   }
 
   /** The current uploaded logo of `tenantId`, if `asset` names it; anything else is null. */
