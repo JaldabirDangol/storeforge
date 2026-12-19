@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 import { requestContextOf } from '../http/request-context.js';
+import { redactText } from './redact.js';
 
 const logger = new Logger('HTTP');
 
@@ -20,7 +21,8 @@ export function accessLogMiddleware(req: Request, res: Response, next: NextFunct
     const entry = {
       msg: 'request completed',
       method: req.method,
-      path,
+      // Some paths carry a one-time token (the reset-password link).
+      path: redactText(path),
       statusCode: res.statusCode,
       durationMs: Number((process.hrtime.bigint() - started) / 1000n) / 1000,
       requestId: ctx.requestId,

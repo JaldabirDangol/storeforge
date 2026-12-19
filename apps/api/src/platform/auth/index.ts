@@ -1,7 +1,7 @@
 export { roleHasPermissions, permissionsOf } from './access-control.js';
 export { StaffAuthCoreModule, StaffAuthModule, dashboardHostOnly } from './auth.module.js';
+export { ACCOUNT_SIGN_IN_LIMIT, STAFF_DEVICE_COOKIE } from './sign-in-throttle.js';
 export {
-  ACCOUNT_SIGN_IN_LIMIT,
   AUTH_BASE_PATH,
   AUTH_RATE_LIMITS,
   STAFF_SESSION_COOKIE,

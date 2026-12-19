@@ -1,10 +1,14 @@
+import { setAuditIpSource } from '@storeforge/db';
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { isIP } from 'node:net';
 import type { NextFunction, Request, Response } from 'express';
 import { requestIdOf } from './request-id.js';
 
 /** Per-request facts that log lines and request-scoped platform code need. */
 export interface RequestContext {
   readonly requestId: string;
+  /** The client address, as far as the trusted proxy chain tells it (`trust proxy`). */
+  readonly ip?: string | undefined;
   /** Set by the tenancy layer once it has resolved and checked the tenant. */
   tenantId?: string;
   /** The acting staff user, when there is one. */
@@ -15,10 +19,16 @@ const storage = new AsyncLocalStorage<RequestContext>();
 const CONTEXT = Symbol('storeforge.requestContext');
 type RequestWithContext = Request & { [CONTEXT]?: RequestContext };
 
+// Every audit_log row written while a request is handled records where it came from.
+setAuditIpSource(() => storage.getStore()?.ip);
+
 /** The context of `req`, created on first use. */
 export function requestContextOf(req: Request): RequestContext {
   const withContext = req as RequestWithContext;
-  withContext[CONTEXT] ??= { requestId: requestIdOf(req) };
+  withContext[CONTEXT] ??= {
+    requestId: requestIdOf(req),
+    ip: req.ip && isIP(req.ip) ? req.ip : undefined,
+  };
   return withContext[CONTEXT];
 }
 

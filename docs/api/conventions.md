@@ -57,6 +57,7 @@ What the plan above left open, and where the code settles it. Code: `apps/api/sr
 **Validation**
 
 - Every route argument declared with `@Body({ schema })`, `@Query({ schema })` or `@Param(name, { schema })` is parsed by the global Zod pipe. Failure is **422** `VALIDATION_FAILED` with one `errors[]` entry per field (`path` like `items[0].quantity`, `code` from Zod). Malformed JSON stays **400** `BAD_REQUEST`; a body over 1 MB is **413**.
+- A NUL byte anywhere in a body, query or path value is a 422 (`invalid_string`; on `/api/v1/auth/*` a 400), and a cursor holding one, or an integer past what its column holds, is `INVALID_CURSOR`. The api cancels any statement that runs longer than 10 s (the worker: 30 s).
 - Unknown fields are rejected, not stripped: any key in the body or query that the schema does not declare, at any depth, is a 422 with `code: "unrecognized_keys"` at that key's path. This covers mass assignment (`tenantId`, `role`, `status`) and unknown filter params. A schema that really takes free-form keys says so with `z.looseObject`. Request schemas must not rename keys in a transform.
 
 **Lists**

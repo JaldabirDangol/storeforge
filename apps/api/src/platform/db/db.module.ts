@@ -7,11 +7,19 @@ export const PG_POOL = Symbol('PG_POOL');
 
 const logger = new Logger('Database');
 
+/**
+ * The server cancels any api statement that runs longer than this (threat model, expensive
+ * queries). Set on the api's and the worker's connections only: migrations and backups connect
+ * on their own and may take longer.
+ */
+export const API_STATEMENT_TIMEOUT_MS = 10_000;
+
 export function createPool(config: Pick<AppConfig, 'databaseUrl'>): pg.Pool {
   const pool = new pg.Pool({
     connectionString: config.databaseUrl,
     application_name: 'storeforge-api',
     max: 10,
+    statement_timeout: API_STATEMENT_TIMEOUT_MS,
     // Fail a readiness probe quickly instead of hanging when the database is down.
     connectionTimeoutMillis: 3_000,
     idleTimeoutMillis: 30_000,

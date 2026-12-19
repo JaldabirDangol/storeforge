@@ -6,15 +6,17 @@
 #   https://     every storefront host (STORE_HOST, hosted store subdomains, custom
 #                domains) through on-demand TLS: /api/v1/store, rest to web
 #   API_HOST     optional, for mobile apps and integrations: sites/api-host.caddy
-# /internal/* is never forwarded from outside. The api checks the host audience
-# again (HostAudienceGuard) and answers 404 for anything a host does not serve.
+# /internal/* is never forwarded from outside. The api answers its auth and store
+# routes only for their own hosts; a guard that does the same for the admin routes
+# (HostAudienceGuard) is planned, not built.
 # The Content-Security-Policy comes from the web app (per-request nonces).
 #
 # Values come from the caddy container's environment (compose.yml): ADMIN_HOST, API_HOST.
 {
 	# Caddy asks the api before it requests a certificate for a store host. The api
 	# answers 2xx only for a verified tenant_domain row, so nobody can make this
-	# server request certificates for names it does not serve.
+	# server request certificates for names it does not serve. The api answers this
+	# only on the direct internal hop: a request carrying X-Forwarded-* gets 404.
 	on_demand_tls {
 		ask http://api:3000/internal/tls/ask
 	}

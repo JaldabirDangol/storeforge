@@ -31,7 +31,7 @@ type CategoryRow = typeof category.$inferSelect;
 /** A cursor holds the sort value of the last row (a number, text or ISO time) and its id. */
 type CategoryKey = readonly [string | number, string];
 const cursors: Record<(typeof CATEGORY_SORT_FIELDS)[number], CursorCodec<CategoryKey>> = {
-  position: cursorCodec('admin.categories.position', z.tuple([z.number().int(), z.uuid()])),
+  position: cursorCodec('admin.categories.position', z.tuple([z.int32(), z.uuid()])),
   name: cursorCodec('admin.categories.name', z.tuple([z.string().max(200), z.uuid()])),
   createdAt: cursorCodec('admin.categories.createdAt', z.tuple([z.iso.datetime(), z.uuid()])),
 };

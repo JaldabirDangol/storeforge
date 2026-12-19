@@ -76,8 +76,11 @@ describe('invite a teammate with mail delivered by the worker', () => {
   });
 
   it('the teammate signs up, verifies through the delivered link, signs in and joins', async () => {
+    const invitationId = linkIn('teammate@shop.test', /Corner Shop/)
+      .split('/')
+      .pop();
     const up = await env.call('POST', '/api/v1/auth/sign-up/email', {
-      body: { email: 'teammate@shop.test', password: PASSWORD, name: 'Teammate' },
+      body: { invitationId, email: 'teammate@shop.test', password: PASSWORD, name: 'Teammate' },
     });
     expect(up.status).toBe(200);
     expect(
@@ -89,9 +92,6 @@ describe('invite a teammate with mail delivered by the worker', () => {
     expect([200, 302]).toContain(verified.status);
     const teammate = await env.signIn('teammate@shop.test');
 
-    const invitationId = linkIn('teammate@shop.test', /Corner Shop/)
-      .split('/')
-      .pop();
     const accepted = await env.call('POST', '/api/v1/auth/organization/accept-invitation', {
       cookie: teammate.cookie,
       body: { invitationId },

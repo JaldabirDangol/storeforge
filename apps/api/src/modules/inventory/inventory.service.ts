@@ -26,10 +26,7 @@ import { audit } from './audit.js';
 import { insufficientStock, notFound, pgError, unprocessable } from './problems.js';
 import { applyDelta, type AppliedMovement } from './stock-ledger.js';
 
-const stockCursors = cursorCodec(
-  'admin.inventory',
-  z.tuple([z.uuid(), z.number().int(), z.uuid()]),
-);
+const stockCursors = cursorCodec('admin.inventory', z.tuple([z.uuid(), z.int32(), z.uuid()]));
 const movementCursors = cursorCodec(
   'admin.inventory.movements',
   z.tuple([z.iso.datetime(), z.uuid()]),

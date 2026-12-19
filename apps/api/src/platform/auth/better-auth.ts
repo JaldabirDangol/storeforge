@@ -14,10 +14,12 @@ import {
 import { STAFF_PASSWORD_MAX_LENGTH, STAFF_PASSWORD_MIN_LENGTH } from '@storeforge/contracts';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
+import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from 'better-auth/api';
 import { bearer } from 'better-auth/plugins/bearer';
 import { organization } from 'better-auth/plugins/organization';
 import type { AppConfig } from '../config/index.js';
+import { containsNul } from '../http/nul.js';
+import { currentRequestContext } from '../http/request-context.js';
 import { accessControl, betterAuthRoles } from './access-control.js';
 import type { AuthMailer } from './mailer.js';
 import { hashPassword, verifyPassword } from './password.js';
@@ -27,6 +29,13 @@ import {
   checkRoleChange,
   type RoleRuleResult,
 } from './role-rules.js';
+import {
+  STAFF_DEVICE_COOKIE,
+  STAFF_DEVICE_SECONDS,
+  consumeSignInAttempt,
+  deviceOf,
+  newDeviceValue,
+} from './sign-in-throttle.js';
 import type { StaffStore } from './staff-store.js';
 
 /** Better Auth's handler is mounted here (API conventions, section 5). */
@@ -51,9 +60,6 @@ export const AUTH_RATE_LIMITS = {
   '/change-password': { window: 15 * 60, max: 10 },
 } as const;
 
-/** Sign-in attempts per account (any IP) before 429, in a fixed window. */
-export const ACCOUNT_SIGN_IN_LIMIT = { windowSeconds: 15 * 60, max: 10 } as const;
-
 /** Body and query fields that name a row by id. Anything that is not a UUID is refused early. */
 const ID_FIELDS = ['organizationId', 'invitationId', 'memberId', 'userId', 'id', 'teamId'];
 
@@ -76,6 +82,19 @@ const REFUSAL_MESSAGES: Record<Exclude<RoleRuleResult, { allowed: true }>['reaso
   CANNOT_CHANGE_OWN_ROLE: 'You cannot change your own role.',
 };
 
+/** What a before hook notes for the after hook of the same request. */
+interface Noted {
+  /** Invitations to the invited address that were pending before invite-member ran. */
+  sfPrior?: { tenantId: string; actorUserId: string; ids: string[]; resend: boolean };
+  /** The account whose password a reset-password request is about to change. */
+  sfResetEmail?: string;
+}
+
+/** May this role send invitations at all (access-control.ts)? */
+function mayInvite(role: string): boolean {
+  return betterAuthRoles[role]?.authorize({ invitation: ['create'] }).success === true;
+}
+
 function stringField(source: unknown, key: string): string | undefined {
   if (typeof source !== 'object' || source === null) return undefined;
   const value = (source as Record<string, unknown>)[key];
@@ -87,8 +106,10 @@ function stringField(source: unknown, key: string): string | undefined {
  * - Argon2id passwords, verification required, database sessions in a `__Host-` cookie;
  * - organizations are businesses, with our built-in roles over our permission statement;
  * - the rank rules for invitations, role changes and removals, and an audit row for each;
+ * - invitations that die with the authority of whoever sent them;
+ * - sign-in limits that a stranger cannot turn into a lockout (sign-in-throttle.ts);
  * - business creation only through the first-owner setup, never over HTTP;
- * - in a single-store install, sign-up only for an address with a pending invitation.
+ * - in a single-store install, sign-up only with the id of a pending invitation to the address.
  */
 export function createStaffAuth({ config, db, store, mailer }: StaffAuthDeps) {
   const adminOrigin = config.adminOrigin;
@@ -110,7 +131,39 @@ export function createStaffAuth({ config, db, store, mailer }: StaffAuthDeps) {
     throw forbidden(result.reason, REFUSAL_MESSAGES[result.reason]);
   }
 
+  /** Cancels what a member had sent once they are removed, leave or change role. */
+  async function withdrawInvitations(tenantId: string, inviterId: string): Promise<void> {
+    for (const id of await store.cancelInvitationsSentBy(inviterId, tenantId)) {
+      await store.audit({
+        tenantId,
+        actorUserId: currentRequestContext()?.userId,
+        action: 'staff.invitation_canceled',
+        entityType: 'invitation',
+        entityId: id,
+        data: { reason: 'INVITER_CHANGED' },
+      });
+    }
+  }
+
   const beforeHook = createAuthMiddleware(async (ctx) => {
+    if (containsNul(ctx.body) || containsNul(ctx.query)) {
+      throw new APIError('BAD_REQUEST', {
+        code: 'INVALID_INPUT',
+        message: 'The request holds a character that is not allowed.',
+      });
+    }
+
+    // Single-store installs have no public sign-up: staff join through the link they were
+    // mailed. Knowing an invited address is not enough, and every refusal reads the same.
+    if (ctx.path === '/sign-up/email' && config.deploymentMode === 'single') {
+      const email = stringField(ctx.body, 'email');
+      const invitationId = stringField(ctx.body, 'invitationId');
+      if (!email || !invitationId || !(await store.isInvitationFor(invitationId, email))) {
+        throw forbidden('SIGN_UP_REQUIRES_INVITATION', 'Sign-up is by invitation only.');
+      }
+      return;
+    }
+
     // Ids are UUIDs in our schema; refuse anything else before it reaches a query (a 400, not
     // a database error turned into a 500).
     for (const source of [ctx.body, ctx.query]) {
@@ -137,22 +190,22 @@ export function createStaffAuth({ config, db, store, mailer }: StaffAuthDeps) {
     }
 
     switch (ctx.path) {
-      case '/sign-up/email': {
-        // Single-store installs have no public sign-up: staff join by invitation.
-        const email = stringField(ctx.body, 'email');
-        if (
-          config.deploymentMode === 'single' &&
-          !(email && (await store.hasPendingInvitation(email)))
-        ) {
-          throw forbidden('SIGN_UP_REQUIRES_INVITATION', 'Sign-up is by invitation only.');
-        }
-        return;
-      }
+      case '/organization/list-user-invitations':
+        // The invitation id is the proof that someone holds the mail. This would hand it to
+        // anyone who registered the invited address (hosted installs have open sign-up).
+        throw forbidden('NOT_ALLOWED', 'Open the link in your invitation email.');
       case '/sign-in/email': {
         const email = stringField(ctx.body, 'email');
         if (!email) return;
-        const result = await store.consumeAccountAttempt(email, ACCOUNT_SIGN_IN_LIMIT);
+        const cookie = await ctx.getSignedCookie(STAFF_DEVICE_COOKIE, ctx.context.secret);
+        const result = await consumeSignInAttempt(store, {
+          email,
+          ip: currentRequestContext()?.ip ?? 'unknown',
+          device: deviceOf(cookie, email),
+        });
         if (!result.allowed) {
+          // Not awaited: the time taken must not tell a known account from an unknown one.
+          if (result.firstRefusal) void store.auditAccount(email, 'staff.sign_in_locked');
           throw new APIError(
             'TOO_MANY_REQUESTS',
             { code: 'RATE_LIMITED', message: 'Too many requests. Please try again later.' },
@@ -161,6 +214,43 @@ export function createStaffAuth({ config, db, store, mailer }: StaffAuthDeps) {
         }
         return;
       }
+      case '/reset-password': {
+        const token = stringField(ctx.body, 'token') || stringField(ctx.query, 'token');
+        const email = token ? await store.emailOfResetToken(token) : undefined;
+        if (!email) return;
+        return { context: { context: { sfResetEmail: email } satisfies Noted } };
+      }
+      case '/organization/invite-member': {
+        // Better Auth resends or replaces a pending invitation before our hooks run, without
+        // checking its role: only someone who could have created it may touch it.
+        const current = await getSessionFromCtx(ctx);
+        if (!current) return; // Better Auth answers 401.
+        const tenantId =
+          stringField(ctx.body, 'organizationId') || current.session.activeOrganizationId;
+        const email = stringField(ctx.body, 'email');
+        if (!tenantId || !email) return;
+        const actor = await store.membership(current.user.id, tenantId);
+        if (!actor || !mayInvite(actor.role)) return; // Better Auth refuses.
+        const pending = await store.pendingInvitations(email, tenantId);
+        if (pending.length === 0) return;
+        const requestedRole = (ctx.body as Record<string, unknown>).role;
+        for (const role of [...pending.map((p) => p.role), requestedRole]) {
+          const result = checkInvitation(actor.role, role);
+          if (!result.allowed) {
+            await refuse(tenantId, current.user.id, result, {
+              operation: 'reinvite',
+              invitationIds: pending.map((p) => p.id),
+            });
+          }
+        }
+        const sfPrior = {
+          tenantId,
+          actorUserId: current.user.id,
+          ids: pending.map((p) => p.id),
+          resend: (ctx.body as Record<string, unknown>).resend === true,
+        };
+        return { context: { context: { sfPrior } satisfies Noted } };
+      }
       case '/change-password':
         // A password change always signs out every other session (authentication.md).
         return { context: { body: { ...(ctx.body as object), revokeOtherSessions: true } } };
@@ -168,6 +258,9 @@ export function createStaffAuth({ config, db, store, mailer }: StaffAuthDeps) {
       case '/organization/remove-member': {
         const current = await getSessionFromCtx(ctx);
         if (!current) return; // Better Auth answers 401.
+        // The organization hooks below have no request: they read the actor from here.
+        const request = currentRequestContext();
+        if (request) request.userId = current.user.id;
         const tenantId =
           stringField(ctx.body, 'organizationId') || current.session.activeOrganizationId;
         if (!tenantId) return;
@@ -194,6 +287,73 @@ export function createStaffAuth({ config, db, store, mailer }: StaffAuthDeps) {
             ...(typeof newRole === 'string' ? { requestedRole: newRole } : {}),
           });
         }
+        return;
+      }
+      default:
+        return;
+    }
+  });
+
+  const afterHook = createAuthMiddleware(async (ctx) => {
+    const { returned } = ctx.context;
+    const failed = isAPIError(returned);
+    const noted = ctx.context as Noted;
+
+    const rememberDevice = (email: string) =>
+      ctx.setSignedCookie(STAFF_DEVICE_COOKIE, newDeviceValue(email), ctx.context.secret, {
+        ...cookieAttributes,
+        maxAge: STAFF_DEVICE_SECONDS,
+      });
+
+    switch (ctx.path) {
+      case '/sign-in/email': {
+        const email = stringField(ctx.body, 'email');
+        if (!email) return;
+        if (!failed) await rememberDevice(email);
+        // Not awaited, for the same reason as the lockout above.
+        else void store.auditAccount(email, 'staff.sign_in_failed', { code: returned.body?.code });
+        return;
+      }
+      case '/reset-password':
+        if (!failed && noted.sfResetEmail) await rememberDevice(noted.sfResetEmail);
+        return;
+      case '/organization/invite-member': {
+        const prior = noted.sfPrior;
+        if (!prior) return;
+        const resent = prior.resend && !failed;
+        // A refused request may still have canceled the old invitation: look, do not assume.
+        const ids = resent ? prior.ids.slice(0, 1) : await store.canceledAmong(prior.ids);
+        for (const id of ids) {
+          await store.audit({
+            tenantId: prior.tenantId,
+            actorUserId: prior.actorUserId,
+            action: resent ? 'staff.invitation_resent' : 'staff.invitation_canceled',
+            entityType: 'invitation',
+            entityId: id,
+          });
+        }
+        return;
+      }
+      case '/organization/leave': {
+        // Leaving runs none of the organization hooks.
+        if (failed || !returned) return;
+        const left = returned as {
+          id: string;
+          organizationId: string;
+          userId: string;
+          role: string;
+        };
+        const request = currentRequestContext();
+        if (request) request.userId = left.userId;
+        await store.audit({
+          tenantId: left.organizationId,
+          actorUserId: left.userId,
+          action: 'staff.member_left',
+          entityType: 'member',
+          entityId: left.id,
+          data: { userId: left.userId, role: left.role },
+        });
+        await withdrawInvitations(left.organizationId, left.userId);
         return;
       }
       default:
@@ -280,7 +440,7 @@ export function createStaffAuth({ config, db, store, mailer }: StaffAuthDeps) {
       // Caddy replaces X-Forwarded-For with the client address it saw.
       ipAddress: { ipAddressHeaders: ['x-forwarded-for'] },
     },
-    hooks: { before: beforeHook },
+    hooks: { before: beforeHook, after: afterHook },
     plugins: [
       organization({
         ac: accessControl,
@@ -328,6 +488,27 @@ export function createStaffAuth({ config, db, store, mailer }: StaffAuthDeps) {
               entityType: 'invitation',
               entityId: inv.id,
             }),
+          beforeAcceptInvitation: async ({ invitation: inv, user: u }) => {
+            // The hooks that cancel invitations are the first line; this holds however the
+            // inviter lost their authority.
+            const inviter = await store.membership(inv.inviterId, inv.organizationId);
+            const valid =
+              inviter && mayInvite(inviter.role) && checkInvitation(inviter.role, inv.role).allowed;
+            if (!valid) {
+              await store.audit({
+                tenantId: inv.organizationId,
+                actorUserId: u.id,
+                action: 'staff.privilege_refused',
+                entityType: 'invitation',
+                entityId: inv.id,
+                data: { operation: 'accept', reason: 'INVITATION_NO_LONGER_VALID' },
+              });
+              throw forbidden(
+                'INVITATION_NO_LONGER_VALID',
+                'This invitation is no longer valid. Ask the business for a new one.',
+              );
+            }
+          },
           afterAcceptInvitation: async ({ invitation: inv, member: m, user: u }) =>
             store.audit({
               tenantId: inv.organizationId,
@@ -337,22 +518,39 @@ export function createStaffAuth({ config, db, store, mailer }: StaffAuthDeps) {
               entityId: m.id,
               data: { invitationId: inv.id, role: m.role },
             }),
-          afterRemoveMember: async ({ member: m }) =>
-            store.audit({
+          afterRemoveMember: async ({ member: m }) => {
+            await store.audit({
               tenantId: m.organizationId,
+              actorUserId: currentRequestContext()?.userId,
               action: 'staff.member_removed',
               entityType: 'member',
               entityId: m.id,
               data: { userId: m.userId, role: m.role },
-            }),
-          afterUpdateMemberRole: async ({ member: m, previousRole }) =>
-            store.audit({
+            });
+            await withdrawInvitations(m.organizationId, m.userId);
+          },
+          afterUpdateMemberRole: async ({ member: m, previousRole }) => {
+            await store.audit({
               tenantId: m.organizationId,
+              actorUserId: currentRequestContext()?.userId,
               action: 'staff.member_role_changed',
               entityType: 'member',
               entityId: m.id,
               data: { userId: m.userId, from: previousRole, to: m.role },
-            }),
+            });
+            if (m.role !== previousRole) await withdrawInvitations(m.organizationId, m.userId);
+          },
+          afterUpdateOrganization: async ({ organization: org, member: m, user: u }) => {
+            if (!org) return;
+            await store.audit({
+              tenantId: m.organizationId,
+              actorUserId: u.id,
+              action: 'business.updated',
+              entityType: 'organization',
+              entityId: m.organizationId,
+              data: { name: org.name, slug: org.slug },
+            });
+          },
         },
       }),
       // Bearer tokens for the staff mobile app on the cookie-less api host; signed tokens only.

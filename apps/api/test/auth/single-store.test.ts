@@ -84,7 +84,12 @@ describe('sign-up is by invitation only', () => {
       body: { invitationId: inv.body.id },
     });
     const r = await env.call('POST', '/api/v1/auth/sign-up/email', {
-      body: { email: 'late@single.test', password: PASSWORD, name: 'Late' },
+      body: {
+        email: 'late@single.test',
+        password: PASSWORD,
+        name: 'Late',
+        invitationId: inv.body.id,
+      },
     });
     expect(r.status).toBe(403);
   });

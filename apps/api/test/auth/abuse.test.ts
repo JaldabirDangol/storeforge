@@ -33,7 +33,7 @@ describe('SEC-ABUSE-04 no account enumeration on sign-in', () => {
 describe('SEC-ABUSE-01 sign-in throttling', () => {
   it('limits one account across many IPs, without revealing whether it exists', async () => {
     const statuses: number[] = [];
-    for (let i = 0; i < ACCOUNT_SIGN_IN_LIMIT.max; i += 1) {
+    for (let i = 0; i < ACCOUNT_SIGN_IN_LIMIT.account.max; i += 1) {
       statuses.push((await signIn('victim@abuse.test', 'wrong password 1', nextIp())).status);
     }
     // Two attempts above were made by the enumeration test and by setup's sign-in.
@@ -41,7 +41,7 @@ describe('SEC-ABUSE-01 sign-in throttling', () => {
     const blocked = await signIn('victim@abuse.test', PASSWORD, nextIp());
     expect(blocked.status).toBe(429);
     expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
-    for (let i = 0; i <= ACCOUNT_SIGN_IN_LIMIT.max; i += 1) {
+    for (let i = 0; i <= ACCOUNT_SIGN_IN_LIMIT.account.max; i += 1) {
       await signIn('ghost@abuse.test', 'wrong password 1', nextIp());
     }
     const ghost = await signIn('ghost@abuse.test', 'wrong password 1', nextIp());

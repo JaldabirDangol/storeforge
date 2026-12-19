@@ -63,6 +63,7 @@ owned by `app_owner`. Pending migrations run in one transaction.
 | `0012_store_settings` | generated, plus hand-written FORCE and `app_user` grants: `storefront_theme` (one row per tenant: `logo_ref`, `brand_color`, `heading_font`, `version`), `shipping_zone` and `shipping_rate` (composite tenant foreign key, rates cascade with their zone), and `tenant_settings.bank_transfer_instructions` and `version`. Numbered 0012 to leave 0010 and 0011 to the media and inventory work |
 | `0013_cart` | generated: `cart` and `cart_item` with composite tenant foreign keys and checks; hand-edited `ON DELETE SET NULL (variant_id)`, then FORCE and `app_user` grants. See [database.md](../../docs/architecture/database.md#cart-api-built-in-phase-2-roadmap-task-20) |
 | `0015_shopper_accounts` | generated: `customer`, `customer_session`, `customer_token` and the `shopper-code` outbox kind; hand-written FORCE and `app_user` SELECT/INSERT/UPDATE at the end. Numbered 0015 because 0013 and 0014 belong to parallel tasks |
+| `0017_audit_log_ip` | generated: `audit_log.ip` (client address of the request that wrote the row). Numbered 0017 to leave room for the parallel tasks |
 
 Under FORCE, a data backfill run as `app_owner` silently updates 0 rows. Cross-tenant backfills
 run as `app_xtenant` with a grant made for that migration only.

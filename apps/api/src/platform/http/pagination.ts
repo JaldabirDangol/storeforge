@@ -1,5 +1,6 @@
 import type { Page } from '@storeforge/contracts';
 import { z } from 'zod';
+import { containsNul } from './nul.js';
 import { ProblemException } from './problem.exception.js';
 
 /** Cursor format version, so the encoding can change without misreading old cursors. */
@@ -33,7 +34,8 @@ export interface CursorCodec<Key> {
 /**
  * Opaque keyset cursors for one list endpoint: base64url JSON holding a version, the list's
  * scope and the sort values of the last row returned. Decoding checks all three, so a cursor
- * that is malformed, edited into the wrong shape, or taken from another list is a 422.
+ * that is malformed, edited into the wrong shape, or taken from another list is a 422. So is a
+ * NUL byte; key schemas bound their integers to what the column holds (`z.int32()`).
  *
  * Cursors are not signed: they carry only sort values the client has already seen, and every
  * query runs under the caller's tenant (RLS), so a cursor made for another tenant can only
@@ -65,7 +67,7 @@ export function cursorCodec<Key extends z.ZodType>(
       const parsed = CursorEnvelope.safeParse(envelope);
       if (!parsed.success || parsed.data.s !== scope) throw invalidCursor();
       const key = keySchema.safeParse(parsed.data.k);
-      if (!key.success) throw invalidCursor();
+      if (!key.success || containsNul(key.data)) throw invalidCursor();
       return key.data;
     },
   };

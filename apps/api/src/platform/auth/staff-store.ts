@@ -9,10 +9,10 @@ import {
   rateLimit,
   user,
   uuidv7,
+  verification,
   type Db,
 } from '@storeforge/db';
-import { and, eq, gt, sql } from 'drizzle-orm';
-import { createHash } from 'node:crypto';
+import { and, eq, gt, inArray, sql } from 'drizzle-orm';
 import type pg from 'pg';
 
 const logger = new Logger('StaffAuth');
@@ -29,9 +29,15 @@ export interface ThrottleResult {
   retryAfterSeconds: number;
 }
 
+export interface WindowCount {
+  count: number;
+  /** Until the window that `count` belongs to ends. */
+  retryAfterSeconds: number;
+}
+
 /**
  * The queries our own auth layer runs next to Better Auth: membership lookups for the guards
- * and hooks, the per-account sign-in counter and audit rows. Global staff tables go through the
+ * and hooks, invitations, the sign-in counters and audit rows. Global staff tables go through the
  * unscoped Db; audit rows are tenant rows and go through TenantDb.
  */
 export class StaffStore {
@@ -100,13 +106,15 @@ export class StaffStore {
     return rows[0];
   }
 
-  /** True when the address has a pending, unexpired invitation to any business. */
-  async hasPendingInvitation(email: string): Promise<boolean> {
+  /** True when `invitationId` is a pending, unexpired invitation to this address. */
+  async isInvitationFor(invitationId: string, email: string): Promise<boolean> {
+    if (!isUuid(invitationId)) return false;
     const rows = await this.db
       .select({ id: invitation.id })
       .from(invitation)
       .where(
         and(
+          eq(invitation.id, invitationId),
           eq(sql`lower(${invitation.email})`, email.toLowerCase()),
           eq(invitation.status, 'pending'),
           gt(invitation.expiresAt, new Date()),
@@ -116,18 +124,97 @@ export class StaffStore {
     return rows.length > 0;
   }
 
+  /** The business's pending, unexpired invitations to this address. */
+  async pendingInvitations(email: string, organizationId: string) {
+    if (!isUuid(organizationId)) return [];
+    return this.db
+      .select({ id: invitation.id, role: invitation.role })
+      .from(invitation)
+      .where(
+        and(
+          eq(invitation.organizationId, organizationId),
+          eq(sql`lower(${invitation.email})`, email.toLowerCase()),
+          eq(invitation.status, 'pending'),
+          gt(invitation.expiresAt, new Date()),
+        ),
+      );
+  }
+
+  /** Those of `ids` that are canceled by now. */
+  async canceledAmong(ids: string[]): Promise<string[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.db
+      .select({ id: invitation.id })
+      .from(invitation)
+      .where(and(inArray(invitation.id, ids), eq(invitation.status, 'canceled')));
+    return rows.map((r) => r.id);
+  }
+
+  /** Cancels every pending invitation this member sent for the business; returns their ids. */
+  async cancelInvitationsSentBy(inviterId: string, organizationId: string): Promise<string[]> {
+    if (!isUuid(inviterId) || !isUuid(organizationId)) return [];
+    const rows = await this.db
+      .update(invitation)
+      .set({ status: 'canceled' })
+      .where(
+        and(
+          eq(invitation.organizationId, organizationId),
+          eq(invitation.inviterId, inviterId),
+          eq(invitation.status, 'pending'),
+        ),
+      )
+      .returning({ id: invitation.id });
+    return rows.map((r) => r.id);
+  }
+
+  /** The address a password-reset token belongs to (read before the token is used up). */
+  async emailOfResetToken(token: string): Promise<string | undefined> {
+    const [row] = await this.db
+      .select({ userId: verification.value })
+      .from(verification)
+      .where(eq(verification.identifier, `reset-password:${token}`))
+      .limit(1);
+    if (!row || !isUuid(row.userId)) return undefined;
+    const [found] = await this.db
+      .select({ email: user.email })
+      .from(user)
+      .where(eq(user.id, row.userId))
+      .limit(1);
+    return found?.email;
+  }
+
+  /**
+   * Records something that happened to an account, not to a business (a failed sign-in, a
+   * lockout): one row in each business the account belongs to. Unknown addresses belong to none.
+   */
+  async auditAccount(
+    email: string,
+    action: string,
+    data: Record<string, unknown> = {},
+  ): Promise<void> {
+    try {
+      const rows = await this.db
+        .select({ userId: user.id, tenantId: member.organizationId })
+        .from(user)
+        .innerJoin(member, eq(member.userId, user.id))
+        .where(eq(user.email, email.trim().toLowerCase()));
+      for (const { userId, tenantId } of rows) {
+        await this.audit({ tenantId, action, entityType: 'user', entityId: userId, data });
+      }
+    } catch (err) {
+      logger.error(
+        `Audit write failed for ${action}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  }
+
   /**
    * One step of a fixed-window counter in the shared rate_limit table, atomic in one statement,
-   * so the limit holds across api instances. The key holds a SHA-256 of the account email, never
-   * the address itself.
+   * so a limit holds across api instances. `key` must not hold personal data.
    */
-  async consumeAccountAttempt(
-    email: string,
-    rule: { windowSeconds: number; max: number },
-  ): Promise<ThrottleResult> {
-    const key = `staff-sign-in:${createHash('sha256').update(email.trim().toLowerCase()).digest('hex')}`;
+  async countInWindow(key: string, windowSeconds: number): Promise<WindowCount> {
     const now = Date.now();
-    const windowStart = now - rule.windowSeconds * 1000;
+    const windowStart = now - windowSeconds * 1000;
     const rows = await this.db
       .insert(rateLimit)
       .values({ id: uuidv7(), key, count: 1, lastRequest: now })
@@ -141,8 +228,8 @@ export class StaffStore {
       .returning({ count: rateLimit.count, start: rateLimit.lastRequest });
     const { count, start } = rows[0]!;
     return {
-      allowed: count <= rule.max,
-      retryAfterSeconds: Math.max(1, Math.ceil((start + rule.windowSeconds * 1000 - now) / 1000)),
+      count,
+      retryAfterSeconds: Math.max(1, Math.ceil((start + windowSeconds * 1000 - now) / 1000)),
     };
   }
 

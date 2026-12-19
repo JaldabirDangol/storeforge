@@ -1,0 +1,1 @@
+ALTER TABLE "app"."audit_log" ADD COLUMN "ip" text;

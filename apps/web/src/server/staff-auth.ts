@@ -101,6 +101,7 @@ export const signUp = createServerFn({ method: 'POST' })
       email: text(r.email, 'email'),
       password: text(r.password, 'password', 1024),
       returnTo: text(r.returnTo, 'returnTo', 500),
+      invitationId: text(r.invitationId, 'invitation id', 200),
     };
   })
   .handler(async ({ data }) =>
@@ -109,6 +110,7 @@ export const signUp = createServerFn({ method: 'POST' })
         name: data.name,
         email: data.email,
         password: data.password,
+        invitationId: data.invitationId,
         callbackURL: `${selfOrigin()}${data.returnTo.startsWith('/admin') ? data.returnTo : '/admin'}`,
       }),
     ),
