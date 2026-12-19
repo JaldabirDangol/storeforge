@@ -16,7 +16,8 @@
     "start": "node dist/main.js",
     "start:worker": "node dist/worker.js",
     "openapi:emit": "tsc -p tsconfig.build.json && node dist/openapi-emit.js && prettier --write openapi.json",
-    "start:cli": "node dist/cli.js"
+    "start:cli": "node dist/cli.js",
+    "db:seed": "node --env-file-if-exists=../../.env dist/seed.js"
   },
   "dependencies": {
     "@nestjs/common": "12.7.2",
