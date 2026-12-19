@@ -27,3 +27,4 @@ export {
   variantOptionValue,
   type ProductStatus,
 } from './catalog.js';
+export { shippingRate, shippingZone, storefrontTheme } from './store-settings.js';

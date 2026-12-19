@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { char, check, jsonb, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
+import { char, check, integer, jsonb, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
 import { tenantTable } from './tenant-table.js';
 
 /** One row per tenant: the business's own settings. */
@@ -26,6 +26,14 @@ export const tenantSettings = tenantTable(
       .$type<{ label: string; href: string }[]>()
       .notNull()
       .default([]),
+    /**
+     * The bank account details and reference instructions shown to a shopper who pays by bank
+     * transfer (order-placed and order-status pages, task 21). Plain text, the business's own
+     * choice of what to publish.
+     */
+    bankTransferInstructions: text('bank_transfer_instructions'),
+    /** The ETag of the settings: raised by every change made through the settings endpoint. */
+    version: integer('version').notNull().default(1),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })
       .notNull()
       .defaultNow()
@@ -52,6 +60,11 @@ export const tenantSettings = tenantTable(
       'tenant_settings_social_links_check',
       sql`jsonb_typeof(${t.socialLinks}) = 'array' AND jsonb_array_length(${t.socialLinks}) <= 6`,
     ),
+    check(
+      'tenant_settings_bank_transfer_check',
+      sql`${t.bankTransferInstructions} IS NULL OR char_length(${t.bankTransferInstructions}) BETWEEN 1 AND 2000`,
+    ),
+    check('tenant_settings_version_check', sql`${t.version} >= 1`),
     check(
       'tenant_settings_contact_phone_check',
       sql`${t.contactPhone} IS NULL OR ${t.contactPhone} ~ '^[+]?[0-9][0-9 -]{4,28}[0-9]$'`,
