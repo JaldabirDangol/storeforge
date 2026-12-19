@@ -15,6 +15,7 @@ import {
   ConfirmPaymentRequest,
   OrderInvoice,
   OrderNoteRequest,
+  RefundPaidRequest,
   ShipmentDetails,
 } from '@storeforge/contracts';
 import type { Response } from 'express';
@@ -150,6 +151,21 @@ export class OrdersController {
     @Body({ schema: ConfirmPaymentRequest }) body: ConfirmPaymentRequest,
   ) {
     return this.orders.confirmPayment(tenant, id, body);
+  }
+
+  @Post(':id/refund/paid')
+  @HttpCode(200)
+  @RequirePermission('orders:refund')
+  @ApiOperation({ summary: 'Records that the refund owed on a cancelled order was sent back' })
+  @ApiResponse({ status: 200, description: 'The order', standardSchema: AdminOrder })
+  @ApiNotFoundResponse({ description: 'No such order in this store' })
+  @ApiConflictResponse({ description: 'INVALID_ORDER_STATE' })
+  payRefund(
+    @CurrentTenant() tenant: TenantContextOf,
+    @Param('id', { schema: Id }) id: string,
+    @Body({ schema: RefundPaidRequest }) body: RefundPaidRequest,
+  ) {
+    return this.orders.payRefund(tenant, id, body.reference);
   }
 
   @Post(':id/notes')

@@ -170,7 +170,7 @@ describe('M3 a lower role cannot act on a higher invitation', () => {
   });
 });
 
-describe('M5 the audit log says who, from where, and what', () => {
+describe('SEC-AUDIT-01 M5 the audit log says who, from where, and what', () => {
   it('names the actor and the address on role changes and removals', async () => {
     const staff = await env.join(owner, 'audited@review.test', 'staff', org);
     const memberId = await memberIdOf(staff);

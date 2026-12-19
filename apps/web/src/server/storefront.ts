@@ -33,6 +33,8 @@ export interface Storefront {
   contact: { phone: string | null; email: string | null };
   social: StoreLink[];
   returnsUrl: string | null;
+  /** This store's own `https://host`, for absolute canonical links. */
+  origin?: string;
   /** True only for the development fallback when the API is not running. */
   sample?: boolean;
 }
@@ -132,6 +134,8 @@ export const getStorefront = createServerFn({ method: 'GET' }).handler(
     if (res.status === 404) return { status: 'not-found' };
     if (!res.ok) return { status: 'unavailable' };
     const store = parseStorefront(await res.json().catch(() => null));
-    return store ? { status: 'ok', store } : { status: 'unavailable' };
+    return store
+      ? { status: 'ok', store: { ...store, origin: `https://${host}` } }
+      : { status: 'unavailable' };
   },
 );

@@ -1,7 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  MAX_PRODUCT_OPTIONS,
   MAX_PRODUCT_VARIANTS,
   variantOptionIssues,
+  type OptionInput,
   type OptionUpdate,
   type Product,
   type ProductOption,
@@ -204,6 +206,58 @@ export class VariantsService {
       await audit(tx, ctx, 'variant.delete', 'product', productId, { variantId });
       return (await loadProduct(tx, productId))!;
     });
+  }
+
+  /**
+   * Adds an option to a product. Every existing variant gets the first value, so each one still
+   * has a value for every option and no two become the same combination.
+   */
+  async createOption(
+    ctx: TenantContextOf,
+    productId: string,
+    input: OptionInput,
+    ifMatch: string | undefined,
+  ): Promise<{ product: Product; option: ProductOption }> {
+    try {
+      return await this.tenantDb.run(ctx, async (tx) => {
+        await lockProduct(tx, productId, ifMatch);
+        const before = (await loadProduct(tx, productId))!;
+        if (before.options.length >= MAX_PRODUCT_OPTIONS) {
+          throw conflict('TOO_MANY_OPTIONS', 'Too many options', `At most ${MAX_PRODUCT_OPTIONS}.`);
+        }
+        const id = uuidv7();
+        await tx.insert(productOption).values({
+          tenantId: ctx.tenantId,
+          id,
+          productId,
+          name: input.name,
+          position: before.options.reduce((max, o) => Math.max(max, o.position), -1) + 1,
+        });
+        const values = input.values.map((value, position) => ({
+          tenantId: ctx.tenantId,
+          id: uuidv7(),
+          optionId: id,
+          value,
+          position,
+        }));
+        await tx.insert(productOptionValue).values(values);
+        await tx.insert(variantOptionValue).values(
+          before.variants.map((variant) => ({
+            tenantId: ctx.tenantId,
+            productId,
+            variantId: variant.id,
+            optionId: id,
+            optionValueId: values[0]!.id,
+          })),
+        );
+        await touchProduct(tx, productId);
+        await audit(tx, ctx, 'option.create', 'product', productId, { optionId: id });
+        const product = (await loadProduct(tx, productId))!;
+        return { product, option: product.options.find((o) => o.id === id)! };
+      });
+    } catch (err) {
+      return mapConstraintError(err, OPTION_CONSTRAINTS);
+    }
   }
 
   /**

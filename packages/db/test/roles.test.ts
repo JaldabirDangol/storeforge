@@ -33,7 +33,7 @@ beforeAll(async () => {
   await pool.end();
 });
 
-describe('app_user cannot escalate', () => {
+describe('SEC-RLS-10 app_user cannot escalate', () => {
   const attempts: Record<string, string> = {
     'SET ROLE app_owner': 'SET ROLE app_owner',
     'SET ROLE app_xtenant': 'SET ROLE app_xtenant',
@@ -61,7 +61,7 @@ describe('app_user cannot escalate', () => {
 });
 
 describe('migration and backup logins', () => {
-  it('app_migrate inherits nothing: no access until SET ROLE app_owner', async () => {
+  it('SEC-RLS-14 app_migrate inherits nothing: no access until SET ROLE app_owner', async () => {
     await withClient(urls.migrate, async (c) => {
       expect(await errorOf(() => c.query('SELECT * FROM app.tenant_settings'))).toMatch(
         /permission denied/,
@@ -73,7 +73,7 @@ describe('migration and backup logins', () => {
     });
   });
 
-  it('app_backup reads every tenant and writes nothing', async () => {
+  it('SEC-RLS-13 app_backup reads every tenant and writes nothing', async () => {
     await withClient(urls.backup, async (c) => {
       const r = await c.query<{ n: number }>(
         'SELECT count(*)::int AS n FROM app.tenant_settings WHERE tenant_id = ANY($1)',

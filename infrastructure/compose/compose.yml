@@ -6,7 +6,8 @@
 #
 #   ../scripts/install.sh                                first install: .env, start, migrate, first owner
 #   docker compose up -d                                 start caddy, web, api, worker, postgres
-#   docker compose run --rm migrate                      run database migrations (one-off)
+#   docker compose run --rm migrate                      run database migrations by hand (`up` does it too)
+#   <new release>/scripts/upgrade.sh <this install>      move to a newer release
 #   docker compose -f compose.yml -f compose.build.yml build   build the images from source
 #   ../scripts/backup.sh                                 nightly backup (cron), see the script
 #
@@ -117,6 +118,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   worker:
     <<: *node-service
@@ -148,11 +151,13 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
+  # Runs on every `up`, before api and worker start; a no-op when nothing is pending.
   migrate:
     <<: *node-service
     image: ghcr.io/${IMAGE_OWNER}/storeforge-api:${IMAGE_TAG}
-    profiles: [tools]
     restart: 'no'
     working_dir: /app/packages/db
     command: ['node', 'dist/migrate.js']
@@ -239,7 +244,38 @@ services:
       AWS_DEFAULT_REGION: ${BACKUP_S3_REGION:-auto}
     volumes:
       - backups:/backups:ro
-      - media:/media:ro
+      # nocopy: without it, mounting the still-empty volume here hands it to root, and
+      # the api (which runs as node) can then no longer store uploads.
+      - type: volume
+        source: media
+        target: /media
+        read_only: true
+        volume:
+          nocopy: true
+      - restic_cache:/root/.cache/restic
+    networks: [internal]
+    logging: *logging
+
+  # restore.sh only: restic with the media volume writable, to put uploaded files back.
+  restore-media:
+    image: restic/restic:0.20.0
+    profiles: [backup]
+    restart: 'no'
+    hostname: storeforge
+    environment:
+      RESTIC_REPOSITORY: ${BACKUP_REPOSITORY:-}
+      RESTIC_PASSWORD: ${BACKUP_PASSWORD:-}
+      AWS_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY:-}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_KEY:-}
+      AWS_DEFAULT_REGION: ${BACKUP_S3_REGION:-auto}
+    volumes:
+      # nocopy: without it, mounting the still-empty volume here hands it to root, and
+      # the api (which runs as node) can then no longer store uploads.
+      - type: volume
+        source: media
+        target: /restore-media
+        volume:
+          nocopy: true
       - restic_cache:/root/.cache/restic
     networks: [internal]
     logging: *logging

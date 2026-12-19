@@ -14,7 +14,10 @@ export const Route = createRootRoute({
       { name: 'color-scheme', content: 'light dark' },
       { title: 'StoreForge' },
     ],
-    links: [{ rel: 'stylesheet', href: appCss }],
+    links: [
+      { rel: 'stylesheet', href: appCss },
+      { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
+    ],
   }),
   shellComponent: RootDocument,
   component: Outlet,

@@ -13,7 +13,13 @@ export const Route = createFileRoute('/(store)/_store')({
     return result.store;
   },
   head: ({ loaderData }) => ({
-    meta: [{ title: loaderData?.name ?? 'Shop' }],
+    meta: [
+      { title: loaderData?.name ?? 'Shop' },
+      // Pages with their own description (product, category) replace this one.
+      ...(loaderData
+        ? [{ name: 'description', content: `Shop online at ${loaderData.name}.` }]
+        : []),
+    ],
     links: headingFontLinks(loaderData?.headingFont),
   }),
   // Store settings change rarely; do not refetch on every client navigation.

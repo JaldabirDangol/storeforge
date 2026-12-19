@@ -164,7 +164,7 @@ export function ProductList({ filters, onFiltersChange }: ProductListProps) {
   const header = (
     <PageHeader
       title="Products"
-      description="What you sell, with variants and prices. Stock and images come with later updates."
+      description="What you sell, with variants and prices."
       actions={
         <>
           <Link to="/admin/categories" className={buttonVariants({ variant: 'secondary' })}>

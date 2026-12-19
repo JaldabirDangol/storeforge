@@ -2,8 +2,7 @@
 
 This page sets out how a self-hosted install backs up its database and files, how to restore them, and how restores are proven to work by a regular drill. It expands the "Backups and restore" part of [architecture.md](architecture.md). The rule behind all of it: a backup counts as working only after a restore from it has succeeded.
 
-> **Planned — the deployment package is built in Phase 5; commands may change.**
-> Status: not built yet. The backup and restore scripts and the restore drill are roadmap task 31 (2 days, release-and-pilot phase, see [../roadmap/roadmap.md](../roadmap/roadmap.md)). That phase's gate requires a successful restore drill.
+> **Status (19 Dec 2026, roadmap task 31).** `scripts/backup.sh` and `scripts/restore.sh` are built, and `infrastructure/scripts/smoke-test-production.sh` drills both on one machine against a restic repository in a local folder. Not yet done: a restore from a real off-site bucket onto a separate VPS (the Phase 3 gate), and the items marked "Planned" below. Nothing schedules the nightly backup for you; add the cron entry under [Schedule](#schedule).
 
 ## What is backed up
 
@@ -19,41 +18,63 @@ Not backed up on purpose: container images (pulled again by tag), logs, caches.
 
 ## Backup design
 
-- **Schedule.** The `backup` container (a small image with `pg_dump` and restic) runs nightly. Planned default: 02:00 in the server's time zone, configurable. For Nepal shops, that is the low-traffic window.
-- **Database dump.** `pg_dump -Fc` (custom format, compressed) to the `backups` volume. It runs against a consistent snapshot, so the store stays online. Planned: the dump connects with a dedicated read-only backup role, not `app_owner`. Because row-level security uses `FORCE ROW LEVEL SECURITY`, that role must be exempt from row policies for the dump to include every store's rows; this needs testing in Phase 1 alongside the RLS suite.
+- **Containers.** `backup` (the PostgreSQL image, for `pg_dump`) and `restic` run only when `backup.sh` or `restore.sh` starts them. `restore-media` is the same restic image with the `media` volume writable, used only by restores. Both mount `media` with `nocopy`; without it, a backup of a still-empty volume hands it to root and image uploads fail. An install that hit this is fixed with `docker compose run --rm --no-deps --user root --cap-add CHOWN --entrypoint chown api node:node /var/lib/storeforge/media`.
+- **Database dump.** `pg_dump -Fc` (custom format, compressed) to the `backups` volume. It runs against a consistent snapshot, so the store stays online. The dump connects as `app_backup`, a read-only role exempt from row policies so that every store's rows are included.
 - **Encryption.** restic encrypts every snapshot on the VPS before upload (AES-256, key derived from `BACKUP_PASSWORD`). The storage provider only sees encrypted data.
 - **Off-site copy.** restic pushes to `BACKUP_REPOSITORY`, an S3-compatible bucket. Use a different provider or at least a different account from the image bucket and the VPS host, so one compromised or closed account cannot take both the store and its backups. The backup bucket's access key should allow writing new data but not deleting old snapshots where the provider supports it (object lock or an append-only key); pruning then runs with a separate key.
 - **Files.** The `media` volume is synced into the same repository after the database dump, so product images come back with the data that references them.
 - **Retention.** 14 daily and 8 weekly snapshots (`restic forget --keep-daily 14 --keep-weekly 8 --prune`). Planned option: add monthly snapshots for shops that need a longer history for accounting.
 - **Local copy.** The last dump stays on the `backups` volume for fast restores. It is not a backup on its own, because it dies with the VPS.
-- **Monitoring.** Planned: each run writes its result (time, size, snapshot id, success or failure) where the dashboard can show "last successful backup" to the store owner, and a failed run sends an email to the owner address. `restic check` runs weekly to verify the repository.
+- **Monitoring.** Planned: a "last successful backup" line in the dashboard and an email to the owner when a run fails. Until then, read the cron log.
+
+### Schedule
+
+Once, after filling in the `BACKUP_*` values in `compose/.env`, create the repository and take the first backup. Run these from the install folder:
+
+```bash
+./scripts/backup.sh --init
+./scripts/backup.sh
+```
+
+Then add to root's crontab (`sudo crontab -e`), with your install folder. Cron uses the server's time zone:
+
+```
+30 2 * * *  /opt/storeforge/scripts/backup.sh >>/var/log/storeforge-backup.log 2>&1
+0 4 * * 0   /opt/storeforge/scripts/backup.sh --check >>/var/log/storeforge-backup.log 2>&1
+```
 
 ### Manual backup
 
 ```bash
-docker compose run --rm backup /scripts/backup.sh        # run one backup now
-docker compose run --rm backup restic snapshots          # list snapshots
+./scripts/backup.sh          # run one backup now
+./scripts/restore.sh --list  # list snapshots
 ```
 
-Run one by hand right after install (step 9 of [self-hosting.md](self-hosting.md)) and before every upgrade ([upgrades.md](upgrades.md)).
+Run one by hand right after install (step 7 of [self-hosting.md](self-hosting.md)) and before every upgrade ([upgrades.md](upgrades.md)).
 
 ## Restore
 
-`scripts/restore.sh <snapshot>` is the one supported restore path. Planned steps it performs:
+`scripts/restore.sh <snapshot-id|latest>` is the one supported restore path. It:
 
-1. Ask for confirmation, showing the snapshot id and date and that the current data will be replaced.
-2. Stop `api` and `worker`, so no orders are written during the restore. Caddy and `web` keep serving a maintenance response.
-3. Fetch the snapshot from `BACKUP_REPOSITORY` with `BACKUP_PASSWORD`.
-4. Restore into a **fresh database** with `pg_restore`, not over the live one. The old database is renamed and kept until the owner removes it, so a bad restore can be undone.
-5. Restore the `media` volume from the same snapshot (`/media`), with api and worker stopped.
-6. Run `migrate`, which brings a dump taken on an older release up to the current schema.
-7. Start `api` and `worker` and wait for `/api/v1/health/ready` to return 200.
-8. Print a short report: snapshot restored, row counts for key tables (stores, products, orders, customers), latest order time.
+1. Takes the newest database dump in the snapshot and asks you to type `RESTORE`.
+2. Stops `api` and `worker`, so no orders are written during the restore. The shop and dashboard show errors until step 7.
+3. Renames the current database to `<name>_pre_restore_<time>`. It is kept until you drop it, so a bad restore can be undone.
+4. Restores the dump into a fresh database. If this fails, the old database is renamed back.
+5. Copies the snapshot's uploaded files into the `media` volume. Files added since the snapshot stay; nothing is deleted.
+6. Runs `migrate`, which brings a dump from an older release up to the current schema.
+7. Starts `api` and `worker`, waits until they are healthy and prints row counts and the latest order time.
 
 ```bash
-docker compose run --rm backup restic snapshots     # pick a snapshot id
-./scripts/restore.sh <snapshot>
+./scripts/restore.sh --list
+./scripts/restore.sh <snapshot-id>
 curl -fsS https://<admin host>/api/v1/health/ready
+```
+
+If step 5 fails, the database is already restored and `api` and `worker` stay stopped. Fix the cause, then from `compose/`:
+
+```bash
+docker compose --profile backup run --rm restore-media restore <snapshot-id>:/media --host storeforge --target /restore-media
+docker compose up -d
 ```
 
 After a restore:
@@ -66,12 +87,20 @@ After a restore:
 
 When the VPS itself is lost:
 
-1. Follow [self-hosting.md](self-hosting.md) steps 1 to 4 on a new VPS, with the same `.env` (from the password manager copy). The same `BACKUP_REPOSITORY` and `BACKUP_PASSWORD` are what make the old backups readable.
-2. Point DNS at the new VPS address (step 5).
-3. Start only `postgres` and `backup`, then run `./scripts/restore.sh <snapshot>`.
-4. Start the full stack and verify as in step 9. Do **not** run `create-admin`; the restored database already has the owner account.
+1. On a new VPS, follow [self-hosting.md](self-hosting.md) up to unpacking the release, but do **not** run `install.sh`.
+2. Copy your saved `.env` to `compose/.env` (`chmod 600`). The same `BACKUP_REPOSITORY` and `BACKUP_PASSWORD` are what make the old backups readable.
+3. Point DNS at the new VPS address.
+4. From the install folder:
 
-Target, to confirm by the drill: the store is back online within about two hours of starting, losing at most one day of orders (one nightly backup). If a shop cannot accept losing a day, it needs more frequent dumps or PostgreSQL WAL archiving; that is not in the MVP.
+   ```bash
+   (cd compose && docker compose up -d --wait postgres)
+   ./scripts/restore.sh latest
+   (cd compose && docker compose up -d --wait)
+   ```
+
+5. Verify as above. Do **not** run `create-admin`; the restored database already has the owner account.
+
+Target, to confirm on a real server: the store is back online within about two hours of starting, losing at most one day of orders (one nightly backup). If a shop cannot accept losing a day, it needs more frequent dumps or PostgreSQL WAL archiving; that is not in the MVP.
 
 ## Restore drill (recovery test)
 

@@ -1,5 +1,14 @@
 import { sql } from 'drizzle-orm';
-import { char, check, integer, jsonb, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  char,
+  check,
+  integer,
+  jsonb,
+  primaryKey,
+  text,
+  timestamp,
+} from 'drizzle-orm/pg-core';
 import { tenantTable } from './tenant-table.js';
 
 /** One row per tenant: the business's own settings. */
@@ -32,6 +41,8 @@ export const tenantSettings = tenantTable(
      * choice of what to publish.
      */
     bankTransferInstructions: text('bank_transfer_instructions'),
+    /** False takes cash on delivery off the checkout; bank transfer must then be set up. */
+    codEnabled: boolean('cod_enabled').notNull().default(true),
     /** The ETag of the settings: raised by every change made through the settings endpoint. */
     version: integer('version').notNull().default(1),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })
@@ -63,6 +74,10 @@ export const tenantSettings = tenantTable(
     check(
       'tenant_settings_bank_transfer_check',
       sql`${t.bankTransferInstructions} IS NULL OR char_length(${t.bankTransferInstructions}) BETWEEN 1 AND 2000`,
+    ),
+    check(
+      'tenant_settings_payment_method_check',
+      sql`${t.codEnabled} OR ${t.bankTransferInstructions} IS NOT NULL`,
     ),
     check('tenant_settings_version_check', sql`${t.version} >= 1`),
     check(

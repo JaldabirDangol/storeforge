@@ -91,12 +91,20 @@ describe('order-placed', () => {
 
 describe('status mail', () => {
   it('has a subject and a first line for every kind, and no status link', () => {
-    for (const kind of ORDER_MAIL_KINDS) {
+    // `order-new` goes to the store, not the shopper.
+    for (const kind of ORDER_MAIL_KINDS.filter((k) => k !== 'order-new')) {
       const mail = renderOrderMail(kind, payload());
       expect(mail.subject).toMatch(/#7\b.* \| Himalayan Threads$/);
       expect(mail.text.startsWith('Hi Sita Sharma,\n\n')).toBe(true);
       if (kind !== 'order-placed') expect(mail.text).not.toContain('https://');
     }
+  });
+
+  it('tells the store what was ordered and how it will be paid', () => {
+    const mail = renderOrderMail('order-new', payload());
+    expect(mail.subject).toBe('New order #7 | Himalayan Threads');
+    expect(mail.text).toContain('Sita Sharma placed order #7.');
+    expect(mail.text).toContain('Payment: cash on delivery');
   });
 
   it('names the courier and tracking number, and reminds a COD shopper to have the money', () => {

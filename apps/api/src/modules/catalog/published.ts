@@ -61,6 +61,8 @@ export interface ListingOptions {
   sort: { field: 'publishedAt' | 'price' | 'title'; direction: 'asc' | 'desc' };
   after?: readonly [string | number, string] | undefined;
   limit: number;
+  /** False when nothing shows the number of matches; `total` is then 0. */
+  count?: boolean | undefined;
 }
 
 /** Published categories in their set order. */
@@ -137,6 +139,9 @@ export async function publishedListing(
   );
 
   const { field, direction } = opts.sort;
+  // Summing every variant of the store is the expensive part, so the prices are joined only
+  // when they decide which products are shown. Otherwise they come from the page's variants.
+  const byPrice = field === 'price' || opts.minPrice !== undefined || opts.maxPrice !== undefined;
   const column = { publishedAt: product.publishedAt, price: prices.min, title: product.title }[
     field
   ];
@@ -146,24 +151,29 @@ export async function publishedListing(
   const after = opts.after
     ? sql`(${column}, ${product.id}) ${op} (${opts.after[0]}::${cast}, ${opts.after[1]}::uuid)`
     : undefined;
+  // What the join to the prices also did: a product without a variant is not listed.
+  const sellable = sql`exists (select 1 from ${productVariant} s where s.tenant_id = ${product.tenantId}
+    and s.product_id = ${product.id})`;
 
-  const [count] = await tx
-    .select({ n: sql<number>`count(*)::int` })
-    .from(product)
-    .innerJoin(prices, eq(prices.productId, product.id))
-    .where(where);
-  const rows = await tx
-    .select({
-      id: product.id,
-      slug: product.slug,
-      title: product.title,
-      publishedAt: product.publishedAt,
-      priceMin: prices.min,
-      priceMax: prices.max,
-    })
-    .from(product)
-    .innerJoin(prices, eq(prices.productId, product.id))
-    .where(and(where, after))
+  const columns = {
+    id: product.id,
+    slug: product.slug,
+    title: product.title,
+    publishedAt: product.publishedAt,
+  };
+  const counted = tx.select({ n: sql<number>`count(*)::int` }).from(product);
+  const listed = tx.select(columns).from(product);
+  const [count] =
+    opts.count === false
+      ? []
+      : await (byPrice
+          ? counted.innerJoin(prices, eq(prices.productId, product.id)).where(where)
+          : counted.where(and(where, sellable)));
+  const rows = await (
+    byPrice
+      ? listed.innerJoin(prices, eq(prices.productId, product.id)).where(and(where, after))
+      : listed.where(and(where, sellable, after))
+  )
     .orderBy(order(column), order(product.id))
     .limit(opts.limit);
 
@@ -186,6 +196,8 @@ export async function publishedListing(
       const own = variants.filter((v) => v.productId === r.id);
       return {
         ...r,
+        priceMin: own[0]!.priceAmount,
+        priceMax: own.at(-1)!.priceAmount,
         // Set for every published product (the publish endpoint writes it).
         publishedAt: r.publishedAt ?? new Date(0),
         compareAtMin: own[0]?.compareAtAmount ?? null,

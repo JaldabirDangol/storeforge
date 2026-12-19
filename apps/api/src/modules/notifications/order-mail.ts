@@ -32,6 +32,34 @@ export async function queueOrderMail(
   kind: OrderMailKind,
   { statusUrl, now }: QueueOrderMailOptions = {},
 ): Promise<string> {
+  const { to, order: mail } = await snapshot(tx, orderId, kind);
+  return enqueueOutbox(
+    tx,
+    { kind, tenantId, payload: { to, ...(statusUrl ? { url: statusUrl } : {}), order: mail } },
+    now,
+  );
+}
+
+/** Tells the store about a new order, at its contact email; without one there is nobody to tell. */
+export async function queueNewOrderMail(
+  tx: TenantTx,
+  tenantId: string,
+  orderId: string,
+): Promise<void> {
+  const { order: mail } = await snapshot(tx, orderId, 'order-new');
+  if (!mail.storeEmail) return;
+  await enqueueOutbox(tx, {
+    kind: 'order-new',
+    tenantId,
+    payload: { to: mail.storeEmail, order: mail },
+  });
+}
+
+async function snapshot(
+  tx: TenantTx,
+  orderId: string,
+  kind: OrderMailKind,
+): Promise<{ to: string; order: OrderMail }> {
   const [row] = await tx.select().from(order).where(eq(order.id, orderId));
   if (!row) throw new Error(`order ${orderId} not found while queueing ${kind}`);
   const lines = await tx
@@ -74,13 +102,5 @@ export async function queueOrderMail(
     courier: shipment?.courier ?? null,
     trackingNumber: shipment?.trackingNumber ?? null,
   };
-  return enqueueOutbox(
-    tx,
-    {
-      kind,
-      tenantId,
-      payload: { to: row.email, ...(statusUrl ? { url: statusUrl } : {}), order: mail },
-    },
-    now,
-  );
+  return { to: row.email, order: mail };
 }

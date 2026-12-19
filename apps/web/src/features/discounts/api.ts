@@ -56,7 +56,7 @@ let browserApi: DiscountsApi | undefined;
 export function browserDiscountsApi(): DiscountsApi {
   browserApi ??= createDiscountsApi(
     createApiClient({
-      baseUrl: window.location.origin,
+      baseUrl: globalThis.window?.location.origin ?? '',
       fetch: (request) => globalThis.fetch(request),
     }),
   );

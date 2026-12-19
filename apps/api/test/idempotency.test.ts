@@ -196,7 +196,7 @@ describe('repeats', () => {
     expect(res.headers['idempotent-replayed']).toBe('true');
   });
 
-  it('refuses the same key with a different body (422), and does not run the handler', async () => {
+  it('SEC-INPUT-07 refuses the same key with a different body (422), and does not run the handler', async () => {
     const key = freshKey();
     await order(key).expect(201);
     const before = calls.orders;

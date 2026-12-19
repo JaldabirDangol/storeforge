@@ -64,6 +64,8 @@ export const StoreSettings = z
      * (order pages, task 21). Never part of the public storefront response.
      */
     bankTransferInstructions: z.string().max(2000).nullable(),
+    /** Whether checkout offers cash on delivery. */
+    codEnabled: z.boolean(),
     /** Read only for now: set when the store is created. */
     currency: z.string().regex(/^[A-Z]{3}$/),
     timezone: z.string(),
@@ -75,6 +77,7 @@ export type StoreSettings = z.infer<typeof StoreSettings>;
 
 export const StoreSettingsUpdate = atLeastOneKey(
   z.object({
+    codEnabled: z.boolean().optional(),
     storeName: text(120).optional(),
     contactEmail: z.email().max(254).nullable().optional(),
     contactPhone: z

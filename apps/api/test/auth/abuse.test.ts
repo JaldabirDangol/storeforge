@@ -85,7 +85,7 @@ describe('SEC-AUTH-03 sessions end on password change and reset', () => {
     ).toBe(401);
   });
 
-  it('a reset link works once, within an hour, and signs every session out', async () => {
+  it('SEC-ABUSE-05 a reset link works once, within an hour, and signs every session out', async () => {
     const session = await env.signIn('owner@abuse.test');
     const req = await env.call('POST', '/api/v1/auth/request-password-reset', {
       body: { email: 'owner@abuse.test', redirectTo: `${env.config.adminOrigin}/reset-password` },

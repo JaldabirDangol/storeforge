@@ -16,7 +16,7 @@
 # The tarball unpacks to one folder, laid out so the relative paths in compose.yml
 # (../caddy, ./postgres-init, DB_SQL_DIR=./db-sql) work unchanged:
 #   storeforge-<version>/
-#     VERSION, README.md
+#     VERSION, MIN_UPGRADE_FROM, CHANGELOG.md, README.md
 #     compose/compose.yml, compose/.env.example, compose/postgres-init/, compose/db-sql/
 #     caddy/Caddyfile, caddy/snippets/, caddy/sites/*.example
 #     scripts/*.sh   (all but package-release.sh, check-compose-credentials.sh and
@@ -147,6 +147,10 @@ done
 shopt -u nullglob
 
 printf '%s\n' "$version" >"$pkg/VERSION"
+# The oldest release that can upgrade straight to this one. Raise it when a release
+# needs an intermediate step, and say so in CHANGELOG.md.
+printf '%s\n' 0.0.0 >"$pkg/MIN_UPGRADE_FROM"
+cp -p "$repo_root/CHANGELOG.md" "$pkg/CHANGELOG.md"
 cat >"$pkg/README.md" <<EOF
 # storeforge $version
 
@@ -156,6 +160,8 @@ The images are pulled from ghcr.io/$owner/storeforge-api and storeforge-web, tag
 Install:
 
     cd $name/scripts && ./install.sh
+
+Upgrade an existing install: ./$name/scripts/upgrade.sh <install folder>
 
 Full guide: docs/deployment/self-hosting.md in the storeforge repository.
 EOF

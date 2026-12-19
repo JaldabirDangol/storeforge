@@ -275,12 +275,14 @@ Code: `apps/api/src/modules/orders`, contracts in `packages/contracts/src/orders
 | `PATCH .../fulfillment` | `orders:fulfil` | corrects courier or tracking number |
 | `POST .../deliver` | `orders:fulfil` | out for delivery to delivered; the order becomes `fulfilled` |
 | `POST .../cancel` | `orders:refund` | `{ reason? }`; any order not delivered. Restocks, gives back the discount use, records a `refund` if it was paid |
+| `POST .../refund/paid` | `orders:refund` | `{ reference? }`; records once that the refund owed was sent |
+| `GET`, `POST /admin/blocked-contacts`, `DELETE .../{id}` | `orders:fulfil` | phone numbers and emails checkout refuses (`ORDER_NOT_ACCEPTED`) |
 | `POST .../payment/confirm` | `payments:confirm` | `{ reference? }`, required for a bank transfer (422 `REFERENCE_REQUIRED`); also marks COD collected |
 | `POST .../notes` | `orders:fulfil` | `{ note }`, kept in the history (not in the audit log) |
 
 - An action the order's state does not allow is 409 `INVALID_ORDER_STATE`. Every change locks the order row, so concurrent requests run in turn and a cancel restocks once. The change, its `order_event` and its audit row are one transaction.
 - The shopper's order page shows the delivery state, courier, tracking number and whether payment was received.
-- **Not built:** emails (task 26), returns and paying out refunds, bulk actions, label printing, tab counts, the separate verify-payment sheet. Shipping is not blocked while a bank transfer is unpaid. Orders placed before 0019 have no `placed` history entry.
+- **Not built:** returns, sending refund money (staff record it with `POST .../refund/paid`), bulk actions, label printing, tab counts, the separate verify-payment sheet. Shipping is not blocked while a bank transfer is unpaid. Orders placed before 0019 have no `placed` history entry.
 
 ### Printable invoice (as built, Phase 2, task 24)
 

@@ -104,7 +104,7 @@ describe('staff auth tables (migration 0004)', () => {
     expect(errors.deleteUser).toMatch(/permission denied/);
   });
 
-  it('are out of reach for app_worker', async () => {
+  it('SEC-RLS-12 are out of reach for app_worker', async () => {
     const err = await withClient(urls.worker, (c) =>
       errorOf(() => c.query('select * from app.session')),
     );

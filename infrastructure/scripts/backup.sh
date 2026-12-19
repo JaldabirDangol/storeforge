@@ -37,7 +37,10 @@ die() {
 
 [[ -f "$compose_file" ]] || die "compose file not found: $compose_file"
 
-dc() { docker compose -f "$compose_file" --profile backup "$@"; }
+compose_files=(-f "$compose_file")
+# Testing only: one more compose file layered on top (smoke-test-production.sh).
+if [[ -n "${COMPOSE_EXTRA_FILE:-}" ]]; then compose_files+=(-f "$COMPOSE_EXTRA_FILE"); fi
+dc() { docker compose "${compose_files[@]}" --profile backup "$@"; }
 # restic runs in its own container; the image's entrypoint is the restic binary.
 restic_run() { dc run --rm -T restic "$@"; }
 

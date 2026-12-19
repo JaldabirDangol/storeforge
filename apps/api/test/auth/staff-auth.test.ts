@@ -28,7 +28,7 @@ afterAll(async () => {
 });
 
 describe('1. sign-up, verification, sign-in, cookie, sign-out', () => {
-  it('1a sign-in is refused until the email is verified', async () => {
+  it('SEC-AUTH-02 1a sign-in is refused until the email is verified', async () => {
     const up = await env.call('POST', '/api/v1/auth/sign-up/email', {
       body: { email: 'erin@a.test', password: PASSWORD, name: 'Erin' },
     });
@@ -120,7 +120,7 @@ describe('2. businesses and membership', () => {
     expect(await env.sql('select 1 from app.organization where slug = $1', ['shop-c'])).toEqual([]);
   });
 
-  it("2b set-active works for your own business, is refused for someone else's, and the refusal clears the active one", async () => {
+  it("SEC-TEN-01 2b set-active works for your own business, is refused for someone else's, and the refusal clears the active one", async () => {
     const me = await env.call('GET', '/api/v1/admin/me', { cookie: alice.cookie });
     expect(me.body.business).toMatchObject({ id: orgA, name: 'Shop A' });
     expect(me.body.role).toBe('owner');
@@ -166,7 +166,7 @@ describe('3 and 4. invitations and permissions', () => {
     const inv = await env.invite(alice, 'dave@a.test', 'manager', orgA);
     expect(inv.status).toBe(200);
     const mail = env.mailer.last('invitation', 'dave@a.test')!;
-    expect(mail.url).toBe(`${env.config.adminOrigin}/accept-invitation/${inv.body.id}`);
+    expect(mail.url).toBe(`${env.config.adminOrigin}/admin/accept-invitation/${inv.body.id}`);
     expect(mail.businessName).toBe('Shop A');
     dave = await env.signUpVerifyIn('dave@a.test');
     const acc = await env.call('POST', '/api/v1/auth/organization/accept-invitation', {
@@ -189,7 +189,7 @@ describe('3 and 4. invitations and permissions', () => {
     ]);
   });
 
-  it('4b a cancelled invitation cannot be accepted', async () => {
+  it('SEC-PRIV-04 4b a cancelled invitation cannot be accepted', async () => {
     const inv = await env.invite(alice, 'frank@a.test', 'staff', orgA);
     const c = await env.call('POST', '/api/v1/auth/organization/cancel-invitation', {
       cookie: alice.cookie,
@@ -207,7 +207,7 @@ describe('3 and 4. invitations and permissions', () => {
     );
   });
 
-  it('4c an expired invitation (48 hours) cannot be accepted', async () => {
+  it('SEC-PRIV-04 4c an expired invitation (48 hours) cannot be accepted', async () => {
     const inv = await env.invite(alice, 'gina@a.test', 'staff', orgA);
     const [row] = await env.sql<{ hours: number }>(
       `select round(extract(epoch from expires_at - created_at) / 3600)::int as hours from app.invitation where id = $1`,
@@ -226,7 +226,7 @@ describe('3 and 4. invitations and permissions', () => {
     expect(acc.status).toBeGreaterThanOrEqual(400);
   });
 
-  it('4d an invitation cannot be accepted by a different signed-in user', async () => {
+  it('SEC-PRIV-04 4d an invitation cannot be accepted by a different signed-in user', async () => {
     const inv = await env.invite(alice, 'hari@a.test', 'admin', orgA);
     const acc = await env.call('POST', '/api/v1/auth/organization/accept-invitation', {
       cookie: bob.cookie,
@@ -239,6 +239,21 @@ describe('3 and 4. invitations and permissions', () => {
         orgA,
       ]),
     ).toEqual([]);
+  });
+
+  it('SEC-PRIV-04 an invitation cannot be accepted twice', async () => {
+    const inv = await env.invite(alice, 'ivan@a.test', 'staff', orgA);
+    const ivan = await env.signUpVerifyIn('ivan@a.test', inv.body.id);
+    const accept = () =>
+      env.call('POST', '/api/v1/auth/organization/accept-invitation', {
+        cookie: ivan.cookie,
+        body: { invitationId: inv.body.id },
+      });
+    expect((await accept()).status).toBe(200);
+    expect((await accept()).status).toBeGreaterThanOrEqual(400);
+    expect(
+      await env.sql('select 1 from app.member where user_id = $1', [ivan.userId]),
+    ).toHaveLength(1);
   });
 
   it('4e a staff member cannot invite', async () => {

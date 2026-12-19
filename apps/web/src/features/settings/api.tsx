@@ -76,7 +76,7 @@ export function useSettingsApi(): SettingsApi {
       injected ??
       createSettingsApi(
         createApiClient({
-          baseUrl: window.location.origin,
+          baseUrl: globalThis.window?.location.origin ?? '',
           fetch: (request) => globalThis.fetch(request),
         }),
       ),

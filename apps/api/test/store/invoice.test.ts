@@ -160,7 +160,7 @@ describe('invoice', () => {
     must(await api(env, a.manager, 'POST', `/orders/${o.id}/cancel`, {}), 200);
     const gone = must(await invoiceOf(a.staff, o.id), 200).body;
     expect(gone.status).toBe('cancelled');
-    expect(gone.refund).toEqual({ amount: gone.total });
+    expect(gone.refund).toEqual({ amount: gone.total, paidAt: null });
   });
 
   it('passes an https logo through', async () => {

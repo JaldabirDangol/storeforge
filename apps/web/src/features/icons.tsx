@@ -50,6 +50,12 @@ export const DiscountsIcon = (p: SVGProps<SVGSVGElement>) => (
     <circle cx="8" cy="8" r="1.5" />
   </Icon>
 );
+export const TeamIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <circle cx="9" cy="8" r="3.5" />
+    <path d="M3 20a6 6 0 0 1 12 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6 6 0 0 1 3 5.5" />
+  </Icon>
+);
 export const SettingsIcon = (p: SVGProps<SVGSVGElement>) => (
   <Icon {...p}>
     <circle cx="12" cy="12" r="3" />

@@ -173,7 +173,7 @@ describe('no tenant set', () => {
     expect(updated).toEqual([]);
   });
 
-  it('a pooled connection that just served tenant A has no tenant afterwards', async () => {
+  it('SEC-RLS-04 SEC-RLS-05 a pooled connection that just served tenant A has no tenant afterwards', async () => {
     const pool = new pg.Pool({ connectionString: urls.user, max: 1 });
     try {
       const tdb = createTenantDb(pool);
@@ -250,7 +250,7 @@ describe('TenantDb', () => {
 });
 
 describe('app_worker', () => {
-  it('sees nothing without a tenant, only that tenant with one, and cannot write settings', async () => {
+  it('SEC-RLS-11 sees nothing without a tenant, only that tenant with one, and cannot write settings', async () => {
     const pool = new pg.Pool({ connectionString: urls.worker, max: 1 });
     try {
       expect(await createDb(pool).select().from(tenantSettings)).toEqual([]);

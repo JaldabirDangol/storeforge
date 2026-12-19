@@ -55,6 +55,7 @@ export {
   ORDER_STATUSES,
   PAYMENT_METHODS,
   PAYMENT_STATUSES,
+  blockedContact,
   fulfillment,
   order,
   orderCounter,

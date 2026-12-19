@@ -2,7 +2,7 @@
 
 This guide is for a store owner, or the developer who sets up a store for them, installing storeforge on a VPS they own. The result is one store (`DEPLOYMENT_MODE=single`) with its own dashboard host and shop host, behind Caddy with automatic HTTPS. The deployment design behind it is in [architecture.md](architecture.md).
 
-> **Status (19 Dec 2026, roadmap task 30).** The production Compose file, the Caddy configuration, the release package and `install.sh` are built. The whole install was run end to end on one machine with `infrastructure/scripts/smoke-test-production.sh` (Caddy's local certificate authority instead of Let's Encrypt, because there was no public DNS). It has not yet been run on a real VPS with a real domain; the Phase 3 gate (a fresh VPS install from this page in under an hour) is still to be checked. Backups (task 31) and the upgrade script (task 32) come next.
+> **Status (19 Dec 2026, roadmap task 30).** The production Compose file, the Caddy configuration, the release package and `install.sh` are built. The whole install was run end to end on one machine with `infrastructure/scripts/smoke-test-production.sh` (Caddy's local certificate authority instead of Let's Encrypt, because there was no public DNS). It has not yet been run on a real VPS with a real domain; the Phase 3 gate (a fresh VPS install from this page in under an hour) is still to be checked. Backup and restore (task 31) are built and drilled on one machine by the same script; see [backup-and-restore.md](backup-and-restore.md). Upgrades (task 32) use `scripts/upgrade.sh`; see [upgrades.md](upgrades.md). Migrations also run on every `docker compose up`.
 
 ## What you end up with
 
@@ -32,7 +32,7 @@ You need:
 
 - A VPS running Ubuntu LTS (or another Linux with Docker) with a public IPv4 address and sudo access over SSH. Size for one store: **2 vCPU, 4 GB RAM, 40 GB SSD**. For shoppers in Nepal, a Singapore or Mumbai region keeps latency low.
 - A domain where you can add DNS records.
-- An SMTP account for outgoing email (order confirmations, sign-in codes, staff invitations): host, port, user name, password and a sender address.
+- An SMTP account for outgoing email (order emails, shopper sign-in codes, password resets): host, port, user name, password and a sender address.
 - For backups (before taking real orders): an S3-compatible bucket, ideally with another provider or account. See [backup-and-restore.md](backup-and-restore.md).
 
 Plan about one hour.
@@ -161,7 +161,7 @@ Every setting and secret lives in this one file; nothing is baked into the image
 ## Step 6: Hand over the dashboard
 
 1. Give the owner the one-time link. It opens the "set a password" page at `https://admin.example.com/admin/reset-password`. If an hour has passed, use **Forgot password** on the sign-in page instead (this needs working SMTP).
-2. The owner signs in at `https://admin.example.com/admin` and invites more staff from the dashboard.
+2. The owner signs in at `https://admin.example.com/admin` and sets up the shop with the [store owner guide](../guides/store-owner-guide.md). This version has no dashboard screen for inviting more staff, although `install.sh` says it does.
 
 ## Step 7: Verify
 
@@ -174,8 +174,8 @@ curl -sI https://shop.example.com/admin | head -1           # HTTP/2 404 (the da
 Then:
 
 1. Open `https://shop.example.com` and check the storefront loads with a valid certificate. The first visit can take a few seconds while Caddy gets the certificate.
-2. Add one product with an image in the dashboard and see it on the shop (file storage works).
-3. Place a test order and check its confirmation email arrives (SMTP works).
+2. Add one product with an image and some stock in the dashboard, publish it and see it on the shop (file storage works).
+3. Add a delivery zone in **Settings** (checkout needs one), place a test order and check its confirmation email arrives (SMTP works).
 4. Set up backups and run the first one by hand ([backup-and-restore.md](backup-and-restore.md)).
 5. From your own computer, `nc -zv <VPS IP> 5432` must fail: the database is not reachable from outside.
 

@@ -71,7 +71,7 @@ describe('invite a teammate with mail delivered by the worker', () => {
 
     expect(await worker.runOnce()).toBe(1);
     expect(linkIn('teammate@shop.test', /Corner Shop/)).toBe(
-      `${env.config.adminOrigin}/accept-invitation/${inv.body.id}`,
+      `${env.config.adminOrigin}/admin/accept-invitation/${inv.body.id}`,
     );
   });
 

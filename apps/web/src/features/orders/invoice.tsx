@@ -217,7 +217,8 @@ export function InvoiceSheet({ invoice }: { invoice: OrderInvoice }) {
         <p>{paymentLine(invoice)}</p>
         {invoice.refund ? (
           <p>
-            Refund due: <Money value={invoice.refund.amount} />.
+            {invoice.refund.paidAt ? 'Refunded' : 'Refund due'}:{' '}
+            <Money value={invoice.refund.amount} />.
           </p>
         ) : null}
       </section>

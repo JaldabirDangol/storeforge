@@ -234,7 +234,7 @@ describe('codes', () => {
     expect((await verify(email, code, HOST_A)).status).toBe(200);
   });
 
-  it('burns a code after five wrong tries', async () => {
+  it('SEC-ABUSE-03 burns a code after five wrong tries', async () => {
     const email = 'guess@shopper.test';
     const code = await freshCode(email);
     for (let i = 0; i < 5; i += 1) expect((await verify(email, wrong(code))).status).toBe(400);
@@ -254,7 +254,7 @@ describe('codes', () => {
     expect(rows[0]!.attempts).toBe(5);
   });
 
-  it('allows ten tries an hour per address across codes, then 429 even for the right one', async () => {
+  it('SEC-ABUSE-03 allows ten tries an hour per address across codes, then 429 even for the right one', async () => {
     const email = 'budget@shopper.test';
     for (let round = 0; round < 2; round += 1) {
       const code = await freshCode(email);

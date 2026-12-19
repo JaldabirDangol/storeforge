@@ -51,6 +51,7 @@ function toSettings(row: SettingsRow): StoreSettings {
     returnsUrl: row.returnsUrl,
     socialLinks: row.socialLinks,
     bankTransferInstructions: row.bankTransferInstructions,
+    codEnabled: row.codEnabled,
     currency: row.currency,
     timezone: row.timezone,
     locale: row.locale,
@@ -111,6 +112,12 @@ export class SettingsService {
     return this.tenantDb.run(ctx, async (tx) => {
       const current = await this.lockSettings(tx);
       assertIfMatch(current.version, ifMatch, 'settings');
+      const next = { ...current, ...input };
+      if (!next.codEnabled && !next.bankTransferInstructions?.trim()) {
+        throw unprocessable('NO_PAYMENT_METHOD', 'Shoppers need a way to pay', [
+          { path: 'codEnabled', code: 'no_payment_method' },
+        ]);
+      }
       const [row] = await tx
         .update(tenantSettings)
         .set({ ...input, version: sql`${tenantSettings.version} + 1`, updatedAt: new Date() })
@@ -286,6 +293,11 @@ export class SettingsService {
       .select({ text: tenantSettings.bankTransferInstructions })
       .from(tenantSettings);
     return row?.text?.trim() || null;
+  }
+
+  async codEnabled(tx: TenantTx): Promise<boolean> {
+    const [row] = await tx.select({ on: tenantSettings.codEnabled }).from(tenantSettings);
+    return row?.on ?? true;
   }
 
   /** The active delivery zones and rates a shopper may see before checkout. */

@@ -191,7 +191,8 @@ export function VariantDialog(props: VariantDialogProps) {
 
 export interface OptionDialogProps {
   productId: string;
-  option: ProductOption;
+  /** The option being edited; absent to add a new one. */
+  option?: ProductOption | undefined;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved: () => void;
@@ -199,7 +200,7 @@ export interface OptionDialogProps {
   etag: string;
 }
 
-/** Rename an option or replace its list of values (a value a variant uses cannot be removed). */
+/** Add an option, or rename one and replace its values (a value a variant uses cannot go). */
 export function OptionDialog({
   productId,
   option,
@@ -210,9 +211,9 @@ export function OptionDialog({
   etag,
 }: OptionDialogProps) {
   const api = useCatalogApi();
-  const [name, setName] = useState(option.name);
+  const [name, setName] = useState(option?.name ?? '');
   const [valuesText, setValuesText] = useState(
-    [...option.values]
+    [...(option?.values ?? [])]
       .sort((a, b) => a.position - b.position)
       .map((v) => v.value)
       .join(', '),
@@ -227,12 +228,10 @@ export function OptionDialog({
     if (values.length === 0) return setError('Add at least one value, separated by commas.');
     setError(null);
     setSaving(true);
-    const result = await api.updateOption(
-      productId,
-      option.id,
-      { name: name.trim(), values },
-      etag,
-    );
+    const body = { name: name.trim(), values };
+    const result = option
+      ? await api.updateOption(productId, option.id, body, etag)
+      : await api.createOption(productId, body, etag);
     setSaving(false);
     if (!result.ok) {
       if (result.status === 412) onStale();
@@ -242,13 +241,17 @@ export function OptionDialog({
     onOpenChange(false);
   }
 
-  const formId = `option-form-${option.id}`;
+  const formId = `option-form-${option?.id ?? 'new'}`;
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => !saving && onOpenChange(next)}
-      title={`Edit option “${option.name}”`}
-      description="Rename the option or change its values. A value that a variant uses cannot be removed."
+      title={option ? `Edit option “${option.name}”` : 'Add an option'}
+      description={
+        option
+          ? 'Rename the option or change its values. A value that a variant uses cannot be removed.'
+          : 'For example Size or Colour. Your existing variants get the first value you list.'
+      }
       dismissible={!saving}
       footer={
         <>
@@ -256,7 +259,7 @@ export function OptionDialog({
             Cancel
           </Button>
           <Button type="submit" form={formId} variant="primary" loading={saving}>
-            Save option
+            {option ? 'Save option' : 'Add option'}
           </Button>
         </>
       }

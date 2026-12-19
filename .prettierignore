@@ -9,3 +9,6 @@ docs/
 **/migrations/meta/
 **/routeTree.gen.ts
 phase0-review/
+**/.stack
+**/test-results
+**/playwright-report

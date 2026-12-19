@@ -329,7 +329,7 @@ owner_link=""
 existing="$(dc exec -T -u postgres postgres psql -d "$(env_get POSTGRES_DB)" -Atc \
   'select count(*) from app.organization' 2>/dev/null || echo "?")"
 if [[ "$existing" =~ ^[1-9] ]]; then
-  echo "This install already has its business; skipping. More staff are invited from the dashboard."
+  echo "This install already has its business; skipping."
 else
   ask owner_email "Owner's email (signs in to the dashboard)"
   check_email "owner email" "$owner_email"

@@ -23,6 +23,8 @@ describe('OpenAPI document', () => {
     const doc = buildOpenApiDocument(app);
     expect(doc.openapi).toBe('3.1.0');
     expect(Object.keys(doc.paths).sort()).toEqual([
+      '/api/v1/admin/blocked-contacts',
+      '/api/v1/admin/blocked-contacts/{id}',
       '/api/v1/admin/categories',
       '/api/v1/admin/categories/{id}',
       '/api/v1/admin/categories/{id}/publish',
@@ -48,6 +50,7 @@ describe('OpenAPI document', () => {
       '/api/v1/admin/orders/{id}/invoice',
       '/api/v1/admin/orders/{id}/notes',
       '/api/v1/admin/orders/{id}/payment/confirm',
+      '/api/v1/admin/orders/{id}/refund/paid',
       '/api/v1/admin/orders/{id}/ship',
       '/api/v1/admin/overview/sales',
       '/api/v1/admin/products',
@@ -55,6 +58,7 @@ describe('OpenAPI document', () => {
       '/api/v1/admin/products/{id}/images',
       '/api/v1/admin/products/{id}/images/order',
       '/api/v1/admin/products/{id}/images/{imageId}',
+      '/api/v1/admin/products/{id}/options',
       '/api/v1/admin/products/{id}/options/{optionId}',
       '/api/v1/admin/products/{id}/publish',
       '/api/v1/admin/products/{id}/unpublish',

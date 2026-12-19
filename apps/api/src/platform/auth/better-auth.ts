@@ -471,7 +471,7 @@ export function createStaffAuth({ config, db, store, mailer }: StaffAuthDeps) {
           mailer.send({
             kind: 'invitation',
             to: data.email,
-            url: `${adminOrigin}/accept-invitation/${data.id}`,
+            url: `${adminOrigin}/admin/accept-invitation/${data.id}`,
             businessName: data.organization.name,
             tenantId: data.organization.id,
           }),

@@ -107,6 +107,10 @@ export const product = tenantTable(
     uniqueIndex('product_slug_key').on(t.tenantId, t.slug),
     index('product_created_idx').on(t.tenantId, t.createdAt, t.id),
     index('product_status_idx').on(t.tenantId, t.status),
+    // Storefront listings read the newest published products; without this every one sorts them all.
+    index('product_published_idx')
+      .on(t.tenantId, t.publishedAt, t.id)
+      .where(sql`${t.status} = 'published'`),
     check('product_slug_check', sql`${t.slug} ~ ${SLUG_RE} AND char_length(${t.slug}) <= 80`),
     check('product_title_check', sql`char_length(${t.title}) BETWEEN 1 AND 200`),
     check(

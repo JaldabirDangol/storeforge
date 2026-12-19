@@ -2,7 +2,7 @@
 
 This document says how the platform is tested: which kinds of tests exist, what each level must cover, how test data is made, which checks gate a merge or a release, and how performance is measured. It turns the master specification's testing section (§14) and the approved Phase 0 architecture into rules for Phase 1 onward. Security tests are listed case by case in the [security test plan](../security/security-tests.md); performance targets and the load-test setup are in the [performance strategy](../performance/strategy.md).
 
-**Status: not built yet.** No test suite or CI pipeline exists in the product codebase. The only tests run so far are the throwaway Phase 0 proofs of concept: the RLS spike (33 of 33 checks, `phase0-review/rls/`), the Better Auth PoC (24 of 24 after three fixes, `phase0-review/better-auth-poc/`) and the shopper auth PoC (23 of 23, `phase0-review/shopper-auth-poc/`). Their test scripts are the starting point for the matching Phase 1 tests.
+**Status (19 Dec 2026).** Unit and integration suites (`apps/api/test`, `packages/db/test`) run in CI against PostgreSQL 18; browser journeys, security and accessibility checks are in `tests/e2e`. The parts below marked planned, and several journeys, are not built. Which security cases have tests is recorded in the [security test plan](../security/security-tests.md).
 
 The unit, integration and end-to-end lists below cover every item in §14 of [the master specification](../specs/01-master-specification.md); the [§14 cross-check](#master-specification-14-cross-check) maps each one, word for word, to where it is covered.
 

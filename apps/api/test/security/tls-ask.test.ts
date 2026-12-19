@@ -44,7 +44,7 @@ afterAll(async () => {
   await single.stop();
 });
 
-describe('SEC-HDR-04 /internal/tls/ask', () => {
+describe('SEC-TEN-05 SEC-HDR-04 /internal/tls/ask', () => {
   it('approves a verified store host', async () => {
     expect((await ask(env, 'verified.example.org')).status).toBe(200);
     expect((await ask(env, 'Verified.Example.org')).status).toBe(200);

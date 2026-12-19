@@ -126,7 +126,7 @@ describe('order money', () => {
 });
 
 describe('placing an order', () => {
-  it('prices on the server, rejecting tampered fields, and opens with its token only', async () => {
+  it('SEC-INPUT-06 prices on the server, rejecting tampered fields, and opens with its token only', async () => {
     const variant = await product(5);
     const s = shopper();
     await s.add(variant, 2);
@@ -169,7 +169,7 @@ describe('placing an order', () => {
     expect(JSON.stringify(audit[0]!.data)).not.toContain('Sita');
   });
 
-  it('refuses bad input, another store’s rate and a rate outside the address', async () => {
+  it('SEC-INPUT-06 refuses bad input, another store’s rate and a rate outside the address', async () => {
     const variant = await product(5);
     const s = shopper();
     await s.add(variant);
@@ -200,7 +200,7 @@ describe('placing an order', () => {
     expect(await stockOf(variant)).toBe(5);
   });
 
-  it('places one order however often it is submitted', async () => {
+  it('SEC-INPUT-07 places one order however often it is submitted', async () => {
     const variant = await product(10);
     const s = shopper();
     await s.add(variant);
@@ -326,7 +326,29 @@ describe('placing an order', () => {
     expect(seen.body.payment.instructions).toBe('Nabil Bank 123');
   });
 
-  it('limits cash on delivery orders per phone number', async () => {
+  it('SEC-IDOR-03 a status link opens only its own order, and only for 30 days', async () => {
+    const variant = await product(5);
+    const place = async () => {
+      const s = shopper();
+      await s.add(variant);
+      return must(await s.place(form()), 201).body as { orderId: string; accessToken: string };
+    };
+    const mine = await place();
+    const other = await place();
+    const view = (orderId: string, token?: string) =>
+      shopper().call('GET', `/orders/${orderId}`, {
+        ...(token ? { headers: { [ORDER_TOKEN_HEADER]: token } } : {}),
+      });
+    must(await view(mine.orderId, mine.accessToken), 200);
+    must(await view(mine.orderId), 404);
+    must(await view(mine.orderId, other.accessToken), 404);
+    await env.sql(`update app."order" set created_at = now() - interval '31 days' where id = $1`, [
+      mine.orderId,
+    ]);
+    must(await view(mine.orderId, mine.accessToken), 404);
+  });
+
+  it('SEC-ABUSE-07 limits cash on delivery orders per phone number', async () => {
     const variant = await product(20);
     const s = shopper();
     const body = form();

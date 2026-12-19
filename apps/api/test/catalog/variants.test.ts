@@ -273,4 +273,38 @@ describe('options', () => {
     );
     expect(v.body.optionValues[0].value).toBe('XL');
   });
+
+  it('adds an option: existing variants get the first value and stay distinct', async () => {
+    const p = must(await as('POST', '/products', sizes()), 201).body;
+    const r = must(
+      await as('POST', `/products/${p.id}/options`, {
+        name: 'Colour',
+        values: ['Natural', 'Black'],
+      }),
+      201,
+    );
+    expect(r.body).toMatchObject({ name: 'Colour', position: 1 });
+    expect(r.headers.etag).toBe('"2"');
+    const product = must(await as('GET', `/products/${p.id}`), 200).body;
+    expect(
+      product.variants.map((v: { optionValues: { value: string }[] }) =>
+        v.optionValues.map((o) => o.value),
+      ),
+    ).toEqual([
+      ['S', 'Natural'],
+      ['M', 'Natural'],
+    ]);
+    const taken = await as('POST', `/products/${p.id}/options`, { name: 'Size', values: ['x'] });
+    expect(taken.body.code).toBe('OPTION_NAME_TAKEN');
+  });
+
+  it('gives a simple product its first option, and stops at three', async () => {
+    const p = must(await as('POST', '/products', simpleProduct()), 201).body;
+    for (const name of ['A', 'B', 'C']) {
+      must(await as('POST', `/products/${p.id}/options`, { name, values: ['one'] }), 201);
+    }
+    const fourth = await as('POST', `/products/${p.id}/options`, { name: 'D', values: ['one'] });
+    expect(fourth.status).toBe(409);
+    expect(fourth.body.code).toBe('TOO_MANY_OPTIONS');
+  });
 });

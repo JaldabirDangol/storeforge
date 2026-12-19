@@ -39,7 +39,7 @@ let browserApi: CustomersApi | undefined;
 export function browserCustomersApi(): CustomersApi {
   browserApi ??= createCustomersApi(
     createApiClient({
-      baseUrl: window.location.origin,
+      baseUrl: globalThis.window?.location.origin ?? '',
       fetch: (request) => globalThis.fetch(request),
     }),
   );

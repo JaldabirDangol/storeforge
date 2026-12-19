@@ -73,6 +73,13 @@ jobs:
             exit 1
           fi
           version="${TAG#v}"
+          # The release notes come from CHANGELOG.md of the tagged commit; a release
+          # candidate uses the section of its final version.
+          notes="$(git show "$sha:CHANGELOG.md" | awk -v v="${version%%-*}" '/^## /{p=($2==v); next} p')"
+          if [[ -z "${notes//[[:space:]]/}" ]]; then
+            echo "::error::CHANGELOG.md has no section '## ${version%%-*}'"
+            exit 1
+          fi
           prerelease=false
           if [[ "$version" == *-* ]]; then
             prerelease=true
@@ -85,9 +92,33 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Releasing $TAG ($sha), prerelease: $prerelease"
 
+  # Nothing is published unless a fresh install, an upgrade, a backup and a restore
+  # work with images built from the tagged commit.
+  drill:
+    name: Install, upgrade and restore drill
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the tagged commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.sha }}
+          persist-credentials: false
+
+      - name: Build the images
+        run: |
+          docker build -f infrastructure/docker/Dockerfile.api -t storeforge-api:local .
+          docker build -f infrastructure/docker/Dockerfile.web -t storeforge-web:local .
+
+      - name: Run the drill
+        run: infrastructure/scripts/smoke-test-production.sh
+
   images:
     name: Build and push images (${{ matrix.image }})
-    needs: check
+    needs: [check, drill]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -186,7 +217,8 @@ jobs:
             echo "::error::release $TAG already exists; delete it first to publish it again"
             exit 1
           fi
-          args=(--verify-tag --title "storeforge $VERSION" --generate-notes)
+          awk -v v="${VERSION%%-*}" '/^## /{p=($2==v); next} p' CHANGELOG.md >dist/notes.md
+          args=(--verify-tag --title "storeforge $VERSION" --notes-file dist/notes.md --generate-notes)
           if [[ "$PRERELEASE" == true ]]; then
             args+=(--prerelease)
           fi
