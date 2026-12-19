@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import {
   createDb,
@@ -226,7 +227,8 @@ describe('auth mail through the outbox', () => {
   });
 });
 
-const ORDER_TOKEN = 'Zm9yLXRlc3RzLW9ubHktYS1zdGF0dXMtbGluay10b2tlbg';
+// Made at test time, like checkout makes the real one, so no token-shaped value is committed.
+const ORDER_TOKEN = randomBytes(32).toString('base64url');
 const STATUS_URL = `https://shop-a.test/orders/${uuidv7()}#${ORDER_TOKEN}`;
 const orderMail = (over: Partial<OrderMail> = {}): OrderMail => ({
   storeName: 'Shop A',
