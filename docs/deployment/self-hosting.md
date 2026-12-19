@@ -99,7 +99,7 @@ Nothing is baked into the images; every setting and secret lives in this one fil
 | --- | --- | --- |
 | `DEPLOYMENT_MODE` | `single` | `single` for one store on your own VPS. `multi` is the hosted multi-store mode (after launch). |
 | `ADMIN_HOST` | `admin.example.com` | Dashboard host. |
-| `STORE_HOST` | `shop.example.com` | Shop host. The seed writes it into `tenant_domain`, which also allows Caddy to get its certificate. |
+| `STORE_HOST` | `shop.example.com` | Shop host. `create-admin` (step 8) writes it into `tenant_domain`, which is how the api finds the store and will also allow Caddy to get its certificate. |
 | `API_HOST` | *(empty)* | Leave empty until a mobile app or integration needs it. |
 | `DATABASE_URL` | `postgres://app_user:<password>@postgres:5432/platform` | Used by api and worker. `app_user` is subject to row-level security. |
 | `MIGRATION_DATABASE_URL` | `postgres://app_owner:<password>@postgres:5432/platform` | Used only by the one-off `migrate` container. |
@@ -155,7 +155,7 @@ Add `--profile storage` and/or `--profile observability` to the `up` command if 
 docker compose run --rm migrate
 ```
 
-The `migrate` container connects as `app_owner` through `MIGRATION_DATABASE_URL`, applies the Drizzle migrations (tables, row-level security policies, roles) and the seed, including the `tenant_domain` row for `STORE_HOST`. The running api and worker never hold `app_owner` credentials. See [../architecture/database.md](../architecture/database.md) and [../architecture/multi-tenancy.md](../architecture/multi-tenancy.md).
+The `migrate` container connects as `app_owner` through `MIGRATION_DATABASE_URL`, applies the Drizzle migrations (tables, row-level security policies, roles). The `tenant_domain` row for `STORE_HOST` is written in step 8, when the business is created. The running api and worker never hold `app_owner` credentials. See [../architecture/database.md](../architecture/database.md) and [../architecture/multi-tenancy.md](../architecture/multi-tenancy.md).
 
 ## Step 8: Create the first administrator
 
@@ -190,7 +190,7 @@ An install counts as done only after step 5 succeeds, because a store with no wo
 | Symptom | Likely cause | What to check |
 | --- | --- | --- |
 | Browser shows a certificate error | DNS not pointing at the VPS yet, or port 80/443 blocked | `dig`, `ufw status`, `docker compose logs caddy` |
-| Shop host returns no certificate | `STORE_HOST` not in `tenant_domain`, so the TLS `ask` check refuses it | Was `migrate` run after setting `STORE_HOST`? `docker compose logs api` |
+| Shop host returns no certificate, or the shop shows "not found" | `STORE_HOST` not in `tenant_domain`, so the TLS `ask` check and the store routes refuse it | Was `create-admin` run with this `STORE_HOST`? `docker compose logs api` warns about it |
 | `/api/...` returns 404 on a host | Each host only forwards its own API paths (by design, fails closed) | Store calls must go to `/api/v1/store/*` on the shop host, dashboard calls to the admin host |
 | `health/ready` not 200 | Database down or migrations not applied | `docker compose ps`, `docker compose run --rm migrate` |
 | Emails not arriving | SMTP settings | `docker compose logs worker` |

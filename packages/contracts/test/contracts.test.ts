@@ -7,6 +7,7 @@ import {
   Money,
   PageQuery,
   ProblemDetails,
+  Storefront,
   pageOf,
   sortParam,
   type Page,
@@ -128,5 +129,45 @@ describe('IDEMPOTENCY_KEY_PATTERN', () => {
     for (const bad of ['', 'k'.repeat(256), 'a b', 'a\nb', 'clé']) {
       expect(IDEMPOTENCY_KEY_PATTERN.test(bad), bad).toBe(false);
     }
+  });
+});
+
+describe('Storefront', () => {
+  const store = {
+    name: 'Himal Sample Store',
+    logoUrl: null,
+    brandColor: null,
+    promo: null,
+    categories: [],
+    contact: { phone: '+977 0000000000', email: 'hello@example.com' },
+    social: [],
+    returnsUrl: null,
+  };
+
+  it('accepts a store with only the fields that have data', () => {
+    expect(Storefront.parse(store)).toEqual(store);
+  });
+
+  it('drops undeclared fields from a response, so internals cannot leak', () => {
+    const parsed = Storefront.parse({
+      ...store,
+      tenantId: 'x',
+      contact: { ...store.contact, x: 1 },
+    });
+    expect(Object.keys(parsed).sort()).toEqual([
+      'brandColor',
+      'categories',
+      'contact',
+      'logoUrl',
+      'name',
+      'promo',
+      'returnsUrl',
+      'social',
+    ]);
+    expect(parsed.contact).toEqual(store.contact);
+  });
+
+  it('rejects a colour that is not #rrggbb', () => {
+    expect(Storefront.safeParse({ ...store, brandColor: 'red' }).success).toBe(false);
   });
 });

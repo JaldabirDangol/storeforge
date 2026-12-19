@@ -120,3 +120,34 @@ The tenant rules hold on a real PostgreSQL once three faults in the first draft 
 | `EXPLAIN` as `app_user` on 100,020 products | index scan | index scan, tenant condition inside the index condition |
 | CI audit with four planted faults | four flagged | all four flagged |
 
+
+### As built: store host resolution (Phase 1b)
+
+How a storefront request finds its tenant, as built for `GET /api/v1/store/storefront` and every later `/api/v1/store/*` route on a store host. Code: `apps/api/src/platform/tenancy/`, `packages/db/src/tenant-domain.ts`, migration `0007_tenant_domain`. Tests: `apps/api/test/store/storefront.test.ts`, `packages/db/test/tenant-domain.test.ts`. Store routes on the api host (`X-Store-Id`) and the on-demand TLS `ask` endpoint are not built yet; both will use the same lookup.
+
+**Which host.** The api reads Express's `req.hostname`. That is the `Host` header, or `X-Forwarded-Host` when the connection comes from a trusted proxy: `trust proxy` is loopback, link-local and private addresses only (`configure-app.ts`). Caddy and the web server's SSR calls (which reach the api on its internal address and name the shopper's host in `X-Forwarded-Host`) run there; a client on the internet connects from a public address, so its `X-Forwarded-Host` is ignored. The host is lower-cased, its port and a trailing dot dropped, and it must be a plain DNS name. The dashboard host and the api host are never store hosts. In single mode only `STORE_HOST` is; in multi mode any other host may be, and `tenant_domain` decides.
+
+**The table.** `tenant_domain (tenant_id, host, verified_at, created_at)` is a tenant table: primary key `(tenant_id, host)`, RLS enabled and forced, the usual `tenant_isolation` policy, owned by `app_owner`. `host` is unique across all tenants (a host serves one business) and checked to be a lower-case host name without a port. Only rows with `verified_at` set ever resolve. In single mode, the first-owner setup (`create-admin`) writes the `STORE_HOST` row, verified, in the same transaction that creates the business; in development `db:seed` does the same for `shop.localhost`.
+
+**The lookup before a tenant is known.** The lookup runs before RLS can scope anything by tenant, so it was designed to read one row and nothing else, without a bypass role:
+
+- A second PERMISSIVE policy on `tenant_domain`, `host_lookup`, `FOR SELECT TO app_user`, `USING (verified_at IS NOT NULL AND host = app.current_request_host())`. `app.current_request_host()` returns `nullif(current_setting('app.request_host', true), '')`, like `app.current_tenant_id()`.
+- `resolveTenantByHost` opens a read-only transaction as `app_user`, sets only `app.request_host` with `set_config(..., true)` (transaction-local, bound parameter), never `app.tenant_id`, and selects `tenant_id` where `host` equals the normalised host.
+
+Why that cannot leak another tenant's data:
+
+- The comparison is equality on the exact host the request named, never a pattern, so the lookup sees at most one row: the row for a host the caller already knew. It learns only which business serves that host, which is what DNS already says, and the id never leaves the api: the response is the 404 or the store's own public data.
+- With no tenant set, `tenant_isolation` on every tenant table compares with NULL, so every other row of `tenant_domain` and every row of every other tenant table stays invisible in that transaction. The policy is `FOR SELECT` only: an update or delete in that transaction changes 0 rows and an insert is rejected.
+- The setting ends with the transaction, so a pooled connection goes back with no request host, as with the tenant setting.
+- `app_worker` has no grant on the table and is not named in `host_lookup`.
+- One known, accepted signal: the unique index on `host` ignores RLS (as every unique check does), so a business that tries to add a host another business already has gets a unique-key error. That says the host is taken, which DNS says anyway, and nothing else. The domain settings screen (later) should answer with a plain "host already in use".
+
+The alternatives were weaker. A `SECURITY DEFINER` function owned by `app_xtenant` would bypass RLS for the whole function body, and the CI audit rightly refuses any such function that `app_user` can execute. A global table without `tenant_id` and RLS would let any `app_user` query list every business's domains.
+
+The tests check, as `app_user`: a lookup sees exactly the named verified row (not the tenant's other hosts, not another tenant's); unverified, unknown, `%` and empty hosts see nothing; no row of `tenant_settings`, `audit_log` or `idempotency_key` is visible during a lookup; updates and deletes change nothing and inserts are refused; the pooled connection has no host or tenant afterwards; `app_worker` is refused; and over HTTP, store B's name, contact details, id and host never appear in store A's response, and an `X-Forwarded-Host` from an untrusted peer cannot switch the store.
+
+**Cache.** Resolved hosts are cached in memory for 30 seconds, unknown hosts for 5 seconds, at most 1,000 entries (oldest dropped first). The cache holds only host to tenant id, the answer the database would give.
+
+**After resolution.** An unknown host, a host that is not a store host, or (single mode) any host but `STORE_HOST` gets the same `404 NOT_FOUND` problem as an unknown route. A known host puts the tenant on the request (`@CurrentStore()`) and in the request context with `setRequestTenant`, so log lines carry it and `@Idempotent()` store routes keep their keys per store. Handlers then read through `TenantDb` with that tenant, under the normal `tenant_isolation` policies.
+
+**Single mode.** The plan above says single mode reads the tenant id "from configuration instead of the hostname". As built it still goes through `tenant_domain`, with `STORE_HOST` as the only accepted host: one code path for both modes, and the row is also what the TLS `ask` check will need. The row is written by `create-admin`, not by the `migrate` step the self-hosting guide first described, because the business does not exist when the migrations run, and the migration role (`app_owner` under FORCE) cannot write tenant rows. Changing `STORE_HOST` later needs the new host added to `tenant_domain`; there is no command for that yet.

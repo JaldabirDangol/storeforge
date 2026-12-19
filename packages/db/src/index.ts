@@ -23,3 +23,4 @@ export type {
   OutboxClaimRef,
   OutboxMessage,
 } from './outbox.js';
+export { addVerifiedStoreHost, normalizeStoreHost, resolveTenantByHost } from './tenant-domain.js';

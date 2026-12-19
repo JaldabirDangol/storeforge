@@ -1,4 +1,5 @@
 import {
+  addVerifiedStoreHost,
   auditLog,
   member,
   organization,
@@ -10,6 +11,7 @@ import {
 import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { AppConfig } from '../config/index.js';
+import { withoutPort } from '../tenancy/store-host.js';
 import type { StaffAuth } from './better-auth.js';
 import type { InMemoryAuthMailer } from './mailer.js';
 
@@ -62,7 +64,8 @@ export function slugify(name: string): string {
 
 /**
  * Creates a business and its owner in one transaction: the user, the organization, the owner
- * membership, the business's tenant_settings row and an audit row. Then asks Better Auth for a
+ * membership, the business's tenant_settings row, in single mode the verified `tenant_domain`
+ * row for `STORE_HOST` (so the storefront answers on it), and an audit row. Then asks Better Auth for a
  * password-reset link, which the operator hands to the owner (create-admin prints it).
  *
  * The operator running this on the server vouches for the address, so the user is created
@@ -74,7 +77,7 @@ export async function createFirstOwner(
     db: Db;
     auth: StaffAuth;
     mailer: InMemoryAuthMailer;
-    config: Pick<AppConfig, 'deploymentMode' | 'adminOrigin'>;
+    config: Pick<AppConfig, 'deploymentMode' | 'adminOrigin' | 'storeHost'>;
   },
   rawInput: FirstOwnerInput,
 ): Promise<FirstOwnerResult> {
@@ -119,6 +122,14 @@ export async function createFirstOwner(
       currency: input.currency,
       timezone: input.timezone,
     });
+    if (deps.config.deploymentMode === 'single') {
+      // The one store answers on STORE_HOST. The operator configured that host for this server,
+      // which is the proof of control a hosted custom domain will need to give.
+      await addVerifiedStoreHost(tx, {
+        tenantId: businessId,
+        host: withoutPort(deps.config.storeHost),
+      });
+    }
     await tx.insert(auditLog).values({
       tenantId: businessId,
       actorUserId: null,

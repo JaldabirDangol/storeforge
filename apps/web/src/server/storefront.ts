@@ -1,14 +1,15 @@
 /**
  * Storefront settings for the current store host, read from the API during
- * the server render. The store is resolved by the API from the original Host
- * (sent as X-Forwarded-Host; the API must trust it only from the internal
- * network, see the open question in api.ts).
+ * the server render. The API resolves the store from the original host, sent
+ * as X-Forwarded-Host; it trusts that header only from loopback and private
+ * addresses (the web container's internal network), and answers 404 for a
+ * host that is not one of its stores.
  */
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestHeader, getRequestHost } from '@tanstack/react-start/server';
 import { apiBaseUrl, buildApiRequest } from './api';
 
-/** Assumed endpoint; the store settings module (Phase 2, task 28) defines it. */
+/** Contract: `Storefront` in packages/contracts (apps/api/openapi.json). */
 export const STOREFRONT_PATH = '/api/v1/store/storefront';
 
 export interface StoreLink {
@@ -78,7 +79,7 @@ export function parseStorefront(body: unknown): Storefront | null {
     brandColor: brand && /^#[0-9a-f]{6}$/i.test(brand) ? brand : null,
     promo: str(r.promo, 160),
     categories: links(r.categories, 8),
-    contact: { phone: str(contact.phone, 30), email: str(contact.email, 200) },
+    contact: { phone: str(contact.phone, 30), email: str(contact.email, 254) },
     social: links(r.social, 6),
     returnsUrl: safeUrl(r.returnsUrl),
   };
@@ -119,11 +120,8 @@ export const getStorefront = createServerFn({ method: 'GET' }).handler(
       console.error('storefront: API unreachable', { error: String(error) });
       return { status: 'unavailable' };
     }
-    if (res.status === 404) {
-      // Until the endpoint exists the API answers 404 for everything; keep dev usable.
-      if (process.env.NODE_ENV !== 'production') return { status: 'ok', store: SAMPLE_STOREFRONT };
-      return { status: 'not-found' };
-    }
+    // Not a store of this install. In development: run `bun run db:seed` (shop.localhost).
+    if (res.status === 404) return { status: 'not-found' };
     if (!res.ok) return { status: 'unavailable' };
     const store = parseStorefront(await res.json().catch(() => null));
     return store ? { status: 'ok', store } : { status: 'unavailable' };

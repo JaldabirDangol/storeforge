@@ -2,7 +2,7 @@
 
 This page explains how code moves from a developer's machine to the `main` branch and into a release: the local development setup (Bun, a Docker Compose dev environment, Turborepo tasks), the branching and pull request flow, the GitHub Actions CI pipeline, the code quality checklist every pull request must meet, the rule for explaining significant dependencies, and the report written at the end of every phase. It is written for one developer who reviews AI-drafted code, so every step is meant to be checkable by one person.
 
-> Status: built in Phase 1b (roadmap tasks 6, 7 and 15, see [../roadmap/roadmap.md](../roadmap/roadmap.md)): the monorepo, `turbo.json`, the dev Compose stack, `.github/workflows/ci.yml`, the pull request template and the staging deploy workflow exist. Items still marked "planned" below (`db:seed`, `test:integration`, `test:e2e`, the bundle budgets, the release workflow) do not exist yet. The staging deploy has not run: it needs a server and the GitHub settings in [../deployment/staging.md](../deployment/staging.md).
+> Status: built in Phase 1b (roadmap tasks 6, 7 and 15, see [../roadmap/roadmap.md](../roadmap/roadmap.md)): the monorepo, `turbo.json`, the dev Compose stack, `.github/workflows/ci.yml`, the pull request template and the staging deploy workflow exist. `db:seed` was added afterwards with the storefront endpoint. Items still marked "planned" below (`test:integration`, `test:e2e`, the bundle budgets, the release workflow) do not exist yet. The staging deploy has not run: it needs a server and the GitHub settings in [../deployment/staging.md](../deployment/staging.md).
 
 ## Local development setup
 
@@ -29,10 +29,11 @@ bun install                       # uses the committed bun.lock
 bun run dev:services              # starts the dev Compose stack (below)
 MIGRATION_DATABASE_URL=postgres://app_migrate:app_migrate_dev@127.0.0.1:5432/storeforge \
   bun run db:migrate              # applies migrations as the migration role
+bun run db:seed                   # sample store on shop.localhost and its owner (prints a set-password link)
 bun run dev                       # turbo runs the dev tasks in watch mode
 ```
 
-`db:seed` (sample business, staff accounts and products) is planned and does not exist yet. `bun run dev` starts `apps/web` (Vite on port 3001) and `apps/api` (port 3000). The api's watch task (`apps/api/scripts/dev.mjs`) builds once, then runs `tsc --watch` and `node --watch`, which restarts the server on every rebuild; it reads the repository root `.env` if one exists. It runs on Node, so use Node 26 (`nvm use`). Packages under `packages/` are built once when `dev` starts; rebuild one (`bunx turbo run build --filter=@storeforge/ui`) to pick up its changes.
+`db:seed` loads the sample business "Himal Sample Store": its `tenant_settings` (name and public contact details), `STORE_HOST` (`shop.localhost`) as its verified store host in `tenant_domain`, and one owner account, `owner@example.com`. The business and owner are made by the same first-owner setup as `create-admin`, so the owner is a real staff account; the command prints a one-time link (valid 1 hour) where you set its password. It is idempotent: a second run creates nothing new, re-applies the sample settings and prints a fresh link. It refuses to run with `NODE_ENV=production`, and refuses a single-store database that already has a different business. Sample data only: `example.com` addresses and a phone number of zeros. More staff accounts and products come with the modules that own them (Phase 2). The entry point is `apps/api/src/seed.ts` (the owner must go through Better Auth, which lives in the api); the sample data and the settings writer are in `packages/db/src/seed.ts`. `bun run dev` starts `apps/web` (Vite on port 3001) and `apps/api` (port 3000). The api's watch task (`apps/api/scripts/dev.mjs`) builds once, then runs `tsc --watch` and `node --watch`, which restarts the server on every rebuild; it reads the repository root `.env` if one exists. It runs on Node, so use Node 26 (`nvm use`). Packages under `packages/` are built once when `dev` starts; rebuild one (`bunx turbo run build --filter=@storeforge/ui`) to pick up its changes.
 
 Then open `https://app.localhost` (dashboard) and `https://shop.localhost` (storefront). Trust Caddy's local certificate authority once: copy its root certificate out of the container (the command is next to the `caddy` service in `compose.dev.yml`) and import it into the browser or the OS trust store.
 
@@ -75,7 +76,7 @@ Tasks run from the repo root through `bun run <task>`. Most call `turbo run <tas
 | `db:up` / `db:down` | Start the dev PostgreSQL only / stop the dev stack (data kept) | No |
 | `db:generate` | `drizzle-kit generate` from the schema in `packages/db` | No (CI runs it and fails if it writes a migration) |
 | `db:migrate` | Builds `packages/db`, then applies migrations as the migration role (`MIGRATION_DATABASE_URL`) | Yes, on an empty database, twice |
-| `db:seed` | Planned: loads sample data | Yes, for integration and e2e tests, once it exists |
+| `db:seed` | Builds the api, then loads the sample store and its owner (`apps/api` `db:seed`, reads the root `.env`). Development only | Not yet; the api tests call the same `runSeed` (`apps/api/test/store/seed.test.ts`) |
 | `openapi` | Writes `apps/api/openapi.json` from the Zod contracts and regenerates `packages/api-client` from it | Yes (the api test fails when `openapi.json` is stale; CI fails when the client is) |
 
 ## Branching and pull requests

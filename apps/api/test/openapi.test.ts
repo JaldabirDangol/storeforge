@@ -26,8 +26,10 @@ describe('OpenAPI document', () => {
       '/api/v1/admin/me',
       '/api/v1/health/live',
       '/api/v1/health/ready',
+      '/api/v1/store/storefront',
     ]);
     expect(doc.components?.schemas).toHaveProperty('StaffMe');
+    expect(doc.components?.schemas).toHaveProperty('Storefront');
     expect(doc.components?.schemas).toHaveProperty('ProblemDetails');
     expect(doc.components?.schemas).toHaveProperty('HealthStatus');
     expect(JSON.stringify(doc)).not.toContain('#/$defs/');

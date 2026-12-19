@@ -1,10 +1,12 @@
 import { Module, type DynamicModule } from '@nestjs/common';
 import { HealthModule } from './modules/health/health.module.js';
+import { StorefrontModule } from './modules/storefront/storefront.module.js';
 import { StaffAuthModule } from './platform/auth/index.js';
 import { ConfigModule, type AppConfig } from './platform/config/index.js';
 import { DbModule } from './platform/db/index.js';
 import { HttpPlatformModule } from './platform/http/index.js';
 import { IdempotencyModule } from './platform/idempotency/index.js';
+import { TenancyModule } from './platform/tenancy/index.js';
 
 /**
  * Root module. Built from an already parsed {@link AppConfig} so that main.ts,
@@ -21,7 +23,9 @@ export class AppModule {
         HttpPlatformModule,
         StaffAuthModule,
         IdempotencyModule,
+        TenancyModule,
         HealthModule,
+        StorefrontModule,
       ],
     };
   }

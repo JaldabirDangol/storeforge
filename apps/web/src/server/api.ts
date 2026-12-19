@@ -13,10 +13,10 @@
  *     apiFetch('/api/v1/products').then((res) => res.json()),
  *   );
  *
- * Open question for the API side: store hosts resolve the tenant from the
- * Host header. An SSR call goes to API_INTERNAL_URL, so the original host has
- * to travel some other way (for example X-Forwarded-Host, trusted only from
- * the internal network). Decide that before the first storefront loader.
+ * Store hosts: the API resolves the tenant from the request host. An SSR call
+ * goes to API_INTERNAL_URL, so the shopper's host travels in X-Forwarded-Host,
+ * which the API trusts only from loopback and private addresses (see
+ * storefront.ts and docs/architecture/multi-tenancy.md).
  */
 import { createServerOnlyFn } from '@tanstack/react-start';
 import { getRequestHeader } from '@tanstack/react-start/server';

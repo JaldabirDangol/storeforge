@@ -52,18 +52,28 @@ MIGRATION_DATABASE_URL=postgres://app_migrate:app_migrate_dev@127.0.0.1:5432/sto
   bun run --filter @storeforge/db db:migrate
 ```
 
-Create a `.env` at the repository root for development (Bun loads it; git ignores it):
+Create a `.env` at the repository root for development (the api, the seed and Bun read it; git ignores it):
 
 ```sh
+NODE_ENV=development
+DEPLOYMENT_MODE=single
 DATABASE_URL=postgres://app_user:app_user_dev@127.0.0.1:5432/storeforge
 # The worker's own login; `bun run dev` starts the worker only when it is set. Mail goes to Mailpit.
 WORKER_DATABASE_URL=postgres://app_worker:app_worker_dev@127.0.0.1:5432/storeforge
 ADMIN_HOST=app.localhost
 STORE_HOST=shop.localhost
+# Signs staff sessions. Paste the output of: openssl rand -base64 32
+BETTER_AUTH_SECRET=
 TEST_DATABASE_ADMIN_URL=postgres://postgres:postgres@127.0.0.1:5432/postgres
 ```
 
-Then start everything:
+The api refuses to start while `BETTER_AUTH_SECRET` is empty or shorter than 32 characters. Then load the sample store (development only; it refuses `NODE_ENV=production`):
+
+```sh
+bun run db:seed
+```
+
+It creates the sample business "Himal Sample Store" with its settings, `shop.localhost` as its store host, and the owner account `owner@example.com`, and prints a one-time link (valid 1 hour) where you set that owner's password. Running it again creates nothing new and prints a fresh link. Then start everything:
 
 ```sh
 bun run dev
@@ -83,6 +93,7 @@ Then open https://app.localhost (dashboard) and https://shop.localhost (storefro
 | `bunx turbo run build typecheck lint test --filter=@storeforge/api` | Everything for one workspace                             |
 | `bun run dev:services`                                              | Start every dev service (database, mail, storage, Caddy) |
 | `bun run db:up` / `bun run db:down`                                 | Start the dev database only / stop everything (data kept) |
+| `bun run db:seed`                                                   | Load the sample store and its owner (development only)   |
 | `docker compose -f infrastructure/compose/compose.dev.yml down -v`  | Wipe the dev database (the role setup runs again)        |
 | `infrastructure/scripts/check-compose-credentials.sh`               | Check each secret reaches only its own container         |
 

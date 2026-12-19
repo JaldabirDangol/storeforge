@@ -55,6 +55,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/store/storefront': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The store shell for the request host: name, branding and footer details */
+    get: operations['Storefront_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -99,6 +116,23 @@ export interface components {
       checks?: {
         [key: string]: 'ok';
       };
+    };
+    Storefront: {
+      name: string;
+      logoUrl: string | null;
+      brandColor: string | null;
+      promo: string | null;
+      categories: components['schemas']['StoreLink'][];
+      contact: {
+        phone: string | null;
+        email: string | null;
+      };
+      social: components['schemas']['StoreLink'][];
+      returnsUrl: string | null;
+    };
+    StoreLink: {
+      label: string;
+      href: string;
     };
     /** @description RFC 9457 problem details */
     ProblemDetails: {
@@ -210,6 +244,44 @@ export interface operations {
       };
       /** @description Not ready (problem details) */
       503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Storefront_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The store of this host */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Storefront'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
         headers: {
           [name: string]: unknown;
         };
