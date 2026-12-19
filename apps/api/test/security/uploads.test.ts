@@ -51,9 +51,12 @@ beforeAll(async () => {
       [team.owner.businessId, host],
     );
   }
-  productA = must(await api(env, a.owner, 'POST', '/products', simpleProduct()), 201).body;
-  productB = must(await api(env, b.owner, 'POST', '/products', simpleProduct()), 201).body;
-  imageB = must(await uploadImage(env, b.owner, productB.id, await file()), 201).body;
+  productA = must(await api(env, a.owner, 'POST', '/products', simpleProduct()), 201)
+    .body as typeof productA;
+  productB = must(await api(env, b.owner, 'POST', '/products', simpleProduct()), 201)
+    .body as typeof productB;
+  imageB = must(await uploadImage(env, b.owner, productB.id, await file()), 201)
+    .body as typeof imageB;
 }, 180_000);
 
 afterAll(async () => {
@@ -219,12 +222,13 @@ describe('SEC-UPLOAD-05 EXIF stripped, names never used, correct headers', () =>
 
 describe('SEC-UPLOAD-06 who can fetch what', () => {
   let draft: { assetKey: string; files: { url: string }[] };
+  let draftProductId: string;
 
   beforeAll(async () => {
     const p = must(await api(env, a.owner, 'POST', '/products', simpleProduct()), 201).body;
-    draft = must(await uploadImage(env, a.owner, p.id, await file()), 201).body;
-    draft = { ...draft, files: draft.files };
-    (draft as unknown as { productId: string }).productId = p.id;
+    const image = must(await uploadImage(env, a.owner, p.id, await file()), 201).body;
+    draft = image as typeof draft;
+    draftProductId = String(p.id);
   });
 
   const storeUrl = (d: { assetKey: string; files: { url: string }[] }, i = 0) =>
@@ -238,23 +242,21 @@ describe('SEC-UPLOAD-06 who can fetch what', () => {
   });
 
   it('unpublished product media is not on the public path; published media is', async () => {
-    const productId = (draft as unknown as { productId: string }).productId;
     const url = storeUrl(draft);
     expect((await getBytes(env, HOST_A, url)).status).toBe(404);
-    must(await api(env, a.owner, 'POST', `/products/${productId}/publish`), 200);
+    must(await api(env, a.owner, 'POST', `/products/${draftProductId}/publish`), 200);
     const pub = await getBytes(env, HOST_A, url);
     expect(pub.status).toBe(200);
     expect(pub.headers['x-content-type-options']).toBe('nosniff');
     expect(pub.headers['cache-control']).toMatch(/^public/);
     expect(pub.headers['content-type']).toMatch(/^image\//);
     // Taking the product back to draft closes the public path again.
-    must(await api(env, a.owner, 'POST', `/products/${productId}/unpublish`), 200);
+    must(await api(env, a.owner, 'POST', `/products/${draftProductId}/unpublish`), 200);
     expect((await getBytes(env, HOST_A, url)).status).toBe(404);
   });
 
   it('the public path never serves a key through another store, the dashboard host or an unknown host', async () => {
-    const productId = (draft as unknown as { productId: string }).productId;
-    must(await api(env, a.owner, 'POST', `/products/${productId}/publish`), 200);
+    must(await api(env, a.owner, 'POST', `/products/${draftProductId}/publish`), 200);
     const url = storeUrl(draft);
     expect((await getBytes(env, HOST_A, url)).status).toBe(200);
     expect((await getBytes(env, HOST_B, url)).status).toBe(404);
@@ -263,8 +265,7 @@ describe('SEC-UPLOAD-06 who can fetch what', () => {
   });
 
   it('sizes that were not generated, and made-up keys, are 404', async () => {
-    const productId = (draft as unknown as { productId: string }).productId;
-    must(await api(env, a.owner, 'POST', `/products/${productId}/publish`), 200);
+    must(await api(env, a.owner, 'POST', `/products/${draftProductId}/publish`), 200);
     const base = `/api/v1/store/media/${draft.assetKey}`;
     expect((await getBytes(env, HOST_A, `${base}/w9999.webp`)).status).toBe(404);
     expect((await getBytes(env, HOST_A, `${base}/w640.avif`)).status).toBe(200);

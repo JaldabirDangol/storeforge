@@ -83,7 +83,7 @@ Phases, from [the roadmap](../roadmap/roadmap.md): 1a validation spikes (weeks 1
 | Notification preferences per staff user | Future | Not scheduled | Spec §6 item. No per-user preference design yet. |
 | In-app notifications for staff | Future | Not scheduled | The `notification` table is in the schema; no MVP task builds a notification centre. |
 | File management: upload and storage (local disk or S3-compatible) | MVP | 2 | Private bucket, random keys, type checked by magic bytes, 10 MB limit, images re-encoded, SVG refused (T17). Default to the customer's external bucket (decision 6). Files are managed where they are used (product media grid, logo). |
-| File manager screen (browse and reuse all uploaded files) | Future | Not scheduled | `media_asset` table exists; no screen is planned. |
+| File manager screen (browse and reuse all uploaded files) | Future | Not scheduled | No file table exists yet (task 17 keeps file data on `product_image`); no screen is planned. |
 | Transactional email through the background worker | MVP | 2 | Outbox plus worker, so no email is lost if the API crashes (T26). Default provider still to be chosen. |
 | Background job queue in PostgreSQL | MVP | 1b | pg-boss or a small job table; no Redis until load needs it. |
 | API documentation | MVP | 1b | OpenAPI 3.1 served at `/api/v1/docs` (staff-only in production) and published as a static file with each release. See section 5. |

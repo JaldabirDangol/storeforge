@@ -28,8 +28,12 @@ describe('OpenAPI document', () => {
       '/api/v1/admin/categories/{id}/publish',
       '/api/v1/admin/categories/{id}/unpublish',
       '/api/v1/admin/me',
+      '/api/v1/admin/media/{assetKey}/{file}',
       '/api/v1/admin/products',
       '/api/v1/admin/products/{id}',
+      '/api/v1/admin/products/{id}/images',
+      '/api/v1/admin/products/{id}/images/order',
+      '/api/v1/admin/products/{id}/images/{imageId}',
       '/api/v1/admin/products/{id}/options/{optionId}',
       '/api/v1/admin/products/{id}/publish',
       '/api/v1/admin/products/{id}/unpublish',
@@ -37,6 +41,7 @@ describe('OpenAPI document', () => {
       '/api/v1/admin/products/{id}/variants/{variantId}',
       '/api/v1/health/live',
       '/api/v1/health/ready',
+      '/api/v1/store/media/{assetKey}/{file}',
       '/api/v1/store/storefront',
     ]);
     expect(doc.components?.schemas).toHaveProperty('StaffMe');

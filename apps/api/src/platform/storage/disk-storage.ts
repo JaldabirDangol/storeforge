@@ -28,12 +28,12 @@ export class DiskStorage implements StorageDriver {
     const temp = `${path}.${randomBytes(6).toString('hex')}.part`;
     const handle = await open(temp, 'wx', 0o640);
     try {
-      await handle.writeFile(data);
-    } finally {
-      await handle.close();
-    }
-    try {
-      // link + unlink would refuse to replace; rename replaces, so check first.
+      try {
+        await handle.writeFile(data);
+      } finally {
+        await handle.close();
+      }
+      // rename would replace an existing file, so check first.
       if (await exists(path)) throw new Error('Storage key already exists');
       await rename(temp, path);
     } catch (err) {
