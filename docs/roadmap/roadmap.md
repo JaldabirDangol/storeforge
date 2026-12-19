@@ -101,7 +101,7 @@ That is about the same calendar as before for noticeably less scope, because the
 - **One theme with brand settings:** you listed premium customization as a must-have, and this MVP ships only logo, brand color and font. I put deeper customization first in line after launch; if a buyer needs it at launch, it adds about five to six weeks by my estimate.
 - **No payment gateway:** COD and bank transfer let a shop take orders without a gateway contract. Khalti, eSewa and Fonepay come right after launch, each with its own sandbox and webhook testing.
 - **English only:** the design tokens already include a Devanagari font, so Nepali can come later without a redesign.
-- **Built-in roles only:** owner, admin and staff cover a small shop’s team; custom roles wait.
+- **Built-in roles only:** owner, admin, manager and staff cover a small shop’s team; custom roles wait. (Four roles, as the auth design specifies; confirmed by the owner on 19 Dec 2026.)
 - **A longer timeline than you may want:** I’d rather show 29 honest weeks than 28 that slip to 40.
 
 ##### What I cut and why
