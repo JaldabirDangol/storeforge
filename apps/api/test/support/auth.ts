@@ -16,7 +16,9 @@ import {
   InMemoryAuthMailer,
   RequirePermission,
   STAFF_AUTH,
+  StaffStore,
   createFirstOwner,
+  createStaffAuth,
   type StaffAuth,
   type TenantContextOf,
 } from '../../src/platform/auth/index.js';
@@ -162,6 +164,7 @@ export class AuthTestEnv {
   auth!: StaffAuth;
   config!: AppConfig;
   private dbName = '';
+  private outboxMail = false;
 
   /** Superuser access to the test database (bypasses RLS): for checking what was stored. */
   async sql<R extends pg.QueryResultRow = pg.QueryResultRow>(
@@ -171,10 +174,21 @@ export class AuthTestEnv {
     return admin(urlFor(this.dbName), async (c) => (await c.query<R>(text, values)).rows);
   }
 
+  /** The worker's login (`app_worker`) on this test database. */
+  get workerUrl(): string {
+    return urlFor(this.dbName, 'app_worker', PASSWORDS.appWorker);
+  }
+
+  /**
+   * Starts the api on a fresh database. Auth mail goes to the in-memory {@link mailer}, unless
+   * `outboxMail` is set: then the api's real mailer writes it to the outbox.
+   */
   async start(
     mode: AppConfig['deploymentMode'],
     controllers: Type[] = [PermissionTestController],
+    { outboxMail = false }: { outboxMail?: boolean } = {},
   ): Promise<this> {
+    this.outboxMail = outboxMail;
     this.dbName = `sf_api_test_${randomBytes(6).toString('hex')}`;
     await admin(ADMIN_URL, (c) => c.query(`create database "${this.dbName}"`));
     await withRetry(() => applyRoles(urlFor(this.dbName), PASSWORDS));
@@ -183,13 +197,13 @@ export class AuthTestEnv {
       deploymentMode: mode,
       databaseUrl: urlFor(this.dbName, 'app_user', PASSWORDS.appUser),
     });
-    const moduleRef = await Test.createTestingModule({
+    const builder = Test.createTestingModule({
       imports: [AppModule.forRoot(this.config)],
       controllers,
-    })
-      .overrideProvider(AUTH_MAILER)
-      .useValue(this.mailer)
-      .compile();
+    });
+    const moduleRef = await (
+      outboxMail ? builder : builder.overrideProvider(AUTH_MAILER).useValue(this.mailer)
+    ).compile();
     this.app = moduleRef.createNestApplication<NestExpressApplication>({
       bodyParser: false,
       logger: false,
@@ -268,10 +282,22 @@ export class AuthTestEnv {
 
   /** First-owner setup, then the owner sets a password through the emailed link and signs in. */
   async createOwner(email: string, businessName: string): Promise<Actor & { businessId: string }> {
+    const pool = this.app.get<pg.Pool>(PG_POOL);
+    const db = createDb(pool);
+    // Like the create-admin command: its own Better Auth with the in-memory mailer, so the
+    // set-password link comes back to the caller even when the api's mail goes to the outbox.
+    const auth = this.outboxMail
+      ? createStaffAuth({
+          config: this.config,
+          db,
+          store: new StaffStore(db, pool),
+          mailer: this.mailer,
+        })
+      : this.auth;
     const result = await createFirstOwner(
       {
-        db: createDb(this.app.get(PG_POOL)),
-        auth: this.auth,
+        db,
+        auth,
         mailer: this.mailer,
         config: this.config,
       },

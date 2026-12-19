@@ -181,6 +181,17 @@ describe('the worker (app_worker)', () => {
     expect(await markOutboxSent(workerDb, { ...again!, now: at(LEASE + 1) })).toBe(true);
   });
 
+  it('releases a claimed row untried, without counting the attempt', async () => {
+    const id = await enqueuePlatform();
+    const [claim] = await claimOutbox(workerDb, { now: T0, limit: 1, leaseMs: LEASE });
+    expect(await releaseOutboxClaim(workerDb, claim!)).toBe(true);
+    expect(await rowOf(id)).toMatchObject({ status: 'pending', attempts: 0, locked_until: null });
+    expect(await releaseOutboxClaim(workerDb, claim!)).toBe(false);
+    expect((await claimOutbox(workerDb, { now: T0, limit: 1, leaseMs: LEASE }))[0]).toMatchObject(
+      { id, attempts: 1 },
+    );
+  });
+
   it('skips rows another transaction holds locked, without waiting', async () => {
     const locked = await enqueuePlatform('locked@example.test');
     const free = await enqueuePlatform('free@example.test');

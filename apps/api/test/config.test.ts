@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ConfigError, loadConfig } from '../src/platform/config/index.js';
+import { ConfigError, loadConfig, loadWorkerConfig } from '../src/platform/config/index.js';
 
 const minimal = {
   DATABASE_URL: 'postgres://app_user:secret@postgres:5432/app',
@@ -73,5 +73,86 @@ describe('loadConfig', () => {
     expect(message).toContain('STORE_HOST: is required');
     expect(message).not.toContain('hunter2');
     expect(message).not.toContain('too-short-secret');
+  });
+});
+
+describe('loadWorkerConfig', () => {
+  const worker = { DATABASE_URL: 'postgres://app_worker:secret@postgres:5432/app' };
+  const production = {
+    ...worker,
+    NODE_ENV: 'production',
+    SMTP_HOST: 'smtp.example.com',
+    SMTP_FROM: 'Example Shop <no-reply@example.com>',
+  };
+
+  it('sends to Mailpit in development when no SMTP server is set', () => {
+    expect(loadWorkerConfig(worker)).toEqual({
+      nodeEnv: 'development',
+      databaseUrl: worker.DATABASE_URL,
+      smtp: {
+        host: '127.0.0.1',
+        port: 1025,
+        auth: undefined,
+        from: 'Storeforge <no-reply@storeforge.localhost>',
+        requireTls: false,
+      },
+    });
+  });
+
+  it('needs no auth secret or host settings', () => {
+    expect(() => loadWorkerConfig(production)).not.toThrow();
+  });
+
+  it('reads every SMTP variable and requires TLS in production', () => {
+    const config = loadWorkerConfig({
+      ...production,
+      SMTP_PORT: '465',
+      SMTP_USER: 'mailer',
+      SMTP_PASSWORD: 'smtp-pass',
+    });
+    expect(config.smtp).toEqual({
+      host: 'smtp.example.com',
+      port: 465,
+      auth: { user: 'mailer', pass: 'smtp-pass' },
+      from: 'Example Shop <no-reply@example.com>',
+      requireTls: true,
+    });
+  });
+
+  it('defaults to port 587 for a named server, and treats empty values as unset', () => {
+    const config = loadWorkerConfig({
+      ...production,
+      SMTP_PORT: '',
+      SMTP_USER: '',
+      SMTP_PASSWORD: '',
+    });
+    expect(config.smtp.port).toBe(587);
+    expect(config.smtp.auth).toBeUndefined();
+  });
+
+  it('requires the SMTP server and sender outside development', () => {
+    expect(() => loadWorkerConfig({ ...worker, NODE_ENV: 'production', SMTP_HOST: '' })).toThrow(
+      /SMTP_HOST: is required[\s\S]*SMTP_FROM: is required/,
+    );
+  });
+
+  it('refuses a password without a user, a header-breaking sender and a host with a port', () => {
+    let error: unknown;
+    try {
+      loadWorkerConfig({
+        ...production,
+        SMTP_HOST: 'smtp.example.com:587',
+        SMTP_FROM: 'Shop <a@b.test>\r\nBcc: x@y.test',
+        SMTP_PASSWORD: 'hunter2-smtp',
+      });
+    } catch (err) {
+      error = err;
+    }
+    expect(error).toBeInstanceOf(ConfigError);
+    const message = (error as Error).message;
+    expect(message).toContain('SMTP_HOST');
+    expect(message).toContain('SMTP_FROM');
+    expect(message).toContain('SMTP_USER');
+    expect(message).not.toContain('hunter2-smtp');
   });
 });

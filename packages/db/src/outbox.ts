@@ -169,3 +169,17 @@ export async function markOutboxFailed(
     .returning({ id: outbox.id });
   return rows.length > 0;
 }
+
+/**
+ * Hands a claimed row back untried (the worker is stopping before it got to it): pending again,
+ * due at once, and the attempt it was claimed with is not counted. Returns false when the claim
+ * was no longer current.
+ */
+export async function releaseOutboxClaim(db: Executor, ref: OutboxClaimRef): Promise<boolean> {
+  const rows = await db
+    .update(outbox)
+    .set({ status: 'pending', attempts: sql`${outbox.attempts} - 1`, lockedUntil: null })
+    .where(stillClaimed(ref))
+    .returning({ id: outbox.id });
+  return rows.length > 0;
+}
