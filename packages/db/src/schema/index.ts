@@ -9,7 +9,12 @@ export { idempotencyKey } from './idempotency-key.js';
 export {
   PLATFORM_OUTBOX_KINDS,
   TENANT_OUTBOX_KINDS,
+  ORDER_MAIL_KINDS,
+  isOrderMailKind,
   outbox,
+  type OrderMail,
+  type OrderMailKind,
+  type OrderMailLine,
   type OutboxKind,
   type OutboxPayload,
   type OutboxStatus,

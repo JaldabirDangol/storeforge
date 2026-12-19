@@ -7,4 +7,9 @@ export {
   type RetryPolicy,
 } from './retry.js';
 export { createSmtpTransport, isPermanentFailure, type MailTransport } from './smtp-transport.js';
-export { renderMail, type MailMessage } from './templates.js';
+export {
+  UnknownMailKindError,
+  renderMail,
+  type MailMessage,
+  type MailRenderer,
+} from './templates.js';

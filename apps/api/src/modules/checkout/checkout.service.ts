@@ -36,6 +36,7 @@ import { CatalogService } from '../catalog/index.js';
 import type { Shopper } from '../customers/index.js';
 import { DiscountsService } from '../discounts/index.js';
 import { InventoryService } from '../inventory/index.js';
+import { queueOrderMail } from '../notifications/index.js';
 import { SettingsService } from '../settings/index.js';
 import { subtotalOf, totalOf } from './amounts.js';
 import * as problems from './problems.js';
@@ -44,6 +45,11 @@ import * as problems from './problems.js';
 export const ORDER_ACCESS_MS = 30 * 24 * 60 * 60 * 1000;
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
+
+/** The storefront's order page (`routes/(store)/_store/orders.$orderId.tsx`), token in the hash. */
+export function orderStatusUrl(storeOrigin: string, orderId: string, accessToken: string): string {
+  return `${storeOrigin}/orders/${encodeURIComponent(orderId)}#${accessToken}`;
+}
 
 // Numbers are unique per store and only grow, so they are the whole keyset.
 const shopperCursors = cursorCodec('store.me.orders', z.int32());
@@ -113,7 +119,9 @@ export class CheckoutService {
   /**
    * Places the order in one transaction: all of it happens or none. The cart row is locked, so two
    * submits of one cart cannot both order it, and the idempotency key is completed in the same
-   * transaction, so a crash after the commit cannot lead a retry to a second order.
+   * transaction, so a crash after the commit cannot lead a retry to a second order. The
+   * confirmation mail is queued in the same transaction too (task 26), with the status link on
+   * `storeOrigin` (for example `https://shop.example.com`).
    */
   async place(
     tenantId: string,
@@ -121,6 +129,7 @@ export class CheckoutService {
     shopper: Shopper | null,
     input: CheckoutRequest,
     idempotency: IdempotencyKeyRef,
+    storeOrigin: string,
   ): Promise<CheckoutResult> {
     const email = shopper?.email ?? input.email;
     if (!email) throw problems.emailRequired();
@@ -239,6 +248,10 @@ export class CheckoutService {
         amount: total,
         currency,
         instructions: bank,
+      });
+      // The token travels after `#`, which browsers never send to a server or put in a log.
+      await queueOrderMail(tx, tenantId, orderId, 'order-placed', {
+        statusUrl: orderStatusUrl(storeOrigin, orderId, accessToken),
       });
       // No name, phone or address in the audit log.
       await tx.insert(auditLog).values({

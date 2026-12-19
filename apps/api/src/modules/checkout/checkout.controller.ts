@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Req, Res } from '@nestjs/common';
 import {
   ApiConflictResponse,
   ApiOperation,
@@ -18,6 +18,7 @@ import {
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { Public } from '../../platform/auth/index.js';
+import { APP_CONFIG, httpsOrigin, type AppConfig } from '../../platform/config/index.js';
 import { Idempotent, hashIdempotentRequest } from '../../platform/idempotency/index.js';
 import { RateLimitService, type RateLimitRule } from '../../platform/rate-limit/index.js';
 import { CurrentStore, StoreRoute, type StoreContext } from '../../platform/tenancy/index.js';
@@ -57,6 +58,7 @@ export class CheckoutController {
     private readonly checkout: CheckoutService,
     private readonly shoppers: ShopperSessions,
     private readonly limits: RateLimitService,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   @Post('checkout/quote')
@@ -98,12 +100,19 @@ export class CheckoutController {
       await this.limit(COD_PHONE_LIMIT, store, body.phone.replace(/\D/g, '').slice(-10), res);
     }
     const shopper = await this.shoppers.identify(store.tenantId, req);
-    return this.checkout.place(store.tenantId, cartTokenFrom(req.headers.cookie), shopper, body, {
-      tenantId: store.tenantId,
-      // The interceptor has already checked and claimed this key.
-      key: req.headers[IDEMPOTENCY_KEY_HEADER.toLowerCase()] as string,
-      requestHash: hashIdempotentRequest(req.method, req.originalUrl, req.body),
-    });
+    return this.checkout.place(
+      store.tenantId,
+      cartTokenFrom(req.headers.cookie),
+      shopper,
+      body,
+      {
+        tenantId: store.tenantId,
+        // The interceptor has already checked and claimed this key.
+        key: req.headers[IDEMPOTENCY_KEY_HEADER.toLowerCase()] as string,
+        requestHash: hashIdempotentRequest(req.method, req.originalUrl, req.body),
+      },
+      this.storeOrigin(store),
+    );
   }
 
   @Get('orders/:orderId')
@@ -119,6 +128,15 @@ export class CheckoutController {
     await this.limit(ORDER_VIEW_LIMIT, store, req.ip, res);
     const token = req.headers[ORDER_TOKEN_HEADER];
     return this.checkout.view(store.tenantId, orderId, typeof token === 'string' ? token : '');
+  }
+
+  /**
+   * Where the order mail's status link points: the host the shopper ordered on. Single mode keeps
+   * STORE_HOST as configured (it may carry a port); the dev proxy port is added when set.
+   */
+  private storeOrigin(store: StoreContext): string {
+    const host = this.config.deploymentMode === 'single' ? this.config.storeHost : store.host;
+    return httpsOrigin(host, this.config.publicHttpsPort);
   }
 
   private limit(

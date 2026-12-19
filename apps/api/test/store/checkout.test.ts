@@ -1,7 +1,7 @@
 /**
  * Checkout (roadmap task 21): server-side money, tampered input, idempotency and double submit,
- * the race for the last unit, discount codes, delivery matching, isolation between two stores
- * and the confirmation page's token.
+ * the race for the last unit, discount codes, delivery matching, isolation between two stores,
+ * the confirmation page's token and the confirmation mail queued with the order.
  */
 import { ORDER_TOKEN_HEADER } from '@storeforge/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -271,6 +271,44 @@ describe('placing an order', () => {
     const refused = must(await s.place(form({ discountCode: 'ONCE10' })), 422);
     expect(refused.body.code).toBe('DISCOUNT_NOT_APPLICABLE');
     expect(await stockOf(variant)).toBe(4);
+  });
+
+  it('queues one confirmation mail with the order, whose link opens it (task 26)', async () => {
+    const placedMail = async () =>
+      env.sql<{ to: string; url: string; number: number }>(
+        `select payload->>'to' as to, payload->>'url' as url,
+                (payload->'order'->>'number')::int as number
+           from app.outbox where tenant_id = $1 and kind = 'order-placed'`,
+        [a.businessId],
+      );
+    const before = (await placedMail()).length;
+    const variant = await product(5);
+    const s = shopper();
+    await s.add(variant);
+    const key = crypto.randomUUID();
+    const body = form();
+    const r = must(await s.place(body, key), 201);
+    // The same request again returns the stored order and queues nothing more.
+    must(await s.place(body, key), 201);
+    // A checkout that fails writes no mail: it is part of the order's transaction.
+    must(await s.place(form()), 409);
+
+    const queued = (await placedMail()).filter((m) => m.number === r.body.number);
+    expect(queued).toHaveLength(1);
+    expect((await placedMail()).length).toBe(before + 1);
+    expect(queued[0]!.to).toBe('buyer@shop.test');
+    const link = new URL(queued[0]!.url);
+    expect(link.origin).toBe(`https://${hostA}`);
+    expect(link.pathname).toBe(`/orders/${r.body.orderId}`);
+    expect(link.search).toBe('');
+    const token = link.hash.slice(1);
+    expect(token).toBe(r.body.accessToken);
+    must(
+      await s.call('GET', `/orders/${r.body.orderId}`, {
+        headers: { [ORDER_TOKEN_HEADER]: token },
+      }),
+      200,
+    );
   });
 
   it('offers bank transfer with the text the shopper was shown', async () => {

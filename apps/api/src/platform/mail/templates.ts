@@ -13,9 +13,13 @@ function oneLine(value: string): string {
   return value.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
 }
 
+/** Renders the mail of one outbox row. The worker composes the platform's and the modules'. */
+export type MailRenderer = (kind: OutboxKind, payload: OutboxPayload) => MailMessage;
+
 /**
  * Plain-text auth mail. The one-time link (staff) or sign-in code (shoppers) appears in the
- * body only. Wording follows docs/security/authentication.md (link lifetimes).
+ * body only. Wording follows docs/security/authentication.md (link lifetimes). Business mail
+ * (order mail) is rendered by its module; this throws for any kind it does not know.
  */
 export function renderMail(kind: OutboxKind, payload: OutboxPayload): MailMessage {
   const to = oneLine(payload.to);
@@ -78,5 +82,15 @@ export function renderMail(kind: OutboxKind, payload: OutboxPayload): MailMessag
         ].join('\n'),
       };
     }
+    default:
+      throw new UnknownMailKindError(kind);
+  }
+}
+
+/** No template for this kind: retrying cannot help, so the worker gives the row up. */
+export class UnknownMailKindError extends Error {
+  constructor(kind: string) {
+    super(`no template for mail kind ${kind}`);
+    this.name = 'UnknownMailKindError';
   }
 }

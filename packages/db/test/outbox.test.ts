@@ -7,6 +7,7 @@ import {
   markOutboxSent,
   releaseOutboxClaim,
 } from '../src/outbox.js';
+import { ORDER_MAIL_KINDS } from '../src/schema/index.js';
 import { createDb, createTenantDb } from '../src/tenant-db.js';
 import type { Db, TenantDb } from '../src/tenant-db.js';
 import { uuidv7 } from '../src/uuidv7.js';
@@ -117,6 +118,29 @@ describe('enqueue as app_user', () => {
         ),
       ),
     ).toMatch(/outbox_kind_check/);
+  });
+
+  it('takes every order mail kind under a tenant, and none without one', async () => {
+    for (const kind of ORDER_MAIL_KINDS) {
+      await userTenantDb.run({ tenantId: t.a }, (tx) =>
+        enqueueOutbox(tx, { kind, tenantId: t.a, payload: payload('buyer@example.test') }),
+      );
+      expect(
+        await errorOf(() =>
+          userPool.query(
+            `INSERT INTO app.outbox (id, kind, payload, next_attempt_at, created_at)
+             VALUES ($1, $2, '{}', now(), now())`,
+            [uuidv7(), kind],
+          ),
+        ),
+      ).toMatch(/outbox_kind_check/);
+    }
+    const rows = await asSuperuser(
+      urls.superuser,
+      `SELECT count(*)::int AS n FROM app.outbox WHERE tenant_id = $1 AND kind LIKE 'order-%'`,
+      [t.a],
+    );
+    expect(rows.rows[0]?.n).toBe(ORDER_MAIL_KINDS.length);
   });
 });
 
