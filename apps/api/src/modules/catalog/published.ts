@@ -13,7 +13,7 @@ import {
   variantOptionValue,
   type TenantTx,
 } from '@storeforge/db';
-import { and, asc, desc, eq, inArray, ilike, ne, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, ilike, ne, or, sql, type SQL } from 'drizzle-orm';
 import { likeContains } from './keyset.js';
 
 export interface PublishedCategory {
@@ -47,6 +47,8 @@ export interface PublishedProductSummary {
 }
 
 export interface ListingOptions {
+  /** With `q`: words may also name one of these categories. */
+  searchCategories?: readonly { id: string; name: string; parentId: string | null }[] | undefined;
   /** Only products in one of these categories. */
   categoryIds?: readonly string[] | undefined;
   /** Every word must appear in the title. */
@@ -114,6 +116,18 @@ function variantMatch(opts: ListingOptions): SQL | undefined {
     and v.product_id = ${product.id} and ${sql.join(conditions, sql` and `)})`;
 }
 
+/** A search word is in the title, or names a category the product is in (or its parent). */
+function wordMatch(word: string, categories: NonNullable<ListingOptions['searchCategories']>) {
+  // "smartphones" also finds the category "Smartphone".
+  const stem = word.toLowerCase().replace(/(?<=...)s$/, '');
+  const named = categories.filter((c) => c.name.toLowerCase().includes(stem)).map((c) => c.id);
+  const inNamed = categories
+    .filter((c) => named.includes(c.id) || (c.parentId !== null && named.includes(c.parentId)))
+    .map((c) => c.id);
+  const inTitle = ilike(product.title, likeContains(word));
+  return inNamed.length > 0 ? or(inTitle, inCategories(inNamed)) : inTitle;
+}
+
 export async function publishedListing(
   tx: TenantTx,
   opts: ListingOptions,
@@ -131,7 +145,7 @@ export async function publishedListing(
   const where = and(
     eq(product.status, 'published'),
     opts.categoryIds ? inCategories(opts.categoryIds) : undefined,
-    ...words.map((w) => ilike(product.title, likeContains(w))),
+    ...words.map((w) => wordMatch(w, opts.searchCategories ?? [])),
     opts.excludeProductId ? ne(product.id, opts.excludeProductId) : undefined,
     opts.minPrice === undefined ? undefined : sql`${prices.min} >= ${opts.minPrice}::bigint`,
     opts.maxPrice === undefined ? undefined : sql`${prices.min} <= ${opts.maxPrice}::bigint`,

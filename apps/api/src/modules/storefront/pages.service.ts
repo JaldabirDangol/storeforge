@@ -27,6 +27,7 @@ import {
 } from '../catalog/index.js';
 import { InventoryService } from '../inventory/index.js';
 import { SettingsService } from '../settings/index.js';
+import { parseShopperQuery } from './search-query.js';
 
 /** One sitemap file may hold 50,000 URLs (sitemaps.org). */
 const SITEMAP_LIMIT = 45_000;
@@ -172,9 +173,20 @@ export class StorePagesService {
   }
 
   async search(tenantId: string, query: StoreSearchQuery): Promise<StoreSearchPage> {
-    const listing = query.q
-      ? await this.page(tenantId, query, { q: query.q })
-      : { total: 0, data: [], page: { nextCursor: null, hasMore: false } };
+    let listing: Awaited<ReturnType<StorePagesService['page']>> = {
+      total: 0,
+      data: [],
+      page: { nextCursor: null, hasMore: false },
+    };
+    if (query.q) {
+      const { text, minPrice, maxPrice } = parseShopperQuery(query.q);
+      listing = await this.page(tenantId, query, {
+        q: text,
+        minPrice,
+        maxPrice,
+        searchCategories: await this.catalog.publishedCategories(tenantId),
+      });
+    }
     return StoreSearchPage.parse({ q: query.q, ...listing });
   }
 

@@ -274,6 +274,8 @@ describe('search and sitemap', () => {
   it('matches every word of the title, never drafts or another store', async () => {
     expect(titles((await body('/search?q=shawl&sort=title')).data)).toEqual([
       'Cotton Shawl',
+      // Found by its category, "Shawls".
+      'Dhaka Tee',
       'Secret Category Shawl',
       'Silk Shawl',
     ]);
@@ -283,6 +285,17 @@ describe('search and sitemap', () => {
     expect((await body('/search?q=%27%20or%201%3D1--')).total).toBe(0);
     expect((await body('/search')).data).toEqual([]);
     expect(titles((await body('/search?q=shawl', hostB)).data)).toEqual(['Other Store Shawl']);
+  });
+
+  it('matches category names, and reads a price range from the query', async () => {
+    const found = async (q: string) =>
+      titles((await body(`/search?sort=title&q=${encodeURIComponent(q)}`)).data);
+    // "Winter" is a subcategory of "Shawls"; only its name, not the title, says so.
+    expect(await found('winter')).toEqual(['Cotton Shawl']);
+    expect(await found('shawls under rs 500')).toEqual(['Cotton Shawl', 'Dhaka Tee']);
+    expect(await found('shawl above rs 1000')).toEqual(['Secret Category Shawl', 'Silk Shawl']);
+    // The unpublished category's name finds nothing.
+    expect(await found('hidden')).toEqual([]);
   });
 
   it('lists only published slugs of this store', async () => {
