@@ -106,6 +106,11 @@ export const WorkerEnvSchema = z
     SMTP_USER: z.preprocess(emptyAsUnset, z.string().max(320).optional()),
     SMTP_PASSWORD: z.preprocess(emptyAsUnset, z.string().max(1024).optional()),
     SMTP_FROM: z.preprocess(emptyAsUnset, mailbox.optional()),
+    /**
+     * Require STARTTLS on ports other than 465. Defaults to on in production and off elsewhere;
+     * set `false` only for a relay on the same host or private network that cannot do TLS.
+     */
+    SMTP_REQUIRE_TLS: z.preprocess(emptyAsUnset, z.enum(['true', 'false']).optional()),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'development') {

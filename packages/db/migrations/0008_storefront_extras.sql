@@ -1,0 +1,6 @@
+ALTER TABLE "app"."tenant_settings" ADD COLUMN "promo_text" text;--> statement-breakpoint
+ALTER TABLE "app"."tenant_settings" ADD COLUMN "returns_url" text;--> statement-breakpoint
+ALTER TABLE "app"."tenant_settings" ADD COLUMN "social_links" jsonb DEFAULT '[]'::jsonb NOT NULL;--> statement-breakpoint
+ALTER TABLE "app"."tenant_settings" ADD CONSTRAINT "tenant_settings_promo_text_check" CHECK ("app"."tenant_settings"."promo_text" IS NULL OR char_length("app"."tenant_settings"."promo_text") BETWEEN 1 AND 160);--> statement-breakpoint
+ALTER TABLE "app"."tenant_settings" ADD CONSTRAINT "tenant_settings_returns_url_check" CHECK ("app"."tenant_settings"."returns_url" IS NULL OR (char_length("app"."tenant_settings"."returns_url") <= 2000 AND "app"."tenant_settings"."returns_url" ~ '^(/[^/]|https://)'));--> statement-breakpoint
+ALTER TABLE "app"."tenant_settings" ADD CONSTRAINT "tenant_settings_social_links_check" CHECK (jsonb_typeof("app"."tenant_settings"."social_links") = 'array' AND jsonb_array_length("app"."tenant_settings"."social_links") <= 6);

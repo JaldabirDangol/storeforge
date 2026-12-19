@@ -52,7 +52,10 @@ export function loadWorkerConfig(
           ? { user: e.SMTP_USER, pass: e.SMTP_PASSWORD }
           : undefined,
       from: e.SMTP_FROM ?? DEV_SMTP.from,
-      requireTls: e.NODE_ENV === 'production',
+      requireTls:
+        e.SMTP_REQUIRE_TLS === undefined
+          ? e.NODE_ENV === 'production'
+          : e.SMTP_REQUIRE_TLS === 'true',
     },
   };
 }

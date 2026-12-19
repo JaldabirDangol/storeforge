@@ -1,13 +1,17 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { Storefront } from '@storeforge/contracts';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { StoreLink, Storefront } from '@storeforge/contracts';
+import { z } from 'zod';
 import { createTenantDb, tenantSettings, type TenantDb } from '@storeforge/db';
 import type pg from 'pg';
 import { PG_POOL } from '../../platform/db/index.js';
 import { ProblemException } from '../../platform/http/index.js';
 
 /** Public facade of the storefront module: what the store shell shows for one store. */
+const SocialLinks = z.array(StoreLink).max(6);
+
 @Injectable()
 export class StorefrontService {
+  private readonly logger = new Logger(StorefrontService.name);
   private readonly tenantDb: TenantDb;
 
   constructor(@Inject(PG_POOL) pool: pg.Pool) {
@@ -26,6 +30,9 @@ export class StorefrontService {
           storeName: tenantSettings.storeName,
           contactEmail: tenantSettings.contactEmail,
           contactPhone: tenantSettings.contactPhone,
+          promoText: tenantSettings.promoText,
+          returnsUrl: tenantSettings.returnsUrl,
+          socialLinks: tenantSettings.socialLinks,
         })
         .from(tenantSettings)
         .limit(1),
@@ -34,17 +41,21 @@ export class StorefrontService {
     if (!settings) {
       throw new ProblemException({ status: 404, code: 'NOT_FOUND', title: 'Not Found' });
     }
+    // The column is an array (database check); a malformed entry hides the links rather than
+    // failing the whole store page.
+    const social = SocialLinks.safeParse(settings.socialLinks);
+    if (!social.success) this.logger.warn({ msg: 'ignoring malformed social_links', tenantId });
     return Storefront.parse({
       name: settings.storeName,
-      // No data source yet: branding (logo, colour) is Phase 2 task 28; promo, social links and
-      // the returns page are planned in no table; categories arrive with the catalog (Phase 2).
+      // No data source yet: branding (logo, colour) is the storefront theme, Phase 2 task 28;
+      // categories arrive with the catalog (Phase 2).
       logoUrl: null,
       brandColor: null,
-      promo: null,
+      promo: settings.promoText,
       categories: [],
       contact: { phone: settings.contactPhone, email: settings.contactEmail },
-      social: [],
-      returnsUrl: null,
+      social: social.success ? social.data : [],
+      returnsUrl: settings.returnsUrl,
     });
   }
 }

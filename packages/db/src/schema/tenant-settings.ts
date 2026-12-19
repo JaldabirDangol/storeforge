@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { char, check, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
+import { char, check, jsonb, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
 import { tenantTable } from './tenant-table.js';
 
 /** One row per tenant: the business's own settings. */
@@ -16,6 +16,16 @@ export const tenantSettings = tenantTable(
      */
     contactEmail: text('contact_email'),
     contactPhone: text('contact_phone'),
+    /**
+     * Storefront extras the store shell shows (task 28 makes them editable in the dashboard):
+     * the one-line promo bar, the returns policy link, and social profile links.
+     */
+    promoText: text('promo_text'),
+    returnsUrl: text('returns_url'),
+    socialLinks: jsonb('social_links')
+      .$type<{ label: string; href: string }[]>()
+      .notNull()
+      .default([]),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })
       .notNull()
       .defaultNow()
@@ -28,6 +38,19 @@ export const tenantSettings = tenantTable(
     check(
       'tenant_settings_contact_email_check',
       sql`${t.contactEmail} IS NULL OR (char_length(${t.contactEmail}) <= 254 AND ${t.contactEmail} ~ '^[^@[:space:]]+@[^@[:space:]]+$')`,
+    ),
+    check(
+      'tenant_settings_promo_text_check',
+      sql`${t.promoText} IS NULL OR char_length(${t.promoText}) BETWEEN 1 AND 160`,
+    ),
+    // A path on the store host or an https URL; the web app re-checks every href it renders.
+    check(
+      'tenant_settings_returns_url_check',
+      sql`${t.returnsUrl} IS NULL OR (char_length(${t.returnsUrl}) <= 2000 AND ${t.returnsUrl} ~ '^(/[^/]|https://)')`,
+    ),
+    check(
+      'tenant_settings_social_links_check',
+      sql`jsonb_typeof(${t.socialLinks}) = 'array' AND jsonb_array_length(${t.socialLinks}) <= 6`,
     ),
     check(
       'tenant_settings_contact_phone_check',

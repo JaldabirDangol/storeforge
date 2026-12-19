@@ -119,6 +119,17 @@ describe('loadWorkerConfig', () => {
     });
   });
 
+  it('SMTP_REQUIRE_TLS overrides the default, and accepts only true or false', () => {
+    expect(loadWorkerConfig({ ...production, SMTP_REQUIRE_TLS: 'false' }).smtp.requireTls).toBe(
+      false,
+    );
+    expect(loadWorkerConfig({ ...worker, SMTP_REQUIRE_TLS: 'true' }).smtp.requireTls).toBe(true);
+    expect(loadWorkerConfig({ ...production, SMTP_REQUIRE_TLS: '' }).smtp.requireTls).toBe(true);
+    expect(() => loadWorkerConfig({ ...production, SMTP_REQUIRE_TLS: 'no' })).toThrow(
+      /SMTP_REQUIRE_TLS/,
+    );
+  });
+
   it('defaults to port 587 for a named server, and treats empty values as unset', () => {
     const config = loadWorkerConfig({
       ...production,

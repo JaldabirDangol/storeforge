@@ -33,14 +33,16 @@ describe('seedSampleStore', () => {
 
     const settings = await asSuperuser(
       urls.superuser,
-      'select store_name, contact_email, contact_phone from app.tenant_settings where tenant_id = $1',
+      'select contact_email, contact_phone, promo_text, returns_url, social_links from app.tenant_settings where tenant_id = $1',
       [tenantId],
     );
     expect(settings.rows).toEqual([
       {
-        store_name: SAMPLE_STORE.businessName,
         contact_email: SAMPLE_STORE.contactEmail,
         contact_phone: SAMPLE_STORE.contactPhone,
+        promo_text: SAMPLE_STORE.promoText,
+        returns_url: SAMPLE_STORE.returnsUrl,
+        social_links: SAMPLE_STORE.socialLinks,
       },
     ]);
     const domains = await asSuperuser(
@@ -52,7 +54,34 @@ describe('seedSampleStore', () => {
     expect(await resolveTenantByHost(createDb(pool), host)).toBe(tenantId);
   });
 
+  it('never overwrites a setting that was changed after the first seed', async () => {
+    const env = { NODE_ENV: 'development' };
+    await seedSampleStore(pool, { tenantId, storeHost: host }, env);
+    await asSuperuser(
+      urls.superuser,
+      `update app.tenant_settings set contact_email = 'changed@example.com', promo_text = 'Changed promo',
+         social_links = '[{"label":"Shop","href":"https://example.com/shop"}]' where tenant_id = $1`,
+      [tenantId],
+    );
+    await seedSampleStore(pool, { tenantId, storeHost: host }, env);
+    const r = await asSuperuser(
+      urls.superuser,
+      'select contact_email, promo_text, social_links from app.tenant_settings where tenant_id = $1',
+      [tenantId],
+    );
+    expect(r.rows).toEqual([
+      {
+        contact_email: 'changed@example.com',
+        promo_text: 'Changed promo',
+        social_links: [{ label: 'Shop', href: 'https://example.com/shop' }],
+      },
+    ]);
+  });
+
   it('uses reserved example addresses only', () => {
+    for (const link of [SAMPLE_STORE.returnsUrl, ...SAMPLE_STORE.socialLinks.map((l) => l.href)]) {
+      expect(new URL(link).hostname).toBe('example.com');
+    }
     expect(SAMPLE_STORE.ownerEmail).toMatch(/@example\.com$/);
     expect(SAMPLE_STORE.contactEmail).toMatch(/@example\.com$/);
     expect(SAMPLE_STORE.contactPhone.replace(/\D/g, '').replace(/^977/, '')).toMatch(/^0+$/);

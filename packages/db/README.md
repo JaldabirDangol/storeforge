@@ -57,6 +57,7 @@ owned by `app_owner`. Pending migrations run in one transaction.
 | `0005_idempotency_key` | generated table, ENABLE RLS and policy, then hand-written FORCE and `app_user` grants in the same file |
 | `0006_outbox` | generated table, ENABLE RLS and four policies, then hand-written FORCE, `app_user` INSERT and `app_worker` SELECT plus column-level UPDATE |
 | `0007_tenant_domain` | hand-written `app.current_request_host()` first, then generated: `tenant_domain` with its `tenant_isolation` and `host_lookup` policies, `tenant_settings.contact_email`/`contact_phone`; hand-written FORCE and `app_user` grants at the end. |
+| `0008_storefront_extras` | generated: `tenant_settings.promo_text`, `returns_url`, `social_links` (jsonb array, at most 6) with checks; covered by the existing table grants |
 
 Under FORCE, a data backfill run as `app_owner` silently updates 0 rows. Cross-tenant backfills
 run as `app_xtenant` with a grant made for that migration only.

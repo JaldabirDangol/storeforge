@@ -57,6 +57,13 @@
       "when": 1797662198913,
       "tag": "0007_tenant_domain",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797663191000,
+      "tag": "0008_storefront_extras",
+      "breakpoints": true
     }
   ]
 }

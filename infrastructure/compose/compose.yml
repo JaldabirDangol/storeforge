@@ -136,6 +136,7 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS:-}
     # The worker serves no HTTP, so the image's HTTP health check does not apply.
     healthcheck:
       disable: true

@@ -140,6 +140,33 @@ describe('single mode: STORE_HOST is the one store', () => {
     expect(JSON.stringify(r.body)).not.toContain('owner@single-store.test');
   });
 
+  it('returns the promo bar, returns link and social links from tenant_settings', async () => {
+    await env.sql(
+      `update app.tenant_settings set promo_text = 'Free delivery this week', returns_url = '/returns',
+         social_links = '[{"label":"Instagram","href":"https://example.com/ig"}]'`,
+    );
+    const r = await env.call('GET', PATH, { host: env.config.storeHost, origin: null });
+    expect(r.body).toMatchObject({
+      promo: 'Free delivery this week',
+      returnsUrl: '/returns',
+      social: [{ label: 'Instagram', href: 'https://example.com/ig' }],
+    });
+  });
+
+  it('hides malformed social links instead of failing the page, and the database refuses bad values', async () => {
+    await env.sql(`update app.tenant_settings set social_links = '[{"label":""}]'`);
+    const r = await env.call('GET', PATH, { host: env.config.storeHost, origin: null });
+    expect(r.status).toBe(200);
+    expect(r.body.social).toEqual([]);
+    await expect(
+      env.sql(`update app.tenant_settings set returns_url = '//evil.example/x'`),
+    ).rejects.toThrow(/returns_url_check/);
+    await expect(env.sql(`update app.tenant_settings set social_links = '{}'`)).rejects.toThrow(
+      /social_links_check/,
+    );
+    await env.sql(`update app.tenant_settings set social_links = '[]'`);
+  });
+
   it('is a 404 problem on any other host, including the dashboard host', async () => {
     for (const host of [env.config.adminHost, 'other.test.example', 'localhost', '127.0.0.1']) {
       const r = await env.call('GET', PATH, { host, origin: null });

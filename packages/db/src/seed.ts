@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type pg from 'pg';
 import { organization, tenantSettings } from './schema/index.js';
 import { createDb, createTenantDb } from './tenant-db.js';
@@ -19,6 +19,12 @@ export const SAMPLE_STORE = {
   ownerEmail: 'owner@example.com',
   contactEmail: 'hello@example.com',
   contactPhone: '+977 0000000000',
+  promoText: 'Free delivery inside Kathmandu Valley on orders over Rs 3,000',
+  returnsUrl: 'https://example.com/returns',
+  socialLinks: [
+    { label: 'Facebook', href: 'https://example.com/facebook' },
+    { label: 'Instagram', href: 'https://example.com/instagram' },
+  ],
   currency: 'NPR',
   timezone: 'Asia/Kathmandu',
 } as const;
@@ -48,8 +54,8 @@ export async function findSampleBusiness(pool: pg.Pool): Promise<string | null> 
 
 /**
  * Fills in the sample business's settings and its store host, as app_user inside
- * `TenantDb.run` (the same path the api uses). Idempotent: running it again leaves the same
- * rows. The business and its `tenant_settings` row must already exist.
+ * `TenantDb.run` (the same path the api uses). Only empty settings are filled, so a value
+ * changed since (in the dashboard, for example) is never overwritten. Idempotent. The business and its `tenant_settings` row must already exist.
  */
 export async function seedSampleStore(
   pool: pg.Pool,
@@ -61,9 +67,11 @@ export async function seedSampleStore(
     const updated = await tx
       .update(tenantSettings)
       .set({
-        storeName: SAMPLE_STORE.businessName,
-        contactEmail: SAMPLE_STORE.contactEmail,
-        contactPhone: SAMPLE_STORE.contactPhone,
+        contactEmail: sql`coalesce(${tenantSettings.contactEmail}, ${SAMPLE_STORE.contactEmail})`,
+        contactPhone: sql`coalesce(${tenantSettings.contactPhone}, ${SAMPLE_STORE.contactPhone})`,
+        promoText: sql`coalesce(${tenantSettings.promoText}, ${SAMPLE_STORE.promoText})`,
+        returnsUrl: sql`coalesce(${tenantSettings.returnsUrl}, ${SAMPLE_STORE.returnsUrl})`,
+        socialLinks: sql`case when ${tenantSettings.socialLinks} = '[]'::jsonb then ${JSON.stringify(SAMPLE_STORE.socialLinks)}::jsonb else ${tenantSettings.socialLinks} end`,
       })
       .where(eq(tenantSettings.tenantId, input.tenantId))
       .returning({ tenantId: tenantSettings.tenantId });

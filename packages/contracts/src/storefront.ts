@@ -17,9 +17,9 @@ export type StoreLink = z.infer<typeof StoreLink>;
  * render for the store host of the request. Public data only: the business's own name and
  * contact details, never a shopper's, a staff member's or another business's.
  *
- * Fields with no data source yet are always empty: `logoUrl`, `brandColor` (branding settings,
- * Phase 2 task 28), `promo`, `social`, `returnsUrl` (no table plans them yet) and `categories`
- * (catalog, Phase 2).
+ * `promo`, `social` and `returnsUrl` come from `tenant_settings` (the dev seed fills sample
+ * values; task 28 makes them editable). Fields with no data source yet are always empty:
+ * `logoUrl`, `brandColor` (storefront theme, Phase 2 task 28) and `categories` (catalog, Phase 2).
  */
 export const Storefront = z
   .object({
