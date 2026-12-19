@@ -2,7 +2,7 @@
 
 This file lists every storefront and dashboard screen the platform needs, with its layout concept and the roadmap phase that builds it. It also sets the identity rules that keep the storefront and the dashboard apart, the owner's design quality rules, and the visual review process every screen goes through before it counts as done. The design decisions behind it are in [design-system.md](design-system.md) (approved 17 December 2026); tokens are in [tokens.md](tokens.md) and components in [components.md](components.md). Anything this file adds beyond the approved documents is marked **proposed**.
 
-**Status: not built yet.** No screen exists as product code. Three screens have static mockups: the dashboard overview, the orders list and the storefront product page ([research-and-mockups.md](research-and-mockups.md), updated versions in [mockups/README.md](mockups/README.md)).
+**Status: partly built.** The dashboard shell, sign-in pages and storefront shell exist (Phase 1b), and so do the products and categories screens (see [Built so far](#built-so-far-products-and-categories-roadmap-task-16)); the other screens are not built. Three screens have static mockups: the dashboard overview, the orders list and the storefront product page ([research-and-mockups.md](research-and-mockups.md), updated versions in [mockups/README.md](mockups/README.md)).
 
 Phases follow [../roadmap/roadmap.md](../roadmap/roadmap.md): **1b** foundation (weeks 3 to 10), **2** store MVP (weeks 11 to 24), **3** release and pilot (weeks 25 to 30), **4** after launch (from week 31). Task numbers refer to the Issue 7 task table in the roadmap.
 
@@ -149,6 +149,19 @@ All dashboard screens sit in the shell: a 240 px sidebar fixed from 1024 px (col
 | Settings: payments | Cash on delivery on/off; bank transfer on/off with account details and instructions shown to shoppers. | 2 (28) |
 | Settings: shipping | Flat rates by zone (for example Kathmandu valley, major cities, rest of Nepal) with delivery time and an optional free-delivery threshold, as in the product page mockup. | 2 (28) |
 | Settings: notifications | Proposed: read-only list of the order emails the worker sends, with a "Send test email" button. Templates are fixed in the MVP. | 2 (26) |
+
+### Built so far: products and categories (roadmap task 16)
+
+Code: `apps/web/src/features/catalog` and the routes under `apps/web/src/routes/admin/_dashboard/` (`products/`, `categories.tsx`). The screens call `/api/v1/admin/*` from the browser through `@storeforge/api-client`. They are covered by component tests with a fake API; they have not been through the visual review process below, in a real browser or on a phone.
+
+| Screen | Built | Differs from the table above |
+| --- | --- | --- |
+| Products list `/admin/products` | Search, status and category filters (kept in the URL), sort by name or last change, cursor pages, publish, unpublish and archive per row, loading, empty, no-match and error states | No stock or category column, no stock filter, no bulk actions; image is a blank box until task 17; the table scrolls sideways on phones |
+| New product `/admin/products/new` | Details, up to three options, one row per variant combination with SKU, price and compare-at price, "apply to all", categories, search listing; saved as a draft | No images or stock; prices are in NPR until the settings API exists |
+| Product editor `/admin/products/{id}` | Details, categories and search listing with a sticky save bar; publish, unpublish, restore, archive; add, edit and delete variants; rename options and change their values; stale-edit (412) handling | Options cannot be added to or removed from an existing product (no API endpoint) |
+| Categories `/admin/categories` | Two levels, move up and down, add and edit in a dialog, show or hide, delete | No product count (the API does not send one) |
+
+The `staff` role has no `products:read` permission, so these screens tell staff they are not available to their role. A role with read but not write access would get them read-only.
 
 ### Release (Phase 3)
 
