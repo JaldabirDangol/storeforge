@@ -6,6 +6,7 @@ import type pg from 'pg';
 import { PG_POOL } from '../../platform/db/index.js';
 import { ProblemException } from '../../platform/http/index.js';
 import { CatalogService } from '../catalog/index.js';
+import { SettingsService } from '../settings/index.js';
 
 /** Public facade of the storefront module: what the store shell shows for one store. */
 const SocialLinks = z.array(StoreLink).max(6);
@@ -18,6 +19,7 @@ export class StorefrontService {
   constructor(
     @Inject(PG_POOL) pool: pg.Pool,
     private readonly catalog: CatalogService,
+    private readonly settings: SettingsService,
   ) {
     this.tenantDb = createTenantDb(pool);
   }
@@ -49,11 +51,14 @@ export class StorefrontService {
     // failing the whole store page.
     const social = SocialLinks.safeParse(settings.socialLinks);
     if (!social.success) this.logger.warn({ msg: 'ignoring malformed social_links', tenantId });
+    const theme = await this.settings.publicTheme(tenantId);
     return Storefront.parse({
       name: settings.storeName,
-      // No data source yet: branding (logo, colour) is the storefront theme, Phase 2 task 28.
-      logoUrl: null,
-      brandColor: null,
+      // Branding comes from storefront_theme (task 28); the theme is computed, never raw input.
+      logoUrl: theme.logoUrl,
+      brandColor: theme.brandColor,
+      headingFont: theme.headingFont,
+      theme: theme.theme,
       promo: settings.promoText,
       categories: await this.catalog.headerCategories(tenantId),
       contact: { phone: settings.contactPhone, email: settings.contactEmail },

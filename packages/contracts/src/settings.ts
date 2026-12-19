@@ -17,16 +17,14 @@ function atLeastOneKey<T extends z.ZodType>(schema: T) {
   });
 }
 
+const HTTPS_URL = z.url({ protocol: /^https$/ });
+
 /** A same-host path (`/pages/returns`) or an https URL, as the storefront renders hrefs. */
 export function isSafeStoreHref(value: string): boolean {
   if (value.length > 2000 || /[\u0000-\u001f\u007f\s\\]/.test(value)) return false;
   if (value.startsWith('/')) return !value.startsWith('//');
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' && url.username === '' && url.password === '';
-  } catch {
-    return false;
-  }
+  // https only, with no credentials in the authority part.
+  return HTTPS_URL.safeParse(value).success && !/^https:\/\/[^/?#]*@/i.test(value);
 }
 
 const StoreHref = z
