@@ -1,8 +1,8 @@
 # Shared snippets for Caddyfile (production) and Caddyfile.dev (local development).
 # Both files import this one, so the dashboard, store and api hosts route the same
 # paths in development as in production. Only the upstreams differ:
-#   API_UPSTREAM  default api:3000 (the api container); dev: 127.0.0.1:3000
-#   WEB_UPSTREAM  default web:3000 (the web container); dev: 127.0.0.1:3001
+#   API_UPSTREAM  default api:3000 (the api container); dev: localhost:3000
+#   WEB_UPSTREAM  default web:3000 (the web container); dev: localhost:3001 (Vite listens on ::1 or 127.0.0.1)
 
 (common) {
 	encode zstd gzip

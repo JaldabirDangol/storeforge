@@ -48,17 +48,19 @@ bun run local
 `bun run local` does everything, and is safe to run every time:
 
 1. creates the root `.env` if it is missing (database URLs for the dev PostgreSQL container, a random `BETTER_AUTH_SECRET`), or adds only the keys it lacks; it never changes an existing value;
-2. starts PostgreSQL 18, Mailpit and S3 storage (RustFS) from `infrastructure/compose/compose.dev.yml`, and Caddy when ports 80 and 443 are free; a taken port (5432 for example) moves to a free one;
+2. starts PostgreSQL 18, Mailpit and S3 storage (RustFS) from `infrastructure/compose/compose.dev.yml`, and Caddy for HTTPS (on 443; when other software holds port 80 or 443 it uses a free port, 8443 if possible, and adds `PUBLIC_HTTPS_PORT` to `.env`); another taken port (5432 for example) moves to a free one;
 3. applies pending migrations, then seeds the sample store "Himal Sample Store" with the owner `owner@example.com` (it prints a one-time link to set that password); both do nothing when already up to date;
 4. starts the api (port 3000), the worker and the web app (port 3001).
 
 Then open:
 
-| | With Caddy (ports 80 and 443 free) | Without Caddy |
-| --- | --- | --- |
-| Storefront | https://shop.localhost | http://shop.localhost:3001 |
-| Dashboard | https://app.localhost/admin | http://app.localhost:3001/admin/sign-in (pages only: signing in needs HTTPS) |
-| Mail | Mailpit, URL printed at start | same |
+| | With Caddy on 443 | With Caddy on port 8443 (80 or 443 taken) | Without Caddy |
+| --- | --- | --- | --- |
+| Storefront | https://shop.localhost | https://shop.localhost:8443 | http://shop.localhost:3001 |
+| Dashboard | https://app.localhost/admin | https://app.localhost:8443/admin | http://app.localhost:3001/admin/sign-in (pages only: signing in needs HTTPS) |
+| Mail | Mailpit, URL printed at start | same | same |
+
+The script prints the exact URLs. Sign-in, the invitation and password-reset links in Mailpit, and the set-password link from the seed all carry the port. The port is `PUBLIC_HTTPS_PORT` in `.env` (see [workflow.md](docs/development/workflow.md#https-on-another-port)).
 
 The first time with Caddy, trust its local CA once (the command is at the `caddy` service in `compose.dev.yml`). `bun run local:reset` deletes the dev database, mail and files (it asks first) and sets everything up again.
 
