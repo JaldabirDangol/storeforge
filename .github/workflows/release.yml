@@ -1,0 +1,194 @@
+# storeforge release (roadmap task 30): when a version tag such as v0.1.0 is pushed,
+# build the api and web images for the tagged commit, push them to GitHub Container
+# Registry as <version> and sha-<commit>, then publish a GitHub release with the
+# deployment package (infrastructure/scripts/package-release.sh) and its SHA256SUMS.
+# Self-hosters download that package: docs/deployment/self-hosting.md step 3.
+# Versioning rules: docs/deployment/upgrades.md.
+#
+# Actions are pinned to full commit SHAs; the comment names the release.
+
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  # Re-run a release by hand, for example after a failed image push. The tag must
+  # already exist; this never creates one.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to release, for example v0.1.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# One run per tag at a time; a second run waits rather than racing the first.
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check the tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
+      sha: ${{ steps.tag.outputs.sha }}
+      prerelease: ${{ steps.tag.outputs.prerelease }}
+    steps:
+      # Full history and tags, so the tag can be resolved and compared with main.
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve the tag and check it is on main
+        id: tag
+        env:
+          # The input goes through env, never straight into the script, so a crafted
+          # value cannot inject shell.
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          # Same rule as package-release.sh: semver, no +build metadata.
+          semver_re='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
+          if [[ ! "$TAG" =~ $semver_re ]]; then
+            echo "::error::'$TAG' is not a version tag like v1.2.3 or v1.2.3-rc.1"
+            exit 1
+          fi
+          if ! sha="$(git rev-parse --verify --quiet "refs/tags/$TAG^{commit}")"; then
+            echo "::error::tag $TAG does not exist; push it first (git tag $TAG && git push origin $TAG)"
+            exit 1
+          fi
+          # A release ships to shops' servers, so it must be code that was reviewed and
+          # merged, never an unmerged branch that someone tagged.
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "::error::tag $TAG points at $sha, which is not on main; merge it first"
+            exit 1
+          fi
+          version="${TAG#v}"
+          prerelease=false
+          if [[ "$version" == *-* ]]; then
+            prerelease=true
+          fi
+          {
+            echo "tag=$TAG"
+            echo "version=$version"
+            echo "sha=$sha"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
+          echo "Releasing $TAG ($sha), prerelease: $prerelease"
+
+  images:
+    name: Build and push images (${{ matrix.image }})
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        image: [api, web]
+    env:
+      RELEASE_SHA: ${{ needs.check.outputs.sha }}
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - name: Check out the tagged commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          persist-credentials: false
+
+      - name: Image name
+        id: image
+        env:
+          OWNER: ${{ github.repository_owner }}
+          IMAGE: ${{ matrix.image }}
+        run: echo "name=ghcr.io/${OWNER,,}/storeforge-${IMAGE}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push storeforge-${{ matrix.image }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: infrastructure/docker/Dockerfile.${{ matrix.image }}
+          push: true
+          tags: |
+            ${{ steps.image.outputs.name }}:${{ env.VERSION }}
+            ${{ steps.image.outputs.name }}:sha-${{ env.RELEASE_SHA }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ env.RELEASE_SHA }}
+            org.opencontainers.image.version=${{ env.VERSION }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  release:
+    name: Publish the GitHub release
+    # Only after both images are in the registry, so a published package never points
+    # at a tag that cannot be pulled.
+    needs: [check, images]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      # Creating a release and uploading its assets. Nothing else in this workflow
+      # gets write access to the repository.
+      contents: write
+    env:
+      TAG: ${{ needs.check.outputs.tag }}
+      VERSION: ${{ needs.check.outputs.version }}
+      RELEASE_SHA: ${{ needs.check.outputs.sha }}
+      PRERELEASE: ${{ needs.check.outputs.prerelease }}
+    steps:
+      - name: Check out the tagged commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          persist-credentials: false
+
+      - name: Build the deployment package
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          # The commit time as the file dates, so the same tag always gives the same
+          # tarball and checksum.
+          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          export SOURCE_DATE_EPOCH
+          infrastructure/scripts/package-release.sh "$VERSION" "${OWNER,,}" dist
+          (cd dist && sha256sum -c SHA256SUMS)
+
+      # A release that already exists is left alone: its tarball may already be on
+      # shops' servers, and replacing it would change the checksum they verified.
+      # Delete the release by hand first if it really has to be rebuilt.
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::release $TAG already exists; delete it first to publish it again"
+            exit 1
+          fi
+          args=(--verify-tag --title "storeforge $VERSION" --generate-notes)
+          if [[ "$PRERELEASE" == true ]]; then
+            args+=(--prerelease)
+          fi
+          gh release create "$TAG" "${args[@]}" \
+            "dist/storeforge-$VERSION.tar.gz" dist/SHA256SUMS

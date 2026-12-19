@@ -100,7 +100,9 @@ describe('dashboard on https://app.localhost:8443', () => {
     const first = env.mailer.last('reset-password', 'owner@port.test');
     expect(first?.url).toBeDefined();
     expect(first!.url.startsWith(`${ORIGIN}/api/v1/auth/reset-password/`)).toBe(true);
-    expect(new URL(first!.url).searchParams.get('callbackURL')).toBe(`${ORIGIN}/reset-password`);
+    expect(new URL(first!.url).searchParams.get('callbackURL')).toBe(
+      `${ORIGIN}/admin/reset-password`,
+    );
 
     // The earlier test signed the first session out; a new one is still active in this business.
     const again = await env.signIn('owner@port.test');

@@ -4,8 +4,10 @@
 # Settings come from .env next to this file (copy the repository's .env.example,
 # fill it in, chmod 600). Nothing secret is baked into an image.
 #
+#   ../scripts/install.sh                                first install: .env, start, migrate, first owner
 #   docker compose up -d                                 start caddy, web, api, worker, postgres
 #   docker compose run --rm migrate                      run database migrations (one-off)
+#   docker compose -f compose.yml -f compose.build.yml build   build the images from source
 #   ../scripts/backup.sh                                 nightly backup (cron), see the script
 #
 # Networks (architecture section 11):
@@ -52,6 +54,8 @@ services:
     environment:
       ADMIN_HOST: ${ADMIN_HOST:?set ADMIN_HOST in .env}
       API_HOST: ${API_HOST:-}
+      # Contact address for the certificate authority (Let's Encrypt).
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
     volumes:
       - ../caddy:/etc/caddy:ro
       - caddy_data:/data

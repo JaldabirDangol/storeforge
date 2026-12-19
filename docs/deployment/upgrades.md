@@ -3,7 +3,7 @@
 This page describes how a self-hosted install moves to a new release, how database migrations are written so that upgrades are safe, how to roll back, and how releases are numbered. It expands the "Upgrades" part of [architecture.md](architecture.md).
 
 > **Planned — the deployment package is built in Phase 5; commands may change.**
-> Status: not built yet. The upgrade script and release workflow are part of the release-and-pilot phase in [../roadmap/roadmap.md](../roadmap/roadmap.md). The migration rules below apply from the first migration in Phase 1.
+> Status: the release workflow (`.github/workflows/release.yml`) and the release package are built (roadmap task 30) but no release has been cut yet. The upgrade script is roadmap task 32 and not built yet; the manual steps below are what `infrastructure/scripts/deploy.sh` already does on the staging server. The migration rules below apply from the first migration in Phase 1.
 
 ## Versioning
 
@@ -11,8 +11,8 @@ This page describes how a self-hosted install moves to a new release, how databa
   - **PATCH** (`1.4.2` to `1.4.3`): bug and security fixes only. No new settings, migrations only if a fix needs one.
   - **MINOR** (`1.4` to `1.5`): new features, additive migrations, new optional settings with safe defaults.
   - **MAJOR** (`1.x` to `2.0`): may need manual steps (a new required setting, a PostgreSQL major upgrade, removal of something deprecated). Release notes list every step.
-- GitHub Actions publishes images to GitHub Container Registry tagged with the full version (`1.4.2`) and the minor line (`1.4`). Installs pin the **full version**; the `1.4` tag exists for people who want automatic patch updates, which we do not recommend for shops with live orders.
-- Each release also ships a tarball (`compose.yml`, `Caddyfile`, `.env.example`, scripts), release notes and a checksum file.
+- Pushing a tag `v1.4.2` from main runs the release workflow. It publishes the images to GitHub Container Registry tagged with the full version (`1.4.2`) and the commit (`sha-<commit>`). Installs pin the **full version** in `IMAGE_TAG`. There is deliberately no moving minor-line tag (`1.4`): automatic patch updates are not recommended for shops with live orders.
+- The same run publishes a GitHub release with the deployment package `storeforge-1.4.2.tar.gz` (folders `compose/`, `caddy/`, `scripts/`, built by `infrastructure/scripts/package-release.sh`) and a `SHA256SUMS` file. A tag on a commit that is not on main is refused, and an existing release is never overwritten. Release notes are written by hand on the release page.
 - Base images are pinned by digest, each image has an SBOM and a Trivy scan, so a release can be audited later.
 - Release notes always state: migrations included (and whether any are not additive), new or changed `.env` variables, manual steps, and the oldest version you can upgrade from directly.
 
@@ -20,7 +20,7 @@ This page describes how a self-hosted install moves to a new release, how databa
 
 1. Read the release notes for every version between yours and the target.
 2. Take a backup and confirm it finished: `docker compose run --rm backup /scripts/backup.sh` (see [backup-and-restore.md](backup-and-restore.md)).
-3. Note the current version (the version variable in `.env`, called `PLATFORM_VERSION` in these docs) so you can roll back.
+3. Note the current version (`IMAGE_TAG` in `compose/.env`) so you can roll back.
 4. Choose a quiet time. Upgrades are designed to run without taking the store down, but the api restarts.
 5. Compare `.env` with the new `.env.example` and add any new variables.
 
@@ -29,7 +29,7 @@ This page describes how a self-hosted install moves to a new release, how databa
 ```bash
 cd ~/platform
 # 1. Point at the new release (also unpack the new tarball if compose.yml or Caddyfile changed)
-sed -i 's/^PLATFORM_VERSION=.*/PLATFORM_VERSION=1.5.0/' .env
+sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=1.5.0/' .env
 # 2. Pull the new images
 docker compose pull
 # 3. Apply migrations (connects as app_owner)
@@ -63,7 +63,7 @@ These rules apply to every migration from Phase 1 on. Reviewers reject a migrati
 Because migrations in a release are additive, the previous version still works with the new schema:
 
 ```bash
-sed -i 's/^PLATFORM_VERSION=.*/PLATFORM_VERSION=1.4.3/' .env
+sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=1.4.3/' .env
 docker compose pull
 docker compose up -d
 curl -fsS https://<admin host>/api/v1/health/ready

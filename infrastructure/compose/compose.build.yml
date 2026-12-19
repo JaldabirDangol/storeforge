@@ -1,0 +1,27 @@
+# Builds the api and web images from this checkout instead of pulling released ones.
+# Use it when no published image fits (a fork, an unreleased commit, a server that cannot
+# reach ghcr.io). install.sh --build uses it and sets IMAGE_OWNER=local and IMAGE_TAG=local
+# in .env, so the built images are named ghcr.io/local/storeforge-{api,web}:local and
+# `docker compose pull` is never needed.
+#
+#   docker compose -f compose.yml -f compose.build.yml build
+#   docker compose -f compose.yml -f compose.build.yml up -d
+#
+# Building needs about 4 GB of RAM and a few minutes; a 2 GB VPS should build elsewhere or
+# use released images. The worker and migrate jobs run the api image, so they need no build.
+
+services:
+  api:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.api
+    pull_policy: build
+  web:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.web
+    pull_policy: build
+  worker:
+    pull_policy: never
+  migrate:
+    pull_policy: never

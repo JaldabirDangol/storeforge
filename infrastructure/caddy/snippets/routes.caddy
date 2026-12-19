@@ -36,17 +36,26 @@
 	handle /api/* {
 		respond 404
 	}
+	# The dashboard lives under /admin; the bare host opens it instead of an empty storefront.
+	handle / {
+		# `*` first: a lone path here would be read as a matcher, not as the target.
+		redir * /admin 302
+	}
 	handle {
 		reverse_proxy {$WEB_UPSTREAM:web:3000}
 	}
 }
 
-# Storefront hosts: only /api/v1/store goes to the api.
+# Storefront hosts: only /api/v1/store goes to the api, and the dashboard pages are not
+# served here (their api paths only exist on the dashboard host).
 (store_routes) {
 	handle /api/v1/store/* {
 		reverse_proxy {$API_UPSTREAM:api:3000}
 	}
 	handle /api/* {
+		respond 404
+	}
+	handle /admin* {
 		respond 404
 	}
 	handle {

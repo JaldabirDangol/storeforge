@@ -141,7 +141,7 @@ export async function createFirstOwner(
   });
 
   await deps.auth.api.requestPasswordReset({
-    body: { email, redirectTo: `${deps.config.adminOrigin}/reset-password` },
+    body: { email, redirectTo: `${deps.config.adminOrigin}/admin/reset-password` },
   });
   const mail = deps.mailer.last('reset-password', email);
   if (!mail) throw new Error('Better Auth did not issue a password link');

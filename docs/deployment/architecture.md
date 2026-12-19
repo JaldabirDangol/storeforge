@@ -29,6 +29,9 @@ Two networks keep the database unreachable from outside: `edge` joins Caddy to w
 
 **Caddyfile sketch**
 
+> As built (task 30, 19 Dec 2026): the real configuration is `infrastructure/caddy/Caddyfile` with `snippets/routes.caddy`. It reads the hosts from `.env` through environment placeholders, so no setup script writes it. Images are tagged `<version>` and `sha-<commit>` only (no `1.4` minor-line tag), and the release package is described in [self-hosting.md](self-hosting.md). The dashboard host also redirects `/` to `/admin`, and store hosts answer 404 for `/admin`.
+
+
 ```text
 {
   on_demand_tls {
