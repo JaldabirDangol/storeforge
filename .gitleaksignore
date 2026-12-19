@@ -5,3 +5,5 @@
 # Phase 0 spike's made-up auth secret in its original commit (already on main). The file now
 # reads BETTER_AUTH_SECRET from the environment.
 f7f6f97771f80f00517538a5f7a6b4eba8c2485d:phase0-review/better-auth-poc/src/auth.ts:generic-api-key:53
+# Made-up marker the upload tests hide in a photo's EXIF, to prove the server strips it.
+533a2b3440dd9249783baaa7908746551d84d07a:apps/api/test/support/images.ts:generic-api-key:9
