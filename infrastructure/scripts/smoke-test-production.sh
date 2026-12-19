@@ -202,6 +202,7 @@ mode="$(stat -c %a "$dir/compose/.env")"
 if [[ "$mode" == 600 ]]; then pass ".env is mode 600"; else fail ".env is mode $mode"; fi
 
 sed -i 's|^BACKUP_REPOSITORY=.*|BACKUP_REPOSITORY=/repo|' "$dir/compose/.env"
+# shellcheck disable=SC2016 # the script expands inside the container, not here
 db() { dc exec -T -u postgres postgres sh -c 'psql -v ON_ERROR_STOP=1 -At -d "$POSTGRES_DB" -c "$1"' sh "$1"; }
 # Row count and content checksum of every table in the app schema.
 fingerprint() {

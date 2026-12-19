@@ -119,7 +119,14 @@ function up() {
   writeConfig();
   dc(['up', '-d', '--wait', '--wait-timeout', '120', 'postgres']);
   dc(['run', '--rm', 'migrate']);
-  dc(['up', '-d', '--wait', '--wait-timeout', '240']);
+  try {
+    dc(['up', '-d', '--wait', '--wait-timeout', '240']);
+  } catch (error) {
+    // The stack is removed right after this, so show what failed while it still exists.
+    dc(['ps', '-a']);
+    dc(['logs', '--tail', '60']);
+    throw error;
+  }
   const created = dc(
     [
       'run',
