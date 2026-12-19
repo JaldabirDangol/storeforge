@@ -2,6 +2,7 @@ import { SkipLink, storeThemeCss } from '@storeforge/ui';
 import type { ReactNode } from 'react';
 import type { Storefront } from '../../server/storefront';
 import { StoreFooter } from './store-footer';
+import { headingFontCss } from './heading-fonts';
 import { StoreHeader } from './store-header';
 
 /**
@@ -11,7 +12,9 @@ import { StoreHeader } from './store-header';
  * paint already has the store's colours. Body text is 16 px.
  */
 export function StoreShell({ store, children }: { store: Storefront; children: ReactNode }) {
-  const themeCss = storeThemeCss(store.brandColor);
+  const themeCss = [storeThemeCss(store.brandColor), headingFontCss(store.headingFont)]
+    .filter(Boolean)
+    .join('\n');
   return (
     <div data-store-theme className="flex min-h-dvh flex-col bg-surface text-md text-text-primary">
       {themeCss ? (

@@ -36,7 +36,8 @@ async function make(
   body: Record<string, unknown>,
   { publish = true, stock = 0 } = {},
 ): Promise<Made> {
-  const p = must(await api(env, team.owner, 'POST', '/products', body), 201).body as unknown as Made;
+  const p = must(await api(env, team.owner, 'POST', '/products', body), 201)
+    .body as unknown as Made;
   if (publish) must(await api(env, team.owner, 'POST', `/products/${p.id}/publish`), 200);
   if (stock > 0) await restock(team, p.variants[0]!.id, stock);
   return p;

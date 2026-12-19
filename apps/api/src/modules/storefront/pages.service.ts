@@ -44,13 +44,15 @@ const codecFor = (sort: StoreSearchQuery['sort']) =>
     KEYS[sort.field],
   );
 
-const keyOf = (field: SortField, p: PublishedProductSummary): readonly [string | number, string] => [
+const keyOf = (
+  field: SortField,
+  p: PublishedProductSummary,
+): readonly [string | number, string] => [
   field === 'price' ? p.priceMin : field === 'title' ? p.title : p.publishedAt.toISOString(),
   p.id,
 ];
 
-const notFound = () =>
-  new ProblemException({ status: 404, code: 'NOT_FOUND', title: 'Not Found' });
+const notFound = () => new ProblemException({ status: 404, code: 'NOT_FOUND', title: 'Not Found' });
 
 const ref = (c: PublishedCategory) => ({ slug: c.slug, name: c.name });
 

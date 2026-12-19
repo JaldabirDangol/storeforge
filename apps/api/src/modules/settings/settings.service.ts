@@ -143,7 +143,9 @@ export class SettingsService {
   /** The active delivery zones and rates a shopper may see before checkout. */
   async publicDelivery(tenantId: string): Promise<StoreDeliveryZone[]> {
     return this.tenantDb.run({ tenantId }, async (tx) => {
-      const [settings] = await tx.select({ currency: tenantSettings.currency }).from(tenantSettings);
+      const [settings] = await tx
+        .select({ currency: tenantSettings.currency })
+        .from(tenantSettings);
       if (!settings) return [];
       const zones = await tx
         .select({ id: shippingZone.id, name: shippingZone.name, regions: shippingZone.regions })

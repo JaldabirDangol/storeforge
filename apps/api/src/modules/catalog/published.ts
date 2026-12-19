@@ -309,17 +309,15 @@ export async function publishedProduct(tx: TenantTx, slug: string) {
       name: o.name,
       values: [...new Set(links.filter((l) => l.optionId === o.id).map((l) => l.value))],
     })),
-    variants: variants.map(
-      (v): PublishedVariant => ({
-        id: v.id,
-        price: { amount: v.priceAmount, currency: v.currency },
-        compareAtPrice:
-          v.compareAtAmount === null ? null : { amount: v.compareAtAmount, currency: v.currency },
-        values: options.map(
-          (o) => links.find((l) => l.variantId === v.id && l.optionId === o.id)?.value ?? '',
-        ),
-      }),
-    ),
+    variants: variants.map((v): PublishedVariant => ({
+      id: v.id,
+      price: { amount: v.priceAmount, currency: v.currency },
+      compareAtPrice:
+        v.compareAtAmount === null ? null : { amount: v.compareAtAmount, currency: v.currency },
+      values: options.map(
+        (o) => links.find((l) => l.variantId === v.id && l.optionId === o.id)?.value ?? '',
+      ),
+    })),
   };
 }
 

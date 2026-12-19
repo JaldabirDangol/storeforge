@@ -1,14 +1,19 @@
 import { createFileRoute, getRouteApi } from '@tanstack/react-router';
 import { StoreHome } from '../../../features/store/store-home';
+import { getHome } from '../../../server/store-pages';
 
-const storeRoute = getRouteApi('/(store)/_store');
+const layout = getRouteApi('/(store)/_store');
 
-/** Store home; its title is the store name, set by the layout. */
 export const Route = createFileRoute('/(store)/_store/')({
-  component: StoreIndex,
+  loader: async () => {
+    const result = await getHome();
+    // The layout already answered for an unknown store; here the shell still renders.
+    return result.status === 'ok' ? result.data : null;
+  },
+  component: Home,
 });
 
-function StoreIndex() {
-  const store = storeRoute.useLoaderData();
-  return <StoreHome storeName={store.name} />;
+function Home() {
+  const store = layout.useLoaderData();
+  return <StoreHome storeName={store.name} home={Route.useLoaderData()} />;
 }
