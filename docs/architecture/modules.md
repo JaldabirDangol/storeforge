@@ -66,4 +66,11 @@ Rules that keep it acyclic:
 
 There is no separate reserve step (see [database.md](database.md#inventory-api-built-in-phase-2-roadmap-task-18)). Checkout is the only module expected to call `decrement`; orders calls `restock`.
 
+**Built so far: `discounts` (Phase 2, task 29).** `apps/api/src/modules/discounts`, behind `/api/v1/admin/discounts` (endpoints in [conventions.md](../api/conventions.md#discount-codes-as-built-phase-2-task-29)). `evaluate.ts` is the pure rule. The public facade `DiscountsService` offers cart and checkout two methods, both on the caller's open tenant `TenantTx`:
+
+- `quote(tx, code, { subtotal, currency })`: what the code would take off now; reserves nothing. A public endpoint using it must rate limit, or codes can be guessed.
+- `redeem(tx, tenantId, { code, orderId, subtotal, currency })`: re-checks under a row lock, counts the use and records the redemption; throws 422 `DISCOUNT_NOT_APPLICABLE`, and the caller's transaction must roll back.
+
+Checkout computes `subtotal` from its own prices, never from the client. The cart and checkout do not call these yet.
+
 **Built so far: `settings` (Phase 2, task 28, API half).** `apps/api/src/modules/settings` holds the business settings, the storefront theme inputs and the delivery zones behind `/api/v1/admin/settings` and `/api/v1/admin/shipping-zones` (endpoints in [conventions.md](../api/conventions.md#store-settings-as-built-phase-2-task-28-api-half)). Its public facade is `SettingsService.publicTheme(tenantId)`, which the `storefront` module uses for `logoUrl`, `brandColor`, `headingFont` and the computed `theme` of `GET /api/v1/store/storefront`. The shipping rates are read by checkout (task 21) through a facade added then.

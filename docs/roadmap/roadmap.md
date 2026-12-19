@@ -77,7 +77,7 @@ Ship a smaller first product: a single-store install that one shop can run on it
 | 26 | Order emails sent by the background worker | 3 | 2 | partly | Medium: delivery to real inboxes |
 | 27 | Overview page with four KPI tiles from real order data | 2 | 2 | yes | Low |
 | 28 | Store settings: name, logo, brand color, font, payment instructions, shipping rates | 3 | 2 | partly | Low |
-| 29 | One discount code type: percent or fixed amount off the order | 2 | 2 | yes | Low |
+| 29 | One discount code type: percent or fixed amount off the order (built: tables, admin API, evaluation and redemption service, dashboard screen; applying a code in cart and checkout comes with tasks 20 and 21) | 2 | 2 | yes | Low |
 | 30 | Production Docker Compose, Caddy with automatic HTTPS, first-owner setup | 4 | 3 | partly | Medium |
 | 31 | Backup and restore scripts, with a restore drill | 2 | 3 | partly | High: an untested backup is no backup |
 | 32 | Upgrades: migrations on start, release notes | 2 | 3 | partly | Medium |

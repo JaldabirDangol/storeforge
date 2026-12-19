@@ -27,6 +27,8 @@ describe('OpenAPI document', () => {
       '/api/v1/admin/categories/{id}',
       '/api/v1/admin/categories/{id}/publish',
       '/api/v1/admin/categories/{id}/unpublish',
+      '/api/v1/admin/discounts',
+      '/api/v1/admin/discounts/{id}',
       '/api/v1/admin/inventory',
       '/api/v1/admin/inventory/variants/{variantId}',
       '/api/v1/admin/inventory/variants/{variantId}/adjustments',

@@ -147,6 +147,19 @@ Decisions where the plan left room:
 - **Ledger rows follow their variant.** Variants are deleted for real today (see the catalog section), and then their history goes too. When orders reference variants (task 21), variant removal becomes an archive and history stays.
 - **Not built yet:** low-stock alerts (the partial index `inventory_level_low_idx` on `available <= 10` is in place for them), stock locations, bulk import of counts, and any dashboard screen.
 
+#### Discounts (API built in Phase 2, roadmap task 29)
+
+Migration `0016_discounts`, schema in `packages/db/src/schema/discounts.ts`. Two tenant tables with RLS enabled and forced, owned by `app_owner`, primary key `(tenant_id, id)`; `app_worker` has no grants. `packages/db/test/discounts.test.ts` proves isolation, the checks and the grants in SQL.
+
+| Table | Holds | Rules the database enforces |
+| --- | --- | --- |
+| `discount` | `code`, `type` (`percent`, `fixed`), `percent_off` or `amount_off`, `currency`, `min_order_amount`, `starts_at`, `ends_at`, `usage_limit`, `used_count`, `active` | `unique (tenant_id, code)`; exactly the value that matches the type; end after start; `used_count` never above `usage_limit`. `app_user` has SELECT, INSERT, UPDATE, DELETE |
+| `discount_redemption` | `discount_id`, `order_id`, `code` and `amount` as applied, `currency`, `created_at` | composite foreign key to `discount` (no cascade, so a used code cannot be deleted); `unique (tenant_id, order_id)`: one code per order. `app_user` has SELECT and INSERT only |
+
+Redemption locks the `discount` row (`select ... for update`), evaluates again, raises `used_count` and inserts the redemption, all in the caller's order transaction, so concurrent orders cannot pass the limit and a rolled-back order gives its use back.
+
+Not built yet: `order_id` has no foreign key until task 21 creates `order`; a cancelled order does not give its use back (not specified in the plan); no per-customer limit (not planned).
+
 #### Issue 1: Drizzle 1.0 RC or stable
 
 Use stable Drizzle: pin `drizzle-orm` 0.45.4 and `drizzle-kit` 0.31.11 exactly, and move to 1.0 as one planned task after 1.0 is final. Everything our schema needs works on 0.45.4, including RLS policies in migrations; I checked it against a real PostgreSQL database.
