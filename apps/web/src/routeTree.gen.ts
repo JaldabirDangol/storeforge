@@ -11,10 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as HealthzRouteImport } from './routes/healthz'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as storeStoreRouteImport } from './routes/(store)/_store'
 import { Route as AdminAuthRouteImport } from './routes/admin/_auth'
 import { Route as AdminDashboardRouteImport } from './routes/admin/_dashboard'
 import { Route as storeStoreIndexRouteImport } from './routes/(store)/_store/index'
+import { Route as storeStoreSearchRouteImport } from './routes/(store)/_store/search'
 import { Route as AdminAuthForgotPasswordRouteImport } from './routes/admin/_auth/forgot-password'
 import { Route as AdminAuthResetPasswordRouteImport } from './routes/admin/_auth/reset-password'
 import { Route as AdminAuthSignInRouteImport } from './routes/admin/_auth/sign-in'
@@ -24,6 +27,8 @@ import { Route as AdminDashboardCustomersRouteImport } from './routes/admin/_das
 import { Route as AdminDashboardDiscountsRouteImport } from './routes/admin/_dashboard/discounts'
 import { Route as AdminDashboardOrdersRouteImport } from './routes/admin/_dashboard/orders'
 import { Route as AdminDashboardSettingsRouteImport } from './routes/admin/_dashboard/settings'
+import { Route as storeStoreCSlugRouteImport } from './routes/(store)/_store/c.$slug'
+import { Route as storeStorePSlugRouteImport } from './routes/(store)/_store/p.$slug'
 import { Route as AdminAuthAcceptInvitationInvitationIdRouteImport } from './routes/admin/_auth/accept-invitation.$invitationId'
 import { Route as AdminDashboardProductsIndexRouteImport } from './routes/admin/_dashboard/products/index'
 import { Route as AdminDashboardProductsProductIdRouteImport } from './routes/admin/_dashboard/products/$productId'
@@ -37,6 +42,16 @@ const AdminRouteRoute = AdminRouteRouteImport.update({
 const HealthzRoute = HealthzRouteImport.update({
   id: '/healthz',
   path: '/healthz',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const storeStoreRoute = storeStoreRouteImport.update({
@@ -54,6 +69,11 @@ const AdminDashboardRoute = AdminDashboardRouteImport.update({
 const storeStoreIndexRoute = storeStoreIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => storeStoreRoute,
+} as any)
+const storeStoreSearchRoute = storeStoreSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
   getParentRoute: () => storeStoreRoute,
 } as any)
 const AdminAuthForgotPasswordRoute = AdminAuthForgotPasswordRouteImport.update({
@@ -102,6 +122,16 @@ const AdminDashboardSettingsRoute = AdminDashboardSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AdminDashboardRoute,
 } as any)
+const storeStoreCSlugRoute = storeStoreCSlugRouteImport.update({
+  id: '/c/$slug',
+  path: '/c/$slug',
+  getParentRoute: () => storeStoreRoute,
+} as any)
+const storeStorePSlugRoute = storeStorePSlugRouteImport.update({
+  id: '/p/$slug',
+  path: '/p/$slug',
+  getParentRoute: () => storeStoreRoute,
+} as any)
 const AdminAuthAcceptInvitationInvitationIdRoute =
   AdminAuthAcceptInvitationInvitationIdRouteImport.update({
     id: '/accept-invitation/$invitationId',
@@ -130,7 +160,10 @@ const AdminDashboardProductsNewRoute =
 export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteRouteWithChildren
   '/healthz': typeof HealthzRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/': typeof storeStoreIndexRoute
+  '/search': typeof storeStoreSearchRoute
   '/admin/forgot-password': typeof AdminAuthForgotPasswordRoute
   '/admin/reset-password': typeof AdminAuthResetPasswordRoute
   '/admin/sign-in': typeof AdminAuthSignInRoute
@@ -140,6 +173,8 @@ export interface FileRoutesByFullPath {
   '/admin/orders': typeof AdminDashboardOrdersRoute
   '/admin/settings': typeof AdminDashboardSettingsRoute
   '/admin/': typeof AdminDashboardIndexRoute
+  '/c/$slug': typeof storeStoreCSlugRoute
+  '/p/$slug': typeof storeStorePSlugRoute
   '/admin/accept-invitation/$invitationId': typeof AdminAuthAcceptInvitationInvitationIdRoute
   '/admin/products/$productId': typeof AdminDashboardProductsProductIdRoute
   '/admin/products/new': typeof AdminDashboardProductsNewRoute
@@ -148,6 +183,9 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/admin': typeof AdminDashboardIndexRoute
   '/healthz': typeof HealthzRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/search': typeof storeStoreSearchRoute
   '/admin/forgot-password': typeof AdminAuthForgotPasswordRoute
   '/admin/reset-password': typeof AdminAuthResetPasswordRoute
   '/admin/sign-in': typeof AdminAuthSignInRoute
@@ -157,6 +195,8 @@ export interface FileRoutesByTo {
   '/admin/orders': typeof AdminDashboardOrdersRoute
   '/admin/settings': typeof AdminDashboardSettingsRoute
   '/': typeof storeStoreIndexRoute
+  '/c/$slug': typeof storeStoreCSlugRoute
+  '/p/$slug': typeof storeStorePSlugRoute
   '/admin/accept-invitation/$invitationId': typeof AdminAuthAcceptInvitationInvitationIdRoute
   '/admin/products/$productId': typeof AdminDashboardProductsProductIdRoute
   '/admin/products/new': typeof AdminDashboardProductsNewRoute
@@ -166,9 +206,12 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/admin': typeof AdminRouteRouteWithChildren
   '/healthz': typeof HealthzRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/(store)/_store': typeof storeStoreRouteWithChildren
   '/admin/_auth': typeof AdminAuthRouteWithChildren
   '/admin/_dashboard': typeof AdminDashboardRouteWithChildren
+  '/(store)/_store/search': typeof storeStoreSearchRoute
   '/admin/_auth/forgot-password': typeof AdminAuthForgotPasswordRoute
   '/admin/_auth/reset-password': typeof AdminAuthResetPasswordRoute
   '/admin/_auth/sign-in': typeof AdminAuthSignInRoute
@@ -179,6 +222,8 @@ export interface FileRoutesById {
   '/admin/_dashboard/settings': typeof AdminDashboardSettingsRoute
   '/(store)/_store/': typeof storeStoreIndexRoute
   '/admin/_dashboard/': typeof AdminDashboardIndexRoute
+  '/(store)/_store/c/$slug': typeof storeStoreCSlugRoute
+  '/(store)/_store/p/$slug': typeof storeStorePSlugRoute
   '/admin/_auth/accept-invitation/$invitationId': typeof AdminAuthAcceptInvitationInvitationIdRoute
   '/admin/_dashboard/products/$productId': typeof AdminDashboardProductsProductIdRoute
   '/admin/_dashboard/products/new': typeof AdminDashboardProductsNewRoute
@@ -189,7 +234,10 @@ export interface FileRouteTypes {
   fullPaths:
     | '/admin'
     | '/healthz'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/'
+    | '/search'
     | '/admin/forgot-password'
     | '/admin/reset-password'
     | '/admin/sign-in'
@@ -199,6 +247,8 @@ export interface FileRouteTypes {
     | '/admin/orders'
     | '/admin/settings'
     | '/admin/'
+    | '/c/$slug'
+    | '/p/$slug'
     | '/admin/accept-invitation/$invitationId'
     | '/admin/products/$productId'
     | '/admin/products/new'
@@ -207,6 +257,9 @@ export interface FileRouteTypes {
   to:
     | '/admin'
     | '/healthz'
+    | '/robots.txt'
+    | '/sitemap.xml'
+    | '/search'
     | '/admin/forgot-password'
     | '/admin/reset-password'
     | '/admin/sign-in'
@@ -216,6 +269,8 @@ export interface FileRouteTypes {
     | '/admin/orders'
     | '/admin/settings'
     | '/'
+    | '/c/$slug'
+    | '/p/$slug'
     | '/admin/accept-invitation/$invitationId'
     | '/admin/products/$productId'
     | '/admin/products/new'
@@ -224,9 +279,12 @@ export interface FileRouteTypes {
     | '__root__'
     | '/admin'
     | '/healthz'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/(store)/_store'
     | '/admin/_auth'
     | '/admin/_dashboard'
+    | '/(store)/_store/search'
     | '/admin/_auth/forgot-password'
     | '/admin/_auth/reset-password'
     | '/admin/_auth/sign-in'
@@ -237,6 +295,8 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/settings'
     | '/(store)/_store/'
     | '/admin/_dashboard/'
+    | '/(store)/_store/c/$slug'
+    | '/(store)/_store/p/$slug'
     | '/admin/_auth/accept-invitation/$invitationId'
     | '/admin/_dashboard/products/$productId'
     | '/admin/_dashboard/products/new'
@@ -246,6 +306,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AdminRouteRoute: typeof AdminRouteRouteWithChildren
   HealthzRoute: typeof HealthzRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   storeStoreRoute: typeof storeStoreRouteWithChildren
 }
 
@@ -263,6 +325,20 @@ declare module '@tanstack/react-router' {
       path: '/healthz'
       fullPath: '/healthz'
       preLoaderRoute: typeof HealthzRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(store)/_store': {
@@ -291,6 +367,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof storeStoreIndexRouteImport
+      parentRoute: typeof storeStoreRoute
+    }
+    '/(store)/_store/search': {
+      id: '/(store)/_store/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof storeStoreSearchRouteImport
       parentRoute: typeof storeStoreRoute
     }
     '/admin/_auth/forgot-password': {
@@ -355,6 +438,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/settings'
       preLoaderRoute: typeof AdminDashboardSettingsRouteImport
       parentRoute: typeof AdminDashboardRoute
+    }
+    '/(store)/_store/c/$slug': {
+      id: '/(store)/_store/c/$slug'
+      path: '/c/$slug'
+      fullPath: '/c/$slug'
+      preLoaderRoute: typeof storeStoreCSlugRouteImport
+      parentRoute: typeof storeStoreRoute
+    }
+    '/(store)/_store/p/$slug': {
+      id: '/(store)/_store/p/$slug'
+      path: '/p/$slug'
+      fullPath: '/p/$slug'
+      preLoaderRoute: typeof storeStorePSlugRouteImport
+      parentRoute: typeof storeStoreRoute
     }
     '/admin/_auth/accept-invitation/$invitationId': {
       id: '/admin/_auth/accept-invitation/$invitationId'
@@ -449,11 +546,17 @@ const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
 )
 
 interface storeStoreRouteChildren {
+  storeStoreSearchRoute: typeof storeStoreSearchRoute
   storeStoreIndexRoute: typeof storeStoreIndexRoute
+  storeStoreCSlugRoute: typeof storeStoreCSlugRoute
+  storeStorePSlugRoute: typeof storeStorePSlugRoute
 }
 
 const storeStoreRouteChildren: storeStoreRouteChildren = {
+  storeStoreSearchRoute: storeStoreSearchRoute,
   storeStoreIndexRoute: storeStoreIndexRoute,
+  storeStoreCSlugRoute: storeStoreCSlugRoute,
+  storeStorePSlugRoute: storeStorePSlugRoute,
 }
 
 const storeStoreRouteWithChildren = storeStoreRoute._addFileChildren(
@@ -463,6 +566,8 @@ const storeStoreRouteWithChildren = storeStoreRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   AdminRouteRoute: AdminRouteRouteWithChildren,
   HealthzRoute: HealthzRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   storeStoreRoute: storeStoreRouteWithChildren,
 }
 export const routeTree = rootRouteImport

@@ -82,9 +82,13 @@ export function StoreHeader({ store, bagCount = 0 }: { store: Storefront; bagCou
             </nav>
           ) : null}
           <div className="ml-auto flex items-center lg:-mr-2.5">
-            <IconButton label="Search" size="lg" className="text-text-primary">
+            <Link
+              to="/search"
+              aria-label="Search"
+              className="inline-flex size-11 items-center justify-center rounded-md text-text-primary hover:bg-surface-sunken"
+            >
               <SearchIcon />
-            </IconButton>
+            </Link>
             <IconButton label={bagLabel(bagCount)} size="lg" className="relative text-text-primary">
               <BagIcon />
               {bagCount > 0 ? (

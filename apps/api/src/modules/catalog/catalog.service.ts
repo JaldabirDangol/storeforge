@@ -17,6 +17,15 @@ import type pg from 'pg';
 import { PG_POOL } from '../../platform/db/index.js';
 import { imageFileName, storeImagePath } from './image-store.js';
 import { likeContains } from './keyset.js';
+import {
+  categoriesOfProduct,
+  publishedCategories,
+  publishedFacets,
+  publishedListing,
+  publishedProduct,
+  publishedProductSlugs,
+  type ListingOptions,
+} from './published.js';
 
 /** What other modules may know about a variant: enough to name it, nothing about its price. */
 export interface VariantInfo {
@@ -133,6 +142,34 @@ export class CatalogService {
       out.set(image.productId, list);
     }
     return out;
+  }
+
+  // ---- published data for the storefront pages ----------------------------------------------
+
+  publishedCategories(tenantId: string) {
+    return this.tenantDb.run({ tenantId }, publishedCategories);
+  }
+
+  publishedListing(tenantId: string, opts: ListingOptions) {
+    return this.tenantDb.run({ tenantId }, (tx) => publishedListing(tx, opts));
+  }
+
+  publishedFacets(tenantId: string, categoryIds: readonly string[]) {
+    return this.tenantDb.run({ tenantId }, (tx) => publishedFacets(tx, categoryIds));
+  }
+
+  /** A published product by slug with the ids of the categories it is in; else undefined. */
+  publishedProduct(tenantId: string, slug: string) {
+    return this.tenantDb.run({ tenantId }, async (tx) => {
+      const found = await publishedProduct(tx, slug);
+      if (!found) return undefined;
+      const categories = await categoriesOfProduct(tx, found.id);
+      return { ...found, categoryIds: categories.map((c) => c.id) };
+    });
+  }
+
+  publishedProductSlugs(tenantId: string, limit: number) {
+    return this.tenantDb.run({ tenantId }, (tx) => publishedProductSlugs(tx, limit));
   }
 
   /**

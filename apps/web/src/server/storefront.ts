@@ -5,8 +5,10 @@
  * addresses (the web container's internal network), and answers 404 for a
  * host that is not one of its stores.
  */
+import type { HeadingFont } from '@storeforge/contracts';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestHeader, getRequestHost } from '@tanstack/react-start/server';
+import { HEADING_FACES } from '../features/store/heading-fonts';
 import { apiBaseUrl, buildApiRequest } from './api';
 
 /** Contract: `Storefront` in packages/contracts (apps/api/openapi.json). */
@@ -23,6 +25,8 @@ export interface Storefront {
   logoUrl: string | null;
   /** Merchant brand colour as #rrggbb; the theme engine derives the accent. */
   brandColor: string | null;
+  /** Heading face from the curated list; absent or null is Inter. */
+  headingFont?: HeadingFont | null;
   /** One-line promo bar, e.g. "Cash on delivery across Nepal". */
   promo: string | null;
   categories: StoreLink[];
@@ -62,6 +66,9 @@ function links(v: unknown, max = 12): StoreLink[] {
     .slice(0, max);
 }
 
+const headingFontOf = (v: unknown): HeadingFont | null =>
+  typeof v === 'string' && Object.hasOwn(HEADING_FACES, v) ? (v as HeadingFont) : null;
+
 /** Reads the API body defensively: anything malformed is dropped, never rendered raw. */
 export function parseStorefront(body: unknown): Storefront | null {
   if (typeof body !== 'object' || body === null) return null;
@@ -77,6 +84,7 @@ export function parseStorefront(body: unknown): Storefront | null {
     name,
     logoUrl: safeUrl(r.logoUrl),
     brandColor: brand && /^#[0-9a-f]{6}$/i.test(brand) ? brand : null,
+    headingFont: headingFontOf(r.headingFont),
     promo: str(r.promo, 160),
     categories: links(r.categories, 8),
     contact: { phone: str(contact.phone, 30), email: str(contact.email, 254) },

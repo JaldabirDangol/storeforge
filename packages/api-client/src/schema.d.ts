@@ -55,59 +55,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/store/cart': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** The cart of this shopper, empty when there is none */
-    get: operations['Cart_get'];
-    put?: never;
-    /** Creates an empty cart, or returns the one the shopper has */
-    post: operations['Cart_create'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/store/cart/items': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Adds a variant to the cart, creating the cart when needed */
-    post: operations['Cart_add'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/store/cart/items/{itemId}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post?: never;
-    /** Removes a line */
-    delete: operations['Cart_remove'];
-    options?: never;
-    head?: never;
-    /** Sets the quantity of a line */
-    patch: operations['Cart_update'];
-    trace?: never;
-  };
   '/api/v1/admin/categories': {
     parameters: {
       query?: never;
@@ -458,43 +405,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/admin/discounts': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Discount codes, newest first (cursor pagination, search by code) */
-    get: operations['Discounts_list'];
-    put?: never;
-    /** Create a discount code (409 if the code exists) */
-    post: operations['Discounts_create'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/admin/discounts/{id}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** One discount code */
-    get: operations['Discounts_get'];
-    put?: never;
-    post?: never;
-    /** Delete an unused code (409 once an order used it) */
-    delete: operations['Discounts_remove'];
-    options?: never;
-    head?: never;
-    /** Change a discount code */
-    patch: operations['Discounts_update'];
-    trace?: never;
-  };
   '/api/v1/admin/settings': {
     parameters: {
       query?: never;
@@ -585,73 +495,89 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/store/auth/code': {
+  '/api/v1/store/home': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    get?: never;
-    put?: never;
-    /** Email a 6-digit sign-in code (same answer for every address) */
-    post: operations['ShopperAuth_code'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/store/auth/verify': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Sign in (or sign up) with the emailed code */
-    post: operations['ShopperAuth_verify'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/store/auth/logout': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** End the shopper session on the server and clear the cookie */
-    post: operations['ShopperAuth_logout'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/store/me': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** The signed-in shopper */
-    get: operations['ShopperMe_get'];
+    /** The sections of the storefront home page */
+    get: operations['StorePages_home'];
     put?: never;
     post?: never;
     delete?: never;
     options?: never;
     head?: never;
-    /** Change the name or phone number */
-    patch: operations['ShopperMe_update'];
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/categories/{slug}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A published category with its products, filtered and sorted */
+    get: operations['StorePages_category'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/products/{slug}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A published product with its variants, availability and related */
+    get: operations['StorePages_product'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/search': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Published products whose title has every word of q */
+    get: operations['StorePages_search'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/sitemap': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Slugs of published categories and products, for sitemap.xml */
+    get: operations['StorePages_sitemap'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
 }
@@ -689,7 +615,6 @@ export interface components {
       | 'inventory:adjust'
       | 'customers:read'
       | 'customers:export'
-      | 'discounts:manage'
       | 'team:manage'
       | 'settings:manage'
       | 'billing:manage';
@@ -699,48 +624,6 @@ export interface components {
       checks?: {
         [key: string]: 'ok';
       };
-    };
-    Cart: {
-      lines: components['schemas']['CartLine'][];
-      itemCount: number;
-      subtotal: components['schemas']['Price'];
-      readyForCheckout: boolean;
-      expiresAt: string | null;
-    };
-    CartLine: {
-      /** Format: uuid */
-      id: string;
-      variantId: string | null;
-      productTitle: string;
-      variantLabel: string | null;
-      productSlug: string | null;
-      image: {
-        url: string;
-        altText: string | null;
-        width: number;
-        height: number;
-      } | null;
-      quantity: number;
-      unitPrice: components['schemas']['Price'] | null;
-      compareAtPrice: components['schemas']['Price'] | null;
-      lineTotal: components['schemas']['Price'] | null;
-      /** @enum {string} */
-      status: 'ok' | 'insufficient_stock' | 'out_of_stock' | 'unavailable';
-      availableQuantity: number | null;
-    };
-    /** @description Non-negative amount in minor units with a currency code */
-    Price: {
-      amount: number;
-      currency: string;
-    };
-    CartItemAdd: {
-      /** Format: uuid */
-      variantId: string;
-      /** @default 1 */
-      quantity: number;
-    };
-    CartItemUpdate: {
-      quantity: number;
     };
     CategoryPage: {
       data: components['schemas']['Category'][];
@@ -802,6 +685,11 @@ export interface components {
       createdAt: string;
       /** Format: date-time */
       updatedAt: string;
+    };
+    /** @description Non-negative amount in minor units with a currency code */
+    Price: {
+      amount: number;
+      currency: string;
     };
     ProductCreate: {
       title: string;
@@ -1001,56 +889,6 @@ export interface components {
       data: components['schemas']['StockMovement'][];
       page: components['schemas']['PageInfo'];
     };
-    DiscountPage: {
-      data: components['schemas']['Discount'][];
-      page: components['schemas']['PageInfo'];
-    };
-    Discount: {
-      /** Format: uuid */
-      id: string;
-      code: string;
-      type: components['schemas']['DiscountType'];
-      percentOff: number | null;
-      amountOff: components['schemas']['Price'] | null;
-      minimumOrder: components['schemas']['Price'] | null;
-      startsAt: string | null;
-      endsAt: string | null;
-      usageLimit: number | null;
-      usedCount: number;
-      active: boolean;
-      status: components['schemas']['DiscountStatus'];
-      /** Format: date-time */
-      createdAt: string;
-      /** Format: date-time */
-      updatedAt: string;
-    };
-    /** @enum {string} */
-    DiscountType: 'percent' | 'fixed';
-    /** @enum {string} */
-    DiscountStatus: 'active' | 'scheduled' | 'expired' | 'used_up' | 'disabled';
-    DiscountCreate: {
-      code: components['schemas']['DiscountCode'];
-      type: components['schemas']['DiscountType'];
-      percentOff?: number;
-      amountOff?: components['schemas']['Price'];
-      minimumOrder?: components['schemas']['Price'] | null;
-      startsAt?: string | null;
-      endsAt?: string | null;
-      usageLimit?: number | null;
-      active?: boolean;
-    };
-    DiscountCode: string;
-    DiscountUpdate: {
-      code?: components['schemas']['DiscountCode'];
-      type?: components['schemas']['DiscountType'];
-      percentOff?: number;
-      amountOff?: components['schemas']['Price'];
-      minimumOrder?: components['schemas']['Price'] | null;
-      startsAt?: string | null;
-      endsAt?: string | null;
-      usageLimit?: number | null;
-      active?: boolean;
-    };
     StoreSettings: {
       storeName: string;
       contactEmail: string | null;
@@ -1175,33 +1013,118 @@ export interface components {
       label: string;
       href: string;
     };
-    ShopperCodeRequest: {
-      email: string;
+    StoreHome: {
+      categories: {
+        slug: components['schemas']['Slug'];
+        name: string;
+        image: components['schemas']['StoreImage'] | null;
+      }[];
+      latest: components['schemas']['StoreProductCard'][];
+      featured: {
+        category: components['schemas']['StoreCategoryRef'];
+        products: components['schemas']['StoreProductCard'][];
+      } | null;
     };
-    ShopperCodeAccepted: {
-      /** @enum {string} */
-      status: 'if_valid_code_sent';
+    StoreImage: {
+      alt: string | null;
+      width: number;
+      height: number;
+      files: {
+        width: number;
+        /** @enum {string} */
+        format: 'webp' | 'avif';
+        url: string;
+      }[];
     };
-    ShopperVerifyRequest: {
-      email: string;
-      code: string;
+    StoreProductCard: {
+      slug: components['schemas']['Slug'];
+      title: string;
+      priceFrom: components['schemas']['Price'];
+      priceVaries: boolean;
+      compareAtPrice: components['schemas']['Price'] | null;
+      inStock: boolean;
+      image: components['schemas']['StoreImage'] | null;
     };
-    ShopperSignInResult: {
-      customer: components['schemas']['ShopperProfile'];
-      token?: string;
+    StoreCategoryRef: {
+      slug: components['schemas']['Slug'];
+      name: string;
     };
-    ShopperProfile: {
+    StoreCategoryPage: {
+      category: {
+        slug: components['schemas']['Slug'];
+        name: string;
+        description: string | null;
+        parent: components['schemas']['StoreCategoryRef'] | null;
+        children: components['schemas']['StoreCategoryRef'][];
+      };
+      total: number;
+      facets: {
+        options: {
+          name: string;
+          values: string[];
+        }[];
+        price: {
+          min: components['schemas']['Price'];
+          max: components['schemas']['Price'];
+        } | null;
+      };
+      data: components['schemas']['StoreProductCard'][];
+      page: components['schemas']['PageInfo'];
+    };
+    StoreProduct: {
+      slug: components['schemas']['Slug'];
+      title: string;
+      description: string | null;
+      seoTitle: string | null;
+      seoDescription: string | null;
+      images: components['schemas']['StoreImage'][];
+      options: {
+        name: string;
+        values: string[];
+      }[];
+      variants: components['schemas']['StoreVariant'][];
+      category: {
+        slug: components['schemas']['Slug'];
+        name: string;
+        parent: components['schemas']['StoreCategoryRef'] | null;
+      } | null;
+      related: components['schemas']['StoreProductCard'][];
+      delivery: components['schemas']['StoreDeliveryZone'][];
+    };
+    StoreVariant: {
       /** Format: uuid */
       id: string;
-      email: string;
-      name: string | null;
-      phone: string | null;
-      /** Format: date-time */
-      createdAt: string;
+      values: string[];
+      price: components['schemas']['Price'];
+      compareAtPrice: components['schemas']['Price'] | null;
+      inStock: boolean;
+      left: number | null;
     };
-    ShopperProfileUpdate: {
-      name?: string | null;
-      phone?: string | null;
+    StoreDeliveryZone: {
+      name: string;
+      regions: string[];
+      rates: {
+        name: string;
+        price: components['schemas']['Price'];
+      }[];
+    };
+    StoreSearchPage: {
+      q: string;
+      total: number;
+      data: components['schemas']['StoreProductCard'][];
+      page: components['schemas']['PageInfo'];
+    };
+    StoreSitemap: {
+      categories: {
+        slug: components['schemas']['Slug'];
+        /** Format: date-time */
+        updatedAt: string;
+      }[];
+      products: {
+        slug: components['schemas']['Slug'];
+        /** Format: date-time */
+        updatedAt: string;
+      }[];
     };
     /** @description RFC 9457 problem details */
     ProblemDetails: {
@@ -1313,262 +1236,6 @@ export interface operations {
       };
       /** @description Not ready (problem details) */
       503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Problem details (RFC 9457) */
-      default: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  Cart_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description The cart as it is now */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['Cart'];
-        };
-      };
-      /** @description The host is not a store of this install */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Problem details (RFC 9457) */
-      default: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  Cart_create: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description The cart as it is now */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['Cart'];
-        };
-      };
-      /** @description The host is not a store of this install */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Too many requests from this address */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Problem details (RFC 9457) */
-      default: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  Cart_add: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['CartItemAdd'];
-      };
-    };
-    responses: {
-      /** @description The cart as it is now */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['Cart'];
-        };
-      };
-      /** @description The host is not a store of this install */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description INSUFFICIENT_STOCK */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Too many requests from this address */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Problem details (RFC 9457) */
-      default: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  Cart_remove: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        itemId: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description The cart as it is now */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['Cart'];
-        };
-      };
-      /** @description The host is not a store of this install */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Too many requests from this address */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Problem details (RFC 9457) */
-      default: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  Cart_update: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        itemId: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['CartItemUpdate'];
-      };
-    };
-    responses: {
-      /** @description The cart as it is now */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['Cart'];
-        };
-      };
-      /** @description The host is not a store of this install */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description INSUFFICIENT_STOCK or ITEM_UNAVAILABLE */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Too many requests from this address */
-      429: {
         headers: {
           [name: string]: unknown;
         };
@@ -3399,284 +3066,6 @@ export interface operations {
       };
     };
   };
-  Discounts_list: {
-    parameters: {
-      query?: {
-        limit?: number;
-        cursor?: string;
-        q?: string;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description A page of codes */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['DiscountPage'];
-        };
-      };
-      /** @description No staff session */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Missing permission or no active business */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Problem details (RFC 9457) */
-      default: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  Discounts_create: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['DiscountCreate'];
-      };
-    };
-    responses: {
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['Discount'];
-        };
-      };
-      /** @description No staff session */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Missing permission or no active business */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Problem details (RFC 9457) */
-      default: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  Discounts_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description The code */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['Discount'];
-        };
-      };
-      /** @description No staff session */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Missing permission or no active business */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description No such discount code in this store */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Problem details (RFC 9457) */
-      default: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  Discounts_remove: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Deleted */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description No staff session */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Missing permission or no active business */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description No such discount code in this store */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Problem details (RFC 9457) */
-      default: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  Discounts_update: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['DiscountUpdate'];
-      };
-    };
-    responses: {
-      /** @description The updated code */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['Discount'];
-        };
-      };
-      /** @description No staff session */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Missing permission or no active business */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description No such discount code in this store */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Problem details (RFC 9457) */
-      default: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
   Settings_get: {
     parameters: {
       query?: never;
@@ -4199,121 +3588,7 @@ export interface operations {
       };
     };
   };
-  ShopperAuth_code: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ShopperCodeRequest'];
-      };
-    };
-    responses: {
-      /** @description A code is sent if allowed */
-      202: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ShopperCodeAccepted'];
-        };
-      };
-      /** @description The host is not a store of this install */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Too many code requests from this address */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Problem details (RFC 9457) */
-      default: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  ShopperAuth_verify: {
-    parameters: {
-      query?: never;
-      header?: {
-        /** @description `native`: the session token comes back in the body and no cookie is set */
-        'X-Client'?: string;
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ShopperVerifyRequest'];
-      };
-    };
-    responses: {
-      /** @description Signed in */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ShopperSignInResult'];
-        };
-      };
-      /** @description The code is wrong, used, replaced or expired */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description The host is not a store of this install */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Too many tries for this address */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Problem details (RFC 9457) */
-      default: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  ShopperAuth_logout: {
+  StorePages_home: {
     parameters: {
       query?: never;
       header?: never;
@@ -4322,12 +3597,14 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Signed out */
-      204: {
+      /** @description Home sections */
+      200: {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          'application/json': components['schemas']['StoreHome'];
+        };
       };
       /** @description The host is not a store of this install */
       404: {
@@ -4349,7 +3626,138 @@ export interface operations {
       };
     };
   };
-  ShopperMe_get: {
+  StorePages_category: {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        sort?: 'publishedAt' | '-publishedAt' | 'price' | '-price' | 'title' | '-title';
+        minPrice?: number;
+        maxPrice?: number;
+        inStock?: 'true' | 'false';
+        option?: string | string[];
+      };
+      header?: never;
+      path: {
+        slug: components['schemas']['Slug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Category page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreCategoryPage'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StorePages_product: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: components['schemas']['Slug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Product page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreProduct'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StorePages_search: {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        sort?: 'publishedAt' | '-publishedAt' | 'price' | '-price' | 'title' | '-title';
+        q?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Search results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreSearchPage'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StorePages_sitemap: {
     parameters: {
       query?: never;
       header?: never;
@@ -4358,73 +3766,13 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description The profile */
+      /** @description Published slugs */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['ShopperProfile'];
-        };
-      };
-      /** @description No shopper session at this store */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description The host is not a store of this install */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Problem details (RFC 9457) */
-      default: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  ShopperMe_update: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ShopperProfileUpdate'];
-      };
-    };
-    responses: {
-      /** @description The profile */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ShopperProfile'];
-        };
-      };
-      /** @description No shopper session at this store */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/json': components['schemas']['StoreSitemap'];
         };
       };
       /** @description The host is not a store of this install */

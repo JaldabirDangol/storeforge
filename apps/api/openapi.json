@@ -111,304 +111,6 @@
         "tags": ["health"]
       }
     },
-    "/api/v1/store/cart": {
-      "get": {
-        "operationId": "Cart_get",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "The cart as it is now",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Cart"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The host is not a store of this install",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Problem details (RFC 9457)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "summary": "The cart of this shopper, empty when there is none",
-        "tags": ["store"]
-      },
-      "post": {
-        "operationId": "Cart_create",
-        "parameters": [],
-        "responses": {
-          "201": {
-            "description": "The cart as it is now",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Cart"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The host is not a store of this install",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too many requests from this address",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Problem details (RFC 9457)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Creates an empty cart, or returns the one the shopper has",
-        "tags": ["store"]
-      }
-    },
-    "/api/v1/store/cart/items": {
-      "post": {
-        "operationId": "Cart_add",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CartItemAdd"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "The cart as it is now",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Cart"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The host is not a store of this install",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "INSUFFICIENT_STOCK",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too many requests from this address",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Problem details (RFC 9457)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Adds a variant to the cart, creating the cart when needed",
-        "tags": ["store"]
-      }
-    },
-    "/api/v1/store/cart/items/{itemId}": {
-      "patch": {
-        "operationId": "Cart_update",
-        "parameters": [
-          {
-            "name": "itemId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CartItemUpdate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The cart as it is now",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Cart"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The host is not a store of this install",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "INSUFFICIENT_STOCK or ITEM_UNAVAILABLE",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too many requests from this address",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Problem details (RFC 9457)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Sets the quantity of a line",
-        "tags": ["store"]
-      },
-      "delete": {
-        "operationId": "Cart_remove",
-        "parameters": [
-          {
-            "name": "itemId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The cart as it is now",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Cart"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The host is not a store of this install",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too many requests from this address",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Problem details (RFC 9457)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Removes a line",
-        "tags": ["store"]
-      }
-    },
     "/api/v1/admin/categories": {
       "get": {
         "operationId": "Categories_list",
@@ -2966,358 +2668,6 @@
         "tags": ["inventory"]
       }
     },
-    "/api/v1/admin/discounts": {
-      "get": {
-        "operationId": "Discounts_list",
-        "parameters": [
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "default": 25,
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100
-            }
-          },
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 512
-            }
-          },
-          {
-            "name": "q",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 32
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A page of codes",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DiscountPage"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No staff session",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Missing permission or no active business",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Problem details (RFC 9457)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Discount codes, newest first (cursor pagination, search by code)",
-        "tags": ["discounts"]
-      },
-      "post": {
-        "operationId": "Discounts_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DiscountCreate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Discount"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No staff session",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Missing permission or no active business",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Problem details (RFC 9457)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Create a discount code (409 if the code exists)",
-        "tags": ["discounts"]
-      }
-    },
-    "/api/v1/admin/discounts/{id}": {
-      "get": {
-        "operationId": "Discounts_get",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The code",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Discount"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No staff session",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Missing permission or no active business",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No such discount code in this store",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Problem details (RFC 9457)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "summary": "One discount code",
-        "tags": ["discounts"]
-      },
-      "patch": {
-        "operationId": "Discounts_update",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DiscountUpdate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The updated code",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Discount"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No staff session",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Missing permission or no active business",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No such discount code in this store",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Problem details (RFC 9457)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Change a discount code",
-        "tags": ["discounts"]
-      },
-      "delete": {
-        "operationId": "Discounts_remove",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Deleted"
-          },
-          "401": {
-            "description": "No staff session",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Missing permission or no active business",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No such discount code in this store",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Problem details (RFC 9457)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Delete an unused code (409 once an order used it)",
-        "tags": ["discounts"]
-      }
-    },
     "/api/v1/admin/settings": {
       "get": {
         "operationId": "Settings_get",
@@ -3946,43 +3296,23 @@
         "tags": ["store"]
       }
     },
-    "/api/v1/store/auth/code": {
-      "post": {
-        "operationId": "ShopperAuth_code",
+    "/api/v1/store/home": {
+      "get": {
+        "operationId": "StorePages_home",
         "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ShopperCodeRequest"
-              }
-            }
-          }
-        },
         "responses": {
-          "202": {
-            "description": "A code is sent if allowed",
+          "200": {
+            "description": "Home sections",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ShopperCodeAccepted"
+                  "$ref": "#/components/schemas/StoreHome"
                 }
               }
             }
           },
           "404": {
             "description": "The host is not a store of this install",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too many code requests from this address",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4002,97 +3332,116 @@
             }
           }
         },
-        "summary": "Email a 6-digit sign-in code (same answer for every address)",
+        "summary": "The sections of the storefront home page",
         "tags": ["store"]
       }
     },
-    "/api/v1/store/auth/verify": {
-      "post": {
-        "operationId": "ShopperAuth_verify",
+    "/api/v1/store/categories/{slug}": {
+      "get": {
+        "operationId": "StorePages_category",
         "parameters": [
           {
-            "name": "X-Client",
-            "in": "header",
-            "description": "`native`: the session token comes back in the body and no cookie is set",
-            "required": false,
+            "name": "slug",
+            "required": true,
+            "in": "path",
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/Slug"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 24,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 48
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "-publishedAt",
+              "type": "string",
+              "enum": ["publishedAt", "-publishedAt", "price", "-price", "title", "-title"]
+            }
+          },
+          {
+            "name": "minPrice",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "maxPrice",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "inStock",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"]
+            }
+          },
+          {
+            "name": "option",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 121,
+                  "pattern": "^[^:]+:.+$"
+                },
+                {
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 121,
+                    "pattern": "^[^:]+:.+$"
+                  }
+                }
+              ]
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ShopperVerifyRequest"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
-            "description": "Signed in",
+            "description": "Category page",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ShopperSignInResult"
+                  "$ref": "#/components/schemas/StoreCategoryPage"
                 }
               }
             }
-          },
-          "400": {
-            "description": "The code is wrong, used, replaced or expired",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The host is not a store of this install",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too many tries for this address",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Problem details (RFC 9457)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Sign in (or sign up) with the emailed code",
-        "tags": ["store"]
-      }
-    },
-    "/api/v1/store/auth/logout": {
-      "post": {
-        "operationId": "ShopperAuth_logout",
-        "parameters": [],
-        "responses": {
-          "204": {
-            "description": "Signed out"
           },
           "404": {
             "description": "The host is not a store of this install",
@@ -4115,31 +3464,30 @@
             }
           }
         },
-        "summary": "End the shopper session on the server and clear the cookie",
+        "summary": "A published category with its products, filtered and sorted",
         "tags": ["store"]
       }
     },
-    "/api/v1/store/me": {
+    "/api/v1/store/products/{slug}": {
       "get": {
-        "operationId": "ShopperMe_get",
-        "parameters": [],
+        "operationId": "StorePages_product",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Slug"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "The profile",
+            "description": "Product page",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ShopperProfile"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No shopper session at this store",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/StoreProduct"
                 }
               }
             }
@@ -4165,39 +3513,63 @@
             }
           }
         },
-        "summary": "The signed-in shopper",
+        "summary": "A published product with its variants, availability and related",
         "tags": ["store"]
-      },
-      "patch": {
-        "operationId": "ShopperMe_update",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ShopperProfileUpdate"
-              }
+      }
+    },
+    "/api/v1/store/search": {
+      "get": {
+        "operationId": "StorePages_search",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 24,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 48
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "-publishedAt",
+              "type": "string",
+              "enum": ["publishedAt", "-publishedAt", "price", "-price", "title", "-title"]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string",
+              "maxLength": 100
             }
           }
-        },
+        ],
         "responses": {
           "200": {
-            "description": "The profile",
+            "description": "Search results",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ShopperProfile"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No shopper session at this store",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/StoreSearchPage"
                 }
               }
             }
@@ -4223,7 +3595,47 @@
             }
           }
         },
-        "summary": "Change the name or phone number",
+        "summary": "Published products whose title has every word of q",
+        "tags": ["store"]
+      }
+    },
+    "/api/v1/store/sitemap": {
+      "get": {
+        "operationId": "StorePages_sitemap",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Published slugs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreSitemap"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The host is not a store of this install",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Slugs of published categories and products, for sitemap.xml",
         "tags": ["store"]
       }
     }
@@ -4325,7 +3737,6 @@
           "inventory:adjust",
           "customers:read",
           "customers:export",
-          "discounts:manage",
           "team:manage",
           "settings:manage",
           "billing:manage"
@@ -4351,214 +3762,6 @@
         },
         "required": ["status"],
         "additionalProperties": false
-      },
-      "Cart": {
-        "type": "object",
-        "properties": {
-          "lines": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CartLine"
-            }
-          },
-          "itemCount": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "subtotal": {
-            "$ref": "#/components/schemas/Price"
-          },
-          "readyForCheckout": {
-            "type": "boolean"
-          },
-          "expiresAt": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": ["lines", "itemCount", "subtotal", "readyForCheckout", "expiresAt"],
-        "additionalProperties": false
-      },
-      "CartLine": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "variantId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "productTitle": {
-            "type": "string"
-          },
-          "variantLabel": {
-            "type": ["string", "null"]
-          },
-          "productSlug": {
-            "type": ["string", "null"]
-          },
-          "image": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "url": {
-                    "type": "string"
-                  },
-                  "altText": {
-                    "type": ["string", "null"]
-                  },
-                  "width": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  },
-                  "height": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  }
-                },
-                "required": ["url", "altText", "width", "height"],
-                "additionalProperties": false
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "quantity": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "unitPrice": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Price"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "compareAtPrice": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Price"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "lineTotal": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Price"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "status": {
-            "type": "string",
-            "enum": ["ok", "insufficient_stock", "out_of_stock", "unavailable"]
-          },
-          "availableQuantity": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "variantId",
-          "productTitle",
-          "variantLabel",
-          "productSlug",
-          "image",
-          "quantity",
-          "unitPrice",
-          "compareAtPrice",
-          "lineTotal",
-          "status",
-          "availableQuantity"
-        ],
-        "additionalProperties": false
-      },
-      "Price": {
-        "type": "object",
-        "properties": {
-          "amount": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
-          },
-          "currency": {
-            "type": "string",
-            "pattern": "^[A-Z]{3}$"
-          }
-        },
-        "required": ["amount", "currency"],
-        "additionalProperties": false,
-        "description": "Non-negative amount in minor units with a currency code"
-      },
-      "CartItemAdd": {
-        "type": "object",
-        "properties": {
-          "variantId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "quantity": {
-            "default": 1,
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 999
-          }
-        },
-        "required": ["variantId"]
-      },
-      "CartItemUpdate": {
-        "type": "object",
-        "properties": {
-          "quantity": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 999
-          }
-        },
-        "required": ["quantity"]
       },
       "CategoryPage": {
         "type": "object",
@@ -4837,6 +4040,23 @@
           "updatedAt"
         ],
         "additionalProperties": false
+      },
+      "Price": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "required": ["amount", "currency"],
+        "additionalProperties": false,
+        "description": "Non-negative amount in minor units with a currency code"
       },
       "ProductCreate": {
         "type": "object",
@@ -5699,293 +4919,6 @@
         "required": ["data", "page"],
         "additionalProperties": false
       },
-      "DiscountPage": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Discount"
-            }
-          },
-          "page": {
-            "$ref": "#/components/schemas/PageInfo"
-          }
-        },
-        "required": ["data", "page"],
-        "additionalProperties": false
-      },
-      "Discount": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "code": {
-            "type": "string"
-          },
-          "type": {
-            "$ref": "#/components/schemas/DiscountType"
-          },
-          "percentOff": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 100
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "amountOff": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Price"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "minimumOrder": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Price"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "startsAt": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "endsAt": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "usageLimit": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "usedCount": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
-          },
-          "active": {
-            "type": "boolean"
-          },
-          "status": {
-            "$ref": "#/components/schemas/DiscountStatus"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          }
-        },
-        "required": [
-          "id",
-          "code",
-          "type",
-          "percentOff",
-          "amountOff",
-          "minimumOrder",
-          "startsAt",
-          "endsAt",
-          "usageLimit",
-          "usedCount",
-          "active",
-          "status",
-          "createdAt",
-          "updatedAt"
-        ],
-        "additionalProperties": false
-      },
-      "DiscountType": {
-        "type": "string",
-        "enum": ["percent", "fixed"]
-      },
-      "DiscountStatus": {
-        "type": "string",
-        "enum": ["active", "scheduled", "expired", "used_up", "disabled"]
-      },
-      "DiscountCreate": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "$ref": "#/components/schemas/DiscountCode"
-          },
-          "type": {
-            "$ref": "#/components/schemas/DiscountType"
-          },
-          "percentOff": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 100
-          },
-          "amountOff": {
-            "$ref": "#/components/schemas/Price"
-          },
-          "minimumOrder": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Price"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "startsAt": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "endsAt": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "usageLimit": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 1000000000
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "active": {
-            "type": "boolean"
-          }
-        },
-        "required": ["code", "type"]
-      },
-      "DiscountCode": {
-        "type": "string",
-        "pattern": "^[A-Z0-9][A-Z0-9_-]{2,31}$"
-      },
-      "DiscountUpdate": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "$ref": "#/components/schemas/DiscountCode"
-          },
-          "type": {
-            "$ref": "#/components/schemas/DiscountType"
-          },
-          "percentOff": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 100
-          },
-          "amountOff": {
-            "$ref": "#/components/schemas/Price"
-          },
-          "minimumOrder": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Price"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "startsAt": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "endsAt": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "usageLimit": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 1000000000
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "active": {
-            "type": "boolean"
-          }
-        }
-      },
       "StoreSettings": {
         "type": "object",
         "properties": {
@@ -6672,55 +5605,382 @@
         "required": ["label", "href"],
         "additionalProperties": false
       },
-      "ShopperCodeRequest": {
+      "StoreHome": {
         "type": "object",
         "properties": {
-          "email": {
-            "type": "string",
-            "maxLength": 254
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "$ref": "#/components/schemas/Slug"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "image": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/StoreImage"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": ["slug", "name", "image"],
+              "additionalProperties": false
+            }
+          },
+          "latest": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreProductCard"
+            }
+          },
+          "featured": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "category": {
+                    "$ref": "#/components/schemas/StoreCategoryRef"
+                  },
+                  "products": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/StoreProductCard"
+                    }
+                  }
+                },
+                "required": ["category", "products"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
-        "required": ["email"]
-      },
-      "ShopperCodeAccepted": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": ["if_valid_code_sent"]
-          }
-        },
-        "required": ["status"],
+        "required": ["categories", "latest", "featured"],
         "additionalProperties": false
       },
-      "ShopperVerifyRequest": {
+      "StoreImage": {
         "type": "object",
         "properties": {
-          "email": {
-            "type": "string",
-            "maxLength": 254
+          "alt": {
+            "type": ["string", "null"]
           },
-          "code": {
-            "type": "string",
-            "pattern": "^\\d{6}$"
+          "width": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "height": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "width": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "format": {
+                  "type": "string",
+                  "enum": ["webp", "avif"]
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": ["width", "format", "url"],
+              "additionalProperties": false
+            }
           }
         },
-        "required": ["email", "code"]
+        "required": ["alt", "width", "height", "files"],
+        "additionalProperties": false
       },
-      "ShopperSignInResult": {
+      "StoreProductCard": {
         "type": "object",
         "properties": {
-          "customer": {
-            "$ref": "#/components/schemas/ShopperProfile"
+          "slug": {
+            "$ref": "#/components/schemas/Slug"
           },
-          "token": {
+          "title": {
+            "type": "string"
+          },
+          "priceFrom": {
+            "$ref": "#/components/schemas/Price"
+          },
+          "priceVaries": {
+            "type": "boolean"
+          },
+          "compareAtPrice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Price"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "inStock": {
+            "type": "boolean"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StoreImage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "priceFrom",
+          "priceVaries",
+          "compareAtPrice",
+          "inStock",
+          "image"
+        ],
+        "additionalProperties": false
+      },
+      "StoreCategoryRef": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "$ref": "#/components/schemas/Slug"
+          },
+          "name": {
             "type": "string"
           }
         },
-        "required": ["customer"],
+        "required": ["slug", "name"],
         "additionalProperties": false
       },
-      "ShopperProfile": {
+      "StoreCategoryPage": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "$ref": "#/components/schemas/Slug"
+              },
+              "name": {
+                "type": "string"
+              },
+              "description": {
+                "type": ["string", "null"]
+              },
+              "parent": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/StoreCategoryRef"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "children": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StoreCategoryRef"
+                }
+              }
+            },
+            "required": ["slug", "name", "description", "parent", "children"],
+            "additionalProperties": false
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "facets": {
+            "type": "object",
+            "properties": {
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "values": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": ["name", "values"],
+                  "additionalProperties": false
+                }
+              },
+              "price": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "min": {
+                        "$ref": "#/components/schemas/Price"
+                      },
+                      "max": {
+                        "$ref": "#/components/schemas/Price"
+                      }
+                    },
+                    "required": ["min", "max"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": ["options", "price"],
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreProductCard"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": ["category", "total", "facets", "data", "page"],
+        "additionalProperties": false
+      },
+      "StoreProduct": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "$ref": "#/components/schemas/Slug"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": ["string", "null"]
+          },
+          "seoTitle": {
+            "type": ["string", "null"]
+          },
+          "seoDescription": {
+            "type": ["string", "null"]
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreImage"
+            }
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": ["name", "values"],
+              "additionalProperties": false
+            }
+          },
+          "variants": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreVariant"
+            }
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "slug": {
+                    "$ref": "#/components/schemas/Slug"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "parent": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/StoreCategoryRef"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": ["slug", "name", "parent"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "related": {
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreProductCard"
+            }
+          },
+          "delivery": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreDeliveryZone"
+            }
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "description",
+          "seoTitle",
+          "seoDescription",
+          "images",
+          "options",
+          "variants",
+          "category",
+          "related",
+          "delivery"
+        ],
+        "additionalProperties": false
+      },
+      "StoreVariant": {
         "type": "object",
         "properties": {
           "id": {
@@ -6728,69 +5988,143 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
-          "email": {
-            "type": "string",
-            "maxLength": 254
+          "values": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
-          "name": {
+          "price": {
+            "$ref": "#/components/schemas/Price"
+          },
+          "compareAtPrice": {
             "anyOf": [
               {
-                "type": "string",
-                "maxLength": 120
+                "$ref": "#/components/schemas/Price"
               },
               {
                 "type": "null"
               }
             ]
           },
-          "phone": {
+          "inStock": {
+            "type": "boolean"
+          },
+          "left": {
             "anyOf": [
               {
-                "type": "string",
-                "maxLength": 30
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
               },
               {
                 "type": "null"
               }
             ]
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
-        "required": ["id", "email", "name", "phone", "createdAt"],
+        "required": ["id", "values", "price", "compareAtPrice", "inStock", "left"],
         "additionalProperties": false
       },
-      "ShopperProfileUpdate": {
+      "StoreDeliveryZone": {
         "type": "object",
         "properties": {
           "name": {
-            "anyOf": [
-              {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 120
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string"
           },
-          "phone": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 30,
-                "pattern": "^\\+?[0-9][0-9 ()-]{5,}$"
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "price": {
+                  "$ref": "#/components/schemas/Price"
+                }
               },
-              {
-                "type": "null"
-              }
-            ]
+              "required": ["name", "price"],
+              "additionalProperties": false
+            }
           }
-        }
+        },
+        "required": ["name", "regions", "rates"],
+        "additionalProperties": false
+      },
+      "StoreSearchPage": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreProductCard"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": ["q", "total", "data", "page"],
+        "additionalProperties": false
+      },
+      "StoreSitemap": {
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "$ref": "#/components/schemas/Slug"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                }
+              },
+              "required": ["slug", "updatedAt"],
+              "additionalProperties": false
+            }
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "$ref": "#/components/schemas/Slug"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                }
+              },
+              "required": ["slug", "updatedAt"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["categories", "products"],
+        "additionalProperties": false
       },
       "ProblemDetails": {
         "type": "object",
