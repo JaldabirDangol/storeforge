@@ -6,7 +6,7 @@ export {
   buildOpenApiDocument,
   zodSchemaConverter,
 } from './openapi.js';
-export { OriginGuard, isOriginAllowed } from './origin.guard.js';
+export { OriginGuard, STORE_ROUTE, isOriginAllowed } from './origin.guard.js';
 export { ProblemException, type ProblemInit } from './problem.exception.js';
 export { ProblemDetailsFilter } from './problem.filter.js';
 export { buildPage, cursorCodec, invalidCursor, type CursorCodec } from './pagination.js';

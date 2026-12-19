@@ -1,10 +1,12 @@
 import {
   type ExecutionContext,
+  SetMetadata,
   UseGuards,
   applyDecorators,
   createParamDecorator,
 } from '@nestjs/common';
 import { ApiNotFoundResponse } from '@nestjs/swagger';
+import { STORE_ROUTE } from '../http/origin.guard.js';
 import { StoreTenantGuard, type StoreContext, type StoreRequest } from './store-tenant.guard.js';
 
 /**
@@ -13,6 +15,7 @@ import { StoreTenantGuard, type StoreContext, type StoreRequest } from './store-
  */
 export const StoreRoute = () =>
   applyDecorators(
+    SetMetadata(STORE_ROUTE, true),
     UseGuards(StoreTenantGuard),
     ApiNotFoundResponse({ description: 'The host is not a store of this install' }),
   );

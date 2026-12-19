@@ -32,6 +32,18 @@ export interface VariantInfo {
   position: number;
 }
 
+/** A variant of a published product, with what it costs now (minor units). */
+export interface SellableVariant {
+  variantId: string;
+  productId: string;
+  productTitle: string;
+  productSlug: string;
+  label: string | null;
+  priceAmount: number;
+  compareAtAmount: number | null;
+  currency: string;
+}
+
 /** Where a {@link CatalogService.listVariantInfos} page continues: after this variant. */
 export interface VariantListPosition {
   productId: string;
@@ -206,6 +218,55 @@ export class CatalogService {
         .sort((a, b) => a.optionPosition - b.optionPosition || (a.optionId < b.optionId ? -1 : 1));
       return { ...r, label: mine.length > 0 ? mine.map((v) => v.value).join(' / ') : null };
     });
+  }
+
+  /**
+   * What can be bought now among `variantIds`, with its current price, inside the caller's
+   * transaction (the cart and, later, checkout). Only variants of published products are
+   * returned: a draft, archived, deleted or other store's id is simply missing.
+   */
+  async sellableVariants(
+    tx: TenantTx,
+    variantIds: readonly string[],
+  ): Promise<Map<string, SellableVariant>> {
+    if (variantIds.length === 0) return new Map();
+    const where = and(inArray(productVariant.id, [...variantIds]), eq(product.status, 'published'));
+    const infos = await this.loadInfos(tx, where);
+    if (infos.length === 0) return new Map();
+    const prices = await tx
+      .select({
+        variantId: productVariant.id,
+        slug: product.slug,
+        priceAmount: productVariant.priceAmount,
+        compareAtAmount: productVariant.compareAtAmount,
+        currency: productVariant.currency,
+      })
+      .from(productVariant)
+      .innerJoin(
+        product,
+        and(
+          eq(product.tenantId, productVariant.tenantId),
+          eq(product.id, productVariant.productId),
+        ),
+      )
+      .where(where);
+    const byId = new Map(prices.map((p) => [p.variantId, p]));
+    const out = new Map<string, SellableVariant>();
+    for (const info of infos) {
+      const price = byId.get(info.variantId);
+      if (!price) continue;
+      out.set(info.variantId, {
+        variantId: info.variantId,
+        productId: info.productId,
+        productTitle: info.productTitle,
+        productSlug: price.slug,
+        label: info.label,
+        priceAmount: price.priceAmount,
+        compareAtAmount: price.compareAtAmount,
+        currency: price.currency,
+      });
+    }
+    return out;
   }
 }
 

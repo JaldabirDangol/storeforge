@@ -85,7 +85,7 @@ MVP branding is logo, brand colour and heading font only (approved decision 8).
 
 - **Demonstration:** as a guest, add two variants to the cart, change a quantity, remove a line and reload the page; the cart is still there and shows subtotal and delivery charge. Sign in with an emailed code and continue with a cart. Try to add more than the stock allows and get a clear message.
 - **Automated tests:** E2E 6; guest cart keyed on a hashed opaque `__Host-store_cart` token; one store's cart cookie is not found on another store; cart prices are recomputed by the server, never taken from the request; quantity above available stock refused; cart endpoints reject unknown variant ids and other stores' variant ids.
-- **Phase:** 2 (T20). **Status:** PoC only (partial). The shopper auth PoC checked that store A's cart cookie is not found on store B. The cart itself is not built.
+- **Phase:** 2 (T20). **Status:** The guest cart API is built (task 20) with integration tests for the hashed `__Host-store_cart` cookie, server-side prices, the stock limit, unpublished, deleted and other stores' variants, expiry, origin rules and limits. Not built: the storefront cart screens, the delivery charge in the cart, continuing the cart after sign-in (task 22), E2E 6.
 
 ### 8. Customers can complete a checkout using supported payment methods.
 

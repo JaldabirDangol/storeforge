@@ -41,3 +41,4 @@ export {
   type MovementReason,
 } from './inventory.js';
 export { shippingRate, shippingZone, storefrontTheme } from './store-settings.js';
+export { MAX_CART_QUANTITY, cart, cartItem } from './cart.js';
