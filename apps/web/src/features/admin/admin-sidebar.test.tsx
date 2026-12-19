@@ -25,6 +25,7 @@ describe('AdminSidebar', () => {
       'Orders',
       'Products',
       'Customers',
+      'Discounts',
       'View storefront (opens in a new tab)',
       'Settings',
     ]);
