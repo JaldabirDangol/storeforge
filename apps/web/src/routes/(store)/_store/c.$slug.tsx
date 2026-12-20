@@ -1,6 +1,7 @@
 import { createFileRoute, notFound, useNavigate } from '@tanstack/react-router';
 import { CategoryView } from '../../../features/store/category-page';
 import { parseListingSearch } from '../../../features/store/listing';
+import { ListingSkeleton } from '../../../features/store/loading';
 import { PageNotFound, PageUnavailable } from '../../../features/store/store-errors';
 import { getCategoryPage } from '../../../server/store-pages';
 
@@ -28,6 +29,7 @@ export const Route = createFileRoute('/(store)/_store/c/$slug')({
   }),
   notFoundComponent: PageNotFound,
   errorComponent: PageUnavailable,
+  pendingComponent: () => <ListingSkeleton label="Loading products" />,
   component: Category,
 });
 

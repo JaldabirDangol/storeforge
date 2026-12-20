@@ -1,6 +1,7 @@
 import { createFileRoute, getRouteApi, useNavigate } from '@tanstack/react-router';
 import { parseListingSearch } from '../../../features/store/listing';
 import { SearchView } from '../../../features/store/search-page';
+import { ListingSkeleton } from '../../../features/store/loading';
 import { PageUnavailable } from '../../../features/store/store-errors';
 import { getSearchPage } from '../../../server/store-pages';
 
@@ -18,6 +19,7 @@ export const Route = createFileRoute('/(store)/_store/search')({
     meta: [{ title: 'Search' }, { name: 'robots', content: 'noindex' }],
   }),
   errorComponent: PageUnavailable,
+  pendingComponent: () => <ListingSkeleton label="Searching" />,
   component: Search,
 });
 

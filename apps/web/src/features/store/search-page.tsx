@@ -111,9 +111,24 @@ export function SearchView({
           </div>
         </div>
       ) : (
-        <p className="py-2xl text-center font-body text-body-md text-light-on-surface-variant">
-          Type in the search bar above and press Enter.
-        </p>
+        <div className="flex flex-col items-center gap-md py-2xl text-center">
+          <h2 className="font-title text-title-md">What are you looking for?</h2>
+          <p className="font-body text-body-md text-light-on-surface-variant">
+            Type in the search bar above and press Enter.
+          </p>
+          <ul aria-label="Categories to browse" className="flex flex-wrap justify-center gap-sm">
+            {categories.map((c) => (
+              <li key={c.href}>
+                <Link
+                  to={c.href}
+                  className="press inline-flex px-md py-xs rounded-sm border border-light-outline-variant hover:border-light-primary font-label text-label-md text-light-on-surface"
+                >
+                  {c.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );

@@ -53,13 +53,37 @@ export function CardsSkeleton({ label, cards }: { label: string; cards: number }
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-lg">
         {times(cards).map((i) => (
           <div key={i} className="flex flex-col border border-light-outline-variant">
-            <Skeleton className="h-auto aspect-[3/4]" />
+            <Skeleton className="h-auto aspect-square" />
             <div className="flex flex-col gap-sm p-md">
               <Skeleton className="w-3/5" />
               <Skeleton className="w-2/5" />
             </div>
           </div>
         ))}
+      </div>
+    </div>
+  );
+}
+
+/** A category or search page: the filters, the sort bar and the cards. */
+export function ListingSkeleton({ label }: { label: string }) {
+  return (
+    <div className="max-w-[1360px] mx-auto w-full px-md md:px-xl py-2xl flex items-start gap-2xl">
+      <div aria-hidden="true" className="store-late hidden lg:flex w-[248px] shrink-0 flex-col gap-4">
+        {times(4).map((group) => (
+          <div key={group} className="flex flex-col gap-3 border-b border-border pb-4">
+            <Skeleton className="w-24" />
+            <Skeleton className="w-4/5" />
+            <Skeleton className="w-3/5" />
+          </div>
+        ))}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-xl">
+        <div aria-hidden="true" className="store-late flex items-center justify-between gap-4">
+          <Skeleton className="w-40" />
+          <Skeleton className="h-8 w-32" />
+        </div>
+        <CardsSkeleton label={label} cards={6} />
       </div>
     </div>
   );
