@@ -167,6 +167,8 @@ describe('category page', () => {
       ['-price', ['Silk Shawl', 'Dhaka Tee', 'Cotton Shawl']],
       ['title', ['Cotton Shawl', 'Dhaka Tee', 'Silk Shawl']],
       ['-publishedAt', ['Silk Shawl', 'Cotton Shawl', 'Dhaka Tee']],
+      // Nothing is reviewed, so the newest id decides.
+      ['-rating', ['Silk Shawl', 'Cotton Shawl', 'Dhaka Tee']],
     ] as const) {
       const seen: string[] = [];
       let cursor = '';
@@ -306,6 +308,23 @@ describe('search and sitemap', () => {
     expect(page.facets.brands).toEqual(['Everest']);
     expect(await found(`/categories/${shawls.slug}?brand=Everest`)).toEqual(['Cotton Shawl']);
     expect(await found(`/categories/${shawls.slug}?brand=Nobody`)).toEqual([]);
+  });
+
+  it('filters by subcategory and by sale price', async () => {
+    const page = await body(`/categories/${shawls.slug}`);
+    expect(page.facets.categories).toEqual([{ slug: 'winter', name: 'Winter', count: 1 }]);
+    // One variant of the tee has a higher "was" price.
+    expect(page.facets.onSale).toBe(true);
+    expect(titles((await body(`/categories/${shawls.slug}?category=winter`)).data)).toEqual([
+      'Cotton Shawl',
+    ]);
+    expect((await body(`/categories/${shawls.slug}?category=unknown`)).total).toBe(page.total);
+    expect(titles((await body(`/categories/${shawls.slug}?onSale=true`)).data)).toEqual([
+      'Dhaka Tee',
+    ]);
+    const winter = await body('/categories/winter?onSale=true');
+    expect(winter.data).toEqual([]);
+    expect(winter.facets.onSale).toBe(false);
   });
 
   it('numbers the pages of a category', async () => {

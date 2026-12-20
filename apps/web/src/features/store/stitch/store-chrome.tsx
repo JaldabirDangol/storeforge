@@ -11,6 +11,7 @@ import { Link } from '@tanstack/react-router';
 import { useEffect, type ReactNode } from 'react';
 import type { Storefront } from '../../../server/storefront';
 import { fetchCart, useBagCount } from '../cart-client';
+import { useWishlist } from '../wishlist-client';
 import './home.css';
 
 const ICONS = {
@@ -30,21 +31,23 @@ function Icon({ name }: { name: keyof typeof ICONS }) {
   );
 }
 
-function Brand({ name, className }: { name: string; className: string }) {
+/** The merchant's logo if there is one, otherwise the design's mountain mark, then the name. */
+function Brand({ store, className }: { store: Storefront; className: string }) {
   return (
     <a href="/" className={`flex min-w-0 items-center gap-sm ${className}`}>
-      <svg
-        width="22"
-        height="22"
-        viewBox="0 0 24 24"
-        fill="none"
-        aria-hidden="true"
-        className="shrink-0"
-      >
-        <path d="M3 19L10.5 6L15 13.5L17.5 9.5L21 19H3Z" stroke="currentColor" strokeWidth="1.75" />
-      </svg>
+      {store.logoUrl ? (
+        <img src={store.logoUrl} alt="" height={28} className="h-7 w-auto max-w-32 shrink-0" />
+      ) : (
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M3 19L10.5 6L15 13.5L17.5 9.5L21 19H3Z"
+            stroke="currentColor"
+            strokeWidth="1.75"
+          />
+        </svg>
+      )}
       <span className="truncate font-headline text-title-md md:text-headline-md tracking-tight uppercase">
-        {name}
+        {store.name}
       </span>
     </a>
   );
@@ -70,10 +73,15 @@ export function StitchChrome({
   children: ReactNode;
 }) {
   const bag = useBagCount();
+  const saved = useWishlist().length;
   useEffect(() => {
     void fetchCart();
   }, []);
-  const contact = [store.contact.phone, store.contact.email].filter(Boolean);
+  const { phone, email } = store.contact;
+  const contact = [
+    phone ? { label: `Call ${phone}`, href: `tel:${phone.replace(/[^\d+]/g, '')}` } : null,
+    email ? { label: email, href: `mailto:${email}` } : null,
+  ].filter((x) => x !== null);
   return (
     <div data-store-theme className="flex min-h-dvh flex-col bg-surface text-md text-text-primary">
       <SkipLink />
@@ -86,7 +94,7 @@ export function StitchChrome({
         ) : null}
         <header className="sticky top-0 z-40 bg-light-surface border-b border-light-outline-variant">
           <div className="max-w-[1360px] mx-auto px-md md:px-xl h-16 flex items-center justify-between gap-md">
-            <Brand name={store.name} className="text-light-primary" />
+            <Brand store={store} className="text-light-primary" />
             <nav aria-label="Primary categories" className="hidden lg:flex items-center gap-xl">
               {store.categories.map((c) => (
                 <a
@@ -110,7 +118,28 @@ export function StitchChrome({
               <a href="/account" aria-label="Account" className={ICON_LINK}>
                 <Icon name="person" />
               </a>
-              <a href="/cart" aria-label={`Shopping bag with ${bag} items`} className={ICON_LINK}>
+              <Link to="/wishlist" aria-label={`Wishlist, ${saved} saved`} className={ICON_LINK}>
+                <svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 20s-8-4.6-8-10.4A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.6C20 15.4 12 20 12 20z" />
+                </svg>
+                {saved > 0 ? (
+                  <span className="font-mono text-mono-sm tabular-nums">({saved})</span>
+                ) : null}
+              </Link>
+              <a
+                href="/cart"
+                aria-label={`Bag, ${bag} ${bag === 1 ? 'item' : 'items'}`}
+                className={ICON_LINK}
+              >
                 <Icon name="shoppingbag" />
                 <span className="font-mono text-mono-sm tabular-nums">({bag})</span>
               </a>
@@ -149,23 +178,21 @@ export function StitchChrome({
         <footer className="bg-light-primary text-light-on-primary">
           <div className="max-w-[1360px] mx-auto px-md md:px-xl py-3xl grid grid-cols-1 sm:grid-cols-3 gap-xl">
             <div className="flex flex-col gap-md">
-              <Brand name={store.name} className="text-light-on-primary" />
-              {contact.map((line) => (
-                <span key={line} className="font-mono text-mono-sm text-light-on-primary-container">
-                  {line}
-                </span>
-              ))}
+              <Brand store={store} className="text-light-on-primary" />
+              <p className="font-mono text-mono-sm text-light-on-primary-container">
+                Powered by StoreForge
+              </p>
             </div>
-            <div className="flex flex-col gap-sm">
+            <nav aria-label="Shop" className="flex flex-col gap-sm">
               <h2 className={FOOT_HEAD}>Shop</h2>
               {store.categories.map((c) => (
                 <a key={c.href} href={c.href} className={FOOT_LINK}>
                   {c.label}
                 </a>
               ))}
-            </div>
-            <div className="flex flex-col gap-sm">
-              <h2 className={FOOT_HEAD}>Support</h2>
+            </nav>
+            <nav aria-label="Help" className="flex flex-col gap-sm">
+              <h2 className={FOOT_HEAD}>Help</h2>
               <a href="/account" className={FOOT_LINK}>
                 Your orders
               </a>
@@ -174,12 +201,17 @@ export function StitchChrome({
                   Returns
                 </a>
               ) : null}
-              {store.social.map((s) => (
-                <a key={s.href} href={s.href} className={FOOT_LINK}>
-                  {s.label}
+              {contact.map((c) => (
+                <a key={c.href} href={c.href} className={FOOT_LINK}>
+                  {c.label}
                 </a>
               ))}
-            </div>
+              {store.social.map((link) => (
+                <a key={link.href} href={link.href} rel="noopener noreferrer" className={FOOT_LINK}>
+                  {link.label}
+                </a>
+              ))}
+            </nav>
           </div>
         </footer>
       </div>

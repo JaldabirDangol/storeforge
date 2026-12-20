@@ -156,8 +156,8 @@ export class CatalogService {
   }
 
   publishedListing(tenantId: string, opts: ListingOptions) {
-    // The in-stock filter depends on stock, which does not move the catalog revision.
-    if (opts.variantIds) {
+    // Stock and reviews do not move the catalog revision.
+    if (opts.variantIds || opts.sort.field === 'rating') {
       return this.tenantDb.run({ tenantId }, (tx) => publishedListing(tx, opts));
     }
     const key = JSON.stringify({ ...opts, options: [...(opts.options ?? [])] });

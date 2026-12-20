@@ -393,8 +393,8 @@ export function ProductView({
               </Link>
             ) : null}
           </div>
-          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-lg items-stretch">
-            {product.related.map((card) => (
+          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-lg items-stretch">
+            {product.related.slice(0, 3).map((card) => (
               <li key={card.slug}>
                 <ListingCard card={card} eager={false} />
               </li>

@@ -1,9 +1,9 @@
 import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { ADMIN, MAIL_PORT, SHOP } from './env.mjs';
+import { ADMIN, MAIL_PORT, SHOP, STACK_DIR } from './env.mjs';
 
 export { ADMIN, SHOP };
 export const PASSWORD = 'Correct horse battery 9!';
-export const OWNER_STATE = '.stack/owner-state.json';
+export const OWNER_STATE = `${STACK_DIR}/owner-state.json`;
 export const PRODUCT = 'Himalayan Tea';
 export const BANK = 'Nabil Bank, account 0123456789';
 

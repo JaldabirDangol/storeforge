@@ -39,6 +39,7 @@ const KEYS = {
   publishedAt: z.tuple([z.iso.datetime(), z.uuid()]),
   price: z.tuple([z.number().int(), z.uuid()]),
   title: z.tuple([z.string().max(400), z.uuid()]),
+  rating: z.tuple([z.number().min(0).max(5), z.uuid()]),
 };
 
 const codecFor = (sort: StoreSearchQuery['sort']) =>
@@ -51,7 +52,12 @@ const keyOf = (
   field: SortField,
   p: PublishedProductSummary,
 ): readonly [string | number, string] => [
-  field === 'price' ? p.priceMin : field === 'title' ? p.title : p.publishedAt.toISOString(),
+  {
+    publishedAt: p.publishedAt.toISOString(),
+    price: p.priceMin,
+    title: p.title,
+    rating: p.rating ?? 0,
+  }[field],
   p.id,
 ];
 
@@ -120,14 +126,23 @@ export class StorePagesService {
         const image = items[0] && images.get(items[0].id)?.[0];
         return { ...ref(category), image: image ? toStoreImage(image) : null };
       }),
-      latest: await this.cards(tenantId, latest.items),
+      latest: await this.homeCards(tenantId, latest.items, categories),
       featured: featured
         ? {
             category: ref(featured.category),
-            products: await this.cards(tenantId, featured.items),
+            products: await this.homeCards(tenantId, featured.items, categories),
           }
         : null,
     });
+  }
+
+  private async homeCards(
+    tenantId: string,
+    items: readonly PublishedProductSummary[],
+    categories: readonly PublishedCategory[],
+  ) {
+    const data = await this.cards(tenantId, items);
+    return this.listingCards(tenantId, { data, items }, undefined, categories);
   }
 
   async category(
@@ -148,9 +163,13 @@ export class StorePagesService {
       options.set(name, [...(options.get(name) ?? []), entry.slice(at + 1)]);
     }
     const offset = query.page && !query.cursor ? (query.page - 1) * query.limit : undefined;
+    const children = categories.filter((c) => c.parentId === current.id);
+    const chosen = children.filter((c) => query.category?.includes(c.slug));
     const listing = await this.page(tenantId, query, {
       offset,
-      categoryIds,
+      categoryIds:
+        chosen.length > 0 ? chosen.flatMap((c) => withChildren(categories, c)) : categoryIds,
+      onSale: query.onSale,
       minPrice: query.minPrice,
       maxPrice: query.maxPrice,
       brands: query.brand,
@@ -163,10 +182,18 @@ export class StorePagesService {
         ...ref(current),
         description: current.description,
         parent: parent ? ref(parent) : null,
-        children: categories.filter((c) => c.parentId === current.id).map(ref),
+        children: children.map(ref),
       },
       total: listing.total,
       facets: {
+        categories: children
+          .map((child) => {
+            const ids = new Set(withChildren(categories, child));
+            const products = facets.memberships.filter((m) => ids.has(m.categoryId));
+            return { ...ref(child), count: new Set(products.map((m) => m.productId)).size };
+          })
+          .filter((c) => c.count > 0),
+        onSale: facets.onSale,
         brands: facets.brands,
         options: facets.options,
         price: facets.price && {
@@ -343,13 +370,15 @@ export class StorePagesService {
     return listing.data.map((card, i) => {
       const item = listing.items[i]!;
       const own = details.get(item.id);
-      const sub = categories.find(
-        (c) => c.parentId === current?.id && own?.categoryIds.includes(c.id),
+      const mine = categories.filter(
+        (c) => c.id !== current?.id && own?.categoryIds.includes(c.id),
       );
+      const sub = mine.find((c) => c.parentId !== null) ?? mine[0];
       return {
         ...card,
         brand: own?.brand ?? null,
         subcategory: sub?.name ?? null,
+        summary: own?.summary ?? null,
         options: own?.options ?? [],
         quickAddVariantId:
           card.inStock && item.variantIds.length === 1 ? item.variantIds[0]! : null,

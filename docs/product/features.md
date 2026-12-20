@@ -114,7 +114,7 @@ Phases, from [the roadmap](../roadmap/roadmap.md): 1a validation spikes (weeks 1
 | Product detail pages | MVP | 2 | Variant choice as buttons, price and delivery cost visible near Add to cart (T19). |
 | Product variants | MVP | 2 | See Products. |
 | Product images and galleries | MVP | 2 | Image carousel on phones, thumbnails from 1024 px; AVIF and WebP in several widths with `srcset` (T17, T19). |
-| Product reviews and ratings | After launch | 4 | Cut list: needs moderation and spam work. |
+| Product reviews and ratings | Built | 4 | Verified buyers only; staff can hide one. |
 | Wishlist | After launch | 4 | Cut list. |
 | Shopping cart for guests and signed-in shoppers | MVP | 2 | Guest cart keyed on a hashed opaque `__Host-store_cart` token (T20). |
 | Guest checkout as the main path | MVP | 2 | No account needed; the order gets a status link with its own token (T21). |

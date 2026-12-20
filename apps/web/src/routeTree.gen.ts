@@ -21,6 +21,7 @@ import { Route as storeStoreIndexRouteImport } from './routes/(store)/_store/ind
 import { Route as storeStoreCartRouteImport } from './routes/(store)/_store/cart'
 import { Route as storeStoreCheckoutRouteImport } from './routes/(store)/_store/checkout'
 import { Route as storeStoreSearchRouteImport } from './routes/(store)/_store/search'
+import { Route as storeStoreWishlistRouteImport } from './routes/(store)/_store/wishlist'
 import { Route as AdminAuthForgotPasswordRouteImport } from './routes/admin/_auth/forgot-password'
 import { Route as AdminAuthResetPasswordRouteImport } from './routes/admin/_auth/reset-password'
 import { Route as AdminAuthSignInRouteImport } from './routes/admin/_auth/sign-in'
@@ -102,6 +103,11 @@ const storeStoreCheckoutRoute = storeStoreCheckoutRouteImport.update({
 const storeStoreSearchRoute = storeStoreSearchRouteImport.update({
   id: '/search',
   path: '/search',
+  getParentRoute: () => storeStoreRoute,
+} as any)
+const storeStoreWishlistRoute = storeStoreWishlistRouteImport.update({
+  id: '/wishlist',
+  path: '/wishlist',
   getParentRoute: () => storeStoreRoute,
 } as any)
 const AdminAuthForgotPasswordRoute = AdminAuthForgotPasswordRouteImport.update({
@@ -256,6 +262,7 @@ export interface FileRoutesByFullPath {
   '/cart': typeof storeStoreCartRoute
   '/checkout': typeof storeStoreCheckoutRoute
   '/search': typeof storeStoreSearchRoute
+  '/wishlist': typeof storeStoreWishlistRoute
   '/admin/forgot-password': typeof AdminAuthForgotPasswordRoute
   '/admin/reset-password': typeof AdminAuthResetPasswordRoute
   '/admin/sign-in': typeof AdminAuthSignInRoute
@@ -291,6 +298,7 @@ export interface FileRoutesByTo {
   '/cart': typeof storeStoreCartRoute
   '/checkout': typeof storeStoreCheckoutRoute
   '/search': typeof storeStoreSearchRoute
+  '/wishlist': typeof storeStoreWishlistRoute
   '/admin/forgot-password': typeof AdminAuthForgotPasswordRoute
   '/admin/reset-password': typeof AdminAuthResetPasswordRoute
   '/admin/sign-in': typeof AdminAuthSignInRoute
@@ -331,6 +339,7 @@ export interface FileRoutesById {
   '/(store)/_store/cart': typeof storeStoreCartRoute
   '/(store)/_store/checkout': typeof storeStoreCheckoutRoute
   '/(store)/_store/search': typeof storeStoreSearchRoute
+  '/(store)/_store/wishlist': typeof storeStoreWishlistRoute
   '/admin/_auth/forgot-password': typeof AdminAuthForgotPasswordRoute
   '/admin/_auth/reset-password': typeof AdminAuthResetPasswordRoute
   '/admin/_auth/sign-in': typeof AdminAuthSignInRoute
@@ -370,6 +379,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/search'
+    | '/wishlist'
     | '/admin/forgot-password'
     | '/admin/reset-password'
     | '/admin/sign-in'
@@ -405,6 +415,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/search'
+    | '/wishlist'
     | '/admin/forgot-password'
     | '/admin/reset-password'
     | '/admin/sign-in'
@@ -444,6 +455,7 @@ export interface FileRouteTypes {
     | '/(store)/_store/cart'
     | '/(store)/_store/checkout'
     | '/(store)/_store/search'
+    | '/(store)/_store/wishlist'
     | '/admin/_auth/forgot-password'
     | '/admin/_auth/reset-password'
     | '/admin/_auth/sign-in'
@@ -565,6 +577,13 @@ declare module '@tanstack/react-router' {
       path: '/search'
       fullPath: '/search'
       preLoaderRoute: typeof storeStoreSearchRouteImport
+      parentRoute: typeof storeStoreRoute
+    }
+    '/(store)/_store/wishlist': {
+      id: '/(store)/_store/wishlist'
+      path: '/wishlist'
+      fullPath: '/wishlist'
+      preLoaderRoute: typeof storeStoreWishlistRouteImport
       parentRoute: typeof storeStoreRoute
     }
     '/admin/_auth/forgot-password': {
@@ -842,6 +861,7 @@ interface storeStoreRouteChildren {
   storeStoreCartRoute: typeof storeStoreCartRoute
   storeStoreCheckoutRoute: typeof storeStoreCheckoutRoute
   storeStoreSearchRoute: typeof storeStoreSearchRoute
+  storeStoreWishlistRoute: typeof storeStoreWishlistRoute
   storeStoreIndexRoute: typeof storeStoreIndexRoute
   storeStoreAccountProfileRoute: typeof storeStoreAccountProfileRoute
   storeStoreAccountSignInRoute: typeof storeStoreAccountSignInRoute
@@ -856,6 +876,7 @@ const storeStoreRouteChildren: storeStoreRouteChildren = {
   storeStoreCartRoute: storeStoreCartRoute,
   storeStoreCheckoutRoute: storeStoreCheckoutRoute,
   storeStoreSearchRoute: storeStoreSearchRoute,
+  storeStoreWishlistRoute: storeStoreWishlistRoute,
   storeStoreIndexRoute: storeStoreIndexRoute,
   storeStoreAccountProfileRoute: storeStoreAccountProfileRoute,
   storeStoreAccountSignInRoute: storeStoreAccountSignInRoute,

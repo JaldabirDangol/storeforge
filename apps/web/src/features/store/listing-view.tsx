@@ -73,7 +73,7 @@ export function PagedGrid({
 
   return (
     <div className="flex flex-col gap-xl">
-      <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-lg items-stretch">
+      <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-lg items-stretch">
         {pages
           .flatMap((p) => p.data)
           .map((card, i) => (

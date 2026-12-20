@@ -343,9 +343,6 @@
   white-space: nowrap;
   border-width: 0;
 }
-.stitch .pointer-events-none {
-  pointer-events: none;
-}
 .stitch .fixed {
   position: fixed;
 }
@@ -368,44 +365,20 @@
 .stitch .bottom-0 {
   bottom: 0px;
 }
-.stitch .bottom-lg {
-  bottom: 24px;
-}
-.stitch .bottom-sm {
-  bottom: 8px;
-}
-.stitch .left-1\/2 {
-  left: 50%;
+.stitch .bottom-md {
+  bottom: 16px;
 }
 .stitch .left-md {
   left: 16px;
 }
-.stitch .left-sm {
-  left: 8px;
-}
-.stitch .right-1 {
-  right: 4px;
-}
-.stitch .right-lg {
-  right: 24px;
-}
 .stitch .right-md {
   right: 16px;
-}
-.stitch .right-sm {
-  right: 8px;
 }
 .stitch .top-0 {
   top: 0px;
 }
-.stitch .top-1 {
-  top: 4px;
-}
 .stitch .top-md {
   top: 16px;
-}
-.stitch .top-sm {
-  top: 8px;
 }
 .stitch .z-10 {
   z-index: 10;
@@ -413,21 +386,9 @@
 .stitch .z-40 {
   z-index: 40;
 }
-.stitch .z-50 {
-  z-index: 50;
-}
-.stitch .col-span-12 {
-  grid-column: span 12 / span 12;
-}
-.stitch .col-span-6 {
-  grid-column: span 6 / span 6;
-}
 .stitch .mx-auto {
   margin-left: auto;
   margin-right: auto;
-}
-.stitch .mb-lg {
-  margin-bottom: 24px;
 }
 .stitch .mb-md {
   margin-bottom: 16px;
@@ -441,14 +402,20 @@
 .stitch .mb-xs {
   margin-bottom: 4px;
 }
-.stitch .mt-md {
-  margin-top: 16px;
+.stitch .ml-auto {
+  margin-left: auto;
 }
-.stitch .mt-sm {
-  margin-top: 8px;
+.stitch .mt-auto {
+  margin-top: auto;
 }
 .stitch .mt-xs {
   margin-top: 4px;
+}
+.stitch .line-clamp-2 {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .stitch .block {
   display: block;
@@ -468,20 +435,11 @@
 .stitch .hidden {
   display: none;
 }
-.stitch .aspect-\[16\/10\] {
-  aspect-ratio: 16/10;
-}
 .stitch .aspect-\[3\/4\] {
   aspect-ratio: 3/4;
 }
 .stitch .aspect-\[4\/3\] {
   aspect-ratio: 4/3;
-}
-.stitch .aspect-square {
-  aspect-ratio: 1 / 1;
-}
-.stitch .h-1 {
-  height: 4px;
 }
 .stitch .h-10 {
   height: 40px;
@@ -495,14 +453,17 @@
 .stitch .h-2 {
   height: 8px;
 }
-.stitch .h-24 {
-  height: 96px;
-}
-.stitch .h-3 {
-  height: 12px;
+.stitch .h-3\.5 {
+  height: 14px;
 }
 .stitch .h-4 {
   height: 16px;
+}
+.stitch .h-6 {
+  height: 24px;
+}
+.stitch .h-7 {
+  height: 28px;
 }
 .stitch .h-8 {
   height: 32px;
@@ -519,17 +480,11 @@
 .stitch .min-h-12 {
   min-height: 48px;
 }
-.stitch .min-h-\[480px\] {
-  min-height: 480px;
-}
-.stitch .min-h-\[580px\] {
-  min-height: 580px;
+.stitch .min-h-\[520px\] {
+  min-height: 520px;
 }
 .stitch .min-h-dvh {
   min-height: 100dvh;
-}
-.stitch .min-h-screen {
-  min-height: 100vh;
 }
 .stitch .w-10 {
   width: 40px;
@@ -537,8 +492,8 @@
 .stitch .w-20 {
   width: 80px;
 }
-.stitch .w-3 {
-  width: 12px;
+.stitch .w-3\.5 {
+  width: 14px;
 }
 .stitch .w-4 {
   width: 16px;
@@ -552,9 +507,8 @@
 .stitch .w-9 {
   width: 36px;
 }
-.stitch .w-fit {
-  width: -moz-fit-content;
-  width: fit-content;
+.stitch .w-auto {
+  width: auto;
 }
 .stitch .w-full {
   width: 100%;
@@ -568,36 +522,20 @@
 .stitch .min-w-14 {
   min-width: 56px;
 }
-.stitch .min-w-4 {
-  min-width: 16px;
-}
 .stitch .max-w-2xl {
   max-width: 672px;
 }
+.stitch .max-w-32 {
+  max-width: 128px;
+}
 .stitch .max-w-\[1360px\] {
   max-width: 1360px;
-}
-.stitch .max-w-lg {
-  max-width: 512px;
-}
-.stitch .max-w-md {
-  max-width: 448px;
-}
-.stitch .max-w-xl {
-  max-width: 576px;
-}
-.stitch .max-w-xs {
-  max-width: 320px;
 }
 .stitch .flex-1 {
   flex: 1 1 0%;
 }
 .stitch .shrink-0 {
   flex-shrink: 0;
-}
-.stitch .-translate-x-1\/2 {
-  --stitch-tw-translate-x: -50%;
-  transform: translate(var(--stitch-tw-translate-x), var(--stitch-tw-translate-y)) rotate(var(--stitch-tw-rotate)) skewX(var(--stitch-tw-skew-x)) skewY(var(--stitch-tw-skew-y)) scaleX(var(--stitch-tw-scale-x)) scaleY(var(--stitch-tw-scale-y));
 }
 .stitch .cursor-pointer {
   cursor: pointer;
@@ -610,11 +548,11 @@
 .stitch .grid-cols-1 {
   grid-template-columns: repeat(1, minmax(0, 1fr));
 }
-.stitch .grid-cols-12 {
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-}
 .stitch .grid-cols-2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.stitch .grid-cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .stitch .flex-col {
   flex-direction: column;
@@ -664,15 +602,6 @@
 .stitch .gap-xs {
   gap: 4px;
 }
-.stitch :is(.divide-y > :not([hidden]) ~ :not([hidden])) {
-  --stitch-tw-divide-y-reverse: 0;
-  border-top-width: calc(1px * calc(1 - var(--stitch-tw-divide-y-reverse)));
-  border-bottom-width: calc(1px * var(--stitch-tw-divide-y-reverse));
-}
-.stitch :is(.divide-light-outline-variant > :not([hidden]) ~ :not([hidden])) {
-  --stitch-tw-divide-opacity: 1;
-  border-color: rgb(197 198 207 / var(--stitch-tw-divide-opacity, 1));
-}
 .stitch .self-start {
   align-self: flex-start;
 }
@@ -689,12 +618,6 @@
 }
 .stitch .whitespace-pre-line {
   white-space: pre-line;
-}
-.stitch .text-balance {
-  text-wrap: balance;
-}
-.stitch .text-pretty {
-  text-wrap: pretty;
 }
 .stitch .break-words {
   overflow-wrap: break-word;
@@ -721,26 +644,11 @@
 .stitch .border-b-2 {
   border-bottom-width: 2px;
 }
-.stitch .border-l {
-  border-left-width: 1px;
-}
 .stitch .border-t {
   border-top-width: 1px;
 }
 .stitch .border-dashed {
   border-style: dashed;
-}
-.stitch .border-light-on-primary\/15 {
-  border-color: rgb(255 255 255 / 0.15);
-}
-.stitch .border-light-on-primary\/20 {
-  border-color: rgb(255 255 255 / 0.2);
-}
-.stitch .border-light-on-primary\/25 {
-  border-color: rgb(255 255 255 / 0.25);
-}
-.stitch .border-light-on-primary\/50 {
-  border-color: rgb(255 255 255 / 0.5);
 }
 .stitch .border-light-outline-variant {
   --stitch-tw-border-opacity: 1;
@@ -750,35 +658,16 @@
   --stitch-tw-border-opacity: 1;
   border-color: rgb(4 21 52 / var(--stitch-tw-border-opacity, 1));
 }
-.stitch .border-light-primary-container {
-  --stitch-tw-border-opacity: 1;
-  border-color: rgb(27 42 74 / var(--stitch-tw-border-opacity, 1));
-}
 .stitch .border-light-secondary {
   --stitch-tw-border-opacity: 1;
   border-color: rgb(151 71 46 / var(--stitch-tw-border-opacity, 1));
-}
-.stitch .border-light-surface-container-lowest {
-  --stitch-tw-border-opacity: 1;
-  border-color: rgb(255 255 255 / var(--stitch-tw-border-opacity, 1));
-}
-.stitch .bg-light-inverse-surface {
-  --stitch-tw-bg-opacity: 1;
-  background-color: rgb(46 49 50 / var(--stitch-tw-bg-opacity, 1));
-}
-.stitch .bg-light-on-primary {
-  --stitch-tw-bg-opacity: 1;
-  background-color: rgb(255 255 255 / var(--stitch-tw-bg-opacity, 1));
-}
-.stitch .bg-light-on-primary\/35 {
-  background-color: rgb(255 255 255 / 0.35);
 }
 .stitch .bg-light-primary {
   --stitch-tw-bg-opacity: 1;
   background-color: rgb(4 21 52 / var(--stitch-tw-bg-opacity, 1));
 }
-.stitch .bg-light-primary\/80 {
-  background-color: rgb(4 21 52 / 0.8);
+.stitch .bg-light-primary\/70 {
+  background-color: rgb(4 21 52 / 0.7);
 }
 .stitch .bg-light-secondary {
   --stitch-tw-bg-opacity: 1;
@@ -803,49 +692,18 @@
 .stitch .bg-transparent {
   background-color: transparent;
 }
-.stitch .bg-gradient-to-r {
-  background-image: linear-gradient(to right, var(--stitch-tw-gradient-stops));
-}
-.stitch .bg-gradient-to-t {
-  background-image: linear-gradient(to top, var(--stitch-tw-gradient-stops));
-}
-.stitch .from-light-primary\/95 {
-  --stitch-tw-gradient-from: rgb(4 21 52 / 0.95) var(--stitch-tw-gradient-from-position);
-  --stitch-tw-gradient-to: rgb(4 21 52 / 0) var(--stitch-tw-gradient-to-position);
-  --stitch-tw-gradient-stops: var(--stitch-tw-gradient-from), var(--stitch-tw-gradient-to);
-}
-.stitch .via-light-primary\/65 {
-  --stitch-tw-gradient-to: rgb(4 21 52 / 0)  var(--stitch-tw-gradient-to-position);
-  --stitch-tw-gradient-stops: var(--stitch-tw-gradient-from), rgb(4 21 52 / 0.65) var(--stitch-tw-gradient-via-position), var(--stitch-tw-gradient-to);
-}
-.stitch .via-light-primary\/75 {
-  --stitch-tw-gradient-to: rgb(4 21 52 / 0)  var(--stitch-tw-gradient-to-position);
-  --stitch-tw-gradient-stops: var(--stitch-tw-gradient-from), rgb(4 21 52 / 0.75) var(--stitch-tw-gradient-via-position), var(--stitch-tw-gradient-to);
-}
-.stitch .to-light-primary\/25 {
-  --stitch-tw-gradient-to: rgb(4 21 52 / 0.25) var(--stitch-tw-gradient-to-position);
-}
-.stitch .to-transparent {
-  --stitch-tw-gradient-to: transparent var(--stitch-tw-gradient-to-position);
-}
 .stitch .object-cover {
   -o-object-fit: cover;
      object-fit: cover;
 }
-.stitch .p-2xl {
-  padding: 48px;
+.stitch .p-0 {
+  padding: 0px;
 }
 .stitch .p-lg {
   padding: 24px;
 }
 .stitch .p-md {
   padding: 16px;
-}
-.stitch .p-sm {
-  padding: 8px;
-}
-.stitch .p-xs {
-  padding: 4px;
 }
 .stitch .px-4 {
   padding-left: 16px;
@@ -867,10 +725,6 @@
   padding-left: 32px;
   padding-right: 32px;
 }
-.stitch .px-xs {
-  padding-left: 4px;
-  padding-right: 4px;
-}
 .stitch .py-2xl {
   padding-top: 48px;
   padding-bottom: 48px;
@@ -883,25 +737,13 @@
   padding-top: 32px;
   padding-bottom: 32px;
 }
-.stitch .py-lg {
-  padding-top: 24px;
-  padding-bottom: 24px;
-}
 .stitch .py-md {
   padding-top: 16px;
   padding-bottom: 16px;
 }
-.stitch .py-section {
-  padding-top: 80px;
-  padding-bottom: 80px;
-}
 .stitch .py-sm {
   padding-top: 8px;
   padding-bottom: 8px;
-}
-.stitch .py-xl {
-  padding-top: 32px;
-  padding-bottom: 32px;
 }
 .stitch .py-xs {
   padding-top: 4px;
@@ -909,9 +751,6 @@
 }
 .stitch .pb-20 {
   padding-bottom: 80px;
-}
-.stitch .pb-2xl {
-  padding-bottom: 48px;
 }
 .stitch .pb-lg {
   padding-bottom: 24px;
@@ -922,26 +761,8 @@
 .stitch .pb-sm {
   padding-bottom: 8px;
 }
-.stitch .pl-2xl {
-  padding-left: 48px;
-}
 .stitch .pl-md {
   padding-left: 16px;
-}
-.stitch .pl-sm {
-  padding-left: 8px;
-}
-.stitch .pr-lg {
-  padding-right: 24px;
-}
-.stitch .pr-md {
-  padding-right: 16px;
-}
-.stitch .pt-lg {
-  padding-top: 24px;
-}
-.stitch .pt-md {
-  padding-top: 16px;
 }
 .stitch .pt-sm {
   padding-top: 8px;
@@ -991,22 +812,10 @@
   letter-spacing: -1.5px;
   font-weight: 500;
 }
-.stitch .text-display-lg-mobile {
-  font-size: 32px;
-  line-height: 36px;
-  letter-spacing: -0.75px;
-  font-weight: 500;
-}
 .stitch .text-headline-lg {
   font-size: 36px;
   line-height: 42px;
   letter-spacing: -0.75px;
-  font-weight: 500;
-}
-.stitch .text-headline-lg-mobile {
-  font-size: 26px;
-  line-height: 32px;
-  letter-spacing: -0.5px;
   font-weight: 500;
 }
 .stitch .text-headline-md {
@@ -1039,12 +848,6 @@
   letter-spacing: 0.4px;
   font-weight: 400;
 }
-.stitch .text-title-lg {
-  font-size: 18px;
-  line-height: 24px;
-  letter-spacing: -0.1px;
-  font-weight: 600;
-}
 .stitch .text-title-md {
   font-size: 15px;
   line-height: 22px;
@@ -1067,19 +870,9 @@
 .stitch .tracking-wider {
   letter-spacing: 0.05em;
 }
-.stitch .tracking-widest {
-  letter-spacing: 0.1em;
-}
 .stitch .text-light-error {
   --stitch-tw-text-opacity: 1;
   color: rgb(186 26 26 / var(--stitch-tw-text-opacity, 1));
-}
-.stitch .text-light-inverse-on-surface {
-  --stitch-tw-text-opacity: 1;
-  color: rgb(240 241 243 / var(--stitch-tw-text-opacity, 1));
-}
-.stitch .text-light-inverse-on-surface\/80 {
-  color: rgb(240 241 243 / 0.8);
 }
 .stitch .text-light-on-primary {
   --stitch-tw-text-opacity: 1;
@@ -1088,9 +881,6 @@
 .stitch .text-light-on-primary-container {
   --stitch-tw-text-opacity: 1;
   color: rgb(131 146 183 / var(--stitch-tw-text-opacity, 1));
-}
-.stitch .text-light-on-primary\/70 {
-  color: rgb(255 255 255 / 0.7);
 }
 .stitch .text-light-on-primary\/85 {
   color: rgb(255 255 255 / 0.85);
@@ -1115,15 +905,8 @@
   --stitch-tw-text-opacity: 1;
   color: rgb(151 71 46 / var(--stitch-tw-text-opacity, 1));
 }
-.stitch .text-light-secondary-container {
-  --stitch-tw-text-opacity: 1;
-  color: rgb(254 153 122 / var(--stitch-tw-text-opacity, 1));
-}
 .stitch .underline {
   text-decoration-line: underline;
-}
-.stitch .line-through {
-  text-decoration-line: line-through;
 }
 .stitch .no-underline {
   text-decoration-line: none;
@@ -1150,6 +933,11 @@
   --stitch-tw-ring-shadow: var(--stitch-tw-ring-inset) 0 0 0 calc(3px + var(--stitch-tw-ring-offset-width)) var(--stitch-tw-ring-color);
   box-shadow: var(--stitch-tw-ring-offset-shadow), var(--stitch-tw-ring-shadow), var(--stitch-tw-shadow, 0 0 #0000);
 }
+.stitch .ring-1 {
+  --stitch-tw-ring-offset-shadow: var(--stitch-tw-ring-inset) 0 0 0 var(--stitch-tw-ring-offset-width) var(--stitch-tw-ring-offset-color);
+  --stitch-tw-ring-shadow: var(--stitch-tw-ring-inset) 0 0 0 calc(1px + var(--stitch-tw-ring-offset-width)) var(--stitch-tw-ring-color);
+  box-shadow: var(--stitch-tw-ring-offset-shadow), var(--stitch-tw-ring-shadow), var(--stitch-tw-shadow, 0 0 #0000);
+}
 .stitch .ring-2 {
   --stitch-tw-ring-offset-shadow: var(--stitch-tw-ring-inset) 0 0 0 var(--stitch-tw-ring-offset-width) var(--stitch-tw-ring-offset-color);
   --stitch-tw-ring-shadow: var(--stitch-tw-ring-inset) 0 0 0 calc(2px + var(--stitch-tw-ring-offset-width)) var(--stitch-tw-ring-color);
@@ -1158,6 +946,9 @@
 .stitch .ring-light-primary {
   --stitch-tw-ring-opacity: 1;
   --stitch-tw-ring-color: rgb(4 21 52 / var(--stitch-tw-ring-opacity, 1));
+}
+.stitch .ring-offset-1 {
+  --stitch-tw-ring-offset-width: 1px;
 }
 .stitch .ring-offset-2 {
   --stitch-tw-ring-offset-width: 2px;
@@ -1175,14 +966,17 @@
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   transition-duration: 150ms;
 }
-.stitch .duration-image-hover {
-  transition-duration: 400ms;
+.stitch .duration-300 {
+  transition-duration: 300ms;
 }
-.stitch .duration-state-change {
-  transition-duration: 150ms;
+.stitch .duration-700 {
+  transition-duration: 700ms;
 }
-.stitch .ease-image-hover {
-  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+.stitch .ease-out {
+  transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+}
+.stitch .will-change-transform {
+  will-change: transform;
 }
 .stitch [hidden] {
   display: none !important;
@@ -1206,42 +1000,13 @@
 .stitch [aria-pressed='true'] .icon-fill {
   display: inline;
 }
-.stitch .placeholder\:text-light-on-surface-variant::-moz-placeholder {
-  --stitch-tw-text-opacity: 1;
-  color: rgb(69 70 78 / var(--stitch-tw-text-opacity, 1));
-}
-.stitch .placeholder\:text-light-on-surface-variant::placeholder {
-  --stitch-tw-text-opacity: 1;
-  color: rgb(69 70 78 / var(--stitch-tw-text-opacity, 1));
-}
-.stitch .hover\:border-light-on-primary:hover {
-  --stitch-tw-border-opacity: 1;
-  border-color: rgb(255 255 255 / var(--stitch-tw-border-opacity, 1));
-}
 .stitch .hover\:border-light-primary:hover {
   --stitch-tw-border-opacity: 1;
   border-color: rgb(4 21 52 / var(--stitch-tw-border-opacity, 1));
 }
-.stitch .hover\:bg-light-on-primary\/15:hover {
-  background-color: rgb(255 255 255 / 0.15);
-}
-.stitch .hover\:bg-light-on-primary\/70:hover {
-  background-color: rgb(255 255 255 / 0.7);
-}
-.stitch .hover\:bg-light-primary:hover {
-  --stitch-tw-bg-opacity: 1;
-  background-color: rgb(4 21 52 / var(--stitch-tw-bg-opacity, 1));
-}
 .stitch .hover\:bg-light-primary-container:hover {
   --stitch-tw-bg-opacity: 1;
   background-color: rgb(27 42 74 / var(--stitch-tw-bg-opacity, 1));
-}
-.stitch .hover\:bg-light-primary\/40:hover {
-  background-color: rgb(4 21 52 / 0.4);
-}
-.stitch .hover\:bg-light-surface-container:hover {
-  --stitch-tw-bg-opacity: 1;
-  background-color: rgb(237 238 240 / var(--stitch-tw-bg-opacity, 1));
 }
 .stitch .hover\:bg-light-surface-container-low:hover {
   --stitch-tw-bg-opacity: 1;
@@ -1251,10 +1016,6 @@
   --stitch-tw-text-opacity: 1;
   color: rgb(255 255 255 / var(--stitch-tw-text-opacity, 1));
 }
-.stitch .hover\:text-light-on-surface:hover {
-  --stitch-tw-text-opacity: 1;
-  color: rgb(25 28 30 / var(--stitch-tw-text-opacity, 1));
-}
 .stitch .hover\:text-light-primary:hover {
   --stitch-tw-text-opacity: 1;
   color: rgb(4 21 52 / var(--stitch-tw-text-opacity, 1));
@@ -1262,45 +1023,6 @@
 .stitch .hover\:text-light-secondary:hover {
   --stitch-tw-text-opacity: 1;
   color: rgb(151 71 46 / var(--stitch-tw-text-opacity, 1));
-}
-.stitch .focus\:border-light-primary:focus {
-  --stitch-tw-border-opacity: 1;
-  border-color: rgb(4 21 52 / var(--stitch-tw-border-opacity, 1));
-}
-.stitch .focus\:bg-light-surface-container-lowest:focus {
-  --stitch-tw-bg-opacity: 1;
-  background-color: rgb(255 255 255 / var(--stitch-tw-bg-opacity, 1));
-}
-.stitch .focus\:outline-none:focus {
-  outline: 2px solid transparent;
-  outline-offset: 2px;
-}
-.stitch .focus\:ring-0:focus {
-  --stitch-tw-ring-offset-shadow: var(--stitch-tw-ring-inset) 0 0 0 var(--stitch-tw-ring-offset-width) var(--stitch-tw-ring-offset-color);
-  --stitch-tw-ring-shadow: var(--stitch-tw-ring-inset) 0 0 0 calc(0px + var(--stitch-tw-ring-offset-width)) var(--stitch-tw-ring-color);
-  box-shadow: var(--stitch-tw-ring-offset-shadow), var(--stitch-tw-ring-shadow), var(--stitch-tw-shadow, 0 0 #0000);
-}
-.stitch .focus\:ring-1:focus {
-  --stitch-tw-ring-offset-shadow: var(--stitch-tw-ring-inset) 0 0 0 var(--stitch-tw-ring-offset-width) var(--stitch-tw-ring-offset-color);
-  --stitch-tw-ring-shadow: var(--stitch-tw-ring-inset) 0 0 0 calc(1px + var(--stitch-tw-ring-offset-width)) var(--stitch-tw-ring-color);
-  box-shadow: var(--stitch-tw-ring-offset-shadow), var(--stitch-tw-ring-shadow), var(--stitch-tw-shadow, 0 0 #0000);
-}
-.stitch .focus\:ring-light-primary:focus {
-  --stitch-tw-ring-opacity: 1;
-  --stitch-tw-ring-color: rgb(4 21 52 / var(--stitch-tw-ring-opacity, 1));
-}
-.stitch .focus-visible\:outline-none:focus-visible {
-  outline: 2px solid transparent;
-  outline-offset: 2px;
-}
-.stitch .focus-visible\:ring-2:focus-visible {
-  --stitch-tw-ring-offset-shadow: var(--stitch-tw-ring-inset) 0 0 0 var(--stitch-tw-ring-offset-width) var(--stitch-tw-ring-offset-color);
-  --stitch-tw-ring-shadow: var(--stitch-tw-ring-inset) 0 0 0 calc(2px + var(--stitch-tw-ring-offset-width)) var(--stitch-tw-ring-color);
-  box-shadow: var(--stitch-tw-ring-offset-shadow), var(--stitch-tw-ring-shadow), var(--stitch-tw-shadow, 0 0 #0000);
-}
-.stitch .focus-visible\:ring-light-primary:focus-visible {
-  --stitch-tw-ring-opacity: 1;
-  --stitch-tw-ring-color: rgb(4 21 52 / var(--stitch-tw-ring-opacity, 1));
 }
 .stitch .disabled\:cursor-default:disabled {
   cursor: default;
@@ -1311,21 +1033,63 @@
 .stitch .disabled\:opacity-50:disabled {
   opacity: 0.5;
 }
-.stitch :is(.group:hover .group-hover\:translate-x-1) {
-  --stitch-tw-translate-x: 4px;
-  transform: translate(var(--stitch-tw-translate-x), var(--stitch-tw-translate-y)) rotate(var(--stitch-tw-rotate)) skewX(var(--stitch-tw-skew-x)) skewY(var(--stitch-tw-skew-y)) scaleX(var(--stitch-tw-scale-x)) scaleY(var(--stitch-tw-scale-y));
-}
 .stitch :is(.group:hover .group-hover\:scale-\[1\.03\]) {
   --stitch-tw-scale-x: 1.03;
   --stitch-tw-scale-y: 1.03;
   transform: translate(var(--stitch-tw-translate-x), var(--stitch-tw-translate-y)) rotate(var(--stitch-tw-rotate)) skewX(var(--stitch-tw-skew-x)) skewY(var(--stitch-tw-skew-y)) scaleX(var(--stitch-tw-scale-x)) scaleY(var(--stitch-tw-scale-y));
 }
+.stitch :is(.peer:checked ~ .peer-checked\:border-light-primary) {
+  --stitch-tw-border-opacity: 1;
+  border-color: rgb(4 21 52 / var(--stitch-tw-border-opacity, 1));
+}
+.stitch :is(.peer:checked ~ .peer-checked\:bg-light-primary) {
+  --stitch-tw-bg-opacity: 1;
+  background-color: rgb(4 21 52 / var(--stitch-tw-bg-opacity, 1));
+}
+.stitch :is(.peer:checked ~ .peer-checked\:text-light-on-primary) {
+  --stitch-tw-text-opacity: 1;
+  color: rgb(255 255 255 / var(--stitch-tw-text-opacity, 1));
+}
+.stitch :is(.peer:checked ~ .peer-checked\:ring-2) {
+  --stitch-tw-ring-offset-shadow: var(--stitch-tw-ring-inset) 0 0 0 var(--stitch-tw-ring-offset-width) var(--stitch-tw-ring-offset-color);
+  --stitch-tw-ring-shadow: var(--stitch-tw-ring-inset) 0 0 0 calc(2px + var(--stitch-tw-ring-offset-width)) var(--stitch-tw-ring-color);
+  box-shadow: var(--stitch-tw-ring-offset-shadow), var(--stitch-tw-ring-shadow), var(--stitch-tw-shadow, 0 0 #0000);
+}
+.stitch :is(.peer:checked ~ .peer-checked\:ring-light-primary) {
+  --stitch-tw-ring-opacity: 1;
+  --stitch-tw-ring-color: rgb(4 21 52 / var(--stitch-tw-ring-opacity, 1));
+}
+.stitch :is(.peer:checked ~ .peer-checked\:ring-offset-2) {
+  --stitch-tw-ring-offset-width: 2px;
+}
+.stitch :is(.peer:focus-visible ~ .peer-focus-visible\:ring-2) {
+  --stitch-tw-ring-offset-shadow: var(--stitch-tw-ring-inset) 0 0 0 var(--stitch-tw-ring-offset-width) var(--stitch-tw-ring-offset-color);
+  --stitch-tw-ring-shadow: var(--stitch-tw-ring-inset) 0 0 0 calc(2px + var(--stitch-tw-ring-offset-width)) var(--stitch-tw-ring-color);
+  box-shadow: var(--stitch-tw-ring-offset-shadow), var(--stitch-tw-ring-shadow), var(--stitch-tw-shadow, 0 0 #0000);
+}
+.stitch :is(.peer:focus-visible ~ .peer-focus-visible\:ring-light-primary) {
+  --stitch-tw-ring-opacity: 1;
+  --stitch-tw-ring-color: rgb(4 21 52 / var(--stitch-tw-ring-opacity, 1));
+}
+.stitch :is(.peer:focus-visible ~ .peer-focus-visible\:ring-light-secondary) {
+  --stitch-tw-ring-opacity: 1;
+  --stitch-tw-ring-color: rgb(151 71 46 / var(--stitch-tw-ring-opacity, 1));
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+.stitch .motion-reduce\:transition-none {
+    transition-property: none;
+  }
+.stitch :is(.group:hover .motion-reduce\:group-hover\:scale-100) {
+    --stitch-tw-scale-x: 1;
+    --stitch-tw-scale-y: 1;
+    transform: translate(var(--stitch-tw-translate-x), var(--stitch-tw-translate-y)) rotate(var(--stitch-tw-rotate)) skewX(var(--stitch-tw-skew-x)) skewY(var(--stitch-tw-skew-y)) scaleX(var(--stitch-tw-scale-x)) scaleY(var(--stitch-tw-scale-y));
+  }
+}
 
 @media (min-width: 640px) {
 
-.stitch .sm\:col-span-3 {
-    grid-column: span 3 / span 3;
-  }
 .stitch .sm\:grid-cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1338,48 +1102,19 @@
 .stitch .sm\:flex-col {
     flex-direction: column;
   }
-.stitch .sm\:items-end {
-    align-items: flex-end;
-  }
-.stitch :is(.sm\:divide-x > :not([hidden]) ~ :not([hidden])) {
-    --stitch-tw-divide-x-reverse: 0;
-    border-right-width: calc(1px * var(--stitch-tw-divide-x-reverse));
-    border-left-width: calc(1px * calc(1 - var(--stitch-tw-divide-x-reverse)));
-  }
-.stitch :is(.sm\:divide-y-0 > :not([hidden]) ~ :not([hidden])) {
-    --stitch-tw-divide-y-reverse: 0;
-    border-top-width: calc(0px * calc(1 - var(--stitch-tw-divide-y-reverse)));
-    border-bottom-width: calc(0px * var(--stitch-tw-divide-y-reverse));
-  }
-.stitch .sm\:px-lg {
-    padding-left: 24px;
-    padding-right: 24px;
-  }
 .stitch .sm\:py-12 {
     padding-top: 48px;
     padding-bottom: 48px;
-  }
-.stitch .sm\:pl-lg {
-    padding-left: 24px;
   }
 }
 
 @media (min-width: 768px) {
 
-.stitch .md\:col-span-4 {
-    grid-column: span 4 / span 4;
-  }
-.stitch .md\:col-span-6 {
-    grid-column: span 6 / span 6;
-  }
 .stitch .md\:flex {
     display: flex;
   }
 .stitch .md\:hidden {
     display: none;
-  }
-.stitch .md\:grid-cols-3 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 .stitch .md\:flex-row {
     flex-direction: row;
@@ -1404,26 +1139,17 @@
 
 @media (min-width: 1024px) {
 
-.stitch .lg\:col-span-2 {
-    grid-column: span 2 / span 2;
-  }
 .stitch .lg\:col-span-4 {
     grid-column: span 4 / span 4;
   }
 .stitch .lg\:col-span-5 {
     grid-column: span 5 / span 5;
   }
-.stitch .lg\:col-span-6 {
-    grid-column: span 6 / span 6;
-  }
 .stitch .lg\:col-span-7 {
     grid-column: span 7 / span 7;
   }
 .stitch .lg\:col-span-8 {
     grid-column: span 8 / span 8;
-  }
-.stitch .lg\:ml-auto {
-    margin-left: auto;
   }
 .stitch .lg\:block {
     display: block;
@@ -1434,14 +1160,14 @@
 .stitch .lg\:hidden {
     display: none;
   }
-.stitch .lg\:aspect-auto {
-    aspect-ratio: auto;
-  }
 .stitch .lg\:w-\[248px\] {
     width: 248px;
   }
 .stitch .lg\:grid-cols-12 {
     grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+.stitch .lg\:grid-cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 .stitch .lg\:grid-cols-4 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1463,15 +1189,12 @@
 .stitch .lg\:pr-xl {
     padding-right: 32px;
   }
-.stitch .lg\:text-right {
-    text-align: right;
-  }
 }
 
 @media (min-width: 1280px) {
 
-.stitch .xl\:grid-cols-4 {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+.stitch .xl\:grid-cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

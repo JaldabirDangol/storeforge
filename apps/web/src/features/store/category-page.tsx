@@ -7,7 +7,7 @@ import { Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { SORTS, filterCount, parseListingSearch, type ListingSearch } from './listing';
 import type { OnSearchChange } from './listing-view';
-import { ListingCard } from './listing-card';
+import { ListingCard, swatchColour } from './listing-card';
 
 const LABEL = 'font-mono text-mono-sm text-light-on-surface-variant uppercase tracking-wider';
 const GROUP = 'flex flex-col gap-sm pb-lg border-b border-light-outline-variant';
@@ -20,17 +20,95 @@ function Check({
   value,
   label,
   checked,
+  count,
 }: {
   name: string;
   value: string;
   label: string;
   checked: boolean;
+  count?: number;
 }) {
   return (
-    <label className="inline-flex items-center gap-sm cursor-pointer select-none">
+    <label className="flex items-center gap-sm cursor-pointer select-none">
       <input type="checkbox" name={name} value={value} defaultChecked={checked} className={BOX} />
       <span className="font-body text-body-md text-light-on-surface">{label}</span>
+      {count === undefined ? null : (
+        <span className="ml-auto font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+          {count}
+        </span>
+      )}
     </label>
+  );
+}
+
+const SIZES = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
+/** Letter sizes from small to large, numbers by value, anything else last as it came. */
+function sizeOrder(a: string, b: string): number {
+  const rank = (v: string) => {
+    const letter = SIZES.indexOf(v.toUpperCase());
+    if (letter >= 0) return letter;
+    const n = Number.parseFloat(v);
+    return Number.isNaN(n) ? Number.MAX_SAFE_INTEGER : SIZES.length + n;
+  };
+  return rank(a) - rank(b);
+}
+
+/** Sizes are a grid of buttons, colours are swatches, any other option is a list. */
+function OptionGroup({
+  option,
+  selected,
+}: {
+  option: { name: string; values: string[] };
+  selected: readonly string[];
+}) {
+  const size = /size/i.test(option.name);
+  const values = size ? [...option.values].sort(sizeOrder) : option.values;
+  const entries = values.map((value) => {
+    const key = `${option.name}:${value}`;
+    return { value, key, checked: selected.includes(key) };
+  });
+  // A colour that cannot be drawn would be an unreadable box, so then the names are listed.
+  const colour = /^colou?r$/i.test(option.name) && option.values.every(swatchColour);
+  return (
+    <fieldset className={GROUP}>
+      <legend className={`${LABEL} mb-sm`}>{option.name}</legend>
+      <div
+        className={
+          size
+            ? 'grid grid-cols-3 gap-xs'
+            : colour
+              ? 'flex flex-wrap gap-sm'
+              : 'flex flex-col gap-sm'
+        }
+      >
+        {entries.map(({ value, key, checked }) =>
+          size || colour ? (
+            <label key={value} title={value} className="relative cursor-pointer select-none">
+              <input
+                type="checkbox"
+                name="option"
+                value={key}
+                defaultChecked={checked}
+                aria-label={value}
+                className="peer sr-only"
+              />
+              {size ? (
+                <span className="flex items-center justify-center py-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm text-light-on-surface peer-checked:bg-light-primary peer-checked:text-light-on-primary peer-checked:border-light-primary peer-focus-visible:ring-2 peer-focus-visible:ring-light-primary">
+                  {value}
+                </span>
+              ) : (
+                <span
+                  className="block w-6 h-6 rounded-sm border border-light-outline-variant peer-checked:ring-2 peer-checked:ring-light-primary peer-checked:ring-offset-2 peer-focus-visible:ring-2 peer-focus-visible:ring-light-secondary"
+                  style={{ backgroundColor: swatchColour(value) }}
+                />
+              )}
+            </label>
+          ) : (
+            <Check key={value} name="option" value={key} label={value} checked={checked} />
+          ),
+        )}
+      </div>
+    </fieldset>
   );
 }
 
@@ -55,6 +133,8 @@ function Refine({
         max: form.get('max'),
         inStock: form.get('inStock') ?? undefined,
         brand: form.getAll('brand'),
+        onSale: form.get('onSale') ?? undefined,
+        category: form.getAll('category'),
         option: form.getAll('option'),
       }),
     );
@@ -89,7 +169,44 @@ function Refine({
           label="In stock only"
           checked={search.inStock ?? false}
         />
+        {facets.onSale || search.onSale ? (
+          <Check name="onSale" value="true" label="On sale" checked={search.onSale ?? false} />
+        ) : null}
       </div>
+      {facets.categories.length > 0 ? (
+        <fieldset className={GROUP}>
+          <legend className={`${LABEL} mb-sm`}>Category</legend>
+          <div className="flex flex-col gap-sm">
+            {facets.categories.map((c) => (
+              <Check
+                key={c.slug}
+                name="category"
+                value={c.slug}
+                label={c.name}
+                count={c.count}
+                checked={search.category?.includes(c.slug) ?? false}
+              />
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
+      {facets.brands.length > 0 ? (
+        <fieldset className={GROUP}>
+          <legend className={`${LABEL} mb-sm`}>Brand</legend>
+          {facets.brands.map((b) => (
+            <Check
+              key={b}
+              name="brand"
+              value={b}
+              label={b}
+              checked={search.brand?.includes(b) ?? false}
+            />
+          ))}
+        </fieldset>
+      ) : null}
+      {facets.options.map((option) => (
+        <OptionGroup key={option.name} option={option} selected={search.option ?? []} />
+      ))}
       {facets.price ? (
         <div className={GROUP}>
           <div className="flex items-center justify-between gap-sm">
@@ -119,34 +236,6 @@ function Refine({
           </div>
         </div>
       ) : null}
-      {facets.brands.length > 0 ? (
-        <fieldset className={GROUP}>
-          <legend className={`${LABEL} mb-sm`}>Brand</legend>
-          {facets.brands.map((b) => (
-            <Check
-              key={b}
-              name="brand"
-              value={b}
-              label={b}
-              checked={search.brand?.includes(b) ?? false}
-            />
-          ))}
-        </fieldset>
-      ) : null}
-      {facets.options.map((option) => (
-        <fieldset key={option.name} className={GROUP}>
-          <legend className={`${LABEL} mb-sm`}>{option.name}</legend>
-          {option.values.map((value) => (
-            <Check
-              key={value}
-              name="option"
-              value={`${option.name}:${value}`}
-              label={value}
-              checked={search.option?.includes(`${option.name}:${value}`) ?? false}
-            />
-          ))}
-        </fieldset>
-      ))}
       <button
         type="submit"
         className="w-full inline-flex items-center justify-center px-lg py-sm bg-light-primary text-light-on-primary rounded-sm border border-light-primary hover:bg-light-primary-container cursor-pointer"
@@ -290,7 +379,7 @@ export function CategoryView({
               </label>
             </div>
             {page.data.length > 0 ? (
-              <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-lg items-stretch">
+              <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-lg items-stretch">
                 {page.data.map((card, i) => (
                   <li key={card.slug}>
                     <ListingCard card={card} eager={i < 2} />
@@ -305,6 +394,15 @@ export function CategoryView({
                 <p className="font-body text-body-md text-light-on-surface-variant">
                   {count > 0 ? 'Change or reset the filters to see more.' : 'Check back soon.'}
                 </p>
+                {count > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => onSearchChange(parseListingSearch({ sort: search.sort }))}
+                    className="px-lg py-sm rounded-sm border border-light-outline-variant hover:border-light-primary font-label text-label-lg cursor-pointer"
+                  >
+                    Reset filters
+                  </button>
+                ) : null}
               </div>
             )}
             {last > 1 && page.data.length > 0 ? (

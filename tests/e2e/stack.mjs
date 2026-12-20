@@ -8,21 +8,31 @@
  *   node stack.mjs up | down                keep it running between runs
  *
  * E2E_SKIP_BUILD=1 reuses the images of the last run.
+ * E2E_PROJECT and the E2E_*_PORT values run a second stack beside one that is already up.
  */
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { ADMIN_HOST, HTTP_PORT, HTTPS_PORT, MAIL_PORT, OWNER_EMAIL, STORE_HOST } from './env.mjs';
+import {
+  ADMIN_HOST,
+  HTTP_PORT,
+  HTTPS_PORT,
+  MAIL_PORT,
+  OWNER_EMAIL,
+  PROJECT,
+  STACK_DIR,
+  STORE_HOST,
+} from './env.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const infra = fileURLToPath(new URL('../../infrastructure', import.meta.url));
-const state = `${here}.stack`;
+const state = `${here}${STACK_DIR}`;
 
 const compose = [
   'compose',
   '-p',
-  'storeforge-e2e',
+  PROJECT,
   '--project-directory',
   `${infra}/compose`,
   '--env-file',

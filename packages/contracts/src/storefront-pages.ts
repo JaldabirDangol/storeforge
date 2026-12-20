@@ -14,7 +14,7 @@ export const STORE_RELATED_LIMIT = 4;
 export const STORE_HOME_LIMIT = 8;
 /** From this many units down, the product page says how many are left. */
 export const LOW_STOCK_THRESHOLD = 5;
-export const STORE_SORT_FIELDS = ['publishedAt', 'price', 'title'] as const;
+export const STORE_SORT_FIELDS = ['publishedAt', 'price', 'title', 'rating'] as const;
 
 export const StoreImage = z
   .object({
@@ -52,8 +52,10 @@ export type StoreProductCard = z.infer<typeof StoreProductCard>;
 /** A card on a category page, with what helps to choose without opening the product. */
 export const StoreListingCard = StoreProductCard.extend({
   brand: z.string().nullable(),
-  /** The subcategory the product is in, when the page shows a parent category. */
+  /** The most specific category the product is in, other than the page's own. */
   subcategory: z.string().nullable(),
+  /** The start of the description, for products with nothing else to show. */
+  summary: z.string().nullable(),
   options: z.array(z.object({ name: z.string(), values: z.array(z.string()) })),
   /** Set when there is one variant and it is in stock: it can go to the bag from the card. */
   quickAddVariantId: z.uuid().nullable(),
@@ -71,10 +73,10 @@ export const StoreHome = z
     /** Published top-level categories, with a picture from one of their products. */
     categories: z.array(StoreCategoryRef.extend({ image: StoreImage.nullable() })),
     /** Newest published products. */
-    latest: z.array(StoreProductCard),
+    latest: z.array(StoreListingCard),
     /** The "collection" section: the first category that has products. */
     featured: z
-      .object({ category: StoreCategoryRef, products: z.array(StoreProductCard) })
+      .object({ category: StoreCategoryRef, products: z.array(StoreListingCard) })
       .nullable(),
   })
   .meta({ id: 'StoreHome' });
@@ -101,6 +103,16 @@ export const StoreCategoryQuery = listing.extend({
   inStock: z
     .enum(['true', 'false'])
     .transform((v) => v === 'true')
+    .optional(),
+  /** Only products with a price below its "was" price. */
+  onSale: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional(),
+  /** Repeatable subcategory slugs; a product in any of them matches. */
+  category: z
+    .union([Slug, z.array(Slug).max(20)])
+    .transform((v) => (Array.isArray(v) ? v : [v]))
     .optional(),
   /** Repeatable; a product of any of them matches. */
   brand: z
@@ -129,6 +141,10 @@ export const StoreCategoryPage = z
     total: z.number().int(),
     /** What can be filtered on in this category, ignoring the current filters. */
     facets: z.object({
+      /** Subcategories that have products, with how many. */
+      categories: z.array(StoreCategoryRef.extend({ count: z.number().int() })),
+      /** Whether any product here is reduced. */
+      onSale: z.boolean(),
       brands: z.array(z.string()),
       options: z.array(z.object({ name: z.string(), values: z.array(z.string()) })),
       price: z.object({ min: Price, max: Price }).nullable(),

@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { OWNER_EMAIL } from '../env.mjs';
+import { OWNER_EMAIL, STACK_DIR } from '../env.mjs';
 import { OWNER_STATE, PASSWORD } from '../support.js';
 
 // Journey 1 on a self-hosted install: the first owner sets a password, then signs in.
 test('the first owner sets a password and signs in', async ({ page }) => {
-  await page.goto(readFileSync('.stack/owner-link', 'utf8'));
+  await page.goto(readFileSync(`${STACK_DIR}/owner-link`, 'utf8'));
   await page.getByLabel('New password', { exact: true }).fill(PASSWORD);
   await page.getByLabel('Repeat new password').fill(PASSWORD);
   await page

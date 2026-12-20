@@ -1,3 +1,7 @@
+// A second name (with other E2E_*_PORT values) runs beside a stack that is already up.
+export const PROJECT = process.env.E2E_PROJECT ?? 'storeforge-e2e';
+/** Where this run keeps its generated config and the owner's link and session. */
+export const STACK_DIR = PROJECT === 'storeforge-e2e' ? '.stack' : `.stack/${PROJECT}`;
 export const ADMIN_HOST = 'admin.storeforge.test';
 export const STORE_HOST = 'shop.storeforge.test';
 export const ADMIN = `https://${ADMIN_HOST}`;

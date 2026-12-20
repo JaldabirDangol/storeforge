@@ -2155,10 +2155,10 @@ export interface components {
         name: string;
         image: components['schemas']['StoreImage'] | null;
       }[];
-      latest: components['schemas']['StoreProductCard'][];
+      latest: components['schemas']['StoreListingCard'][];
       featured: {
         category: components['schemas']['StoreCategoryRef'];
-        products: components['schemas']['StoreProductCard'][];
+        products: components['schemas']['StoreListingCard'][];
       } | null;
     };
     StoreImage: {
@@ -2172,7 +2172,7 @@ export interface components {
         url: string;
       }[];
     };
-    StoreProductCard: {
+    StoreListingCard: {
       slug: components['schemas']['Slug'];
       title: string;
       priceFrom: components['schemas']['Price'];
@@ -2180,6 +2180,19 @@ export interface components {
       compareAtPrice: components['schemas']['Price'] | null;
       inStock: boolean;
       image: components['schemas']['StoreImage'] | null;
+      brand: string | null;
+      subcategory: string | null;
+      summary: string | null;
+      options: {
+        name: string;
+        values: string[];
+      }[];
+      quickAddVariantId: string | null;
+      rating: components['schemas']['ReviewSummary'] | null;
+    };
+    ReviewSummary: {
+      average: number;
+      count: number;
     };
     StoreCategoryRef: {
       slug: components['schemas']['Slug'];
@@ -2195,6 +2208,12 @@ export interface components {
       };
       total: number;
       facets: {
+        categories: {
+          slug: components['schemas']['Slug'];
+          name: string;
+          count: number;
+        }[];
+        onSale: boolean;
         brands: string[];
         options: {
           name: string;
@@ -2207,27 +2226,6 @@ export interface components {
       };
       data: components['schemas']['StoreListingCard'][];
       page: components['schemas']['PageInfo'];
-    };
-    StoreListingCard: {
-      slug: components['schemas']['Slug'];
-      title: string;
-      priceFrom: components['schemas']['Price'];
-      priceVaries: boolean;
-      compareAtPrice: components['schemas']['Price'] | null;
-      inStock: boolean;
-      image: components['schemas']['StoreImage'] | null;
-      brand: string | null;
-      subcategory: string | null;
-      options: {
-        name: string;
-        values: string[];
-      }[];
-      quickAddVariantId: string | null;
-      rating: components['schemas']['ReviewSummary'] | null;
-    };
-    ReviewSummary: {
-      average: number;
-      count: number;
     };
     StoreProduct: {
       slug: components['schemas']['Slug'];
@@ -7146,11 +7144,21 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
-        sort?: 'publishedAt' | '-publishedAt' | 'price' | '-price' | 'title' | '-title';
+        sort?:
+          | 'publishedAt'
+          | '-publishedAt'
+          | 'price'
+          | '-price'
+          | 'title'
+          | '-title'
+          | 'rating'
+          | '-rating';
         page?: number;
         minPrice?: number;
         maxPrice?: number;
         inStock?: 'true' | 'false';
+        onSale?: 'true' | 'false';
+        category?: components['schemas']['Slug'] | components['schemas']['Slug'][];
         brand?: string | string[];
         option?: string | string[];
       };
@@ -7236,7 +7244,15 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
-        sort?: 'publishedAt' | '-publishedAt' | 'price' | '-price' | 'title' | '-title';
+        sort?:
+          | 'publishedAt'
+          | '-publishedAt'
+          | 'price'
+          | '-price'
+          | 'title'
+          | '-title'
+          | 'rating'
+          | '-rating';
         q?: string;
       };
       header?: never;

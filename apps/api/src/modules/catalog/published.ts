@@ -9,6 +9,7 @@ import {
   productCategory,
   productOption,
   productOptionValue,
+  productReview,
   productVariant,
   variantOptionValue,
   type TenantTx,
@@ -44,9 +45,13 @@ export interface PublishedProductSummary {
   compareAtMin: number | null;
   currency: string;
   variantIds: string[];
+  /** The average shown stars, 0 without reviews; only set when sorting by it. */
+  rating?: number | undefined;
 }
 
 export interface ListingOptions {
+  /** Only products with a variant below its "was" price. */
+  onSale?: boolean | undefined;
   /** Any of these brands. */
   brands?: readonly string[] | undefined;
   /** With `q`: words may also name one of these categories. */
@@ -62,7 +67,7 @@ export interface ListingOptions {
   options?: ReadonlyMap<string, readonly string[]> | undefined;
   /** Only products with a variant (matching `options`) among these: the in-stock filter. */
   variantIds?: readonly string[] | undefined;
-  sort: { field: 'publishedAt' | 'price' | 'title'; direction: 'asc' | 'desc' };
+  sort: { field: 'publishedAt' | 'price' | 'title' | 'rating'; direction: 'asc' | 'desc' };
   after?: readonly [string | number, string] | undefined;
   /** Rows to skip, for numbered pages. */
   offset?: number | undefined;
@@ -102,6 +107,7 @@ const inCategories = (ids: readonly string[]) =>
 
 function variantMatch(opts: ListingOptions): SQL | undefined {
   const conditions: SQL[] = [];
+  if (opts.onSale) conditions.push(sql`v.compare_at_amount > v.price_amount`);
   if (opts.variantIds) {
     conditions.push(sql`v.id = any(${sql.param([...opts.variantIds])}::uuid[])`);
   }
@@ -164,10 +170,21 @@ export async function publishedListing(
   // Summing every variant of the store is the expensive part, so the prices are joined only
   // when they decide which products are shown. Otherwise they come from the page's variants.
   const byPrice = field === 'price' || opts.minPrice !== undefined || opts.maxPrice !== undefined;
-  const column = { publishedAt: product.publishedAt, price: prices.min, title: product.title }[
-    field
-  ];
-  const cast = { publishedAt: sql`timestamptz`, price: sql`bigint`, title: sql`text` }[field];
+  const stars = sql<number>`coalesce((select avg(r.rating) from ${productReview} r
+    where r.tenant_id = ${product.tenantId} and r.product_id = ${product.id}
+      and r.hidden_at is null), 0)::float8`;
+  const column = {
+    publishedAt: product.publishedAt,
+    price: prices.min,
+    title: product.title,
+    rating: stars,
+  }[field];
+  const cast = {
+    publishedAt: sql`timestamptz`,
+    price: sql`bigint`,
+    title: sql`text`,
+    rating: sql`float8`,
+  }[field];
   const order = direction === 'asc' ? asc : desc;
   const op = direction === 'asc' ? sql`>` : sql`<`;
   const after = opts.after
@@ -182,6 +199,7 @@ export async function publishedListing(
     slug: product.slug,
     title: product.title,
     publishedAt: product.publishedAt,
+    ...(field === 'rating' ? { rating: stars.mapWith(Number) } : {}),
   };
   const counted = tx.select({ n: sql<number>`count(*)::int` }).from(product);
   const listed = tx.select(columns).from(product);
@@ -235,7 +253,11 @@ export async function publishedListing(
 export async function publishedCardDetails(tx: TenantTx, productIds: readonly string[]) {
   const ids = [...productIds];
   const brands = await tx
-    .select({ id: product.id, brand: product.brand })
+    .select({
+      id: product.id,
+      brand: product.brand,
+      summary: sql<string | null>`nullif(btrim(left(${product.description}, 120)), '')`,
+    })
     .from(product)
     .where(inArray(product.id, ids));
   const categories = await tx
@@ -259,7 +281,7 @@ export async function publishedCardDetails(tx: TenantTx, productIds: readonly st
     .where(inArray(productOption.productId, ids))
     .orderBy(asc(productOption.position), asc(productOptionValue.position));
   return new Map(
-    brands.map(({ id, brand }) => {
+    brands.map(({ id, brand, summary }) => {
       const options = new Map<string, string[]>();
       for (const v of values.filter((v) => v.productId === id)) {
         options.set(v.name, [...(options.get(v.name) ?? []), v.value]);
@@ -268,6 +290,7 @@ export async function publishedCardDetails(tx: TenantTx, productIds: readonly st
         id,
         {
           brand,
+          summary,
           categoryIds: categories.filter((c) => c.productId === id).map((c) => c.categoryId),
           options: [...options].map(([name, list]) => ({ name, values: list })),
         },
@@ -334,11 +357,36 @@ export async function publishedFacets(tx: TenantTx, categoryIds: readonly string
     .where(and(scope, isNotNull(product.brand)))
     .orderBy(asc(product.brand))
     .limit(100);
+  const [sale] = await tx
+    .select({ id: product.id })
+    .from(product)
+    .innerJoin(
+      productVariant,
+      and(eq(productVariant.tenantId, product.tenantId), eq(productVariant.productId, product.id)),
+    )
+    .where(and(scope, sql`${productVariant.compareAtAmount} > ${productVariant.priceAmount}`))
+    .limit(1);
+  // Which of these categories each product is in, for the count beside each subcategory.
+  const memberships = await tx
+    .select({ categoryId: productCategory.categoryId, productId: productCategory.productId })
+    .from(productCategory)
+    .innerJoin(
+      product,
+      and(
+        eq(product.tenantId, productCategory.tenantId),
+        eq(product.id, productCategory.productId),
+      ),
+    )
+    .where(
+      and(eq(product.status, 'published'), inArray(productCategory.categoryId, [...categoryIds])),
+    );
   const options = new Map<string, string[]>();
   for (const { name, value } of values) {
     options.set(name, [...(options.get(name) ?? []), value]);
   }
   return {
+    onSale: sale !== undefined,
+    memberships,
     brands: brands.map((b) => b.brand!),
     options: [...options].map(([name, list]) => ({ name, values: list })),
     price:

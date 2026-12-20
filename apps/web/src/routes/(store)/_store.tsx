@@ -44,14 +44,18 @@ function StoreLayout() {
       (s.matches.at(-1)?.loaderData as { category?: { slug?: string } } | undefined)?.category
         ?.slug,
   });
-  // The home page decides on its own chrome.
-  if (path === '/') return <Outlet />;
   const product = path.startsWith('/p/');
   return (
     <StitchChrome
       store={store}
       current={product && category ? `/c/${category}` : path}
-      designed={product || path.startsWith('/c/') || path === '/search'}
+      designed={
+        product ||
+        path === '/' ||
+        path.startsWith('/c/') ||
+        path === '/search' ||
+        path === '/wishlist'
+      }
     >
       <Outlet />
     </StitchChrome>

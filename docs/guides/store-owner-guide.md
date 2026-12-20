@@ -152,7 +152,11 @@ The invitation waits under **Pending invitations** for 48 hours. **Resend** send
 
 ## Not in this version
 
-Online card or wallet payments, automatic refunds, a homepage editor, product reviews and wishlists.
+Online card or wallet payments, automatic refunds, a homepage editor.
+
+Shoppers can keep a wishlist with the heart on a product. It is saved in their own browser, so it does not follow them to another device and you do not see it.
+
+Buyers can review a product once their order with it is marked delivered. Reviews appear on the product page at once; hide or show one under **Reviews** in the dashboard.
 
 ## Every week
 

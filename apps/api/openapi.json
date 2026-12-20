@@ -6281,7 +6281,16 @@
             "schema": {
               "default": "-publishedAt",
               "type": "string",
-              "enum": ["publishedAt", "-publishedAt", "price", "-price", "title", "-title"]
+              "enum": [
+                "publishedAt",
+                "-publishedAt",
+                "price",
+                "-price",
+                "title",
+                "-title",
+                "rating",
+                "-rating"
+              ]
             }
           },
           {
@@ -6321,6 +6330,34 @@
             "schema": {
               "type": "string",
               "enum": ["true", "false"]
+            }
+          },
+          {
+            "name": "onSale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"]
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Slug"
+                },
+                {
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Slug"
+                  }
+                }
+              ]
             }
           },
           {
@@ -6487,7 +6524,16 @@
             "schema": {
               "default": "-publishedAt",
               "type": "string",
-              "enum": ["publishedAt", "-publishedAt", "price", "-price", "title", "-title"]
+              "enum": [
+                "publishedAt",
+                "-publishedAt",
+                "price",
+                "-price",
+                "title",
+                "-title",
+                "rating",
+                "-rating"
+              ]
             }
           },
           {
@@ -11105,7 +11151,7 @@
           "latest": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/StoreProductCard"
+              "$ref": "#/components/schemas/StoreListingCard"
             }
           },
           "featured": {
@@ -11119,7 +11165,7 @@
                   "products": {
                     "type": "array",
                     "items": {
-                      "$ref": "#/components/schemas/StoreProductCard"
+                      "$ref": "#/components/schemas/StoreListingCard"
                     }
                   }
                 },
@@ -11177,7 +11223,7 @@
         "required": ["alt", "width", "height", "files"],
         "additionalProperties": false
       },
-      "StoreProductCard": {
+      "StoreListingCard": {
         "type": "object",
         "properties": {
           "slug": {
@@ -11214,6 +11260,56 @@
                 "type": "null"
               }
             ]
+          },
+          "brand": {
+            "type": ["string", "null"]
+          },
+          "subcategory": {
+            "type": ["string", "null"]
+          },
+          "summary": {
+            "type": ["string", "null"]
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": ["name", "values"],
+              "additionalProperties": false
+            }
+          },
+          "quickAddVariantId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -11223,8 +11319,31 @@
           "priceVaries",
           "compareAtPrice",
           "inStock",
-          "image"
+          "image",
+          "brand",
+          "subcategory",
+          "summary",
+          "options",
+          "quickAddVariantId",
+          "rating"
         ],
+        "additionalProperties": false
+      },
+      "ReviewSummary": {
+        "type": "object",
+        "properties": {
+          "average": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["average", "count"],
         "additionalProperties": false
       },
       "StoreCategoryRef": {
@@ -11283,6 +11402,30 @@
           "facets": {
             "type": "object",
             "properties": {
+              "categories": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "slug": {
+                      "$ref": "#/components/schemas/Slug"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": ["slug", "name", "count"],
+                  "additionalProperties": false
+                }
+              },
+              "onSale": {
+                "type": "boolean"
+              },
               "brands": {
                 "type": "array",
                 "items": {
@@ -11329,7 +11472,7 @@
                 ]
               }
             },
-            "required": ["brands", "options", "price"],
+            "required": ["categories", "onSale", "brands", "options", "price"],
             "additionalProperties": false
           },
           "data": {
@@ -11343,125 +11486,6 @@
           }
         },
         "required": ["category", "total", "facets", "data", "page"],
-        "additionalProperties": false
-      },
-      "StoreListingCard": {
-        "type": "object",
-        "properties": {
-          "slug": {
-            "$ref": "#/components/schemas/Slug"
-          },
-          "title": {
-            "type": "string"
-          },
-          "priceFrom": {
-            "$ref": "#/components/schemas/Price"
-          },
-          "priceVaries": {
-            "type": "boolean"
-          },
-          "compareAtPrice": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Price"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "inStock": {
-            "type": "boolean"
-          },
-          "image": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/StoreImage"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "brand": {
-            "type": ["string", "null"]
-          },
-          "subcategory": {
-            "type": ["string", "null"]
-          },
-          "options": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "name": {
-                  "type": "string"
-                },
-                "values": {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  }
-                }
-              },
-              "required": ["name", "values"],
-              "additionalProperties": false
-            }
-          },
-          "quickAddVariantId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "rating": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ReviewSummary"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "slug",
-          "title",
-          "priceFrom",
-          "priceVaries",
-          "compareAtPrice",
-          "inStock",
-          "image",
-          "brand",
-          "subcategory",
-          "options",
-          "quickAddVariantId",
-          "rating"
-        ],
-        "additionalProperties": false
-      },
-      "ReviewSummary": {
-        "type": "object",
-        "properties": {
-          "average": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 5
-          },
-          "count": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 9007199254740991
-          }
-        },
-        "required": ["average", "count"],
         "additionalProperties": false
       },
       "StoreProduct": {

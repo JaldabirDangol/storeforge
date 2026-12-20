@@ -124,6 +124,15 @@ describe('product reviews', () => {
       latest: [{ title: 'Good', authorName: 'Sita' }],
     });
 
+    // Sorting by rating reads the reviews, so it sees one written a moment ago.
+    const newer = must(
+      await api(env, owner, 'POST', '/products', simpleProduct({ title: 'Product unrated' })),
+      201,
+    ).body;
+    must(await api(env, owner, 'POST', `/products/${newer.id}/publish`), 200);
+    const found = must(await store('GET', '/search?q=product&sort=-rating'), 200).body.data;
+    expect(found.map((p: { slug: string }) => p.slug)).toEqual([slug, newer.slug]);
+
     const [review] = must(await api(env, owner, 'GET', '/reviews'), 200).body.data;
     must(await api(env, owner, 'PATCH', `/reviews/${review.id}`, { hidden: true }), 200);
     expect((await page()).reviews).toMatchObject({ summary: null, latest: [] });
