@@ -3,13 +3,15 @@
  * and, for a shopper who received the product, the form to write one.
  */
 import type { MyReview, StoreProductReviews } from '@storeforge/contracts';
+import { Spinner } from '@storeforge/ui';
+import { Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 
 const FIELD =
   'w-full px-sm py-xs bg-light-surface-container-low border border-light-outline-variant rounded-sm font-body text-body-md text-light-on-surface';
 const NOTE = 'font-mono text-mono-sm text-light-on-surface-variant';
 const BUTTON =
-  'inline-flex items-center justify-center px-lg py-sm rounded-sm border font-label text-label-lg cursor-pointer disabled:opacity-50';
+  'press inline-flex min-h-11 items-center justify-center gap-sm px-lg py-sm rounded-sm border font-label text-label-lg cursor-pointer aria-busy:cursor-progress disabled:opacity-50';
 
 export function Stars({ value }: { value: number }) {
   const full = Math.round(value);
@@ -57,6 +59,7 @@ function WriteReview({ slug }: { slug: string }) {
   const [state, setState] = useState<State>({ step: 'closed' });
 
   async function open() {
+    if (state.step === 'loading') return;
     setState({ step: 'loading' });
     const mine = await call(slug);
     if (mine === 'sign-in') setState({ step: 'sign-in' });
@@ -80,17 +83,17 @@ function WriteReview({ slug }: { slug: string }) {
 
   if (state.step === 'sign-in') {
     return (
-      <p role="status" className={NOTE}>
-        <a href="/account" className="text-light-secondary underline">
+      <p role="status" className={`${NOTE} animate-enter`}>
+        <Link to="/account" className="text-light-secondary underline">
           Sign in
-        </a>{' '}
+        </Link>{' '}
         to review a product you have received.
       </p>
     );
   }
   if (state.step === 'saved') {
     return (
-      <p role="status" className={NOTE}>
+      <p role="status" className={`${NOTE} animate-enter`}>
         {state.hidden
           ? 'Saved. The store has hidden this review.'
           : 'Thank you. Reload the page to see your review.'}
@@ -99,7 +102,7 @@ function WriteReview({ slug }: { slug: string }) {
   }
   if (state.step === 'form' && !state.mine.canReview) {
     return (
-      <p role="status" className={NOTE}>
+      <p role="status" className={`${NOTE} animate-enter`}>
         You can review this once an order with it has been delivered to you.
       </p>
     );
@@ -109,7 +112,7 @@ function WriteReview({ slug }: { slug: string }) {
     return (
       <form
         onSubmit={(e) => void submit(e, state.mine)}
-        className="bg-light-surface-container-lowest border border-light-outline-variant p-md flex flex-col gap-md"
+        className="animate-enter bg-light-surface-container-lowest border border-light-outline-variant p-md flex flex-col gap-md"
       >
         <label className="flex flex-col gap-xs">
           <span className={NOTE}>Rating</span>
@@ -156,15 +159,17 @@ function WriteReview({ slug }: { slug: string }) {
           />
         </label>
         {state.error ? (
-          <p role="alert" className={NOTE}>
+          <p role="alert" className={`${NOTE} animate-enter`}>
             {state.error}
           </p>
         ) : null}
         <button
           type="submit"
           disabled={state.saving}
-          className={`${BUTTON} bg-light-primary text-light-on-primary border-light-primary`}
+          aria-busy={state.saving || undefined}
+          className={`${BUTTON} bg-light-primary hover:bg-light-primary-container text-light-on-primary border-light-primary`}
         >
+          {state.saving ? <Spinner /> : null}
           Submit review
         </button>
       </form>
@@ -174,14 +179,15 @@ function WriteReview({ slug }: { slug: string }) {
     <>
       <button
         type="button"
-        disabled={state.step === 'loading'}
+        aria-busy={state.step === 'loading' || undefined}
         onClick={() => void open()}
-        className={`${BUTTON} bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant`}
+        className={`${BUTTON} bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant hover:border-light-primary`}
       >
+        {state.step === 'loading' ? <Spinner /> : null}
         Write a review
       </button>
       {state.step === 'failed' ? (
-        <p role="alert" className={NOTE}>
+        <p role="alert" className={`${NOTE} animate-enter`}>
           Could not open the form. Try again.
         </p>
       ) : null}
@@ -253,7 +259,7 @@ export function Reviews({ slug, reviews }: { slug: string; reviews: StoreProduct
           {shown.map((r, i) => (
             <article
               key={i}
-              className="bg-light-surface-container-lowest border border-light-outline-variant p-lg flex flex-col gap-sm break-words"
+              className={`bg-light-surface-container-lowest border border-light-outline-variant p-lg flex flex-col gap-sm break-words ${i > 2 ? 'animate-enter' : ''}`}
             >
               <div className="flex flex-wrap items-center justify-between gap-sm">
                 <Stars value={r.rating} />
@@ -274,7 +280,7 @@ export function Reviews({ slug, reviews }: { slug: string; reviews: StoreProduct
             <button
               type="button"
               onClick={() => setAll(true)}
-              className={`${BUTTON} self-start border-light-outline-variant`}
+              className={`${BUTTON} self-start border-light-outline-variant hover:border-light-primary`}
             >
               Show more reviews
             </button>

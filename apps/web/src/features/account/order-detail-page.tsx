@@ -2,6 +2,7 @@ import type { StoreOrder } from '@storeforge/contracts';
 import { Badge } from '@storeforge/ui';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
+import { RowsSkeleton } from '../store/loading';
 import { OrderSummary } from '../store/order-summary';
 import { fetchMyOrder } from './account-client';
 import { useSignInRedirect } from './account-nav';
@@ -26,7 +27,13 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
   }, [orderId]);
 
   const back = <Link to="/account">All your orders</Link>;
-  if (order === null) return <p>Loading your order…</p>;
+  if (order === null) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        <RowsSkeleton label="Loading your order…" />
+      </div>
+    );
+  }
   if (order === 'missing') {
     return (
       <div className="mx-auto flex max-w-2xl flex-col gap-2">

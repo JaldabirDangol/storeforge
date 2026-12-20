@@ -156,12 +156,6 @@ export class StorePagesService {
     const categoryIds = withChildren(categories, current);
     const parent = categories.find((c) => c.id === current.parentId);
 
-    const options = new Map<string, string[]>();
-    for (const entry of query.option ?? []) {
-      const at = entry.indexOf(':');
-      const name = entry.slice(0, at);
-      options.set(name, [...(options.get(name) ?? []), entry.slice(at + 1)]);
-    }
     const offset = query.page && !query.cursor ? (query.page - 1) * query.limit : undefined;
     const children = categories.filter((c) => c.parentId === current.id);
     const chosen = children.filter((c) => query.category?.includes(c.slug));
@@ -169,14 +163,9 @@ export class StorePagesService {
       offset,
       categoryIds:
         chosen.length > 0 ? chosen.flatMap((c) => withChildren(categories, c)) : categoryIds,
-      onSale: query.onSale,
-      minPrice: query.minPrice,
-      maxPrice: query.maxPrice,
-      brands: query.brand,
-      options,
-      variantIds: query.inStock ? await this.stockedIds(tenantId) : undefined,
+      ...(await this.filtersOf(tenantId, query)),
     });
-    const facets = await this.catalog.publishedFacets(tenantId, categoryIds);
+    const facets = await this.catalog.publishedFacets(tenantId, { categoryIds });
     return StoreCategoryPage.parse({
       category: {
         ...ref(current),
@@ -185,22 +174,7 @@ export class StorePagesService {
         children: children.map(ref),
       },
       total: listing.total,
-      facets: {
-        categories: children
-          .map((child) => {
-            const ids = new Set(withChildren(categories, child));
-            const products = facets.memberships.filter((m) => ids.has(m.categoryId));
-            return { ...ref(child), count: new Set(products.map((m) => m.productId)).size };
-          })
-          .filter((c) => c.count > 0),
-        onSale: facets.onSale,
-        brands: facets.brands,
-        options: facets.options,
-        price: facets.price && {
-          min: { amount: facets.price.min, currency: facets.price.currency },
-          max: { amount: facets.price.max, currency: facets.price.currency },
-        },
-      },
+      facets: storeFacets(facets, children, categories),
       data: await this.listingCards(tenantId, listing, current, categories),
       page: listing.page,
     });
@@ -213,18 +187,36 @@ export class StorePagesService {
       items: [],
       page: { nextCursor: null, hasMore: false },
     };
+    let facets: StoreSearchPage['facets'] = {
+      categories: [],
+      onSale: false,
+      brands: [],
+      options: [],
+      price: null,
+    };
     if (query.q) {
-      const { text, minPrice, maxPrice } = parseShopperQuery(query.q);
+      const categories = await this.catalog.publishedCategories(tenantId);
+      const top = categories.filter((c) => c.parentId === null);
+      const chosen = categories.filter((c) => query.category?.includes(c.slug));
+      const typed = parseShopperQuery(query.q);
+      const match = { q: typed.text, searchCategories: categories };
+      const filters = await this.filtersOf(tenantId, query);
       listing = await this.page(tenantId, query, {
-        q: text,
-        minPrice,
-        maxPrice,
-        searchCategories: await this.catalog.publishedCategories(tenantId),
+        ...match,
+        ...filters,
+        offset: query.page && !query.cursor ? (query.page - 1) * query.limit : undefined,
+        categoryIds:
+          chosen.length > 0 ? chosen.flatMap((c) => withChildren(categories, c)) : undefined,
+        // A price filter wins over a price written in the search.
+        minPrice: query.minPrice ?? typed.minPrice,
+        maxPrice: query.maxPrice ?? typed.maxPrice,
       });
+      facets = storeFacets(await this.catalog.publishedFacets(tenantId, match), top, categories);
     }
     return StoreSearchPage.parse({
       q: query.q,
       ...listing,
+      facets,
       data: await this.listingCards(tenantId, listing, undefined, []),
     });
   }
@@ -327,6 +319,24 @@ export class StorePagesService {
     });
   }
 
+  /** The filters a category page and a search share, ready for the catalog. */
+  private async filtersOf(tenantId: string, query: StoreCategoryQuery | StoreSearchQuery) {
+    const options = new Map<string, string[]>();
+    for (const entry of query.option ?? []) {
+      const at = entry.indexOf(':');
+      const name = entry.slice(0, at);
+      options.set(name, [...(options.get(name) ?? []), entry.slice(at + 1)]);
+    }
+    return {
+      onSale: query.onSale,
+      minPrice: query.minPrice,
+      maxPrice: query.maxPrice,
+      brands: query.brand,
+      options,
+      variantIds: query.inStock ? await this.stockedIds(tenantId) : undefined,
+    };
+  }
+
   private async page(
     tenantId: string,
     query: StoreSearchQuery | StoreCategoryQuery,
@@ -421,6 +431,30 @@ export class StorePagesService {
       };
     });
   }
+}
+
+/** The catalog's facets, with a count of products beside each of `offered`. */
+function storeFacets(
+  facets: Awaited<ReturnType<CatalogService['publishedFacets']>>,
+  offered: readonly PublishedCategory[],
+  categories: readonly PublishedCategory[],
+): StoreCategoryPage['facets'] {
+  return {
+    categories: offered
+      .map((category) => {
+        const ids = new Set(withChildren(categories, category));
+        const products = facets.memberships.filter((m) => ids.has(m.categoryId));
+        return { ...ref(category), count: new Set(products.map((m) => m.productId)).size };
+      })
+      .filter((c) => c.count > 0),
+    onSale: facets.onSale,
+    brands: facets.brands,
+    options: facets.options,
+    price: facets.price && {
+      min: { amount: facets.price.min, currency: facets.price.currency },
+      max: { amount: facets.price.max, currency: facets.price.currency },
+    },
+  };
 }
 
 /** A category and its published subcategories. */

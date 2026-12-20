@@ -64,10 +64,10 @@ export function RadioGroup({
               key={option.value}
               htmlFor={optionId}
               className={cn(
-                'flex cursor-pointer items-start gap-2.5 text-base text-text-primary',
+                'flex cursor-pointer items-start gap-2.5 text-base text-text-primary ease-state',
                 'has-disabled:cursor-not-allowed has-disabled:text-text-muted',
                 appearance === 'rows'
-                  ? 'min-h-11 rounded-md border border-border-strong bg-surface p-3 has-checked:border-accent has-checked:bg-accent-subtle'
+                  ? 'min-h-11 rounded-md border border-border-strong bg-surface p-3 hover:border-text-muted has-checked:border-accent has-checked:bg-accent-subtle'
                   : 'min-h-6 py-0.5 pointer-coarse:min-h-11',
               )}
             >
@@ -83,6 +83,7 @@ export function RadioGroup({
                   : { defaultChecked: defaultValue === option.value, onChange })}
                 className={cn(
                   'mt-0.5 size-4 shrink-0 cursor-pointer appearance-none rounded-full border border-border-strong bg-surface',
+                  'transition-[border-width,border-color] duration-(--motion-duration-press) ease-out',
                   'checked:border-4 checked:border-accent disabled:cursor-not-allowed disabled:opacity-50',
                 )}
               />

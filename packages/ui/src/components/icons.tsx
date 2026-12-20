@@ -38,6 +38,21 @@ export const ChevronLeftIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="m15 6-6 6 6 6" />
   </Icon>
 );
+/** An eye; the stroke through it is drawn away when `open`. */
+export const EyeIcon = ({ open, ...p }: SVGProps<SVGSVGElement> & { open: boolean }) => (
+  <Icon {...p}>
+    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+    <circle cx="12" cy="12" r="3" />
+    <path
+      d="M4 4l16 16"
+      pathLength={1}
+      strokeDasharray={1}
+      strokeDashoffset={open ? 1 : 0}
+      strokeLinecap="butt"
+      className="transition-[stroke-dashoffset] duration-(--motion-duration-menu) ease-in-out"
+    />
+  </Icon>
+);
 export const SortIcon = ({
   direction,
   ...p

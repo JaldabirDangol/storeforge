@@ -95,7 +95,7 @@ export function FieldHint({
   return (
     <p
       id={id}
-      className={cn('text-sm', invalid ? 'text-danger' : 'text-text-secondary')}
+      className={cn('text-sm', invalid ? 'animate-enter text-danger' : 'text-text-secondary')}
       data-slot={invalid ? 'error' : 'helper'}
     >
       {children}
@@ -108,10 +108,10 @@ export function FieldHint({
  * 16 px text on phones, 32 px and 14 px from 640 px.
  */
 export const controlClass = cn(
-  'w-full rounded-md border border-border-strong bg-surface text-md text-text-primary sm:text-base',
+  'w-full rounded-md border border-border-strong bg-surface ease-state text-md text-text-primary sm:text-base',
   'placeholder:text-text-muted hover:border-text-muted',
   'focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent',
   'disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-text-muted',
   '[&[readonly]]:bg-surface-sunken',
-  'aria-invalid:border-danger aria-invalid:focus-visible:outline-danger',
+  'aria-invalid:border-danger aria-invalid:focus-visible:outline-danger user-invalid:border-danger',
 );

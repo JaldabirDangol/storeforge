@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { signOut } from './account-client';
 
 const tab =
-  'inline-flex h-11 items-center border-b-2 border-transparent px-1 text-text-secondary no-underline hover:text-text-primary data-[status=active]:border-text-primary data-[status=active]:text-text-primary';
+  'press inline-flex h-11 items-center px-1 text-text-secondary hover:text-text-primary data-[status=active]:text-text-primary';
 
 /** Heading and links shared by the account pages. */
 export function AccountNav() {
@@ -31,11 +31,11 @@ export function AccountNav() {
         </Button>
       </div>
       {failed ? (
-        <p role="alert" className="text-danger">
+        <p role="alert" className="animate-enter text-danger">
           Signing out did not work. Check your connection and try again.
         </p>
       ) : null}
-      <nav aria-label="Account" className="flex gap-6 border-b border-border">
+      <nav aria-label="Account" className="store-nav flex gap-6 border-b border-border">
         <Link to="/account" activeOptions={{ exact: true }} className={tab}>
           Orders
         </Link>

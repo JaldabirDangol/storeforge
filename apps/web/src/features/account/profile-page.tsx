@@ -2,6 +2,7 @@ import type { ShopperProfile } from '@storeforge/contracts';
 import { Banner, Button, Input } from '@storeforge/ui';
 import { useEffect, useState, type FormEvent } from 'react';
 import { fetchProfile, updateProfile } from './account-client';
+import { FormSkeleton } from '../store/loading';
 import { AccountNav, useSignInRedirect } from './account-nav';
 
 /** Name and phone, which checkout can use; the email changes only through a new code (not built). */
@@ -48,7 +49,7 @@ export function ProfilePage() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
       <AccountNav />
-      {profile === null ? <p>Loading your details…</p> : null}
+      {profile === null ? <FormSkeleton label="Loading your details…" /> : null}
       {profile === 'failed' ? (
         <Banner tone="danger" title="Your details could not be loaded.">
           Check your connection and reload the page.

@@ -42,7 +42,12 @@ export function Banner({
     <div
       role={role}
       data-tone={tone}
-      className={cn('flex items-start gap-3 rounded-md px-4 py-3', toneClass[tone].box, className)}
+      className={cn(
+        'flex items-start gap-3 rounded-md px-4 py-3',
+        toneClass[tone].box,
+        live && 'animate-enter',
+        className,
+      )}
     >
       <StatusIcon tone={tone} className={cn('mt-0.5', toneClass[tone].icon)} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">

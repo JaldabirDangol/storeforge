@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { robotsTxt, sitemapXml } from '../../server/seo';
 import { TestRouter } from '../../test/test-router';
 import { HEADING_FACES, headingFontCss, headingFontLinks } from './heading-fonts';
+import { appliedFilters } from './category-page';
 import { categoryQuery, parseListingSearch, searchQuery } from './listing';
 import { ProductView } from './product-page';
 
@@ -87,6 +88,34 @@ describe('listing URL state', () => {
     expect(searchQuery(parseListingSearch({ q: ' wool & co ', sort: 'price' }))).toBe(
       'sort=price&q=wool+%26+co',
     );
+  });
+});
+
+describe('filters in use', () => {
+  it('names each one and the search left without it, back on the first page', () => {
+    const search = parseListingSearch({
+      sort: 'price',
+      page: 3,
+      min: 500,
+      category: ['tees'],
+      option: ['Size:M', 'Size:L'],
+    });
+    const facets = {
+      categories: [{ slug: 'tees', name: 'T-shirts', count: 4 }],
+      brands: [],
+      options: [],
+      price: null,
+      onSale: false,
+    };
+    const filters = appliedFilters(search, facets);
+    expect(filters.map((f) => f.label)).toEqual(['T-shirts', 'Size: M', 'Size: L', 'From Rs 500']);
+    expect(filters[1]!.without).toEqual({
+      sort: 'price',
+      min: 500,
+      category: ['tees'],
+      option: ['Size:L'],
+    });
+    expect(filters[0]!.without.category).toBeUndefined();
   });
 });
 

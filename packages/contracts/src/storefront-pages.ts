@@ -127,8 +127,22 @@ export const StoreCategoryQuery = listing.extend({
 });
 export type StoreCategoryQuery = z.infer<typeof StoreCategoryQuery>;
 
-export const StoreSearchQuery = listing.extend({ q: z.string().trim().max(100).default('') });
+/** The category filters, over the products that match `q`. */
+export const StoreSearchQuery = StoreCategoryQuery.extend({
+  q: z.string().trim().max(100).default(''),
+});
 export type StoreSearchQuery = z.infer<typeof StoreSearchQuery>;
+
+/** What a listing can be filtered on, ignoring the current filters. */
+const facets = z.object({
+  /** Categories that have products here, with how many. */
+  categories: z.array(StoreCategoryRef.extend({ count: z.number().int() })),
+  /** Whether any product here is reduced. */
+  onSale: z.boolean(),
+  brands: z.array(z.string()),
+  options: z.array(z.object({ name: z.string(), values: z.array(z.string()) })),
+  price: z.object({ min: Price, max: Price }).nullable(),
+});
 
 export const StoreCategoryPage = z
   .object({
@@ -139,16 +153,7 @@ export const StoreCategoryPage = z
     }),
     /** Products matching the filters, over all pages. */
     total: z.number().int(),
-    /** What can be filtered on in this category, ignoring the current filters. */
-    facets: z.object({
-      /** Subcategories that have products, with how many. */
-      categories: z.array(StoreCategoryRef.extend({ count: z.number().int() })),
-      /** Whether any product here is reduced. */
-      onSale: z.boolean(),
-      brands: z.array(z.string()),
-      options: z.array(z.object({ name: z.string(), values: z.array(z.string()) })),
-      price: z.object({ min: Price, max: Price }).nullable(),
-    }),
+    facets,
     data: z.array(StoreListingCard),
     page: PageInfo,
   })
@@ -159,6 +164,7 @@ export const StoreSearchPage = z
   .object({
     q: z.string(),
     total: z.number().int(),
+    facets,
     data: z.array(StoreListingCard),
     page: PageInfo,
   })

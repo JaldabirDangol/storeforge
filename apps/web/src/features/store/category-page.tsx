@@ -3,10 +3,11 @@
  * the Refine sidebar, the sort bar, the card grid and numbered pages. The URL holds the state.
  */
 import { STORE_PAGE_LIMIT, type StoreCategoryPage } from '@storeforge/contracts';
+import { Sheet, Swap, leave, useListMotion } from '@storeforge/ui';
 import { Link } from '@tanstack/react-router';
-import { useState, type FormEvent } from 'react';
-import { SORTS, filterCount, parseListingSearch, type ListingSearch } from './listing';
-import type { OnSearchChange } from './listing-view';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { filterCount, parseListingSearch, type ListingSearch } from './listing';
+import { Results, SortSelect, type OnSearchChange } from './listing-view';
 import { ListingCard, swatchColour } from './listing-card';
 
 const LABEL = 'font-mono text-mono-sm text-light-on-surface-variant uppercase tracking-wider';
@@ -93,12 +94,12 @@ function OptionGroup({
                 className="peer sr-only"
               />
               {size ? (
-                <span className="flex items-center justify-center py-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm text-light-on-surface peer-checked:bg-light-primary peer-checked:text-light-on-primary peer-checked:border-light-primary peer-focus-visible:ring-2 peer-focus-visible:ring-light-primary">
+                <span className="store-choice flex items-center justify-center py-xs rounded-sm border border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm text-light-on-surface peer-checked:bg-light-primary peer-checked:text-light-on-primary peer-checked:border-light-primary peer-focus-visible:ring-2 peer-focus-visible:ring-light-primary">
                   {value}
                 </span>
               ) : (
                 <span
-                  className="block w-6 h-6 rounded-sm border border-light-outline-variant peer-checked:ring-2 peer-checked:ring-light-primary peer-checked:ring-offset-2 peer-focus-visible:ring-2 peer-focus-visible:ring-light-secondary"
+                  className="store-choice block w-6 h-6 rounded-sm border border-light-outline-variant peer-checked:ring-2 peer-checked:ring-light-primary peer-checked:ring-offset-2 peer-focus-visible:ring-2 peer-focus-visible:ring-light-secondary"
                   style={{ backgroundColor: swatchColour(value) }}
                 />
               )}
@@ -114,7 +115,45 @@ function OptionGroup({
 
 const rupees = (paisa: number) => Math.round(paisa / 100);
 
-function Refine({
+/** Every filter in use, with the search that is left when it is taken off. */
+export function appliedFilters(
+  search: ListingSearch,
+  facets: StoreCategoryPage['facets'],
+): { label: string; without: ListingSearch }[] {
+  const { page: _page, cursor: _cursor, ...kept } = search;
+  const each = (name: 'category' | 'brand' | 'option', label: (value: string) => string) =>
+    (search[name] ?? []).map((value) => ({
+      label: label(value),
+      without: { ...kept, [name]: search[name]!.filter((v) => v !== value) },
+    }));
+  const rs = (n: number) => `Rs ${n.toLocaleString('en-IN')}`;
+  const { min, max } = search;
+  return [
+    ...(search.inStock
+      ? [{ label: 'In stock only', without: { ...kept, inStock: undefined } }]
+      : []),
+    ...(search.onSale ? [{ label: 'On sale', without: { ...kept, onSale: undefined } }] : []),
+    ...each('category', (slug) => facets.categories.find((c) => c.slug === slug)?.name ?? slug),
+    ...each('brand', (brand) => brand),
+    ...each('option', (option) => option.replace(':', ': ')),
+    ...(min !== undefined || max !== undefined
+      ? [
+          {
+            label:
+              min === undefined
+                ? `Up to ${rs(max!)}`
+                : max === undefined
+                  ? `From ${rs(min)}`
+                  : `${rs(min)} – ${rs(max)}`,
+            without: { ...kept, min: undefined, max: undefined },
+          },
+        ]
+      : []),
+  ].map(({ label, without }) => ({ label, without: parseListingSearch(without) }));
+}
+
+/** The filters in use, above the results; pressing one takes it off. */
+export function Chips({
   search,
   facets,
   onApply,
@@ -123,6 +162,61 @@ function Refine({
   facets: StoreCategoryPage['facets'];
   onApply: OnSearchChange;
 }) {
+  const list = useListMotion<HTMLUListElement>();
+  const chips = appliedFilters(search, facets);
+  if (chips.length === 0) return null;
+  return (
+    <ul ref={list} aria-label="Filters in use" className="relative flex flex-wrap gap-sm">
+      {chips.map(({ label, without }) => (
+        <li key={label} className="animate-enter">
+          <button
+            type="button"
+            aria-label={`Remove filter ${label}`}
+            onClick={(event) => {
+              // It fades while the results load, so there is nothing to wait for.
+              leave(event.currentTarget.parentElement, () => undefined);
+              onApply(without);
+            }}
+            className="press inline-flex min-h-9 items-center gap-sm px-md rounded-sm border border-light-outline-variant hover:border-light-primary bg-light-surface-container-lowest font-label text-label-md text-light-on-surface cursor-pointer"
+          >
+            {label}
+            <svg
+              viewBox="0 0 24 24"
+              width="12"
+              height="12"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function Refine({
+  titled = true,
+  search,
+  facets,
+  onApply,
+}: {
+  /** False in the phone's sheet, which has its own heading. */
+  titled?: boolean;
+  search: ListingSearch;
+  facets: StoreCategoryPage['facets'];
+  onApply: OnSearchChange;
+}) {
+  const form = useRef<HTMLFormElement>(null);
+  const state = JSON.stringify(search);
+
+  // The fields keep their own state; when the URL changes they go back to what it says. The form
+  // is not rebuilt, so the keyboard keeps its place.
+  useEffect(() => form.current?.reset(), [state]);
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -140,22 +234,19 @@ function Refine({
     );
   }
   return (
-    // The key resets the uncontrolled fields when the URL changes. Without JavaScript the
-    // form is a plain GET of this page.
-    <form
-      key={JSON.stringify(search)}
-      method="get"
-      onSubmit={submit}
-      className="flex flex-col gap-lg"
-    >
+    // Without JavaScript the form is a plain GET of this page.
+    <form ref={form} method="get" onSubmit={submit} className="flex flex-col gap-lg">
+      {search.q ? <input type="hidden" name="q" value={search.q} /> : null}
       {search.sort ? <input type="hidden" name="sort" value={search.sort} /> : null}
-      <div className="flex items-center justify-between pb-md border-b border-light-outline-variant">
-        <h2 className="font-title text-title-md text-light-on-surface">Refine</h2>
+      <div
+        className={`flex items-center justify-between ${titled ? 'pb-md border-b border-light-outline-variant' : ''}`}
+      >
+        {titled ? <h2 className="font-title text-title-md text-light-on-surface">Refine</h2> : null}
         {filterCount(search) > 0 ? (
           <button
             type="button"
             onClick={() => onApply(parseListingSearch({ sort: search.sort }))}
-            className="font-mono text-mono-sm text-light-secondary underline underline-offset-4 cursor-pointer"
+            className="press animate-enter font-mono text-mono-sm text-light-secondary underline underline-offset-4 cursor-pointer"
           >
             Reset all
           </button>
@@ -238,7 +329,7 @@ function Refine({
       ) : null}
       <button
         type="submit"
-        className="w-full inline-flex items-center justify-center px-lg py-sm bg-light-primary text-light-on-primary rounded-sm border border-light-primary hover:bg-light-primary-container cursor-pointer"
+        className="press sticky bottom-0 w-full min-h-11 inline-flex items-center justify-center px-lg py-sm bg-light-primary text-light-on-primary rounded-sm border border-light-primary hover:bg-light-primary-container cursor-pointer"
       >
         <span className="font-label text-label-lg">Show results</span>
       </button>
@@ -264,14 +355,20 @@ export function CategoryView({
   onSearchChange: OnSearchChange;
 }) {
   const [open, setOpen] = useState(false);
+  const status = useRef<HTMLParagraphElement>(null);
+  const apply: OnSearchChange = (next) => {
+    setOpen(false);
+    onSearchChange(next);
+  };
   const { category, total } = page;
   const current = search.page ?? 1;
   const last = Math.max(1, Math.ceil(total / STORE_PAGE_LIMIT));
   const first = (current - 1) * STORE_PAGE_LIMIT + 1;
   const count = filterCount(search);
   const number =
-    'inline-flex items-center justify-center w-9 h-9 rounded-sm font-mono text-mono-sm tabular-nums border';
-  const crumb = 'font-mono text-mono-sm text-light-on-surface-variant hover:text-light-primary';
+    'press inline-flex items-center justify-center w-9 h-9 rounded-sm font-mono text-mono-sm tabular-nums border';
+  const crumb =
+    'ease-state font-mono text-mono-sm text-light-on-surface-variant hover:text-light-primary';
 
   return (
     <>
@@ -313,7 +410,7 @@ export function CategoryView({
                       <Link
                         to="/c/$slug"
                         params={{ slug: c.slug }}
-                        className="inline-flex px-md py-xs rounded-sm border border-light-outline-variant hover:border-light-primary font-label text-label-md text-light-on-surface"
+                        className="press inline-flex px-md py-xs rounded-sm border border-light-outline-variant hover:border-light-primary font-label text-label-md text-light-on-surface"
                       >
                         {c.name}
                       </Link>
@@ -323,7 +420,7 @@ export function CategoryView({
               ) : null}
             </div>
             <span className="font-mono text-mono-md text-light-on-surface-variant tabular-nums shrink-0">
-              {total} {total === 1 ? 'product' : 'products'}
+              <Swap value={total}>{total}</Swap> {total === 1 ? 'product' : 'products'}
             </span>
           </div>
         </div>
@@ -333,109 +430,111 @@ export function CategoryView({
         <div className="flex flex-col lg:flex-row items-start gap-2xl">
           <button
             type="button"
-            aria-expanded={open}
-            onClick={() => setOpen(!open)}
-            className="lg:hidden px-lg py-sm rounded-sm border border-light-outline-variant font-label text-label-lg"
+            aria-haspopup="dialog"
+            onClick={() => setOpen(true)}
+            className="press lg:hidden min-h-11 px-lg py-sm rounded-sm border border-light-outline-variant hover:border-light-primary font-label text-label-lg cursor-pointer"
           >
             {count > 0 ? `Filters (${count})` : 'Filters'}
           </button>
+          <Sheet
+            side="left"
+            open={open}
+            onOpenChange={setOpen}
+            title="Filters"
+            className="w-85 max-w-[90vw] lg:hidden"
+          >
+            <div className="stitch font-body pb-md">
+              <Refine titled={false} search={search} facets={page.facets} onApply={apply} />
+            </div>
+          </Sheet>
           <aside
             aria-label="Filter products"
-            className={`${open ? 'block' : 'hidden'} lg:block w-full lg:w-[248px] shrink-0 lg:pr-xl lg:border-r lg:border-light-outline-variant`}
+            className="hidden lg:block lg:w-[248px] shrink-0 lg:sticky lg:top-16 lg:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:overscroll-contain lg:-mt-4 lg:pt-4 lg:-ml-1 lg:pl-1 lg:pr-xl lg:border-r lg:border-light-outline-variant"
           >
-            <Refine
+            <Refine search={search} facets={page.facets} onApply={apply} />
+          </aside>
+          <div className="flex-1 min-w-0 w-full flex flex-col gap-xl">
+            <div className="flex flex-wrap items-center justify-between gap-md pb-md lg:sticky lg:top-16 lg:z-10 lg:-mt-4 lg:pt-4 bg-light-surface border-b border-light-outline-variant">
+              <p
+                ref={status}
+                role="status"
+                tabIndex={-1}
+                className="outline-none font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+              >
+                <Swap value={`${page.data.length}/${total}`}>
+                  Showing {page.data.length} of {total} {total === 1 ? 'product' : 'products'}
+                </Swap>
+              </p>
+              <SortSelect search={search} onChange={onSearchChange} />
+            </div>
+            <Chips
               search={search}
               facets={page.facets}
               onApply={(next) => {
-                setOpen(false);
-                onSearchChange(next);
+                status.current?.focus({ preventScroll: true });
+                apply(next);
               }}
             />
-          </aside>
-          <div className="flex-1 min-w-0 w-full flex flex-col gap-xl">
-            <div className="flex flex-wrap items-center justify-between gap-md pb-md border-b border-light-outline-variant">
-              <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
-                Showing {page.data.length} of {total} {total === 1 ? 'product' : 'products'}
-              </span>
-              <label className="flex items-center gap-sm">
-                <span className="font-mono text-mono-sm text-light-on-surface-variant uppercase">
-                  Sort by
-                </span>
-                <select
-                  value={search.sort ?? '-publishedAt'}
-                  onChange={(e) =>
-                    onSearchChange(
-                      parseListingSearch({ ...search, sort: e.target.value, page: undefined }),
-                    )
-                  }
-                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-sm py-xs pl-md font-label text-label-md text-light-on-surface cursor-pointer"
-                >
-                  {SORTS.map((s) => (
-                    <option key={s.value} value={s.value}>
-                      {s.label}
-                    </option>
+            <Results>
+              {page.data.length > 0 ? (
+                <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-lg items-stretch">
+                  {page.data.map((card, i) => (
+                    <li key={card.slug}>
+                      <ListingCard card={card} eager={i < 2} />
+                    </li>
                   ))}
-                </select>
-              </label>
-            </div>
-            {page.data.length > 0 ? (
-              <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-lg items-stretch">
-                {page.data.map((card, i) => (
-                  <li key={card.slug}>
-                    <ListingCard card={card} eager={i < 2} />
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="flex flex-col items-center gap-sm py-2xl text-center">
-                <h2 className="font-title text-title-md">
-                  {count > 0 ? 'No matching products' : 'No products here'}
-                </h2>
-                <p className="font-body text-body-md text-light-on-surface-variant">
-                  {count > 0 ? 'Change or reset the filters to see more.' : 'Check back soon.'}
-                </p>
-                {count > 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => onSearchChange(parseListingSearch({ sort: search.sort }))}
-                    className="px-lg py-sm rounded-sm border border-light-outline-variant hover:border-light-primary font-label text-label-lg cursor-pointer"
-                  >
-                    Reset filters
-                  </button>
-                ) : null}
-              </div>
-            )}
-            {last > 1 && page.data.length > 0 ? (
-              <div className="pt-xl border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-md">
-                <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
-                  Showing {first}–{first + page.data.length - 1} of {total} products
-                </span>
-                <nav aria-label="Pages" className="flex items-center gap-xs">
-                  {pageNumbers(current, last).map((n, i) =>
-                    n === 0 ? (
-                      <span key={`gap${i}`} aria-hidden="true">
-                        …
-                      </span>
-                    ) : (
-                      <Link
-                        key={n}
-                        to="/c/$slug"
-                        params={{ slug: category.slug }}
-                        search={{ ...search, page: n === 1 ? undefined : n }}
-                        aria-current={n === current ? 'page' : undefined}
-                        className={`${number} ${
-                          n === current
-                            ? 'bg-light-primary text-light-on-primary border-light-primary'
-                            : 'bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant hover:border-light-primary'
-                        }`}
-                      >
-                        {n}
-                      </Link>
-                    ),
-                  )}
-                </nav>
-              </div>
-            ) : null}
+                </ul>
+              ) : (
+                <div className="flex flex-col items-center gap-sm py-2xl text-center">
+                  <h2 className="font-title text-title-md">
+                    {count > 0 ? 'No matching products' : 'No products here'}
+                  </h2>
+                  <p className="font-body text-body-md text-light-on-surface-variant">
+                    {count > 0 ? 'Change or reset the filters to see more.' : 'Check back soon.'}
+                  </p>
+                  {count > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => onSearchChange(parseListingSearch({ sort: search.sort }))}
+                      className="press px-lg py-sm rounded-sm border border-light-outline-variant hover:border-light-primary font-label text-label-lg cursor-pointer"
+                    >
+                      Reset filters
+                    </button>
+                  ) : null}
+                </div>
+              )}
+              {last > 1 && page.data.length > 0 ? (
+                <div className="pt-xl border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-md">
+                  <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                    Showing {first}–{first + page.data.length - 1} of {total} products
+                  </span>
+                  <nav aria-label="Pages" className="flex items-center gap-xs">
+                    {pageNumbers(current, last).map((n, i) =>
+                      n === 0 ? (
+                        <span key={`gap${i}`} aria-hidden="true">
+                          …
+                        </span>
+                      ) : (
+                        <Link
+                          key={n}
+                          to="/c/$slug"
+                          params={{ slug: category.slug }}
+                          search={{ ...search, page: n === 1 ? undefined : n }}
+                          aria-current={n === current ? 'page' : undefined}
+                          className={`${number} ${
+                            n === current
+                              ? 'bg-light-primary text-light-on-primary border-light-primary'
+                              : 'bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant hover:border-light-primary'
+                          }`}
+                        >
+                          {n}
+                        </Link>
+                      ),
+                    )}
+                  </nav>
+                </div>
+              ) : null}
+            </Results>
           </div>
         </div>
       </section>

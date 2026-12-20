@@ -7,7 +7,7 @@ export const buttonVariants = cva(
   [
     'inline-flex shrink-0 select-none items-center justify-center gap-1.5 whitespace-nowrap',
     'rounded-md border font-sans font-medium',
-    'transition-transform duration-150 ease-out active:scale-[0.98] motion-reduce:active:scale-100',
+    'press',
     'disabled:pointer-events-none disabled:opacity-50',
     'aria-busy:cursor-progress',
     '[&_svg:not([data-slot=spinner])]:size-4 [&_svg]:shrink-0',

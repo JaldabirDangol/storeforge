@@ -26,6 +26,20 @@ describe('Field label', () => {
   });
 });
 
+describe('Password field', () => {
+  it('shows and hides what was typed without a second control named like the field', async () => {
+    render(<Input label="Password" type="password" />);
+    const input = screen.getByLabelText(/password/i) as HTMLInputElement;
+    const toggle = screen.getByRole('button', { name: 'Show what I typed' });
+    expect(input.type).toBe('password');
+    await userEvent.click(toggle);
+    expect(input.type).toBe('text');
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    await userEvent.click(toggle);
+    expect(input.type).toBe('password');
+  });
+});
+
 describe('Textarea', () => {
   it('links helper text and counts characters when limited', async () => {
     render(<Textarea label="Note to the shop" helper="Optional" maxLength={20} />);

@@ -154,7 +154,7 @@ export async function publishedListing(
     .from(productVariant)
     .groupBy(productVariant.productId)
     .as('prices');
-  const words = (opts.q ?? '').split(/\s+/).filter(Boolean).slice(0, 8);
+  const words = searchWords(opts.q);
   const where = and(
     eq(product.status, 'published'),
     opts.categoryIds ? inCategories(opts.categoryIds) : undefined,
@@ -299,9 +299,18 @@ export async function publishedCardDetails(tx: TenantTx, productIds: readonly st
   );
 }
 
-/** What a category's products can be filtered on: option values and the price range. */
-export async function publishedFacets(tx: TenantTx, categoryIds: readonly string[]) {
-  const scope = and(eq(product.status, 'published'), inCategories(categoryIds));
+/** Which products are being filtered: a category's, or a search's. */
+export type FacetScope = Pick<ListingOptions, 'categoryIds' | 'q' | 'searchCategories'>;
+
+const searchWords = (q: string | undefined) => (q ?? '').split(/\s+/).filter(Boolean).slice(0, 8);
+
+/** What these products can be filtered on: option values, brands and the price range. */
+export async function publishedFacets(tx: TenantTx, within: FacetScope) {
+  const scope = and(
+    eq(product.status, 'published'),
+    within.categoryIds ? inCategories(within.categoryIds) : undefined,
+    ...searchWords(within.q).map((w) => wordMatch(w, within.searchCategories ?? [])),
+  );
   const [range] = await tx
     .select({
       min: sql<number | null>`min(cheapest)::float8`,
@@ -366,7 +375,7 @@ export async function publishedFacets(tx: TenantTx, categoryIds: readonly string
     )
     .where(and(scope, sql`${productVariant.compareAtAmount} > ${productVariant.priceAmount}`))
     .limit(1);
-  // Which of these categories each product is in, for the count beside each subcategory.
+  // Which categories each product is in, for the count beside each one.
   const memberships = await tx
     .select({ categoryId: productCategory.categoryId, productId: productCategory.productId })
     .from(productCategory)
@@ -378,7 +387,12 @@ export async function publishedFacets(tx: TenantTx, categoryIds: readonly string
       ),
     )
     .where(
-      and(eq(product.status, 'published'), inArray(productCategory.categoryId, [...categoryIds])),
+      and(
+        scope,
+        within.categoryIds
+          ? inArray(productCategory.categoryId, [...within.categoryIds])
+          : undefined,
+      ),
     );
   const options = new Map<string, string[]>();
   for (const { name, value } of values) {

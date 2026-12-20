@@ -1,4 +1,5 @@
 export { cn } from './lib/cn.js';
+export { leave, useListMotion } from './lib/motion.js';
 export { formatMoney, type Money as MoneyValue } from './lib/money.js';
 export {
   contrastRatio,
@@ -66,6 +67,7 @@ export { Select, type SelectOption, type SelectProps } from './components/select
 export { Skeleton } from './components/skeleton.js';
 export { SkipLink } from './components/skip-link.js';
 export { Spinner } from './components/spinner.js';
+export { Swap, type SwapProps } from './components/swap.js';
 export { Switch, type SwitchProps } from './components/switch.js';
 export {
   Table,

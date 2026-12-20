@@ -75,7 +75,7 @@ export function TableRow({
       aria-selected={selected}
       className={cn(
         'h-10 border-b border-border last:border-b-0 group-data-[density=compact]/table:h-8',
-        'aria-selected:bg-accent-subtle',
+        'ease-state aria-selected:bg-accent-subtle',
         className,
       )}
       {...props}
@@ -115,7 +115,7 @@ export function TableHeaderCell({
           type="button"
           onClick={sort.onSort}
           className={cn(
-            '-mx-1 inline-flex h-7 items-center gap-1 rounded-sm px-1 hover:text-text-primary',
+            'press -mx-1 inline-flex h-7 items-center gap-1 rounded-sm px-1 hover:text-text-primary',
             align === 'right' && 'flex-row-reverse',
           )}
         >

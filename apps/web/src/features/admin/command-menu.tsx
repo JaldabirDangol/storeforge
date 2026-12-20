@@ -53,7 +53,7 @@ export function CommandMenu({
       onOpenChange={(next) => (next ? onOpenChange(true) : close())}
       title="Search or jump to"
       hideTitle
-      className="mt-[12vh] mb-auto open:animate-none open:backdrop:animate-none"
+      className="mt-[12vh] mb-auto transition-none backdrop:transition-none"
     >
       <div className="flex flex-col">
         <input

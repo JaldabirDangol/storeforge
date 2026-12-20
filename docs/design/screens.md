@@ -47,7 +47,7 @@ The owner's master specification asks for a product that looks designed by peopl
 - Donut gauges, 3D charts, and dual-axis charts.
 - Invented or placeholder figures in anything shown to a real merchant. Mockups and demo data are labelled "Sample data".
 - Award-site art direction that needs photography a small Nepali shop cannot supply (full-screen video heroes, scroll-jacking, parallax).
-- Animations longer than 300 ms, animation on repeated keyboard actions, or `transition: all`. Unnecessary animation of any length: motion is used only to show where something came from or went (a sheet sliding in, a menu opening), never for decoration, page-load reveals or looping effects. (Owner rule.)
+- Animations longer than 300 ms (400 ms for product pictures), animation on repeated keyboard actions, or `transition: all`. Unnecessary animation of any length: motion is used only to show where something came from or went (a sheet sliding in, a menu opening), never for decoration, page-load reveals or looping effects. (Owner rule.)
 - Excessive rounded cards: radius stays on the approved scale (6, 8 and 12 px; pills only for status badges), no large "bubble" corners, and no rounded card around content that is not a unit. (Owner rule.)
 - Unnecessary decorative elements: background patterns, blobs, dividers with ornaments, icons that repeat the label next to them. (Owner rule.)
 - Random colour choices: every colour comes from a token with a stated role ([tokens.md](tokens.md)); no one-off hex values in screens; no colour that means nothing. (Owner rule.)

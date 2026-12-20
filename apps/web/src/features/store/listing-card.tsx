@@ -1,8 +1,8 @@
 /** The Stitch "Product Card (Refined)", used wherever the storefront lists products. */
 import type { StoreListingCard } from '@storeforge/contracts';
-import { Money, formatMoney } from '@storeforge/ui';
+import { Money, Spinner, formatMoney } from '@storeforge/ui';
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { addCartItem } from './cart-client';
 import { ProductImage } from './product-image';
 import { toggleWishlist, useWishlist } from './wishlist-client';
@@ -54,6 +54,7 @@ export function ListingCard({ card, eager }: { card: StoreListingCard; eager: bo
       ? Math.round((1 - card.priceFrom.amount / card.compareAtPrice.amount) * 100)
       : 0;
   const saved = useWishlist().includes(card.slug);
+  const [justSaved, setJustSaved] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const colour = card.options.find((o) => /^colou?r$/i.test(o.name));
   // Swatches only when every colour can be drawn; otherwise the names are listed.
@@ -70,11 +71,19 @@ export function ListingCard({ card, eager }: { card: StoreListingCard; eager: bo
     });
   const label = card.brand ?? card.subcategory;
   const action =
-    'w-9 h-9 flex items-center justify-center rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary transition-colors duration-300 ease-out no-underline cursor-pointer';
+    'press store-icon-button w-9 h-9 flex items-center justify-center rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary no-underline cursor-pointer';
+
+  // The tick has said it; the button offers the bag again.
+  useEffect(() => {
+    if (state !== 'added') return;
+    const timer = setTimeout(() => setState('idle'), 2000);
+    return () => clearTimeout(timer);
+  }, [state]);
+
   const bag = (
     <svg {...ICON}>
       {state === 'added' ? (
-        <path d="M5 12.5l4.5 4.5L19 7.5" />
+        <path className="store-draw" pathLength={1} d="M5 12.5l4.5 4.5L19 7.5" />
       ) : (
         <path d="M6 8h12l1 12H5L6 8zM9 8V7a3 3 0 0 1 6 0v1" />
       )}
@@ -82,26 +91,27 @@ export function ListingCard({ card, eager }: { card: StoreListingCard; eager: bo
   );
 
   async function add(variantId: string) {
+    if (state === 'adding') return;
     setState('adding');
     setState((await addCartItem(variantId)) ? 'added' : 'failed');
   }
 
   return (
-    <article className="group flex flex-col h-full bg-light-surface-container-lowest border border-light-outline-variant">
+    <article className="store-card flex flex-col h-full bg-light-surface-container-lowest border border-light-outline-variant">
       <div className="relative">
         <Link
           to="/p/$slug"
           params={{ slug: card.slug }}
           tabIndex={-1}
           aria-hidden="true"
-          className="relative block aspect-[3/4] w-full bg-light-surface-container-low overflow-hidden"
+          className="relative block aspect-square w-full bg-light-surface-container-low overflow-hidden"
         >
           <ProductImage
             image={card.image}
             alt=""
             sizes="(min-width: 1280px) 420px, (min-width: 640px) 33vw, 100vw"
             priority={eager}
-            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-700 ease-out will-change-transform motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+            className="w-full h-full object-cover"
           />
           {off > 0 ? (
             <span className="absolute top-md left-md px-sm py-xs rounded-sm bg-light-secondary text-light-on-secondary font-mono text-mono-sm uppercase tracking-wide">
@@ -114,13 +124,19 @@ export function ListingCard({ card, eager }: { card: StoreListingCard; eager: bo
             type="button"
             aria-pressed={saved}
             aria-label={`Save ${card.title} to wishlist`}
-            onClick={() => toggleWishlist(card.slug)}
+            onClick={() => {
+              setJustSaved(!saved);
+              toggleWishlist(card.slug);
+            }}
             className={action}
           >
             <svg
               {...ICON}
-              className={saved ? 'text-light-secondary' : undefined}
-              fill={saved ? 'currentColor' : 'none'}
+              className={`transition-[color,fill-opacity] duration-(--motion-duration-press) ${
+                saved ? 'text-light-secondary' : ''
+              } ${saved && justSaved ? 'store-pop' : ''}`}
+              fill="currentColor"
+              fillOpacity={saved ? 1 : 0}
             >
               <path d="M12 20s-8-4.6-8-10.4A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.6C20 15.4 12 20 12 20z" />
             </svg>
@@ -128,12 +144,12 @@ export function ListingCard({ card, eager }: { card: StoreListingCard; eager: bo
           {card.quickAddVariantId ? (
             <button
               type="button"
-              disabled={state === 'adding'}
+              aria-busy={state === 'adding' || undefined}
               aria-label={`Add ${card.title} to bag`}
               onClick={() => void add(card.quickAddVariantId!)}
               className={action}
             >
-              {bag}
+              {state === 'adding' ? <Spinner /> : bag}
             </button>
           ) : card.inStock ? (
             // There is more than one version, so it is chosen on the product's own page.
@@ -153,7 +169,7 @@ export function ListingCard({ card, eager }: { card: StoreListingCard; eager: bo
         {state === 'failed' ? (
           <span
             aria-hidden="true"
-            className="absolute bottom-md right-md px-sm py-xs rounded-sm bg-light-primary text-light-on-primary font-mono text-mono-sm"
+            className="absolute bottom-md right-md animate-enter px-sm py-xs rounded-sm bg-light-primary text-light-on-primary font-mono text-mono-sm"
           >
             Try again
           </span>
@@ -181,7 +197,7 @@ export function ListingCard({ card, eager }: { card: StoreListingCard; eager: bo
               <Link
                 to="/p/$slug"
                 params={{ slug: card.slug }}
-                className="text-light-on-surface no-underline hover:text-light-secondary"
+                className="ease-state text-light-on-surface no-underline hover:text-light-secondary"
               >
                 {card.title}
               </Link>
@@ -227,7 +243,7 @@ export function ListingCard({ card, eager }: { card: StoreListingCard; eager: bo
                     >
                       <span
                         aria-hidden="true"
-                        className={`h-3.5 w-3.5 rounded-sm border ${v === finish ? 'border-light-primary ring-1 ring-light-primary ring-offset-1' : 'border-light-outline-variant'}`}
+                        className={`ease-state h-3.5 w-3.5 rounded-sm border ${v === finish ? 'border-light-primary ring-1 ring-light-primary ring-offset-1' : 'border-light-outline-variant'}`}
                         style={{ backgroundColor: swatchColour(v) }}
                       />
                     </button>

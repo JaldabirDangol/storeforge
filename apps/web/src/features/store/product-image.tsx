@@ -16,6 +16,8 @@ export interface ProductImageProps {
   priority?: boolean;
   /** Shape and placement of the picture; square unless given. */
   className?: string;
+  /** The picture can be shown, or never will be: its file has loaded or failed. */
+  onSettled?: () => void;
 }
 
 /** A square product picture: AVIF with a WebP fallback, several widths, lazy unless `priority`. */
@@ -25,6 +27,7 @@ export function ProductImage({
   sizes,
   priority = false,
   className = 'aspect-square w-full',
+  onSettled,
 }: ProductImageProps) {
   const webp = image?.files.filter((f) => f.format === 'webp') ?? [];
   const fallback = webp.at(Math.min(1, webp.length - 1)) ?? image?.files[0];
@@ -45,6 +48,8 @@ export function ProductImage({
         loading={priority ? 'eager' : 'lazy'}
         fetchPriority={priority ? 'high' : undefined}
         decoding="async"
+        onLoad={onSettled}
+        onError={onSettled}
         className={`bg-surface-sunken object-cover ${className}`}
       />
     </picture>

@@ -72,6 +72,56 @@ describe('bag page', () => {
     expect(calls[1]).toBe(`DELETE /api/v1/store/cart/items/${line.id}`);
   });
 
+  it('offers a removed line back', async () => {
+    const calls = api(cart([line]), cart([]), cart([line]));
+    show();
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove Dhaka Tee' }));
+    const undo = await screen.findByRole('button', { name: 'Undo' });
+    // The button that was pressed is gone, so the keyboard continues here.
+    expect(document.activeElement).toBe(undo);
+    await userEvent.click(undo);
+    expect(await screen.findByRole('button', { name: 'Remove Dhaka Tee' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+    expect(calls[2]).toBe(
+      `POST /api/v1/store/cart/items {"variantId":"${line.variantId}","quantity":2}`,
+    );
+  });
+
+  it('keeps the line when removing it fails', async () => {
+    api(cart([line]), null);
+    show();
+    const remove = await screen.findByRole('button', { name: 'Remove Dhaka Tee' });
+    await userEvent.click(remove);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Could not update/);
+    expect(remove.closest('li')?.hasAttribute('data-leaving')).toBe(false);
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+  });
+
+  it('shows quick presses at once and sends only the last number after the first', async () => {
+    const at = (quantity: number) => cart([{ ...line, quantity }]);
+    const sent: number[] = [];
+    const waiting: (() => void)[] = [];
+    vi.stubGlobal('fetch', (_url: string, init: RequestInit) => {
+      if (init.method === 'GET') return Promise.resolve(new Response(JSON.stringify(at(2))));
+      const { quantity } = JSON.parse(init.body as string) as { quantity: number };
+      sent.push(quantity);
+      return new Promise((resolve) =>
+        waiting.push(() => resolve(new Response(JSON.stringify(at(quantity))))),
+      );
+    });
+    show();
+    // The bag of the test before may be on screen until this one has loaded.
+    await screen.findByText('2');
+    const more = await screen.findByRole('button', { name: 'One more Dhaka Tee' });
+    for (let i = 0; i < 4; i++) await userEvent.click(more);
+    expect(screen.getByText('6')).toBeTruthy();
+    expect(sent).toEqual([3]);
+    waiting.shift()!();
+    await vi.waitFor(() => expect(sent).toEqual([3, 6]));
+    waiting.shift()!();
+    expect(await screen.findByText('6')).toBeTruthy();
+  });
+
   it('offers only removal for a line that is gone', async () => {
     api(cart([{ ...line, status: 'unavailable', productSlug: null, lineTotal: null }]));
     show();

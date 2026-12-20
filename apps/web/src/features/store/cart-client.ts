@@ -3,15 +3,23 @@ import { useSyncExternalStore } from 'react';
 
 /**
  * The shopper's cart, called from the browser so the cart cookie stays same-origin. The last
- * known item count is shared with the header badge.
+ * answer is shared by the header badge, the drawer and the bag page.
  */
-let count = 0;
+
+/** `undefined` until the first answer, `null` when it could not be loaded. */
+export type LoadedCart = Cart | null | undefined;
+
+let cart: LoadedCart;
+let drawerOpen = false;
 const listeners = new Set<() => void>();
 
-function publish(cart: Cart): Cart {
-  count = cart.itemCount;
+function notify(): void {
   for (const listener of listeners) listener();
-  return cart;
+}
+
+function publish(next: LoadedCart): void {
+  cart = next;
+  notify();
 }
 
 function subscribe(listener: () => void) {
@@ -19,12 +27,30 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-export function useBagCount(): number {
-  return useSyncExternalStore(
+export const useCart = (): LoadedCart =>
+  useSyncExternalStore(
     subscribe,
-    () => count,
+    () => cart,
+    () => undefined,
+  );
+
+export const useBagCount = (): number =>
+  useSyncExternalStore(
+    subscribe,
+    () => cart?.itemCount ?? 0,
     () => 0,
   );
+
+export const useBagOpen = (): boolean =>
+  useSyncExternalStore(
+    subscribe,
+    () => drawerOpen,
+    () => false,
+  );
+
+export function setBagOpen(open: boolean): void {
+  drawerOpen = open;
+  notify();
 }
 
 /** `null` when the request fails; the caller says so in words. */
@@ -36,15 +62,51 @@ async function send(path: string, method: string, body?: unknown): Promise<Cart 
         ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
         : {}),
     });
-    return res.ok ? publish((await res.json()) as Cart) : null;
+    return res.ok ? ((await res.json()) as Cart) : null;
   } catch {
     return null;
   }
 }
 
-export const fetchCart = () => send('', 'GET');
+/** Changes run one after another, so each answer is newer than the one before it. */
+let queue: Promise<unknown> = Promise.resolve();
+let changes = 0;
+
+/** `shown` holds the answer back until an animation that depends on the old cart has ended. */
+function change(path: string, method: string, body?: unknown, shown?: Promise<void>) {
+  changes += 1;
+  const run = queue.then(async () => {
+    const next = await send(path, method, body);
+    await shown;
+    if (next) publish(next);
+    return next;
+  });
+  queue = run;
+  return run;
+}
+
+let loading: Promise<Cart | null> | null = null;
+
+async function load(): Promise<Cart | null> {
+  await queue;
+  const at = changes;
+  const next = await send('', 'GET');
+  // A change made meanwhile has the newer answer. A failed refresh keeps what is on screen.
+  if (changes === at || cart === undefined) publish(next ?? cart ?? null);
+  return next;
+}
+
+/** Callers that ask at the same time share one request. */
+export function fetchCart(): Promise<Cart | null> {
+  loading ??= load().finally(() => {
+    loading = null;
+  });
+  return loading;
+}
+
 export const addCartItem = (variantId: string, quantity = 1) =>
-  send('/items', 'POST', { variantId, quantity });
+  change('/items', 'POST', { variantId, quantity });
 export const setCartQuantity = (itemId: string, quantity: number) =>
-  send(`/items/${itemId}`, 'PATCH', { quantity });
-export const removeCartItem = (itemId: string) => send(`/items/${itemId}`, 'DELETE');
+  change(`/items/${itemId}`, 'PATCH', { quantity });
+export const removeCartItem = (itemId: string, shown?: Promise<void>) =>
+  change(`/items/${itemId}`, 'DELETE', undefined, shown);

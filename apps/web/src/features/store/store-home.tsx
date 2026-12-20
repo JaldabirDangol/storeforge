@@ -64,7 +64,7 @@ export function StoreHome({ storeName, home }: { storeName: string; home: HomeDa
               <Link
                 to="/c/$slug"
                 params={{ slug: first.slug }}
-                className="inline-flex px-xl py-md rounded-sm bg-light-surface-container-lowest text-light-primary font-label text-label-lg no-underline"
+                className="press inline-flex px-xl py-md rounded-sm bg-light-surface-container-lowest text-light-primary font-label text-label-lg no-underline"
               >
                 Shop {first.name}
               </Link>
@@ -82,17 +82,21 @@ export function StoreHome({ storeName, home }: { storeName: string; home: HomeDa
                 <Link
                   to="/c/$slug"
                   params={{ slug: c.slug }}
-                  className="flex h-full flex-col bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary text-light-on-surface no-underline"
+                  className="store-card flex h-full flex-col bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface no-underline"
                 >
-                  <ProductImage
-                    image={c.image}
-                    alt=""
-                    sizes="(min-width: 1024px) 320px, 50vw"
-                    className="aspect-[4/3] w-full"
-                  />
+                  <span className="block overflow-hidden">
+                    <ProductImage
+                      image={c.image}
+                      alt=""
+                      sizes="(min-width: 1024px) 320px, 50vw"
+                      className="aspect-[4/3] w-full"
+                    />
+                  </span>
                   <span className="flex items-center justify-between gap-sm p-md font-title text-title-md">
                     {c.name}
-                    <span aria-hidden="true">→</span>
+                    <span aria-hidden="true" className="store-arrow">
+                      →
+                    </span>
                   </span>
                 </Link>
               </li>
@@ -134,7 +138,7 @@ export function StoreHome({ storeName, home }: { storeName: string; home: HomeDa
             <Link
               to="/c/$slug"
               params={{ slug: home.featured.category.slug }}
-              className="font-label text-label-lg text-light-primary"
+              className="ease-state font-label text-label-lg text-light-primary hover:text-light-secondary"
             >
               See all
             </Link>

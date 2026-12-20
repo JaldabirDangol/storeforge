@@ -6,7 +6,7 @@ import { NavSearch } from './nav-search';
 import { adminNav, adminSecondaryNav, allAdminNav, filterNav, type AdminNavItem } from './nav';
 
 const linkClass = cn(
-  'flex h-[34px] items-center gap-2.5 rounded-md px-2.5 font-medium text-text-secondary no-underline',
+  'press flex h-[34px] items-center gap-2.5 rounded-md px-2.5 font-medium text-text-secondary no-underline',
   'hover:bg-surface hover:text-text-primary pointer-coarse:h-11 [&>svg]:shrink-0 [&>svg]:text-text-muted',
 );
 const activeClass = 'bg-accent-subtle text-text-primary hover:bg-accent-subtle [&>svg]:text-accent';

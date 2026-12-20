@@ -56,7 +56,7 @@ export function Switch({
         disabled={disabled || saving}
         onClick={toggle}
         className={cn(
-          'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-transparent transition-colors duration-150 ease-out',
+          'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-transparent ease-state',
           'disabled:cursor-not-allowed disabled:opacity-50 aria-busy:cursor-progress',
           'after:absolute after:-inset-2 after:content-[""]',
           on ? 'bg-accent' : 'bg-border-strong',
@@ -65,7 +65,7 @@ export function Switch({
         <span
           aria-hidden="true"
           className={cn(
-            'size-4 rounded-full bg-surface transition-transform duration-150 ease-out',
+            'size-4 rounded-full bg-surface transition-transform duration-(--motion-duration-press) ease-in-out',
             on ? 'translate-x-4' : 'translate-x-0.5',
           )}
         />

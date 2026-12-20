@@ -1,0 +1,424 @@
+/*
+ * How the storefront moves and answers. Imported after home.css, whose generated rules are not in
+ * a cascade layer and would win over Tailwind utilities. Timings are the tokens in packages/ui
+ * (docs/design/tokens.md, "Motion"); under reduced motion those become short fades.
+ */
+
+/* ---- Moving between pages ---------------------------------------------------------------- */
+
+.store-header {
+  view-transition-name: store-header;
+}
+::view-transition {
+  /* The new page can be used while the old one is still fading. */
+  pointer-events: none;
+}
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--motion-duration-menu);
+  animation-timing-function: var(--motion-ease-in-out);
+}
+/* The header is the same on both pages: it stays, it does not fade. */
+::view-transition-old(store-header) {
+  display: none;
+}
+::view-transition-new(store-header) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+.store-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  height: 2px;
+  background: var(--store-rust);
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+  transition:
+    opacity var(--motion-duration-menu) var(--motion-ease-in),
+    transform 0s var(--motion-duration-menu);
+}
+/* Starts after 150 ms and slows down as it goes: it shows work, not a measured amount of it. */
+.store-progress[data-busy] {
+  opacity: 1;
+  transform: scaleX(0.9);
+  transition:
+    opacity var(--motion-duration-press) 150ms,
+    transform 6s 150ms cubic-bezier(0.1, 0.7, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .store-progress[data-busy] {
+    transform: none;
+    transition-duration: 100ms, 0s;
+  }
+}
+
+/* ---- Header ------------------------------------------------------------------------------ */
+
+/* The search bar is uncovered from right to left. Clipped, not moved off the page. */
+.store-search {
+  width: min(24rem, 100%);
+  visibility: hidden;
+  clip-path: inset(0 0 0 100%);
+  transition:
+    clip-path var(--motion-duration-sheet-exit) var(--motion-ease-in),
+    visibility 0s var(--motion-duration-sheet-exit);
+}
+.store-search[data-open] {
+  visibility: visible;
+  clip-path: inset(0);
+  transition: clip-path var(--motion-duration-sheet) var(--motion-ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .store-search {
+    clip-path: none;
+    opacity: 0;
+    transition:
+      opacity var(--motion-duration-press),
+      visibility 0s var(--motion-duration-press);
+  }
+  .store-search[data-open] {
+    clip-path: none;
+    opacity: 1;
+    transition: opacity var(--motion-duration-press);
+  }
+}
+
+/* A soft edge once the page has moved under the header. Its size never changes. */
+@supports (animation-timeline: scroll()) {
+  .store-header::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    box-shadow: 0 4px 16px rgb(4 21 52 / 0.08);
+    pointer-events: none;
+    animation: store-appear linear both;
+    animation-timeline: scroll();
+    animation-range: 0 96px;
+  }
+}
+
+.store-nav a {
+  position: relative;
+  text-decoration: none;
+  transition: color var(--motion-duration-press) var(--motion-ease-in-out);
+}
+.store-nav a::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--store-rust);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--motion-duration-menu) var(--motion-ease-out);
+}
+.store-nav a[aria-current]::after {
+  transform: none;
+}
+/* Glides from the old entry to the new one during the page transition. */
+.store-header .store-nav a[aria-current]::after {
+  view-transition-name: store-nav-mark;
+}
+main .store-nav a[aria-current]::after {
+  view-transition-name: store-tab-mark;
+}
+.store-nav {
+  scrollbar-width: none;
+}
+
+/* ---- Focus, fields and choices ------------------------------------------------------------ */
+
+.stitch :is(a, button, summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--store-ink);
+  outline-offset: 2px;
+}
+.stitch .bg-light-primary :is(a, button):focus-visible {
+  outline-color: #fff;
+}
+
+.stitch :is(input, select, textarea) {
+  transition:
+    border-color var(--motion-duration-press) var(--motion-ease-in-out),
+    background-color var(--motion-duration-press) var(--motion-ease-in-out),
+    box-shadow var(--motion-duration-press) var(--motion-ease-in-out);
+}
+.stitch :is(input:not([type='checkbox'], [type='radio']), select, textarea):hover {
+  border-color: #75767f;
+}
+.stitch :is(input:not([type='checkbox'], [type='radio']), select, textarea):focus {
+  border-color: var(--store-ink);
+  box-shadow: 0 0 0 1px var(--store-ink);
+  outline: none;
+}
+.stitch input:user-invalid {
+  border-color: var(--danger);
+}
+.stitch input[type='checkbox'] {
+  color: var(--store-ink);
+  cursor: pointer;
+}
+.stitch label:hover > input[type='checkbox']:not(:checked) {
+  border-color: var(--store-ink);
+}
+.stitch input[type='checkbox']:checked {
+  animation: store-check var(--motion-duration-press) var(--motion-ease-out);
+}
+@keyframes store-check {
+  from {
+    background-size: 40% 40%;
+  }
+}
+
+/* A picked size, colour or picture. The ring is a shadow, so nothing changes size. */
+.store-choice {
+  transition:
+    box-shadow var(--motion-duration-press) var(--motion-ease-out),
+    border-color var(--motion-duration-press) var(--motion-ease-out),
+    background-color var(--motion-duration-press) var(--motion-ease-out),
+    color var(--motion-duration-press) var(--motion-ease-out),
+    opacity var(--motion-duration-press) var(--motion-ease-out);
+}
+button.store-choice:hover {
+  border-color: var(--store-ink);
+}
+button.store-choice:is([aria-pressed='true'], [aria-current]) {
+  border-color: var(--store-ink);
+  box-shadow: inset 0 0 0 1px var(--store-ink);
+}
+button.store-choice.is-swatch[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px var(--store-ink);
+}
+/* Over the picture, which would cover an inset shadow. */
+.store-choice.is-picture::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 2px var(--store-ink);
+  opacity: 0;
+  transition: opacity var(--motion-duration-press) var(--motion-ease-out);
+}
+.store-choice.is-picture[aria-current]::after {
+  opacity: 1;
+}
+/* Sold out is also said in words; the line makes it plain at a glance. */
+.store-choice.is-out::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 0.5px),
+    var(--border) calc(50% - 0.5px) calc(50% + 0.5px),
+    transparent calc(50% + 0.5px)
+  );
+  pointer-events: none;
+}
+
+/* The native select, with a list that opens like the other menus where the browser allows it. */
+@supports (appearance: base-select) {
+  @media (hover: hover) and (pointer: fine) {
+    .stitch select,
+    .stitch select::picker(select) {
+      appearance: base-select;
+    }
+    .stitch select::picker-icon {
+      display: none;
+    }
+    .stitch select::picker(select) {
+      margin-top: 4px;
+      padding: 4px;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      background: #fff;
+      box-shadow: var(--elevation-popover);
+      opacity: 0;
+      transform: translateY(calc(-4px * var(--motion-distance)));
+      transition:
+        opacity var(--motion-duration-menu-exit) var(--motion-ease-in),
+        transform var(--motion-duration-menu-exit) var(--motion-ease-in),
+        overlay var(--motion-duration-menu-exit) allow-discrete,
+        display var(--motion-duration-menu-exit) allow-discrete;
+    }
+    .stitch select:open::picker(select) {
+      opacity: 1;
+      transform: none;
+      transition-duration: var(--motion-duration-menu);
+      transition-timing-function: var(--motion-ease-out);
+    }
+    @starting-style {
+      .stitch select:open::picker(select) {
+        opacity: 0;
+        transform: translateY(calc(-4px * var(--motion-distance)));
+      }
+    }
+    .stitch option {
+      padding: 8px 12px;
+      border-radius: 2px;
+      transition: background-color var(--motion-duration-press);
+    }
+    .stitch option:is(:hover, :focus-visible) {
+      background: #edeef0;
+      outline: none;
+    }
+  }
+}
+
+/* ---- Product cards ------------------------------------------------------------------------ */
+
+.store-card {
+  transition: border-color var(--motion-duration-menu) var(--motion-ease-out);
+}
+.store-card img {
+  transition: transform var(--motion-duration-visual) var(--motion-ease-out);
+}
+@media (hover: hover) {
+  .store-card:hover {
+    border-color: var(--store-ink);
+  }
+  .store-card:hover img {
+    transform: scale(calc(1 + 0.03 * var(--motion-distance)));
+  }
+  .store-card .store-arrow {
+    transition: transform var(--motion-duration-menu) var(--motion-ease-out);
+  }
+  .store-card:hover .store-arrow {
+    transform: translateX(calc(4px * var(--motion-distance)));
+  }
+}
+.store-card :focus-visible {
+  z-index: 1;
+}
+/* Fingers need more room than a pointer. */
+@media (pointer: coarse) {
+  .stitch .store-icon-button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Played on the press that saved it, not when a page with saved products opens. */
+.store-pop {
+  animation: store-pop var(--motion-duration-sheet) var(--motion-ease-out);
+}
+@keyframes store-pop {
+  40% {
+    transform: scale(calc(1 + 0.22 * var(--motion-distance)));
+  }
+}
+
+/* A tick that draws itself. The path needs pathLength="1". */
+.store-draw {
+  stroke-dasharray: 1;
+  animation: store-draw var(--motion-duration-sheet) var(--motion-ease-in-out);
+}
+@keyframes store-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* ---- Product page ------------------------------------------------------------------------- */
+
+/* The next picture fades in over the last one, which leaves only once it is covered. */
+.store-shot {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0s var(--motion-duration-visual);
+}
+.store-shot[data-shown] {
+  z-index: 1;
+  opacity: 1;
+  transition: opacity var(--motion-duration-visual) var(--motion-ease-in-out);
+}
+
+.store-zoom {
+  touch-action: pan-y pinch-zoom;
+}
+.store-zoom .store-shots {
+  position: absolute;
+  inset: 0;
+  transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%);
+  transition: transform var(--motion-duration-sheet) var(--motion-ease-out);
+}
+.store-zoom[data-zoomed] {
+  cursor: zoom-out;
+  touch-action: none;
+}
+.store-zoom[data-zoomed] .store-shots {
+  transform: scale(2.2);
+}
+@media (hover: hover) {
+  .store-zoom:not([data-zoomed]) {
+    cursor: zoom-in;
+  }
+}
+
+.store-fold summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+}
+.store-fold summary::-webkit-details-marker {
+  display: none;
+}
+.store-fold summary svg {
+  flex-shrink: 0;
+  transition: transform var(--motion-duration-menu) var(--motion-ease-out);
+}
+.store-fold[open] summary svg {
+  transform: rotate(180deg);
+}
+@supports (interpolate-size: allow-keywords) {
+  .store-fold {
+    interpolate-size: allow-keywords;
+  }
+  .store-fold::details-content {
+    height: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      height var(--motion-duration-sheet) var(--motion-ease-out),
+      opacity var(--motion-duration-menu) var(--motion-ease-in-out),
+      content-visibility var(--motion-duration-sheet) allow-discrete;
+  }
+  .store-fold[open]::details-content {
+    height: auto;
+    opacity: 1;
+  }
+}
+
+/* ---- Waiting ------------------------------------------------------------------------------ */
+
+/* Old results stay readable while the new ones load; a quick answer never dims them. */
+.store-settling {
+  transition: opacity var(--motion-duration-menu) var(--motion-ease-in-out);
+}
+.store-settling.is-waiting {
+  opacity: 0.45;
+  transition-delay: 120ms;
+}
+
+.store-late {
+  animation: store-appear var(--motion-duration-menu) 150ms both;
+}
+@keyframes store-appear {
+  from {
+    opacity: 0;
+  }
+}

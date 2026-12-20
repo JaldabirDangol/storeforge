@@ -73,6 +73,29 @@ describe('Dialog', () => {
   });
 });
 
+describe('Dialog leaving', () => {
+  it('is closed at once but keeps its content until the exit animation ends', async () => {
+    let finish: () => void = () => undefined;
+    const finished = new Promise<void>((resolve) => (finish = resolve));
+    const proto = HTMLElement.prototype as unknown as { getAnimations?: () => unknown[] };
+    proto.getAnimations = () => [{ finished }];
+    try {
+      render(<DialogHarness />);
+      const trigger = screen.getByRole('button', { name: 'Edit name' });
+      await userEvent.click(trigger);
+      const dialog = screen.getByRole('dialog');
+      cancel(dialog);
+      expect(dialog.hasAttribute('open')).toBe(false);
+      expect(document.activeElement).toBe(trigger);
+      expect(dialog.textContent).toContain('Edit store name');
+      await act(async () => finish());
+      expect(dialog.textContent).toBe('');
+    } finally {
+      delete proto.getAnimations;
+    }
+  });
+});
+
 function ConfirmHarness({ onConfirm }: { onConfirm: () => Promise<void> }) {
   const [open, setOpen] = useState(true);
   return (

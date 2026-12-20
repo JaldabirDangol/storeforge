@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { cn } from '../lib/cn.js';
+import { leave } from '../lib/motion.js';
 import { CloseIcon, StatusIcon } from './icons.js';
 
 export type ToastTone = 'success' | 'error' | 'info';
@@ -120,17 +121,23 @@ function Toast({
   paused: boolean;
   onDismiss: (id: number) => void;
 }) {
+  const box = useRef<HTMLDivElement>(null);
+  const dismiss = useCallback(
+    () => leave(box.current, () => onDismiss(toast.id)),
+    [onDismiss, toast.id],
+  );
   const duration =
     toast.tone === 'error' ? null : toast.action ? TOAST_ACTION_DURATION_MS : TOAST_DURATION_MS;
 
   useEffect(() => {
     if (duration === null || paused) return;
-    const timer = setTimeout(() => onDismiss(toast.id), duration);
+    const timer = setTimeout(dismiss, duration);
     return () => clearTimeout(timer);
-  }, [duration, paused, onDismiss, toast.id]);
+  }, [duration, paused, dismiss]);
 
   return (
     <div
+      ref={box}
       data-tone={toast.tone}
       className={cn(
         'pointer-events-auto flex w-full max-w-90 items-start gap-3 rounded-lg border border-border bg-surface-raised p-3 shadow-popover',
@@ -149,9 +156,9 @@ function Toast({
           type="button"
           onClick={() => {
             toast.action?.onClick();
-            onDismiss(toast.id);
+            dismiss();
           }}
-          className="-my-1 h-8 shrink-0 rounded-md px-2 font-medium text-accent hover:bg-surface-sunken pointer-coarse:h-11"
+          className="-my-1 h-8 shrink-0 rounded-md px-2 font-medium text-accent press hover:bg-surface-sunken pointer-coarse:h-11"
         >
           {toast.action.label}
         </button>
@@ -159,8 +166,8 @@ function Toast({
       <button
         type="button"
         aria-label="Dismiss notification"
-        onClick={() => onDismiss(toast.id)}
-        className="-my-1 -mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-md text-text-secondary hover:bg-surface-sunken pointer-coarse:size-11"
+        onClick={dismiss}
+        className="-my-1 -mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-md text-text-secondary press hover:bg-surface-sunken pointer-coarse:size-11"
       >
         <CloseIcon />
       </button>

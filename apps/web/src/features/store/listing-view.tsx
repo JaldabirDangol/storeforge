@@ -3,12 +3,26 @@
  * which appends in place when the browser runs JavaScript.
  */
 import type { PageInfo, StoreListingCard } from '@storeforge/contracts';
-import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { Spinner } from '@storeforge/ui';
+import { Link, useRouterState } from '@tanstack/react-router';
+import { useState, type ReactNode } from 'react';
 import { SORTS, parseListingSearch, type ListingSearch } from './listing';
 import { ListingCard } from './listing-card';
 
 export type OnSearchChange = (next: ListingSearch) => void;
+
+/** The results on screen, dimmed while the next ones are on their way. */
+export function Results({ children }: { children: ReactNode }) {
+  const loading = useRouterState({ select: (s) => s.isLoading });
+  return (
+    <div
+      aria-busy={loading || undefined}
+      className={`store-settling flex flex-col gap-xl ${loading ? 'is-waiting' : ''}`}
+    >
+      {children}
+    </div>
+  );
+}
 
 export function SortSelect({
   search,
@@ -25,7 +39,14 @@ export function SortSelect({
       <select
         value={search.sort ?? '-publishedAt'}
         onChange={(e) =>
-          onChange(parseListingSearch({ ...search, sort: e.target.value, cursor: undefined }))
+          onChange(
+            parseListingSearch({
+              ...search,
+              sort: e.target.value,
+              cursor: undefined,
+              page: undefined,
+            }),
+          )
         }
         className="bg-light-surface-container-lowest border border-light-outline-variant rounded-sm py-xs pl-md font-label text-label-md text-light-on-surface cursor-pointer"
       >
@@ -92,12 +113,13 @@ export function PagedGrid({
               e.preventDefault();
               if (state !== 'loading') void load(nextCursor);
             }}
-            className="inline-flex px-xl py-sm rounded-sm border border-light-outline-variant hover:border-light-primary font-label text-label-lg text-light-on-surface no-underline"
+            className="press inline-flex items-center gap-sm px-xl py-sm rounded-sm border border-light-outline-variant hover:border-light-primary font-label text-label-lg text-light-on-surface no-underline"
           >
+            {state === 'loading' ? <Spinner /> : null}
             {state === 'loading' ? 'Loading' : 'Load more'}
           </a>
           {state === 'failed' ? (
-            <p role="alert" className="font-body text-body-md text-light-error">
+            <p role="alert" className="animate-enter font-body text-body-md text-light-error">
               Could not load more products. Try again.
             </p>
           ) : null}

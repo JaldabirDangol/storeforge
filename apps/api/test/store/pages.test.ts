@@ -327,6 +327,25 @@ describe('search and sitemap', () => {
     expect(winter.facets.onSale).toBe(false);
   });
 
+  it('filters search results, with facets over everything the words match', async () => {
+    const page = await body('/search?q=shawl&sort=title');
+    // The unpublished category is not offered; subcategory products count for their parent.
+    expect(page.facets.categories).toEqual([{ slug: shawls.slug, name: 'Shawls', count: 3 }]);
+    expect(page.facets.onSale).toBe(true);
+    const found = async (filter: string) =>
+      titles((await body(`/search?q=shawl&sort=title&${filter}`)).data);
+    expect(await found('onSale=true')).toEqual(['Dhaka Tee']);
+    expect(await found(`category=${shawls.slug}`)).toEqual([
+      'Cotton Shawl',
+      'Dhaka Tee',
+      'Silk Shawl',
+    ]);
+    expect(await found('inStock=true')).toContain('Cotton Shawl');
+    expect(await found('inStock=true')).not.toContain('Secret Category Shawl');
+    expect((await body('/search?q=shawl&onSale=true')).facets).toEqual(page.facets);
+    expect((await body('/search')).facets.categories).toEqual([]);
+  });
+
   it('numbers the pages of a category', async () => {
     const all = titles((await body(`/categories/${shawls.slug}?sort=title`)).data);
     const second = await body(`/categories/${shawls.slug}?sort=title&limit=1&page=2`);

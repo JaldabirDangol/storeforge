@@ -78,7 +78,7 @@ function base(s: ListingSearch): URLSearchParams {
 }
 
 export function searchQuery(s: ListingSearch): string {
-  const p = base(s);
+  const p = new URLSearchParams(categoryQuery(s));
   if (s.q) p.set('q', s.q);
   return p.toString();
 }

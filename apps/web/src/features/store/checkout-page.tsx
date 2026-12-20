@@ -1,10 +1,21 @@
 import type { CheckoutQuote, CheckoutRequest } from '@storeforge/contracts';
-import { Button, Input, Money, RadioGroup, Select, formatMoney } from '@storeforge/ui';
+import {
+  Button,
+  Input,
+  Money,
+  RadioGroup,
+  Select,
+  Skeleton,
+  Swap,
+  buttonVariants,
+  formatMoney,
+} from '@storeforge/ui';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { fetchCart } from './cart-client';
 import { NEPAL_PROVINCES } from './checkout-constants';
 import { fetchQuote, placeOrder } from './checkout-client';
+import { FormSkeleton } from './loading';
 
 const EMPTY = {
   email: '',
@@ -92,7 +103,7 @@ export function CheckoutPage() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!quote) return;
+    if (!quote || busy) return;
     if (!rateId) {
       setError('Enter your province and district, then choose a delivery option.');
       return;
@@ -132,19 +143,41 @@ export function CheckoutPage() {
   };
 
   // Full height while loading, so the footer does not jump when the form arrives.
-  if (quote === undefined) return <p className="min-h-screen">Loading checkout…</p>;
-  if (quote === null) return <p>Checkout could not be loaded. Reload the page to try again.</p>;
+  if (quote === undefined) {
+    return (
+      <div className="mx-auto min-h-screen max-w-2xl">
+        <FormSkeleton label="Loading checkout…" fields={6} />
+      </div>
+    );
+  }
+  if (quote === null) {
+    return (
+      <div className="mx-auto flex max-w-2xl animate-enter flex-col items-start gap-3">
+        <p role="alert">Checkout could not be loaded. {error}</p>
+        <Button loading={quoting} onClick={refresh}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
   if (!quote.readyForCheckout) {
     return (
-      <p>
-        {quote.lines.length === 0 ? 'Your bag is empty.' : 'Some items in your bag need attention.'}{' '}
-        <Link to="/cart">Go to your bag</Link>
-        {error ? <span className="block">{error}</span> : null}
-      </p>
+      <div className="mx-auto flex max-w-2xl animate-enter flex-col items-start gap-4">
+        <p>
+          {quote.lines.length === 0
+            ? 'Your bag is empty.'
+            : 'Some items in your bag need attention.'}
+          {error ? <span className="block">{error}</span> : null}
+        </p>
+        <Link to="/cart" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
+          Go to your bag
+        </Link>
+      </div>
     );
   }
 
   const addressKnown = Boolean(form.province && district.trim());
+  const settling = `store-settling ${quoting ? 'is-waiting' : ''}`;
   return (
     <form
       onSubmit={(e) => void submit(e)}
@@ -193,6 +226,7 @@ export function CheckoutPage() {
       {quote.deliveryOptions.length > 0 ? (
         <RadioGroup
           legend="Delivery method"
+          className="animate-enter"
           name="rate"
           appearance="rows"
           value={rateId}
@@ -203,6 +237,12 @@ export function CheckoutPage() {
             description: o.zoneName,
           }))}
         />
+      ) : addressKnown && quoting ? (
+        <div role="status" className="store-late flex flex-col gap-2">
+          <span className="sr-only">Looking up delivery options…</span>
+          <Skeleton className="w-32" />
+          <Skeleton className="h-16 w-full" />
+        </div>
       ) : (
         <p>
           {addressKnown
@@ -237,11 +277,20 @@ export function CheckoutPage() {
             value={typedCode}
             onChange={(e) => setTypedCode(e.target.value)}
           />
-          <Button onClick={() => setCode(typedCode.trim())}>Apply</Button>
+          <Button
+            loading={quoting && code !== (quote.discount?.code ?? '') && !quote.discountError}
+            onClick={() => setCode(typedCode.trim())}
+          >
+            Apply
+          </Button>
         </div>
         {quote.discountError ? (
-          <p role="status">
+          <p role="status" className="animate-enter text-base text-danger">
             {DISCOUNT_REASONS[quote.discountError] ?? 'That code cannot be used.'}
+          </p>
+        ) : quote.discount ? (
+          <p role="status" className="animate-enter text-base text-success">
+            Code {quote.discount.code} is applied.
           </p>
         ) : null}
       </section>
@@ -264,7 +313,7 @@ export function CheckoutPage() {
           <Money value={quote.subtotal} />
         </p>
         {quote.discount ? (
-          <p className="flex justify-between">
+          <p className="flex animate-enter justify-between">
             <span>Discount {quote.discount.code}</span>
             <span>
               −<Money value={quote.discount.amount} />
@@ -274,16 +323,26 @@ export function CheckoutPage() {
         {quote.delivery ? (
           <p className="flex justify-between">
             <span>Delivery</span>
-            <Money value={quote.delivery} />
+            <Swap value={quote.delivery.amount} className={settling}>
+              <Money value={quote.delivery} />
+            </Swap>
           </p>
         ) : null}
         <p className="flex justify-between text-lg font-semibold">
           <span>Total</span>
-          <Money value={quote.total} />
+          <Swap value={quote.total.amount} className={settling}>
+            <Money value={quote.total} />
+          </Swap>
         </p>
       </section>
 
-      <p role="alert">{error}</p>
+      <p role="alert" className="text-danger empty:hidden">
+        {error ? (
+          <span key={error} className="block animate-enter">
+            {error}
+          </span>
+        ) : null}
+      </p>
       <Button type="submit" variant="primary" size="lg" loading={busy || quoting}>
         Place order
       </Button>

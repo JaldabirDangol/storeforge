@@ -54,7 +54,7 @@ export function AccountMenu({
       <DropdownMenuTrigger
         aria-label={collapsed ? `Account: ${name}` : undefined}
         className={cn(
-          'flex w-full min-w-0 items-center gap-2.5 rounded-md p-1.5 text-left text-sm hover:bg-surface',
+          'press flex w-full min-w-0 items-center gap-2.5 rounded-md p-1.5 text-left text-sm hover:bg-surface',
           collapsed && 'justify-center',
         )}
       >

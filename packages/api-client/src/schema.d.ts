@@ -2282,6 +2282,23 @@ export interface components {
     StoreSearchPage: {
       q: string;
       total: number;
+      facets: {
+        categories: {
+          slug: components['schemas']['Slug'];
+          name: string;
+          count: number;
+        }[];
+        onSale: boolean;
+        brands: string[];
+        options: {
+          name: string;
+          values: string[];
+        }[];
+        price: {
+          min: components['schemas']['Price'];
+          max: components['schemas']['Price'];
+        } | null;
+      };
       data: components['schemas']['StoreListingCard'][];
       page: components['schemas']['PageInfo'];
     };
@@ -7253,6 +7270,14 @@ export interface operations {
           | '-title'
           | 'rating'
           | '-rating';
+        page?: number;
+        minPrice?: number;
+        maxPrice?: number;
+        inStock?: 'true' | 'false';
+        onSale?: 'true' | 'false';
+        category?: components['schemas']['Slug'] | components['schemas']['Slug'][];
+        brand?: string | string[];
+        option?: string | string[];
         q?: string;
       };
       header?: never;

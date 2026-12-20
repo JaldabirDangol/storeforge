@@ -20,7 +20,7 @@ export function PopoverContent({
         align={align}
         className={cn(
           'z-30 w-72 rounded-lg border border-border bg-surface-raised p-3 text-text-primary shadow-popover',
-          'data-[state=open]:animate-pop-in',
+          'data-[state=open]:animate-pop-in data-[state=closed]:animate-pop-out',
           className,
         )}
         {...props}

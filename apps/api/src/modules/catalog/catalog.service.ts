@@ -25,6 +25,7 @@ import {
   publishedCardDetails,
   publishedFacets,
   publishedListing,
+  type FacetScope,
   publishedProduct,
   publishedProductSlugs,
   type ListingOptions,
@@ -168,9 +169,9 @@ export class CatalogService {
     return this.tenantDb.run({ tenantId }, (tx) => publishedCardDetails(tx, productIds));
   }
 
-  publishedFacets(tenantId: string, categoryIds: readonly string[]) {
-    const key = `facets:${[...categoryIds].sort().join()}`;
-    return this.cached(tenantId, key, (tx) => publishedFacets(tx, categoryIds));
+  publishedFacets(tenantId: string, scope: FacetScope) {
+    const key = `facets:${JSON.stringify(scope)}`;
+    return this.cached(tenantId, key, (tx) => publishedFacets(tx, scope));
   }
 
   /**

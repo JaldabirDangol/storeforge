@@ -1,9 +1,11 @@
 /** The products saved in this browser, with their price and stock as they are now. */
 import type { StoreProduct } from '@storeforge/contracts';
-import { formatMoney } from '@storeforge/ui';
+import { formatMoney, leave, useListMotion } from '@storeforge/ui';
 import { Link } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { CardsSkeleton } from './loading';
 import { ProductImage } from './product-image';
+import { UndoNotice } from './undo-notice';
 import { toggleWishlist, useWishlist } from './wishlist-client';
 
 /** `null` for a product the store no longer sells. */
@@ -14,17 +16,21 @@ async function load(slug: string): Promise<StoreProduct | null> {
   return (await res.json()) as StoreProduct;
 }
 
-function Item({ product }: { product: StoreProduct }) {
+function Item({ product, onRemove }: { product: StoreProduct; onRemove: () => void }) {
+  const card = useRef<HTMLElement>(null);
   const cheapest = product.variants.reduce((a, v) => (v.price.amount < a.price.amount ? v : a));
   const varies = product.variants.some((v) => v.price.amount !== cheapest.price.amount);
   return (
-    <article className="flex h-full flex-col bg-light-surface-container-lowest border border-light-outline-variant">
+    <article
+      ref={card}
+      className="store-card flex h-full flex-col bg-light-surface-container-lowest border border-light-outline-variant"
+    >
       <Link
         to="/p/$slug"
         params={{ slug: product.slug }}
         tabIndex={-1}
         aria-hidden="true"
-        className="block aspect-[3/4] w-full overflow-hidden bg-light-surface-container-low"
+        className="block aspect-square w-full overflow-hidden bg-light-surface-container-low"
       >
         <ProductImage
           image={product.images[0] ?? null}
@@ -39,7 +45,7 @@ function Item({ product }: { product: StoreProduct }) {
             <Link
               to="/p/$slug"
               params={{ slug: product.slug }}
-              className="text-light-on-surface no-underline hover:text-light-secondary"
+              className="ease-state text-light-on-surface no-underline hover:text-light-secondary"
             >
               {product.title}
             </Link>
@@ -55,8 +61,8 @@ function Item({ product }: { product: StoreProduct }) {
         <button
           type="button"
           aria-label={`Remove ${product.title} from wishlist`}
-          onClick={() => toggleWishlist(product.slug)}
-          className="mt-auto w-full py-sm rounded-sm border border-light-outline-variant hover:border-light-primary bg-light-surface-container-low font-label text-label-md cursor-pointer"
+          onClick={() => leave(card.current, onRemove)}
+          className="press mt-auto w-full min-h-11 py-sm rounded-sm border border-light-outline-variant hover:border-light-primary bg-light-surface-container-low font-label text-label-md cursor-pointer"
         >
           Remove
         </button>
@@ -69,10 +75,12 @@ export function WishlistView() {
   const slugs = useWishlist();
   const [loaded, setLoaded] = useState<ReadonlyMap<string, StoreProduct | null>>(new Map());
   const [failed, setFailed] = useState(false);
+  const [removed, setRemoved] = useState<StoreProduct | null>(null);
+  const list = useListMotion<HTMLUListElement>();
 
   useEffect(() => {
     const missing = slugs.filter((s) => !loaded.has(s));
-    if (missing.length === 0) return;
+    if (missing.length === 0 || failed) return;
     let stale = false;
     Promise.all(missing.map(async (s) => [s, await load(s)] as const)).then(
       (found) => !stale && setLoaded((m) => new Map([...m, ...found])),
@@ -81,7 +89,7 @@ export function WishlistView() {
     return () => {
       stale = true;
     };
-  }, [slugs, loaded]);
+  }, [slugs, loaded, failed]);
 
   const products = slugs.flatMap((s) => loaded.get(s) ?? []);
   const waiting = slugs.some((s) => !loaded.has(s));
@@ -94,26 +102,51 @@ export function WishlistView() {
           Saved in this browser only.
         </p>
       </div>
+      {removed ? (
+        <UndoNotice
+          name={removed.title}
+          onUndo={() => {
+            toggleWishlist(removed.slug);
+            setRemoved(null);
+          }}
+        />
+      ) : null}
       {failed ? (
-        <p role="alert" className="font-body text-body-md">
-          Your wishlist could not be loaded. Reload the page to try again.
-        </p>
+        <div role="alert" className="flex animate-enter flex-col items-start gap-md">
+          <p className="font-body text-body-md">
+            Your wishlist could not be loaded. Check your connection.
+          </p>
+          <button
+            type="button"
+            onClick={() => setFailed(false)}
+            className="press min-h-11 px-lg py-sm rounded-sm border border-light-outline-variant hover:border-light-primary font-label text-label-lg cursor-pointer"
+          >
+            Try again
+          </button>
+        </div>
       ) : waiting ? (
-        <p role="status" className="font-body text-body-md">
-          Loading your wishlist…
-        </p>
+        <CardsSkeleton label="Loading your wishlist…" cards={Math.min(slugs.length, 6)} />
       ) : products.length === 0 ? (
-        <p className="font-body text-body-md">
+        <p className="animate-enter font-body text-body-md">
           Nothing saved yet. Use the heart on a product to keep it here.{' '}
           <Link to="/" className="text-light-secondary underline">
             Continue shopping
           </Link>
         </p>
       ) : (
-        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-lg items-stretch">
+        <ul
+          ref={list}
+          className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-lg items-stretch"
+        >
           {products.map((product) => (
             <li key={product.slug}>
-              <Item product={product} />
+              <Item
+                product={product}
+                onRemove={() => {
+                  toggleWishlist(product.slug);
+                  setRemoved(product);
+                }}
+              />
             </li>
           ))}
         </ul>

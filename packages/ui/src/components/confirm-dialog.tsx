@@ -84,7 +84,7 @@ export function ConfirmDialog({
       }
     >
       {failed ? (
-        <p role="alert" className="text-base text-danger">
+        <p role="alert" className="animate-enter text-base text-danger">
           {errorMessage}
         </p>
       ) : null}

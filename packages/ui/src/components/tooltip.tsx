@@ -30,7 +30,7 @@ export function Tooltip({ content, children, side = 'top' }: TooltipProps) {
           sideOffset={6}
           className={cn(
             'z-30 max-w-60 rounded-sm bg-text-primary px-2 py-1 text-xs text-bg',
-            'data-[state=delayed-open]:animate-fade-in',
+            'data-[state=delayed-open]:animate-fade-in data-[state=closed]:animate-fade-out',
           )}
         >
           {content}

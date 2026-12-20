@@ -96,16 +96,19 @@
 
   --ease-*: initial;
   --ease-out: var(--motion-ease-out);
+  --ease-in: var(--motion-ease-in);
+  --ease-in-out: var(--motion-ease-in-out);
 
   /* Spinner: appears after 150 ms so quick actions never flash it. */
   --animate-spinner: sf-spin 800ms linear infinite, sf-appear 1ms linear 150ms forwards;
 
-  /* Overlays: only transform and opacity move; distance is 0 under reduced motion. */
+  /* Menus, popovers and toasts: only transform and opacity move; distance is 0 under reduced motion. */
   --animate-fade-in: sf-fade-in var(--motion-duration-menu) var(--motion-ease-out);
+  --animate-fade-out: sf-fade-out var(--motion-duration-menu-exit) var(--motion-ease-in) forwards;
   --animate-pop-in: sf-pop-in var(--motion-duration-menu) var(--motion-ease-out);
-  --animate-sheet-left: sf-sheet-left var(--motion-duration-sheet) var(--motion-ease-out);
-  --animate-sheet-right: sf-sheet-right var(--motion-duration-sheet) var(--motion-ease-out);
-  --animate-sheet-bottom: sf-sheet-bottom var(--motion-duration-sheet) var(--motion-ease-out);
+  --animate-pop-out: sf-pop-out var(--motion-duration-menu-exit) var(--motion-ease-in) forwards;
+  /* Content that appears because of something the person did: an error, a step, a result. */
+  --animate-enter: sf-enter var(--motion-duration-menu) var(--motion-ease-out);
   /* Skeletons pulse slowly; no shimmer gradient. Stopped with motion-reduce:animate-none. */
   --animate-pulse: sf-pulse 1.6s ease-in-out infinite;
 
@@ -121,22 +124,22 @@
         scale(calc(1 - 0.02 * var(--motion-distance)));
     }
   }
-  @keyframes sf-sheet-left {
-    from {
+  @keyframes sf-fade-out {
+    to {
       opacity: 0;
-      transform: translateX(calc(-100% * var(--motion-distance)));
     }
   }
-  @keyframes sf-sheet-right {
-    from {
+  @keyframes sf-pop-out {
+    to {
       opacity: 0;
-      transform: translateX(calc(100% * var(--motion-distance)));
+      transform: translateY(calc(4px * var(--motion-distance)))
+        scale(calc(1 - 0.02 * var(--motion-distance)));
     }
   }
-  @keyframes sf-sheet-bottom {
+  @keyframes sf-enter {
     from {
       opacity: 0;
-      transform: translateY(calc(100% * var(--motion-distance)));
+      transform: translateY(calc(-4px * var(--motion-distance)));
     }
   }
   @keyframes sf-pulse {
@@ -179,4 +182,108 @@
 
 @utility tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Feedback every clickable control shares: colours ease on hover, the control gives a little when
+ * pressed. Add it to anything that looks like a button.
+ */
+@utility press {
+  transition-property: scale, color, background-color, border-color, box-shadow, opacity;
+  transition-duration: var(--motion-duration-press);
+  transition-timing-function: var(--motion-ease-out);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+
+  &:active:not(:disabled, [aria-disabled='true']) {
+    scale: calc(1 - 0.02 * var(--motion-distance));
+  }
+}
+
+/* A control whose colours change with its state (fields, checkboxes, choices). */
+@utility ease-state {
+  transition-property: color, background-color, border-color, outline-color, box-shadow, opacity;
+  transition-duration: var(--motion-duration-press);
+  transition-timing-function: var(--motion-ease-in-out);
+}
+
+/* Set by leave() in lib/motion.ts just before an element is removed. */
+@layer base {
+  [data-leaving] {
+    pointer-events: none;
+    animation: sf-leave var(--motion-duration-menu-exit) var(--motion-ease-in) forwards !important;
+  }
+  @keyframes sf-leave {
+    to {
+      opacity: 0;
+      transform: translateX(calc(8px * var(--motion-distance)));
+    }
+  }
+}
+
+/*
+ * Dialogs and sheets. Transitions rather than keyframes, so closing half-way through opening
+ * turns round smoothly. `display` and `overlay` keep a closed dialog painted until it has left;
+ * `fixed` is needed because a closing dialog no longer matches :modal.
+ */
+@layer components {
+  .sf-dialog {
+    --from: translateY(calc(4px * var(--motion-distance)))
+      scale(calc(1 - 0.02 * var(--motion-distance)));
+    --enter: var(--motion-duration-menu);
+    --exit: var(--motion-duration-menu-exit);
+    position: fixed;
+    inset: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    opacity: 0;
+    transform: var(--from);
+    pointer-events: none;
+    transition:
+      opacity var(--exit) var(--motion-ease-in),
+      transform var(--exit) var(--motion-ease-in),
+      overlay var(--exit) allow-discrete,
+      display var(--exit) allow-discrete;
+  }
+  .sf-dialog[data-placement='left'] {
+    --from: translateX(calc(-100% * var(--motion-distance)));
+  }
+  .sf-dialog[data-placement='right'] {
+    --from: translateX(calc(100% * var(--motion-distance)));
+  }
+  .sf-dialog[data-placement='bottom'] {
+    --from: translateY(calc(100% * var(--motion-distance)));
+  }
+  .sf-dialog:not([data-placement='center']) {
+    --enter: var(--motion-duration-sheet);
+    --exit: var(--motion-duration-sheet-exit);
+  }
+  .sf-dialog::backdrop {
+    opacity: 0;
+    transition:
+      opacity var(--exit) var(--motion-ease-in),
+      overlay var(--exit) allow-discrete,
+      display var(--exit) allow-discrete;
+  }
+  .sf-dialog[open] {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+    transition-duration: var(--enter);
+    transition-timing-function: var(--motion-ease-out);
+  }
+  .sf-dialog[open]::backdrop {
+    opacity: 1;
+    transition-duration: var(--enter);
+    transition-timing-function: var(--motion-ease-out);
+  }
+  @starting-style {
+    .sf-dialog[open] {
+      opacity: 0;
+      transform: var(--from);
+    }
+    .sf-dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
 }

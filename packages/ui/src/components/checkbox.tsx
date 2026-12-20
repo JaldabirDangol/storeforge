@@ -60,7 +60,7 @@ export function Checkbox({
             aria-invalid={field.invalid || undefined}
             aria-describedby={field.describedBy}
             className={cn(
-              'peer size-4 cursor-pointer appearance-none rounded-sm border border-border-strong bg-surface',
+              'peer size-4 cursor-pointer ease-state appearance-none rounded-sm border border-border-strong bg-surface',
               'checked:border-accent checked:bg-accent indeterminate:border-accent indeterminate:bg-accent',
               'disabled:cursor-not-allowed disabled:opacity-50',
               'aria-invalid:border-danger',
@@ -71,7 +71,7 @@ export function Checkbox({
           <svg
             aria-hidden="true"
             viewBox="0 0 16 16"
-            className="pointer-events-none absolute inset-0 hidden size-4 text-on-accent peer-checked:block peer-indeterminate:hidden"
+            className="pointer-events-none absolute inset-0 size-4 scale-50 text-on-accent opacity-0 transition-[scale,opacity] duration-(--motion-duration-press) ease-out peer-checked:scale-100 peer-checked:opacity-100 peer-indeterminate:opacity-0"
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
@@ -83,7 +83,7 @@ export function Checkbox({
           <svg
             aria-hidden="true"
             viewBox="0 0 16 16"
-            className="pointer-events-none absolute inset-0 hidden size-4 text-on-accent peer-indeterminate:block"
+            className="pointer-events-none absolute inset-0 size-4 scale-50 text-on-accent opacity-0 transition-[scale,opacity] duration-(--motion-duration-press) ease-out peer-indeterminate:scale-100 peer-indeterminate:opacity-100"
             fill="none"
             stroke="currentColor"
             strokeWidth="2"

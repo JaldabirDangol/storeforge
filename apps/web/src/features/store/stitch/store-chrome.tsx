@@ -6,13 +6,16 @@ import '@fontsource-variable/space-grotesk/wght.css';
 import '@fontsource-variable/instrument-sans/wght.css';
 import '@fontsource/space-mono/latin-400.css';
 import '@fontsource/space-mono/latin-700.css';
-import { SkipLink } from '@storeforge/ui';
-import { Link } from '@tanstack/react-router';
-import { useEffect, type ReactNode } from 'react';
+import { SkipLink, Swap } from '@storeforge/ui';
+import { Link, useRouterState } from '@tanstack/react-router';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import type { Storefront } from '../../../server/storefront';
+import { BagDrawerSlot, BagLink } from '../bag-link';
 import { fetchCart, useBagCount } from '../cart-client';
+import { SearchBar } from '../search-bar';
 import { useWishlist } from '../wishlist-client';
 import './home.css';
+import '../motion.css';
 
 const ICONS = {
   search:
@@ -34,7 +37,11 @@ function Icon({ name }: { name: keyof typeof ICONS }) {
 /** The merchant's logo if there is one, otherwise the design's mountain mark, then the name. */
 function Brand({ store, className }: { store: Storefront; className: string }) {
   return (
-    <a href="/" className={`flex min-w-0 items-center gap-sm ${className}`}>
+    <Link
+      to="/"
+      activeOptions={{ exact: true }}
+      className={`flex min-w-0 items-center gap-sm ${className}`}
+    >
       {store.logoUrl ? (
         <img src={store.logoUrl} alt="" height={28} className="h-7 w-auto max-w-32 shrink-0" />
       ) : (
@@ -49,15 +56,123 @@ function Brand({ store, className }: { store: Storefront; className: string }) {
       <span className="truncate font-headline text-title-md md:text-headline-md tracking-tight uppercase">
         {store.name}
       </span>
-    </a>
+    </Link>
   );
 }
 
 const ICON_LINK =
-  'inline-flex items-center justify-center gap-xs min-w-10 h-10 rounded-sm text-light-on-surface hover:bg-light-surface-container-low';
+  'press relative inline-flex items-center justify-center w-10 h-10 rounded-sm text-light-on-surface hover:bg-light-surface-container-low';
 const FOOT_HEAD =
   'font-mono text-mono-sm text-light-on-primary-container uppercase tracking-wider mb-xs';
-const FOOT_LINK = 'font-body text-body-md text-light-on-primary/85 hover:text-light-on-primary';
+const FOOT_LINK =
+  'ease-state font-body text-body-md text-light-on-primary/85 hover:text-light-on-primary';
+
+/** A thin line along the top while the next page is fetched; short waits never show it. */
+function Progress() {
+  const loading = useRouterState({ select: (s) => s.isLoading });
+  return <div aria-hidden="true" className="store-progress" data-busy={loading || undefined} />;
+}
+
+/** After a change of page, the keyboard and screen readers start at the new content. */
+function FocusOnNavigate() {
+  const path = useRouterState({ select: (s) => s.resolvedLocation?.pathname });
+  const last = useRef(path);
+  useEffect(() => {
+    const first = last.current === undefined;
+    if (last.current === path) return;
+    last.current = path;
+    const main = document.getElementById('main');
+    if (first || !main || main.contains(document.activeElement)) return;
+    main.focus({ preventScroll: true });
+  }, [path]);
+  return null;
+}
+
+/** Sits on the icon's corner, out of the flow, so the header does not move when it changes. */
+function CountBadge({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <span
+      aria-hidden="true"
+      className="animate-pop-in absolute top-0 right-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-light-secondary px-1 font-mono text-[10px] leading-none tabular-nums text-light-on-secondary"
+    >
+      <Swap value={count}>{count}</Swap>
+    </span>
+  );
+}
+
+function WishlistLink() {
+  const saved = useWishlist().length;
+  return (
+    <Link to="/wishlist" aria-label={`Wishlist, ${saved} saved`} className={ICON_LINK}>
+      <svg
+        viewBox="0 0 24 24"
+        width="20"
+        height="20"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M12 20s-8-4.6-8-10.4A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.6C20 15.4 12 20 12 20z" />
+      </svg>
+      <CountBadge count={saved} />
+    </Link>
+  );
+}
+
+function BagIcon() {
+  const bag = useBagCount();
+  return (
+    <BagLink label={`Bag, ${bag} ${bag === 1 ? 'item' : 'items'}`} className={ICON_LINK}>
+      <Icon name="shoppingbag" />
+      <CountBadge count={bag} />
+    </BagLink>
+  );
+}
+
+/** The same links twice: a row on wide screens, one that scrolls sideways on narrow ones. */
+function Categories({
+  store,
+  current,
+  label,
+  className,
+}: {
+  store: Storefront;
+  current: string;
+  label: string;
+  className: string;
+}) {
+  const nav = useRef<HTMLElement>(null);
+
+  // On a phone the current category may be out of sight; bring it in without moving the page.
+  useEffect(() => {
+    const box = nav.current;
+    const mark = box?.querySelector<HTMLElement>('[aria-current]');
+    if (!box || !mark || box.scrollWidth <= box.clientWidth) return;
+    box.scrollLeft = mark.offsetLeft - (box.clientWidth - mark.offsetWidth) / 2;
+  }, [current]);
+
+  return (
+    <nav ref={nav} aria-label={label} className={`store-nav relative ${className}`}>
+      {store.categories.map((c) => (
+        <Link
+          key={c.href}
+          to={c.href}
+          aria-current={c.href === current ? 'page' : undefined}
+          className={`shrink-0 whitespace-nowrap py-xs font-body text-label-lg ${
+            c.href === current
+              ? 'text-light-secondary'
+              : 'text-light-on-surface hover:text-light-secondary'
+          }`}
+        >
+          {c.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
 
 export function StitchChrome({
   store,
@@ -72,11 +187,29 @@ export function StitchChrome({
   designed: boolean;
   children: ReactNode;
 }) {
-  const bag = useBagCount();
-  const saved = useWishlist().length;
   useEffect(() => {
     void fetchCart();
   }, []);
+  // The search page with nothing asked yet has no other field, so the bar starts open there.
+  const bareSearch = useRouterState({
+    select: (s) => s.location.pathname === '/search' && !(s.location.search as { q?: string }).q,
+  });
+  const [searching, setSearching] = useState(bareSearch);
+  const searchLink = useRef<HTMLAnchorElement>(null);
+  useEffect(() => setSearching(bareSearch), [bareSearch, current]);
+
+  /** Stays a link, for a new tab and for before JavaScript loads. */
+  function openSearch(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    setSearching(true);
+  }
+
+  function closeSearch() {
+    setSearching(false);
+    searchLink.current?.focus({ preventScroll: true });
+  }
+
   const { phone, email } = store.contact;
   const contact = [
     phone ? { label: `Call ${phone}`, href: `tel:${phone.replace(/[^\d+]/g, '')}` } : null,
@@ -85,6 +218,8 @@ export function StitchChrome({
   return (
     <div data-store-theme className="flex min-h-dvh flex-col bg-surface text-md text-text-primary">
       <SkipLink />
+      <Progress />
+      <FocusOnNavigate />
       {/* `contents` keeps the header sticky against the whole page. */}
       <div className="stitch contents font-body text-light-on-surface antialiased">
         {store.promo ? (
@@ -92,74 +227,39 @@ export function StitchChrome({
             {store.promo}
           </p>
         ) : null}
-        <header className="sticky top-0 z-40 bg-light-surface border-b border-light-outline-variant">
+        <header className="store-header sticky top-0 z-40 bg-light-surface border-b border-light-outline-variant">
           <div className="max-w-[1360px] mx-auto px-md md:px-xl h-16 flex items-center justify-between gap-md">
             <Brand store={store} className="text-light-primary" />
-            <nav aria-label="Primary categories" className="hidden lg:flex items-center gap-xl">
-              {store.categories.map((c) => (
-                <a
-                  key={c.href}
-                  href={c.href}
-                  aria-current={c.href === current ? 'page' : undefined}
-                  className={
-                    c.href === current
-                      ? 'font-body text-label-lg text-light-secondary border-b-2 border-light-secondary py-xs'
-                      : 'font-body text-label-lg text-light-on-surface hover:text-light-secondary py-xs'
-                  }
-                >
-                  {c.label}
-                </a>
-              ))}
-            </nav>
+            <Categories
+              store={store}
+              current={current}
+              label="Primary categories"
+              className="hidden lg:flex items-center gap-xl"
+            />
             <div className="flex shrink-0 items-center gap-xs">
-              <Link to="/search" aria-label="Search" className={ICON_LINK}>
-                <Icon name="search" />
-              </Link>
-              <a href="/account" aria-label="Account" className={ICON_LINK}>
-                <Icon name="person" />
-              </a>
-              <Link to="/wishlist" aria-label={`Wishlist, ${saved} saved`} className={ICON_LINK}>
-                <svg
-                  viewBox="0 0 24 24"
-                  width="20"
-                  height="20"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M12 20s-8-4.6-8-10.4A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.6C20 15.4 12 20 12 20z" />
-                </svg>
-                {saved > 0 ? (
-                  <span className="font-mono text-mono-sm tabular-nums">({saved})</span>
-                ) : null}
-              </Link>
-              <a
-                href="/cart"
-                aria-label={`Bag, ${bag} ${bag === 1 ? 'item' : 'items'}`}
+              <Link
+                ref={searchLink}
+                to="/search"
+                aria-label="Search"
+                onClick={openSearch}
                 className={ICON_LINK}
               >
-                <Icon name="shoppingbag" />
-                <span className="font-mono text-mono-sm tabular-nums">({bag})</span>
-              </a>
+                <Icon name="search" />
+              </Link>
+              <Link to="/account" aria-label="Account" className={ICON_LINK}>
+                <Icon name="person" />
+              </Link>
+              <WishlistLink />
+              <BagIcon />
             </div>
           </div>
-          <nav
-            aria-label="Categories"
+          <Categories
+            store={store}
+            current={current}
+            label="Categories"
             className="lg:hidden flex gap-lg overflow-x-auto px-md py-sm border-t border-light-outline-variant"
-          >
-            {store.categories.map((c) => (
-              <a
-                key={c.href}
-                href={c.href}
-                aria-current={c.href === current ? 'page' : undefined}
-                className={`shrink-0 font-body text-label-lg ${c.href === current ? 'text-light-secondary' : 'text-light-on-surface'}`}
-              >
-                {c.label}
-              </a>
-            ))}
-          </nav>
+          />
+          <SearchBar open={searching} onClose={closeSearch} />
         </header>
       </div>
       {/* Pages not drawn in Stitch keep the app's components, on the same colours and fonts. */}
@@ -186,16 +286,16 @@ export function StitchChrome({
             <nav aria-label="Shop" className="flex flex-col gap-sm">
               <h2 className={FOOT_HEAD}>Shop</h2>
               {store.categories.map((c) => (
-                <a key={c.href} href={c.href} className={FOOT_LINK}>
+                <Link key={c.href} to={c.href} className={FOOT_LINK}>
                   {c.label}
-                </a>
+                </Link>
               ))}
             </nav>
             <nav aria-label="Help" className="flex flex-col gap-sm">
               <h2 className={FOOT_HEAD}>Help</h2>
-              <a href="/account" className={FOOT_LINK}>
+              <Link to="/account" className={FOOT_LINK}>
                 Your orders
-              </a>
+              </Link>
               {store.returnsUrl ? (
                 <a href={store.returnsUrl} className={FOOT_LINK}>
                   Returns
@@ -215,6 +315,7 @@ export function StitchChrome({
           </div>
         </footer>
       </div>
+      <BagDrawerSlot />
     </div>
   );
 }

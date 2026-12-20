@@ -2,11 +2,13 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
   type MouseEvent,
   type ReactNode,
   type SyntheticEvent,
 } from 'react';
 import { cn } from '../lib/cn.js';
+import { afterMotion } from '../lib/motion.js';
 import { CloseIcon } from './icons.js';
 
 export type DialogPlacement = 'center' | 'left' | 'right' | 'bottom';
@@ -38,19 +40,17 @@ export interface DialogProps {
 }
 
 const placementClass: Record<DialogPlacement, string> = {
-  center:
-    'm-auto w-[calc(100%-2rem)] max-w-120 rounded-lg open:animate-pop-in max-h-[calc(100dvh-2rem)]',
-  left: 'my-0 mr-auto ml-0 h-dvh max-h-dvh w-70 max-w-[86vw] border-r open:animate-sheet-left',
-  right:
-    'my-0 mr-0 ml-auto h-dvh max-h-dvh w-full max-w-full open:animate-sheet-right md:max-w-110 md:border-l',
-  bottom:
-    'mx-0 mt-auto mb-0 max-h-[85dvh] w-full max-w-full rounded-t-lg border-t open:animate-sheet-bottom',
+  center: 'm-auto h-fit w-[calc(100%-2rem)] max-w-120 rounded-lg max-h-[calc(100dvh-2rem)]',
+  left: 'my-0 mr-auto ml-0 h-dvh max-h-dvh w-70 max-w-[86vw] border-r',
+  right: 'my-0 mr-0 ml-auto h-dvh max-h-dvh w-full max-w-full md:max-w-110 md:border-l',
+  bottom: 'mx-0 mt-auto mb-0 h-fit max-h-[85dvh] w-full max-w-full rounded-t-lg border-t',
 };
 
 /**
  * Modal dialog on the native <dialog> element: the browser traps focus,
  * makes the page behind it inert and closes it with Escape. Focus goes back
- * to the control that opened it.
+ * to the control that opened it. It closes at once for the keyboard and screen
+ * readers; its last content stays painted while it moves out.
  */
 export function Dialog({
   open,
@@ -71,6 +71,14 @@ export function Dialog({
   const titleId = useId();
   const descriptionId = useId();
   const withClose = showClose ?? role === 'dialog';
+  const content = { title, description, children, footer };
+  const last = useRef(content);
+  const [leaving, setLeaving] = useState(false);
+  const shown = open ? content : leaving ? last.current : null;
+
+  useEffect(() => {
+    if (open) last.current = content;
+  });
 
   useEffect(() => {
     const dialog = ref.current;
@@ -78,9 +86,13 @@ export function Dialog({
     if (open && !dialog.open) {
       returnFocus.current = document.activeElement as HTMLElement | null;
       dialog.showModal();
+      setLeaving(true);
       dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
     } else if (!open && dialog.open) {
       dialog.close();
+      afterMotion(dialog, () => {
+        if (!dialog.open) setLeaving(false);
+      });
     }
   }, [open]);
 
@@ -107,28 +119,34 @@ export function Dialog({
       ref={ref}
       role={role === 'alertdialog' ? 'alertdialog' : undefined}
       aria-labelledby={titleId}
-      aria-describedby={description ? descriptionId : undefined}
+      aria-describedby={shown?.description ? descriptionId : undefined}
       aria-modal="true"
       onCancel={onCancel}
       onClose={() => open && onOpenChange(false)}
       onClick={onBackdropClick}
+      data-placement={placement}
       className={cn(
-        'border-border bg-surface-raised p-0 text-text-primary shadow-dialog backdrop:bg-overlay',
-        'open:backdrop:animate-fade-in',
+        'sf-dialog border-border bg-surface-raised p-0 text-text-primary shadow-dialog backdrop:bg-overlay',
         placementClass[placement],
         className,
       )}
     >
-      {open ? (
-        <div className="flex max-h-[inherit] min-h-full flex-col">
+      {shown ? (
+        <div
+          className={cn(
+            'flex max-h-[inherit] min-h-full flex-col',
+            // A definite height, so a side sheet's content can fill it.
+            (placement === 'left' || placement === 'right') && 'h-full',
+          )}
+        >
           <div className={cn('flex items-start gap-3 px-5 pt-5', hideTitle && 'sr-only')}>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <h2 id={titleId} className="text-lg font-semibold">
-                {title}
+                {shown.title}
               </h2>
-              {description ? (
+              {shown.description ? (
                 <p id={descriptionId} className="text-base text-text-secondary">
-                  {description}
+                  {shown.description}
                 </p>
               ) : null}
             </div>
@@ -138,19 +156,19 @@ export function Dialog({
                 aria-label="Close"
                 disabled={!dismissible}
                 onClick={() => onOpenChange(false)}
-                className="-mt-1 -mr-2 inline-flex size-8 shrink-0 items-center justify-center rounded-md text-text-secondary hover:bg-surface-sunken disabled:opacity-50 pointer-coarse:size-11"
+                className="-mt-1 -mr-2 inline-flex size-8 shrink-0 items-center justify-center rounded-md text-text-secondary press hover:bg-surface-sunken disabled:opacity-50 pointer-coarse:size-11"
               >
                 <CloseIcon />
               </button>
             ) : null}
           </div>
-          {children ? (
+          {shown.children ? (
             <div className={cn('min-h-0 flex-1 overflow-y-auto', !hideTitle && 'px-5 pt-4')}>
-              {children}
+              {shown.children}
             </div>
           ) : null}
-          {footer ? (
-            <div className="flex flex-wrap justify-end gap-2 px-5 pt-5 pb-5">{footer}</div>
+          {shown.footer ? (
+            <div className="flex flex-wrap justify-end gap-2 px-5 pt-5 pb-5">{shown.footer}</div>
           ) : !hideTitle ? (
             <div className="pb-5" />
           ) : null}

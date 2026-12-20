@@ -12,7 +12,7 @@ export const DropdownMenuTrigger = Menu.Trigger;
 export const DropdownMenuGroup = Menu.Group;
 
 const panel =
-  'z-30 min-w-50 rounded-lg border border-border bg-surface-raised p-1 text-base text-text-primary shadow-popover data-[state=open]:animate-pop-in';
+  'z-30 min-w-50 rounded-lg border border-border bg-surface-raised p-1 text-base text-text-primary shadow-popover data-[state=open]:animate-pop-in data-[state=closed]:animate-pop-out';
 
 export function DropdownMenuContent({
   className,

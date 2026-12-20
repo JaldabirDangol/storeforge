@@ -100,11 +100,14 @@
   --radius-card: 12px; /* dialogs, popovers, product cards */
   --radius-pill: 9999px; /* status badges only */
 
-  /* Motion: ease-out, under 300 ms, exits about 25% faster */
-  --motion-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* Motion: exits about 25% faster than entrances. Only product pictures use `visual`. */
+  --motion-ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* entering */
+  --motion-ease-in: cubic-bezier(0.4, 0, 1, 1); /* leaving */
+  --motion-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1); /* changing state in place */
   --motion-duration-press: 150ms; /* hover and press */
   --motion-duration-menu: 200ms; /* menus and popovers */
   --motion-duration-sheet: 250ms; /* sheets and drawers */
+  --motion-duration-visual: 400ms; /* product pictures: cross-fade and zoom */
   --motion-duration-press-exit: 110ms;
   --motion-duration-menu-exit: 150ms;
   --motion-duration-sheet-exit: 190ms;
@@ -183,6 +186,7 @@
     --motion-duration-press: 100ms;
     --motion-duration-menu: 100ms;
     --motion-duration-sheet: 100ms;
+    --motion-duration-visual: 100ms;
     --motion-duration-press-exit: 100ms;
     --motion-duration-menu-exit: 100ms;
     --motion-duration-sheet-exit: 100ms;

@@ -37,6 +37,8 @@ export function SignInPage({
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  /** A step was taken, so the next form slides in; the first one is just there. */
+  const [moved, setMoved] = useState(false);
 
   async function sendCode(again: boolean) {
     setBusy(true);
@@ -52,6 +54,7 @@ export function SignInPage({
     }
     setCode('');
     setStep('code');
+    setMoved(true);
     if (again) setNotice('We sent a new code. Only the newest code works.');
   }
 
@@ -90,7 +93,11 @@ export function SignInPage({
       {error ? <Banner tone="danger" title={error} live /> : null}
       {notice ? <Banner tone="success" title={notice} live /> : null}
       {step === 'email' ? (
-        <form onSubmit={onEmail} className="flex flex-col gap-4">
+        <form
+          key="email"
+          onSubmit={onEmail}
+          className={`flex flex-col gap-4 ${moved ? 'animate-enter' : ''}`}
+        >
           <Input
             label="Email"
             type="email"
@@ -107,7 +114,7 @@ export function SignInPage({
           </Button>
         </form>
       ) : (
-        <form onSubmit={onCode} className="flex flex-col gap-4">
+        <form key="code" onSubmit={onCode} className="flex animate-enter flex-col gap-4">
           <p>
             If <strong className="break-all">{email.trim()}</strong> can receive email, a 6-digit
             code is on its way. It works for 10 minutes.

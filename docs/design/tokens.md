@@ -203,18 +203,35 @@ Review widths used for screenshots are listed in [screens.md](screens.md#visual-
 | `duration-fast` | 150 ms | Hover and press | Approved |
 | `duration-menu` | 200 ms | Menus and popovers | Approved |
 | `duration-sheet` | 250 ms | Sheets and drawers | Approved |
+| `duration-visual` | 400 ms | Product pictures only: cross-fade and hover zoom | Added 20 December 2026 |
 | `duration-reduced` | 100 ms | Fade that replaces movement under `prefers-reduced-motion` | Approved |
 | `ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | All enter motion | Approved |
+| `ease-in` | `cubic-bezier(0.4, 0, 1, 1)` | All exit motion | Added 20 December 2026 |
+| `ease-in-out` | `cubic-bezier(0.4, 0, 0.2, 1)` | Something that changes state in place (a field, a checkbox, a fade between two pictures) | Added 20 December 2026 |
 | Exit durations | about 25 % faster than enter: 110 ms, 150 ms, 190 ms | Closing menus, popovers, sheets | Rule approved; exact values proposed |
 | `spinner-delay` | 200 ms | Spinners appear only if work takes longer than this | Proposed (design-system.md cites 150 to 300 ms) |
 | `toast-duration` | 5 s; 8 s when the toast has Undo | Auto-dismiss | Proposed |
 
 Rules (approved):
 
-- Only `transform` and `opacity` animate. Never `transition: all`.
-- UI motion stays under 300 ms with ease-out.
+- Only `transform` and `opacity` move things. Colours, borders and shadows may ease on a control that changes state. One exception: an opening `<details>` animates its height. Never `transition: all`.
+- UI motion stays under 300 ms. Product pictures may take 400 ms.
 - The command menu and keyboard actions open instantly, with no animation.
 - Under `prefers-reduced-motion`, movement becomes a 100 ms fade.
+- Nothing waits for an animation: a request starts on the press, and a leaving item fades while it runs.
+
+How to use them (in `packages/ui`):
+
+| Need | Use |
+| --- | --- |
+| Something pressed like a button | the `press` utility |
+| A control whose colours follow its state | the `ease-state` utility |
+| Content that appears after an action (an error, a step, a result) | `animate-enter` |
+| A value that changes in place (a total, a count, a label) | `<Swap value={...}>`; the first value is never animated |
+| Removing an item | `leave(element, done)`, with `useListMotion()` on the list so the others glide |
+| Dialogs, sheets, menus, toasts | nothing: they enter and leave by themselves |
+
+The storefront's own motion (page cross-fade, header, gallery, filters) is in `apps/web/src/features/store/motion.css`.
 
 ## Icons (proposed)
 

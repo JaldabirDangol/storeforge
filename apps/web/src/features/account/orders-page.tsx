@@ -3,6 +3,7 @@ import { Badge, Banner, Button, Money } from '@storeforge/ui';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { fetchMyOrders } from './account-client';
+import { RowsSkeleton } from '../store/loading';
 import { AccountNav, useSignInRedirect } from './account-nav';
 import { orderDate, orderState } from './status';
 
@@ -51,7 +52,7 @@ export function OrdersPage() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
       <AccountNav />
-      {state.kind === 'loading' ? <p>Loading your orders…</p> : null}
+      {state.kind === 'loading' ? <RowsSkeleton label="Loading your orders…" rows={4} /> : null}
       {state.kind === 'failed' ? (
         <Banner tone="danger" title="Your orders could not be loaded.">
           Check your connection and reload the page.
@@ -77,7 +78,7 @@ export function OrdersPage() {
                   <Link
                     to="/account/orders/$orderId"
                     params={{ orderId: order.id }}
-                    className="flex items-center justify-between gap-4 py-3 text-text-primary no-underline hover:bg-surface-sunken"
+                    className="flex items-center justify-between gap-4 py-3 text-text-primary no-underline ease-state hover:bg-surface-sunken"
                   >
                     <span className="flex min-w-0 flex-col gap-0.5">
                       <span className="font-semibold">Order #{order.number}</span>
@@ -96,7 +97,7 @@ export function OrdersPage() {
             })}
           </ul>
           {more === 'failed' ? (
-            <p role="alert" className="text-danger">
+            <p role="alert" className="animate-enter text-danger">
               More orders could not be loaded. Try again.
             </p>
           ) : null}

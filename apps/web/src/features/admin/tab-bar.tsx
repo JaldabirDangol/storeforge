@@ -18,7 +18,7 @@ export function TabBar() {
               to={item.to}
               activeOptions={{ exact: item.to === '/admin' }}
               activeProps={{ 'aria-current': 'page' }}
-              className="group relative flex flex-col items-center justify-center gap-0.5 text-xs font-medium text-text-secondary no-underline aria-[current=page]:text-text-primary [&>svg]:size-5 [&>svg]:text-text-muted aria-[current=page]:[&>svg]:text-accent"
+              className="press group relative flex flex-col items-center justify-center gap-0.5 text-xs font-medium text-text-secondary no-underline aria-[current=page]:text-text-primary [&>svg]:size-5 [&>svg]:text-text-muted aria-[current=page]:[&>svg]:text-accent"
             >
               <span
                 aria-hidden="true"
