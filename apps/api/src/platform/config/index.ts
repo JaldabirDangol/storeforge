@@ -5,6 +5,7 @@ export {
   type AppConfig,
   type Env,
   type SmtpConfig,
+  type S3Settings,
   type StorageConfig,
   type WorkerConfig,
   type WorkerEnv,

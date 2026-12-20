@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   LOW_STOCK_THRESHOLD,
   STORE_HOME_LIMIT,
@@ -27,6 +27,7 @@ import {
   type PublishedProductSummary,
 } from '../catalog/index.js';
 import { InventoryService } from '../inventory/index.js';
+import { NOBODY, RecommendationsService, type Visitor } from '../recommendations/index.js';
 import { ReviewsService } from '../reviews/index.js';
 import { SettingsService } from '../settings/index.js';
 import { parseShopperQuery } from './search-query.js';
@@ -40,6 +41,8 @@ const KEYS = {
   price: z.tuple([z.number().int(), z.uuid()]),
   title: z.tuple([z.string().max(400), z.uuid()]),
   rating: z.tuple([z.number().min(0).max(5), z.uuid()]),
+  /** The place in the order, which has no value of its own to continue from. */
+  recommended: z.tuple([z.number().int().min(0), z.uuid()]),
 };
 
 const codecFor = (sort: StoreSearchQuery['sort']) =>
@@ -49,7 +52,7 @@ const codecFor = (sort: StoreSearchQuery['sort']) =>
   );
 
 const keyOf = (
-  field: SortField,
+  field: Exclude<SortField, 'recommended'>,
   p: PublishedProductSummary,
 ): readonly [string | number, string] => [
   {
@@ -82,6 +85,7 @@ function toStoreImage(image: PublishedImage): StoreImage {
 @Injectable()
 export class StorePagesService {
   private readonly tenantDb: TenantDb;
+  private readonly logger = new Logger('StorePages');
 
   constructor(
     @Inject(PG_POOL) pool: pg.Pool,
@@ -89,6 +93,7 @@ export class StorePagesService {
     private readonly inventory: InventoryService,
     private readonly settings: SettingsService,
     private readonly reviews: ReviewsService,
+    private readonly recommendations: RecommendationsService,
   ) {
     this.tenantDb = createTenantDb(pool);
   }
@@ -149,6 +154,7 @@ export class StorePagesService {
     tenantId: string,
     slug: string,
     query: StoreCategoryQuery,
+    visitor: Visitor = NOBODY,
   ): Promise<StoreCategoryPage> {
     const categories = await this.catalog.publishedCategories(tenantId);
     const current = categories.find((c) => c.slug === slug);
@@ -159,7 +165,7 @@ export class StorePagesService {
     const offset = query.page && !query.cursor ? (query.page - 1) * query.limit : undefined;
     const children = categories.filter((c) => c.parentId === current.id);
     const chosen = children.filter((c) => query.category?.includes(c.slug));
-    const listing = await this.page(tenantId, query, {
+    const listing = await this.page(tenantId, visitor, query, {
       offset,
       categoryIds:
         chosen.length > 0 ? chosen.flatMap((c) => withChildren(categories, c)) : categoryIds,
@@ -180,7 +186,11 @@ export class StorePagesService {
     });
   }
 
-  async search(tenantId: string, query: StoreSearchQuery): Promise<StoreSearchPage> {
+  async search(
+    tenantId: string,
+    query: StoreSearchQuery,
+    visitor: Visitor = NOBODY,
+  ): Promise<StoreSearchPage> {
     let listing: Awaited<ReturnType<StorePagesService['page']>> = {
       total: 0,
       data: [],
@@ -201,7 +211,7 @@ export class StorePagesService {
       const typed = parseShopperQuery(query.q);
       const match = { q: typed.text, searchCategories: categories };
       const filters = await this.filtersOf(tenantId, query);
-      listing = await this.page(tenantId, query, {
+      listing = await this.page(tenantId, visitor, query, {
         ...match,
         ...filters,
         offset: query.page && !query.cursor ? (query.page - 1) * query.limit : undefined,
@@ -233,14 +243,10 @@ export class StorePagesService {
       tenantId,
       found.variants.map((v) => v.id),
     );
-    const related =
-      own.length > 0
-        ? await this.relatedInStock(
-            tenantId,
-            own.map((c) => c.id),
-            found.id,
-          )
-        : [];
+    const similar = await this.orElse<string[]>([], tenantId, () =>
+      this.recommendations.similar(tenantId, slug, STORE_RELATED_LIMIT),
+    );
+    const related = await this.cardsOf(tenantId, similar);
     const images = await this.catalog.publishedImages(tenantId, [found.id]);
     return StoreProduct.parse({
       slug: found.slug,
@@ -259,51 +265,38 @@ export class StorePagesService {
         };
       }),
       category: main ? { ...ref(main), parent: parent ? ref(parent) : null } : null,
-      related: await this.listingCards(
-        tenantId,
-        { data: await this.cards(tenantId, related), items: related },
-        main,
-        categories,
-      ),
+      related: similar.flatMap((id) => related.get(id) ?? []),
       delivery: await this.settings.publicDelivery(tenantId),
       reviews: await this.reviews.forProduct(tenantId, found.id),
     });
   }
 
-  /**
-   * The newest other products of these categories that have stock. The first few newest nearly
-   * always include enough of them; only when they do not is every stocked variant of the store
-   * loaded to filter in the query.
-   */
-  private async relatedInStock(
-    tenantId: string,
-    categoryIds: string[],
-    excludeProductId: string,
-  ): Promise<PublishedProductSummary[]> {
-    const query = {
-      categoryIds,
-      excludeProductId,
-      sort: { field: 'publishedAt', direction: 'desc' },
-      count: false,
-    } as const;
-    const { items: newest } = await this.catalog.publishedListing(tenantId, {
-      ...query,
-      limit: STORE_RELATED_LIMIT * 3,
-    });
-    const stock = await this.stockOf(
-      tenantId,
-      newest.flatMap((p) => p.variantIds),
-    );
-    const stocked = newest.filter((p) => p.variantIds.some((id) => (stock.get(id) ?? 0) > 0));
-    if (stocked.length >= STORE_RELATED_LIMIT || newest.length < STORE_RELATED_LIMIT * 3) {
-      return stocked.slice(0, STORE_RELATED_LIMIT);
+  /** Suggestions are an extra: when they fail, the page is served without them. */
+  private async orElse<T>(instead: T, tenantId: string, load: () => Promise<T>): Promise<T> {
+    try {
+      return await load();
+    } catch (err) {
+      const error = err instanceof Error ? err.name : 'unknown';
+      this.logger.error({ msg: 'recommendations failed; page served without', tenantId, error });
+      return instead;
     }
-    const all = await this.catalog.publishedListing(tenantId, {
-      ...query,
-      variantIds: await this.stockedIds(tenantId),
-      limit: STORE_RELATED_LIMIT,
+  }
+
+  /** Cards of published products, by id. An id that is not published has no card. */
+  async cardsOf(
+    tenantId: string,
+    productIds: readonly string[],
+  ): Promise<Map<string, StoreListingCard>> {
+    if (productIds.length === 0) return new Map();
+    const { items } = await this.catalog.publishedListing(tenantId, {
+      productIds,
+      sort: { field: 'publishedAt', direction: 'desc' },
+      limit: productIds.length,
+      count: false,
     });
-    return all.items;
+    const categories = await this.catalog.publishedCategories(tenantId);
+    const cards = await this.homeCards(tenantId, items, categories);
+    return new Map(items.map((item, i) => [item.id, cards[i]!]));
   }
 
   async sitemap(tenantId: string): Promise<StoreSitemap> {
@@ -339,6 +332,7 @@ export class StorePagesService {
 
   private async page(
     tenantId: string,
+    visitor: Visitor,
     query: StoreSearchQuery | StoreCategoryQuery,
     filter: Omit<Parameters<CatalogService['publishedListing']>[1], 'sort' | 'after' | 'limit'>,
   ): Promise<{
@@ -348,13 +342,38 @@ export class StorePagesService {
     page: PageInfo;
   }> {
     const codec = codecFor(query.sort);
+    const { field, direction } = query.sort;
+    if (field === 'recommended') {
+      const matching = await this.catalog.publishedIds(tenantId, filter);
+      const order = await this.orElse<readonly string[]>(matching, tenantId, () =>
+        this.recommendations.order(tenantId, visitor, matching),
+      );
+      const after = codec.decode(query.cursor);
+      const start = after ? Number(after[0]) + 1 : (filter.offset ?? 0);
+      const ids = order.slice(start, start + query.limit + 1);
+      const { items: found } = await this.catalog.publishedListing(tenantId, {
+        productIds: ids,
+        sort: { field: 'publishedAt', direction: 'desc' },
+        limit: ids.length,
+        count: false,
+      });
+      const byId = new Map(found.map((p) => [p.id, p]));
+      const placed = ids.flatMap((id, i) => {
+        const item = byId.get(id);
+        return item ? [{ item, place: start + i }] : [];
+      });
+      const built = buildPage(placed, query.limit, (p) => [p.place, p.item.id] as const, codec);
+      const items = built.data.map((p) => p.item);
+      const data = await this.cards(tenantId, items);
+      return { total: matching.length, data, items, page: built.page };
+    }
     const { total, items } = await this.catalog.publishedListing(tenantId, {
       ...filter,
-      sort: query.sort,
+      sort: { field, direction },
       after: codec.decode(query.cursor),
       limit: query.limit + 1,
     });
-    const built = buildPage(items, query.limit, (p) => keyOf(query.sort.field, p), codec);
+    const built = buildPage(items, query.limit, (p) => keyOf(field, p), codec);
     return {
       total,
       data: await this.cards(tenantId, built.data),

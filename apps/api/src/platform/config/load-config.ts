@@ -24,7 +24,23 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     publicHttpsPort: e.PUBLIC_HTTPS_PORT,
     adminOrigin: httpsOrigin(e.ADMIN_HOST, e.PUBLIC_HTTPS_PORT),
     authSecret: e.BETTER_AUTH_SECRET,
-    storage: { driver: e.STORAGE_DRIVER, mediaDir: resolve(e.MEDIA_DIR) },
+    storage: {
+      driver: e.STORAGE_DRIVER,
+      mediaDir: resolve(e.MEDIA_DIR),
+      ...(e.STORAGE_DRIVER === 's3'
+        ? {
+            s3: {
+              // The schema requires these three with the s3 driver.
+              bucket: e.S3_BUCKET!,
+              accessKey: e.S3_ACCESS_KEY!,
+              secretKey: e.S3_SECRET_KEY!,
+              region: e.S3_REGION,
+              endpoint: e.S3_ENDPOINT,
+              forcePathStyle: e.S3_FORCE_PATH_STYLE === 'true',
+            },
+          }
+        : {}),
+    },
   };
 }
 

@@ -6,6 +6,7 @@ import type { StoreHome as HomeData, StoreListingCard } from '@storeforge/contra
 import { Link } from '@tanstack/react-router';
 import { ListingCard } from './listing-card';
 import { ProductImage } from './product-image';
+import { Recommended } from './recommendations';
 
 const EYEBROW = 'font-mono text-mono-sm text-light-secondary uppercase tracking-wider';
 const SECTION = 'max-w-[1360px] mx-auto px-md md:px-xl py-3xl';
@@ -23,10 +24,10 @@ function Heading({ id, eyebrow, title }: { id: string; eyebrow: string; title: s
 
 function Cards({ products }: { products: readonly StoreListingCard[] }) {
   return (
-    <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-lg items-stretch">
+    <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-lg items-stretch">
       {products.map((card) => (
         <li key={card.slug}>
-          <ListingCard card={card} eager={false} />
+          <ListingCard card={card} eager={false} picture="aspect-[5/4]" />
         </li>
       ))}
     </ul>
@@ -145,6 +146,12 @@ export function StoreHome({ storeName, home }: { storeName: string; home: HomeDa
           </div>
           <Cards products={home.featured.products.slice(0, 3)} />
         </section>
+      ) : null}
+
+      {hasProducts ? (
+        <div className="max-w-[1360px] mx-auto px-md md:px-xl">
+          <Recommended placement="home" />
+        </div>
       ) : null}
     </>
   );

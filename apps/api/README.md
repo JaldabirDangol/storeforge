@@ -22,7 +22,7 @@ src/
     http/              request id and context, problem+json filter, Zod pipe, Origin guard,
                        cursor pagination helpers, OpenAPI
     idempotency/       @Idempotent() routes: Idempotency-Key claims, replays, conflicts
-    storage/           StorageService (disk driver, validated keys) and the image pipeline (sharp)
+    storage/           StorageService (disk and S3 drivers, validated keys) and the image pipeline (sharp)
     logging/           JSON logger with redaction, access log
     auth/              staff auth: Better Auth at /api/v1/auth, StaffAuthGuard, @Public,
                        @RequirePermission, role rules, GET /api/v1/admin/me, first-owner setup
@@ -58,7 +58,7 @@ openapi.json           generated, committed; packages/api-client is generated fr
 | `PUBLIC_HTTPS_PORT` | unset | Development only (refused when `NODE_ENV=production`): the dev proxy's HTTPS port when 443 is taken, for example `8443`. The admin origin and emailed links then carry it |
 | `STORE_HOST` | required | Shop host |
 | `API_HOST` | empty | Set when a mobile app ships |
-| `STORAGE_DRIVER` | `disk` | Only `disk` exists |
+| `STORAGE_DRIVER` | `disk` | `disk`, or `s3` with `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` and `S3_REGION` or `S3_ENDPOINT` |
 | `MEDIA_DIR` | `.media` | Directory for uploaded files (the `media` volume in production: `/var/lib/storeforge/media`). Resolved against the working directory |
 | `BETTER_AUTH_SECRET` | required | 32+ characters (`openssl rand -base64 32`). Signs staff sessions; changing it signs everyone out |
 

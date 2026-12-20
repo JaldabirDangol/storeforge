@@ -1,11 +1,14 @@
 import type { StoreSearchPage } from '@storeforge/contracts';
 import { Sheet, Swap } from '@storeforge/ui';
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { StoreLink } from '../../server/storefront';
+import { track } from './activity';
 import { Chips, Refine } from './category-page';
 import { filterCount, parseListingSearch, type ListingSearch } from './listing';
 import { PagedGrid, Results, SortSelect, type ListingPage } from './listing-view';
+import { Recommended } from './recommendations';
+import { useFilterActivity } from './use-filter-activity';
 
 export function SearchView({
   page,
@@ -22,6 +25,10 @@ export function SearchView({
 }) {
   const [open, setOpen] = useState(false);
   const count = filterCount(search);
+  useEffect(() => {
+    if (search.q) track({ type: 'search', term: search.q });
+  }, [search.q]);
+  useFilterActivity(search);
   /** The filters rebuild the search from their own fields; the words stay. */
   const apply = (next: ListingSearch) => {
     setOpen(false);
@@ -107,6 +114,7 @@ export function SearchView({
                   )}
                 </div>
               )}
+              {page.data.length === 0 ? <Recommended placement="search" /> : null}
             </Results>
           </div>
         </div>

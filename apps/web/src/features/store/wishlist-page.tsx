@@ -5,6 +5,7 @@ import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { CardsSkeleton } from './loading';
 import { ProductImage } from './product-image';
+import { Recommended } from './recommendations';
 import { UndoNotice } from './undo-notice';
 import { toggleWishlist, useWishlist } from './wishlist-client';
 
@@ -136,7 +137,7 @@ export function WishlistView() {
       ) : (
         <ul
           ref={list}
-          className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-lg items-stretch"
+          className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-lg items-stretch"
         >
           {products.map((product) => (
             <li key={product.slug}>
@@ -151,6 +152,7 @@ export function WishlistView() {
           ))}
         </ul>
       )}
+      {waiting ? null : <Recommended placement="wishlist" products={slugs} />}
     </section>
   );
 }

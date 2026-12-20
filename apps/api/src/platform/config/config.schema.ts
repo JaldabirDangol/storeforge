@@ -48,10 +48,18 @@ export const EnvSchema = z
     BETTER_AUTH_SECRET: z
       .string()
       .min(32, 'must be at least 32 characters (openssl rand -base64 32)'),
-    /** Where uploaded files go. Only `disk` exists; an S3-compatible driver is a later option. */
-    STORAGE_DRIVER: z.enum(['disk']).default('disk'),
+    /** Where uploaded files go: this server's disk, or an S3-compatible bucket. */
+    STORAGE_DRIVER: z.preprocess(emptyAsUnset, z.enum(['disk', 's3']).default('disk')),
     /** Directory of the `disk` driver (the `media` volume in production). */
     MEDIA_DIR: z.preprocess(emptyAsUnset, z.string().trim().min(1).max(1024).default('.media')),
+    /** The `s3` driver. The endpoint is empty for AWS itself. */
+    S3_ENDPOINT: z.preprocess(emptyAsUnset, z.url({ protocol: /^https?$/ }).optional()),
+    S3_REGION: z.preprocess(emptyAsUnset, z.string().trim().max(64).default('auto')),
+    S3_BUCKET: z.preprocess(emptyAsUnset, z.string().trim().min(3).max(63).optional()),
+    S3_ACCESS_KEY: z.preprocess(emptyAsUnset, z.string().max(256).optional()),
+    S3_SECRET_KEY: z.preprocess(emptyAsUnset, z.string().max(256).optional()),
+    /** `true` for services that take the bucket in the path, such as RustFS and MinIO. */
+    S3_FORCE_PATH_STYLE: z.preprocess(emptyAsUnset, z.enum(['true', 'false']).default('false')),
     /**
      * Development only: the HTTPS port the dev proxy listens on when 443 is taken, for example
      * 8443. Dashboard and store links and the trusted origin then carry it
@@ -61,6 +69,22 @@ export const EnvSchema = z
       emptyAsUnset,
       z.coerce.number().int().min(1).max(65535).optional(),
     ),
+  })
+  .superRefine((env, ctx) => {
+    if (env.STORAGE_DRIVER !== 's3') return;
+    for (const name of ['S3_BUCKET', 'S3_ACCESS_KEY', 'S3_SECRET_KEY'] as const) {
+      if (env[name] === undefined) {
+        ctx.addIssue({ code: 'custom', path: [name], message: 'is required with STORAGE_DRIVER=s3' });
+      }
+    }
+    // `auto` is what services such as Cloudflare R2 take; AWS needs the bucket's region.
+    if (env.S3_ENDPOINT === undefined && env.S3_REGION === 'auto') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['S3_REGION'],
+        message: "is required for AWS S3 (the bucket's region), or set S3_ENDPOINT",
+      });
+    }
   })
   .superRefine((env, ctx) => {
     if (env.PUBLIC_HTTPS_PORT === undefined) return;
@@ -98,15 +122,28 @@ export interface AppConfig {
   adminOrigin: string;
   /** BETTER_AUTH_SECRET. Never logged or sent to clients. */
   authSecret: string;
-  /** Where uploaded files are kept (STORAGE_DRIVER, MEDIA_DIR). */
+  /** Where uploaded files are kept (STORAGE_DRIVER, MEDIA_DIR or S3_*). */
   storage: StorageConfig;
 }
 
 /** Settings of the file storage platform service. */
 export interface StorageConfig {
-  driver: 'disk';
+  driver: 'disk' | 's3';
   /** Absolute directory of the disk driver. */
   mediaDir: string;
+  /** Set with the `s3` driver only. */
+  s3?: S3Settings;
+}
+
+/** S3_*. The keys are never logged or sent to clients. */
+export interface S3Settings {
+  bucket: string;
+  region: string;
+  /** Undefined means AWS. */
+  endpoint: string | undefined;
+  accessKey: string;
+  secretKey: string;
+  forcePathStyle: boolean;
 }
 
 /** An SMTP server name or IP address, no port (that is SMTP_PORT). */

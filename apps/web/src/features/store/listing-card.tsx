@@ -47,7 +47,19 @@ const ICON = {
 /** A two-word finish such as "Deep Indigo" is drawn with its base colour. */
 export const swatchColour = (value: string) => SWATCHES[value.toLowerCase().split(' ').pop()!];
 
-export function ListingCard({ card, eager }: { card: StoreListingCard; eager: boolean }) {
+export function ListingCard({
+  card,
+  eager,
+  compact = false,
+  picture = 'aspect-square',
+}: {
+  card: StoreListingCard;
+  eager: boolean;
+  /** A shorter card for long lists: a wider picture, and only what helps to compare. */
+  compact?: boolean;
+  /** The picture's shape on a full card. */
+  picture?: string;
+}) {
   const [state, setState] = useState<'idle' | 'adding' | 'added' | 'failed'>('idle');
   const off =
     card.compareAtPrice && card.compareAtPrice.amount > card.priceFrom.amount
@@ -104,12 +116,12 @@ export function ListingCard({ card, eager }: { card: StoreListingCard; eager: bo
           params={{ slug: card.slug }}
           tabIndex={-1}
           aria-hidden="true"
-          className="relative block aspect-square w-full bg-light-surface-container-low overflow-hidden"
+          className={`relative block ${compact ? 'aspect-[4/3]' : picture} w-full bg-light-surface-container-low overflow-hidden`}
         >
           <ProductImage
             image={card.image}
             alt=""
-            sizes="(min-width: 1280px) 420px, (min-width: 640px) 33vw, 100vw"
+            sizes="(min-width: 1280px) 310px, (min-width: 640px) 33vw, 100vw"
             priority={eager}
             className="w-full h-full object-cover"
           />
@@ -175,7 +187,7 @@ export function ListingCard({ card, eager }: { card: StoreListingCard; eager: bo
           </span>
         ) : null}
       </div>
-      <div className="p-md flex flex-col flex-1 gap-md">
+      <div className={`flex flex-col flex-1 ${compact ? 'p-sm gap-sm' : 'p-md gap-md'}`}>
         {label || card.rating ? (
           <div className="flex items-center justify-between gap-sm">
             <span className={LABEL}>{label}</span>
@@ -202,12 +214,12 @@ export function ListingCard({ card, eager }: { card: StoreListingCard; eager: bo
                 {card.title}
               </Link>
             </h3>
-            {details.map((line) => (
+            {(compact ? [] : details).map((line) => (
               <p key={line} className="font-body text-body-md text-light-on-surface-variant">
                 {line}
               </p>
             ))}
-            {card.options.length === 0 && card.summary ? (
+            {!compact && card.options.length === 0 && card.summary ? (
               <p className="line-clamp-2 font-body text-body-md text-light-on-surface-variant">
                 {card.summary}
               </p>
@@ -227,7 +239,12 @@ export function ListingCard({ card, eager }: { card: StoreListingCard; eager: bo
           </p>
         </div>
 
-        <div className="pt-sm flex items-center justify-between gap-sm border-t border-light-outline-variant">
+        {/* A short card drops the row when there is neither a colour to pick nor bad news. */}
+        <div
+          className={`mt-auto flex items-center justify-between gap-sm border-t border-light-outline-variant pt-sm ${
+            compact && swatches.length === 0 && card.inStock ? 'sr-only' : ''
+          }`}
+        >
           <div className="flex items-center gap-sm min-w-0">
             {swatches.length > 0 ? (
               <>
@@ -249,13 +266,22 @@ export function ListingCard({ card, eager }: { card: StoreListingCard; eager: bo
                     </button>
                   ))}
                 </div>
-                <span className="truncate font-mono text-mono-sm text-light-on-surface-variant">
-                  {finish}
-                </span>
+                {compact ? null : (
+                  <span className="truncate font-mono text-mono-sm text-light-on-surface-variant">
+                    {finish}
+                  </span>
+                )}
               </>
             ) : null}
           </div>
-          <span className="inline-flex shrink-0 items-center gap-xs py-xs font-mono text-mono-sm text-light-primary">
+          {/* "In stock" is still read out on a short card; only "Sold out" is shown. */}
+          <span
+            className={
+              compact && card.inStock
+                ? 'sr-only'
+                : 'inline-flex shrink-0 items-center gap-xs py-xs font-mono text-mono-sm text-light-primary'
+            }
+          >
             {card.inStock ? (
               <svg
                 viewBox="0 0 24 24"

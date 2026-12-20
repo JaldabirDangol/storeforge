@@ -24,11 +24,16 @@ import {
   publishedCategories,
   publishedCardDetails,
   publishedFacets,
+  publishedIds,
+  publishedIndex,
   publishedListing,
   type FacetScope,
   publishedProduct,
   publishedProductSlugs,
+  type IndexedProduct,
+  type PublishedCategory,
   type ListingOptions,
+  variantOptions,
 } from './published.js';
 
 /** What other modules may know about a variant: enough to name it, nothing about its price. */
@@ -158,11 +163,50 @@ export class CatalogService {
 
   publishedListing(tenantId: string, opts: ListingOptions) {
     // Stock and reviews do not move the catalog revision.
-    if (opts.variantIds || opts.sort.field === 'rating') {
+    if (opts.variantIds || opts.productIds || opts.sort.field === 'rating') {
       return this.tenantDb.run({ tenantId }, (tx) => publishedListing(tx, opts));
     }
     const key = JSON.stringify({ ...opts, options: [...(opts.options ?? [])] });
     return this.cached(tenantId, `list:${key}`, (tx) => publishedListing(tx, opts));
+  }
+
+  /** Every matching product's id, newest first, for the recommended order. */
+  publishedIds(tenantId: string, opts: Omit<ListingOptions, 'sort' | 'limit'>): Promise<string[]> {
+    if (opts.variantIds) return this.tenantDb.run({ tenantId }, (tx) => publishedIds(tx, opts));
+    const key = JSON.stringify({ ...opts, options: [...(opts.options ?? [])] });
+    return this.cached(tenantId, `ids:${key}`, (tx) => publishedIds(tx, opts));
+  }
+
+  /**
+   * The published catalog in brief, for the recommendations. The same object comes back until
+   * the catalog changes, so a caller may keep what it works out from it.
+   */
+  publishedIndex(
+    tenantId: string,
+    max: number,
+  ): Promise<{ products: IndexedProduct[]; categories: PublishedCategory[] }> {
+    return this.cached(tenantId, `index:${max}`, async (tx) => ({
+      products: await publishedIndex(tx, max),
+      categories: await publishedCategories(tx),
+    }));
+  }
+
+  /** Title and slug of products in any status, inside the caller's transaction. */
+  async productNames(
+    tx: TenantTx,
+    productIds: readonly string[],
+  ): Promise<Map<string, { title: string; slug: string }>> {
+    if (productIds.length === 0) return new Map();
+    const rows = await tx
+      .select({ id: product.id, title: product.title, slug: product.slug })
+      .from(product)
+      .where(inArray(product.id, [...productIds]));
+    return new Map(rows.map(({ id, ...names }) => [id, names]));
+  }
+
+  /** `Name:Value` pairs of each variant, inside the caller's transaction. */
+  variantOptions(tx: TenantTx, variantIds: readonly string[]): Promise<Map<string, string[]>> {
+    return variantOptions(tx, variantIds);
   }
 
   publishedCardDetails(tenantId: string, productIds: readonly string[]) {

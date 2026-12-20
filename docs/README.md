@@ -40,6 +40,7 @@ Copied word for word from the owner. Where they and the approved design differ, 
 - [Folder structure](architecture/folder-structure.md): the monorepo layout
 - [Database](architecture/database.md): ERD, schema and the Drizzle version decision
 - [Backend modules](architecture/modules.md): module boundaries and dependency diagram
+- [Product recommendations](architecture/recommendations.md): what is kept about shoppers, how products are scored, privacy and limits
 - [Multi-tenancy](architecture/multi-tenancy.md): tenant isolation and the RLS test results
 - [API conventions](api/conventions.md): `/api/v1` rules, errors, pagination, idempotency
 

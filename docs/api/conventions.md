@@ -313,3 +313,7 @@ Public, read-only, on a store host only (the host names the store). Published ca
 Listings take `limit` (default 24, at most 48), `cursor` and `sort` (`publishedAt`, `price`, `title`, `-` for descending; default `-publishedAt`). Categories also take `minPrice`, `maxPrice` (minor units, compared with the cheapest variant), `inStock=true` and repeatable `option=Name:Value` (values of one option are alternatives; one variant must satisfy all options and the stock filter).
 
 Responses never carry SKUs, stock counts (except "only N left" when N is 5 or less), tenant ids or internal state. `sitemap.xml` and `robots.txt` are served by the web app from the sitemap endpoint, per host. No `s-maxage` caching at Caddy and no storefront rate limit yet.
+
+### Recommendations (as built)
+
+`/api/v1/store/activity`, `/api/v1/store/recommendations` and `/api/v1/admin/recommendations/performance` are described in [recommendations.md](../architecture/recommendations.md#endpoints). `sort=recommended` on the category and search endpoints uses the same scores; its cursor is a place in the order, so a product can move between pages if the shopper does something in between.

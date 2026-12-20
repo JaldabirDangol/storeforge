@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { createDb } from '@storeforge/db';
 import pg from 'pg';
 import { renderOutboxMail } from './modules/notifications/index.js';
+import { SignalsWorker } from './modules/recommendations/index.js';
 import { ConfigError, loadWorkerConfig, type WorkerConfig } from './platform/config/index.js';
 import { JsonLogger } from './platform/logging/index.js';
 import { OutboxWorker, createSmtpTransport, describeFailure } from './platform/mail/index.js';
@@ -10,6 +11,7 @@ import { OutboxWorker, createSmtpTransport, describeFailure } from './platform/m
  * Background worker entry (same image as the api, `node dist/worker.js`). It connects as
  * app_worker (its DATABASE_URL) and delivers the outbox: staff and shopper auth mail, and the
  * shopper's order mail (rendered by the notifications module from the order copied into the row).
+ * It also keeps the figures behind the recommendations up to date.
  * SIGTERM or SIGINT lets the mail being sent finish, hands the rest of its batch back to the
  * queue, closes the SMTP and database connections and exits 0.
  */
@@ -23,7 +25,7 @@ function createWorkerPool(config: Pick<WorkerConfig, 'databaseUrl'>): pg.Pool {
   const pool = new pg.Pool({
     connectionString: config.databaseUrl,
     application_name: 'storeforge-worker',
-    // app_worker may open 5 connections; one loop needs one at a time.
+    // app_worker may open 5 connections; two loops need one each at a time.
     max: 2,
     // The api's limit is 10 s (platform/db); background jobs get longer.
     statement_timeout: 30_000,
@@ -48,7 +50,9 @@ function main(): void {
   const pool = createWorkerPool(config);
   const transport = createSmtpTransport(config.smtp);
   const worker = new OutboxWorker(createDb(pool), transport, { render: renderOutboxMail });
+  const signals = new SignalsWorker(pool);
   worker.start();
+  signals.start();
   logger.log({
     msg: 'worker started',
     nodeEnv: config.nodeEnv,
@@ -67,8 +71,7 @@ function main(): void {
       process.exit(1);
     }, STOP_TIMEOUT_MS);
     timeout.unref();
-    worker
-      .stop()
+    Promise.all([worker.stop(), signals.stop()])
       .then(async () => {
         transport.close();
         await pool.end();

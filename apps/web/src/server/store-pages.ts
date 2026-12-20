@@ -12,7 +12,7 @@ import type {
   StoreSearchPage,
 } from '@storeforge/contracts';
 import { createServerFn } from '@tanstack/react-start';
-import { getRequestHost } from '@tanstack/react-start/server';
+import { getRequestHeader, getRequestHost } from '@tanstack/react-start/server';
 import { categoryQuery, searchQuery, type ListingSearch } from '../features/store/listing';
 import { apiBaseUrl, buildApiRequest } from './api';
 
@@ -20,8 +20,14 @@ export type PageResult<T> =
   { status: 'ok'; data: T } | { status: 'not-found' } | { status: 'unavailable' };
 
 /** GETs `/api/v1/store{path}` for the store of `host`. Server only. */
-export async function storeGet<T>(path: string, host: string | undefined): Promise<PageResult<T>> {
+export async function storeGet<T>(
+  path: string,
+  host: string | undefined,
+  /** The shopper's own headers, for the few answers that depend on who asks. */
+  shopper: Record<string, string | undefined> = {},
+): Promise<PageResult<T>> {
   const headers = new Headers();
+  for (const [name, value] of Object.entries(shopper)) if (value) headers.set(name, value);
   if (host) headers.set('x-forwarded-host', host);
   try {
     const res = await fetch(
@@ -39,19 +45,32 @@ export async function storeGet<T>(path: string, host: string | undefined): Promi
 
 const get = <T>(path: string) => storeGet<T>(path, getRequestHost());
 
+/** A listing; only its recommended order is the shopper's own. */
+const getListing = <T>(path: string, { sort }: ListingSearch) =>
+  sort === 'recommended'
+    ? storeGet<T>(
+        path,
+        getRequestHost(),
+        Object.fromEntries(
+          (['cookie', 'sec-gpc', 'dnt'] as const).map((name) => [name, getRequestHeader(name)]),
+        ),
+      )
+    : get<T>(path);
+
 export const getHome = createServerFn({ method: 'GET' }).handler(() => get<StoreHome>('/home'));
 
 export const getCategoryPage = createServerFn({ method: 'GET' })
   .validator((input: { slug: string; search: ListingSearch }) => input)
   .handler(({ data }) =>
-    get<StoreCategoryPage>(
+    getListing<StoreCategoryPage>(
       `/categories/${encodeURIComponent(data.slug)}?${categoryQuery(data.search)}`,
+      data.search,
     ),
   );
 
 export const getSearchPage = createServerFn({ method: 'GET' })
   .validator((input: ListingSearch) => input)
-  .handler(({ data }) => get<StoreSearchPage>(`/search?${searchQuery(data)}`));
+  .handler(({ data }) => getListing<StoreSearchPage>(`/search?${searchQuery(data)}`, data));
 
 export const getProduct = createServerFn({ method: 'GET' })
   .validator((input: { slug: string }) => input)

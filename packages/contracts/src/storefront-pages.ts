@@ -14,7 +14,13 @@ export const STORE_RELATED_LIMIT = 4;
 export const STORE_HOME_LIMIT = 8;
 /** From this many units down, the product page says how many are left. */
 export const LOW_STOCK_THRESHOLD = 5;
-export const STORE_SORT_FIELDS = ['publishedAt', 'price', 'title', 'rating'] as const;
+export const STORE_SORT_FIELDS = [
+  'recommended',
+  'publishedAt',
+  'price',
+  'title',
+  'rating',
+] as const;
 
 export const StoreImage = z
   .object({

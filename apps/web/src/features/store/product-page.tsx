@@ -10,10 +10,12 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react';
+import { track } from './activity';
 import { BagLink } from './bag-link';
 import { addCartItem } from './cart-client';
 import { ListingCard, SWATCHES } from './listing-card';
 import { ProductImage } from './product-image';
+import { Recommended } from './recommendations';
 import { Reviews, Stars } from './reviews';
 
 const GALLERY_SIZES = '(min-width: 1024px) 660px, 100vw';
@@ -29,9 +31,12 @@ function Gallery({ product, off }: { product: StoreProduct; off: number }) {
   const [wanted, setWanted] = useState<readonly number[]>([0]);
   const settled = useRef(new Set([0]));
   const chosen = useRef(0);
+  const looked = useRef(false);
 
   const prepare = (i: number) => setWanted((all) => (all.includes(i) ? all : [...all, i]));
   function choose(i: number) {
+    if (!looked.current) track({ type: 'gallery', product: product.slug });
+    looked.current = true;
     chosen.current = i;
     setIndex(i);
     prepare(i);
@@ -402,6 +407,8 @@ export function ProductView({
   const most = variant.left ?? 10;
   const count = Math.min(quantity, most);
 
+  useEffect(() => track({ type: 'product_view', product: product.slug }), [product.slug]);
+
   // The button says it was added, then offers to add again.
   useEffect(() => {
     if (adding !== 'added') return;
@@ -524,7 +531,12 @@ export function ProductView({
                             swatched ? `${value}${target.inStock ? '' : ', sold out'}` : undefined
                           }
                           title={swatched ? value : undefined}
-                          onClick={() => setSelectedId(target.id)}
+                          onClick={() => {
+                            if (target.id !== variant.id) {
+                              track({ type: 'variant_select', variantId: target.id });
+                            }
+                            setSelectedId(target.id);
+                          }}
                           style={
                             swatched
                               ? { backgroundColor: SWATCHES[value.toLowerCase()] }
@@ -620,7 +632,7 @@ export function ProductView({
         <section aria-labelledby="related" className="max-w-[1360px] mx-auto px-md md:px-xl py-3xl">
           <div className="flex items-end justify-between gap-md mb-xl">
             <h2 id="related" className="font-headline text-headline-lg text-light-on-surface">
-              More from this category
+              Similar products
             </h2>
             {category ? (
               <Link
@@ -632,8 +644,8 @@ export function ProductView({
               </Link>
             ) : null}
           </div>
-          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-lg items-stretch">
-            {product.related.slice(0, 3).map((card) => (
+          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-lg items-stretch">
+            {product.related.map((card) => (
               <li key={card.slug}>
                 <ListingCard card={card} eager={false} />
               </li>
@@ -641,6 +653,10 @@ export function ProductView({
           </ul>
         </section>
       ) : null}
+
+      <div className="max-w-[1360px] mx-auto px-md md:px-xl">
+        <Recommended placement="product" products={[product.slug]} />
+      </div>
 
       {/* Phones: the price and the bag button stay in reach. */}
       <div className="fixed inset-x-0 bottom-0 z-10 flex items-center gap-md border-t border-light-outline-variant bg-light-surface px-md py-sm md:hidden">

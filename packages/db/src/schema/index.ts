@@ -71,3 +71,4 @@ export {
   type PaymentStatus,
 } from './orders.js';
 export * from './reviews.js';
+export * from './recommendations.js';

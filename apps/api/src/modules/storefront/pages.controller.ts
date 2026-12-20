@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query, Req } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
   Slug,
@@ -10,8 +10,10 @@ import {
   StoreSearchQuery,
   StoreSitemap,
 } from '@storeforge/contracts';
+import type { Request } from 'express';
 import { Public } from '../../platform/auth/index.js';
 import { CurrentStore, StoreRoute, type StoreContext } from '../../platform/tenancy/index.js';
+import { ActivityService, NOBODY, type Visitor } from '../recommendations/index.js';
 import { StorePagesService } from './pages.service.js';
 
 /** Public, read-only: published data of the store the request host names. */
@@ -20,7 +22,10 @@ import { StorePagesService } from './pages.service.js';
 @StoreRoute()
 @Controller('store')
 export class StorePagesController {
-  constructor(private readonly pages: StorePagesService) {}
+  constructor(
+    private readonly pages: StorePagesService,
+    private readonly activity: ActivityService,
+  ) {}
 
   @Get('home')
   @ApiOperation({ summary: 'The sections of the storefront home page' })
@@ -32,12 +37,14 @@ export class StorePagesController {
   @Get('categories/:slug')
   @ApiOperation({ summary: 'A published category with its products, filtered and sorted' })
   @ApiResponse({ status: 200, description: 'Category page', standardSchema: StoreCategoryPage })
-  category(
+  async category(
     @CurrentStore() store: StoreContext,
     @Param('slug', { schema: Slug }) slug: string,
     @Query({ schema: StoreCategoryQuery }) query: StoreCategoryQuery,
+    @Req() req: Request,
   ): Promise<StoreCategoryPage> {
-    return this.pages.category(store.tenantId, slug, query);
+    const visitor = await this.visitorFor(store, query, req);
+    return this.pages.category(store.tenantId, slug, query, visitor);
   }
 
   @Get('products/:slug')
@@ -53,11 +60,13 @@ export class StorePagesController {
   @Get('search')
   @ApiOperation({ summary: 'Published products whose title has every word of q' })
   @ApiResponse({ status: 200, description: 'Search results', standardSchema: StoreSearchPage })
-  search(
+  async search(
     @CurrentStore() store: StoreContext,
     @Query({ schema: StoreSearchQuery }) query: StoreSearchQuery,
+    @Req() req: Request,
   ): Promise<StoreSearchPage> {
-    return this.pages.search(store.tenantId, query);
+    const visitor = await this.visitorFor(store, query, req);
+    return this.pages.search(store.tenantId, query, visitor);
   }
 
   @Get('sitemap')
@@ -65,5 +74,14 @@ export class StorePagesController {
   @ApiResponse({ status: 200, description: 'Published slugs', standardSchema: StoreSitemap })
   sitemap(@CurrentStore() store: StoreContext): Promise<StoreSitemap> {
     return this.pages.sitemap(store.tenantId);
+  }
+
+  /** Only the recommended order depends on who asks. */
+  private async visitorFor(
+    store: StoreContext,
+    { sort }: Pick<StoreSearchQuery, 'sort'>,
+    req: Request,
+  ): Promise<Visitor> {
+    return sort.field === 'recommended' ? this.activity.visitorOf(store.tenantId, req) : NOBODY;
   }
 }

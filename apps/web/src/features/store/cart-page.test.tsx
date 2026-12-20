@@ -35,10 +35,14 @@ const cart = (lines: CartLine[]): Cart => ({
   expiresAt: null,
 });
 
-/** Answers each request with the next cart, or a 500 for `null`, and records the calls. */
+/** Answers each cart request with the next cart, or a 500 for `null`, and records the calls. */
 function api(...replies: (Cart | null)[]) {
   const calls: string[] = [];
   vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
+    // Activity and suggestions are asked for on the side, at their own time.
+    if (!url.startsWith('/api/v1/store/cart')) {
+      return Promise.resolve(new Response('{}', { status: 500 }));
+    }
     calls.push(`${init.method} ${url} ${typeof init.body === 'string' ? init.body : ''}`.trim());
     const reply = replies.shift();
     return Promise.resolve(
@@ -101,7 +105,10 @@ describe('bag page', () => {
     const at = (quantity: number) => cart([{ ...line, quantity }]);
     const sent: number[] = [];
     const waiting: (() => void)[] = [];
-    vi.stubGlobal('fetch', (_url: string, init: RequestInit) => {
+    vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
+      if (!url.startsWith('/api/v1/store/cart')) {
+        return Promise.resolve(new Response('{}', { status: 500 }));
+      }
       if (init.method === 'GET') return Promise.resolve(new Response(JSON.stringify(at(2))));
       const { quantity } = JSON.parse(init.body as string) as { quantity: number };
       sent.push(quantity);

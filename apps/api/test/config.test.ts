@@ -30,6 +30,26 @@ describe('loadConfig', () => {
     });
   });
 
+  it('reads the S3 settings, and names what is missing', () => {
+    const s3 = {
+      ...minimal,
+      STORAGE_DRIVER: 's3',
+      S3_BUCKET: 'shop-media',
+      S3_ACCESS_KEY: 'key',
+      S3_SECRET_KEY: 'secret',
+    };
+    expect(loadConfig({ ...s3, S3_ENDPOINT: 'https://s3.example.com' }).storage).toMatchObject({
+      driver: 's3',
+      s3: { bucket: 'shop-media', region: 'auto', forcePathStyle: false },
+    });
+    // AWS has no endpoint, so it needs a region.
+    expect(() => loadConfig(s3)).toThrow(/S3_REGION/);
+    expect(loadConfig({ ...s3, S3_REGION: 'ap-south-1' }).storage.s3?.endpoint).toBeUndefined();
+    expect(() => loadConfig({ ...minimal, STORAGE_DRIVER: 's3' })).toThrow(
+      /S3_BUCKET[\s\S]*S3_ACCESS_KEY[\s\S]*S3_SECRET_KEY/,
+    );
+  });
+
   it('reads every variable', () => {
     const config = loadConfig({
       ...minimal,

@@ -1,5 +1,6 @@
 import type { Cart } from '@storeforge/contracts';
 import { useSyncExternalStore } from 'react';
+import { track } from './activity';
 
 /**
  * The shopper's cart, called from the browser so the cart cookie stays same-origin. The last
@@ -68,17 +69,27 @@ async function send(path: string, method: string, body?: unknown): Promise<Cart 
   }
 }
 
+type Event = Parameters<typeof track>[0];
+
 /** Changes run one after another, so each answer is newer than the one before it. */
 let queue: Promise<unknown> = Promise.resolve();
 let changes = 0;
 
 /** `shown` holds the answer back until an animation that depends on the old cart has ended. */
-function change(path: string, method: string, body?: unknown, shown?: Promise<void>) {
+function change(
+  path: string,
+  method: string,
+  body?: unknown,
+  { shown, event }: { shown?: Promise<void> | undefined; event?: Event | undefined } = {},
+) {
   changes += 1;
   const run = queue.then(async () => {
     const next = await send(path, method, body);
     await shown;
-    if (next) publish(next);
+    if (next) {
+      publish(next);
+      if (event) track(event);
+    }
     return next;
   });
   queue = run;
@@ -105,8 +116,13 @@ export function fetchCart(): Promise<Cart | null> {
 }
 
 export const addCartItem = (variantId: string, quantity = 1) =>
-  change('/items', 'POST', { variantId, quantity });
+  change('/items', 'POST', { variantId, quantity }, { event: { type: 'cart_add', variantId } });
 export const setCartQuantity = (itemId: string, quantity: number) =>
   change(`/items/${itemId}`, 'PATCH', { quantity });
-export const removeCartItem = (itemId: string, shown?: Promise<void>) =>
-  change(`/items/${itemId}`, 'DELETE', undefined, shown);
+export function removeCartItem(itemId: string, shown?: Promise<void>) {
+  const variantId = cart?.lines.find((l) => l.id === itemId)?.variantId;
+  return change(`/items/${itemId}`, 'DELETE', undefined, {
+    shown,
+    event: variantId ? { type: 'cart_remove', variantId } : undefined,
+  });
+}

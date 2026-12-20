@@ -2,6 +2,7 @@ import type { ShopperProfile } from '@storeforge/contracts';
 import { Banner, Button, Input } from '@storeforge/ui';
 import { useEffect, useState, type FormEvent } from 'react';
 import { fetchProfile, updateProfile } from './account-client';
+import { SuggestionsChoice } from '../store/suggestions-choice';
 import { FormSkeleton } from '../store/loading';
 import { AccountNav, useSignInRedirect } from './account-nav';
 
@@ -90,6 +91,7 @@ export function ProfilePage() {
           </Button>
         </form>
       ) : null}
+      <SuggestionsChoice />
     </div>
   );
 }

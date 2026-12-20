@@ -24,6 +24,7 @@ import { RateLimitService, type RateLimitRule } from '../../platform/rate-limit/
 import { CurrentStore, StoreRoute, type StoreContext } from '../../platform/tenancy/index.js';
 import { cartTokenFrom } from '../cart/index.js';
 import { ShopperSessions } from '../customers/index.js';
+import { ActivityService } from '../recommendations/index.js';
 import { CheckoutService } from './checkout.service.js';
 
 /** Quotes per client address and store. Generous: mobile carriers share addresses. */
@@ -58,6 +59,7 @@ export class CheckoutController {
     private readonly checkout: CheckoutService,
     private readonly shoppers: ShopperSessions,
     private readonly limits: RateLimitService,
+    private readonly activity: ActivityService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -100,7 +102,7 @@ export class CheckoutController {
       await this.limit(COD_PHONE_LIMIT, store, body.phone.replace(/\D/g, '').slice(-10), res);
     }
     const shopper = await this.shoppers.identify(store.tenantId, req);
-    return this.checkout.place(
+    const placed = await this.checkout.place(
       store.tenantId,
       cartTokenFrom(req.headers.cookie),
       shopper,
@@ -113,6 +115,9 @@ export class CheckoutController {
       },
       this.storeOrigin(store),
     );
+    // Not waited for, and it cannot fail the order.
+    void this.activity.purchased(store.tenantId, req, placed.orderId);
+    return placed;
   }
 
   @Get('orders/:orderId')

@@ -179,6 +179,17 @@ Redemption locks the `discount` row (`select ... for update`), evaluates again, 
 
 Not built yet: `order_id` has no foreign key until task 21 creates `order`; a cancelled order gives its use back (task 23, the redemption row stays); no per-customer limit (not planned).
 
+#### Recommendations (migration 0031)
+
+| Table | Holds |
+| --- | --- |
+| `shopper_profile` | One row per guest browser (`token_hash`) or customer (`customer_id`), never both. `interests` is the decayed scores as JSON, `version` goes up when they change. |
+| `shopper_event` | What happened. The sender makes the id, so a repeat is ignored. Deleted with its profile, and after 90 days. |
+| `product_signal` | Trend and sales per product, rewritten by the worker. |
+| `product_pair` | Products bought in the same orders, both directions, at most 20 per product. Rewritten by the worker. |
+
+All four are tenant tables with forced row-level security. `app_user` cannot change an event except to move it to another profile. `app_worker` has column grants on `order`, `order_line`, `product_variant` and `shopper_profile` that leave out everything about the person. What the rows are for is in [recommendations.md](recommendations.md).
+
 #### Issue 1: Drizzle 1.0 RC or stable
 
 Use stable Drizzle: pin `drizzle-orm` 0.45.4 and `drizzle-kit` 0.31.11 exactly, and move to 1.0 as one planned task after 1.0 is final. Everything our schema needs works on 0.45.4, including RLS policies in migrations; I checked it against a real PostgreSQL database.

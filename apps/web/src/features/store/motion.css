@@ -422,3 +422,45 @@ button.store-choice.is-swatch[aria-pressed='true'] {
     opacity: 0;
   }
 }
+
+/* Suggested products: a row to swipe on phones, a grid like the other lists above that. */
+.stitch .store-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(75%, 18rem);
+  gap: 1rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  padding-block-end: 0.5rem;
+}
+.stitch .store-row > li {
+  scroll-snap-align: start;
+}
+@media (min-width: 640px) {
+  .stitch .store-row {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+    overflow-x: visible;
+    padding-block-end: 0;
+  }
+}
+@media (min-width: 1024px) {
+  .stitch .store-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.store-suggested:not(:empty) {
+  padding-block: 2rem 4rem;
+}
+.store-lists {
+  display: grid;
+  gap: 4rem;
+}
+/* Holds a screen's worth of room, so the lists do not push the footer away when they arrive. */
+@media (scripting: enabled) {
+  .store-suggested.is-coming {
+    min-height: 100svh;
+  }
+}

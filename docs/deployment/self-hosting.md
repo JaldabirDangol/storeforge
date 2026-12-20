@@ -13,7 +13,7 @@ This guide is for a store owner, or the developer who sets up a store for them, 
 | API (NestJS, `/api/v1`) | `api` container | Only through Caddy, on the paths each host allows |
 | Background jobs, emails | `worker` container | No |
 | PostgreSQL 18 | `postgres` container, `pgdata` volume | No |
-| Uploaded files (product images, invoices) | `media` volume on this server | Only through the api |
+| Uploaded files (product images, invoices) | `media` volume on this server, or your S3 bucket | Only through the api |
 | Backups | `backup` and `restic` containers, run by `backup.sh` | No (they connect out to your backup storage) |
 
 Hosts:
@@ -155,7 +155,7 @@ Every setting and secret lives in this one file; nothing is baked into the image
 | `DATABASE_URL`, `WORKER_DATABASE_URL`, `MIGRATION_DATABASE_URL`, `BACKUP_DATABASE_URL` | built from the passwords | Leave as they are. |
 | `BETTER_AUTH_SECRET` | generated | Signs staff sessions. Changing it signs every staff member out. |
 | `SMTP_*` | you | Outgoing email, sent by the worker only. Port 465 uses TLS from the start; any other port must offer STARTTLS. |
-| `STORAGE_DRIVER` | `disk` | Uploaded files stay in the `media` volume. External S3 storage is not supported yet. |
+| `STORAGE_DRIVER` | `disk` | `disk` keeps uploads in the `media` volume. `s3` sends them to an S3-compatible bucket; see [Storing uploads in S3](#storing-uploads-in-s3). |
 | `BACKUP_*` | you, later | Off-site backups ([backup-and-restore.md](backup-and-restore.md)). `BACKUP_PASSWORD` is generated. |
 
 ## Step 6: Hand over the dashboard
@@ -235,3 +235,27 @@ infrastructure/scripts/smoke-test-production.sh
 - [backup-and-restore.md](backup-and-restore.md): backups, restore and the monthly restore drill.
 - [upgrades.md](upgrades.md): moving to a new release and rolling back.
 - [staging.md](staging.md): the staging server that main deploys to.
+
+## Storing uploads in S3
+
+Choose this before the first upload: switching later does not move files that already exist.
+
+1. Create a **private** bucket. The api serves the images itself, so no public access or CORS rule is needed.
+2. Create an access key that can read, write and delete objects in that bucket only.
+3. Add to `.env`, then run `docker compose up -d`:
+
+```
+STORAGE_DRIVER=s3
+S3_BUCKET=my-shop-media
+S3_ACCESS_KEY=...
+S3_SECRET_KEY=...
+# AWS S3: the bucket's region, and no endpoint.
+S3_REGION=ap-south-1
+# Cloudflare R2 and other services: their endpoint instead, with S3_REGION=auto.
+# S3_ENDPOINT=https://<account>.r2.cloudflarestorage.com
+# RustFS or MinIO also need: S3_FORCE_PATH_STYLE=true
+```
+
+4. Upload a product image and check that it shows on the shop.
+
+`backup.sh` does **not** copy the bucket. Turn on object versioning in the bucket, so that a deleted or overwritten file can be recovered, and keep the database backups running as before.

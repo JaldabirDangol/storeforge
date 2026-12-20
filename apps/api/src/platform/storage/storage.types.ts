@@ -8,7 +8,7 @@ export interface StoredFile {
 
 /**
  * What a storage driver does. Keys are validated by {@link StorageService} before they reach a
- * driver, so a driver may trust them. A future S3-compatible driver implements the same three
+ * driver, so a driver may trust them. The disk and S3 drivers implement the same three
  * operations.
  */
 export interface StorageDriver {

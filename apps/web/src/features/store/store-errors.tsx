@@ -65,7 +65,10 @@ const homeLink = () => (
 /** Inside the store shell: a product or category that is not (or no longer) published. */
 export function PageNotFound() {
   return (
-    <PageMessage title="Page not found" text="This product or category is not in the shop any more.">
+    <PageMessage
+      title="Page not found"
+      text="This product or category is not in the shop any more."
+    >
       {homeLink()}
     </PageMessage>
   );

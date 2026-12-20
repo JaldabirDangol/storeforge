@@ -4,6 +4,7 @@
  */
 export const SORTS = [
   { value: '-publishedAt', label: 'Newest' },
+  { value: 'recommended', label: 'Recommended for you' },
   { value: 'price', label: 'Price: low to high' },
   { value: '-price', label: 'Price: high to low' },
   { value: '-rating', label: 'Top rated' },

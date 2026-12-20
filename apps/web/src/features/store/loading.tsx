@@ -46,14 +46,24 @@ export function FormSkeleton({ label, fields = 3 }: { label: string; fields?: nu
 }
 
 /** Product cards, in the same grid and picture shape as the real ones. */
-export function CardsSkeleton({ label, cards }: { label: string; cards: number }) {
+export function CardsSkeleton({
+  label,
+  cards,
+  columns = 'lg:grid-cols-4',
+  picture = 'aspect-square',
+}: {
+  label: string;
+  cards: number;
+  columns?: string;
+  picture?: string;
+}) {
   return (
     <div role="status" className="store-late">
       <span className="sr-only">{label}</span>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-lg">
+      <div className={`grid grid-cols-1 sm:grid-cols-2 gap-lg ${columns}`}>
         {times(cards).map((i) => (
           <div key={i} className="flex flex-col border border-light-outline-variant">
-            <Skeleton className="h-auto aspect-square" />
+            <Skeleton className={`h-auto ${picture}`} />
             <div className="flex flex-col gap-sm p-md">
               <Skeleton className="w-3/5" />
               <Skeleton className="w-2/5" />
@@ -69,7 +79,10 @@ export function CardsSkeleton({ label, cards }: { label: string; cards: number }
 export function ListingSkeleton({ label }: { label: string }) {
   return (
     <div className="max-w-[1360px] mx-auto w-full px-md md:px-xl py-2xl flex items-start gap-2xl">
-      <div aria-hidden="true" className="store-late hidden lg:flex w-[248px] shrink-0 flex-col gap-4">
+      <div
+        aria-hidden="true"
+        className="store-late hidden lg:flex w-[248px] shrink-0 flex-col gap-4"
+      >
         {times(4).map((group) => (
           <div key={group} className="flex flex-col gap-3 border-b border-border pb-4">
             <Skeleton className="w-24" />
@@ -83,7 +96,12 @@ export function ListingSkeleton({ label }: { label: string }) {
           <Skeleton className="w-40" />
           <Skeleton className="h-8 w-32" />
         </div>
-        <CardsSkeleton label={label} cards={6} />
+        <CardsSkeleton
+          label={label}
+          cards={8}
+          columns="lg:grid-cols-3 xl:grid-cols-4"
+          picture="aspect-[4/3]"
+        />
       </div>
     </div>
   );

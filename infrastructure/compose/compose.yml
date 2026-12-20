@@ -16,8 +16,8 @@
 #   internal  api, worker, migrate, postgres, backup. Nothing on it is published.
 #
 # Uploaded files (product images, invoices) live on this server's disk in the `media`
-# volume, which backup.sh copies off-site with the database dumps. An external
-# S3-compatible service is a later option (STORAGE_DRIVER=s3 with the S3_* settings).
+# volume, which backup.sh copies off-site with the database dumps. With
+# STORAGE_DRIVER=s3 they go to your bucket instead, which backup.sh does not copy.
 # internal is a plain bridge network, not `internal: true`, because the worker
 # sends email over SMTP and restic copies backups off-site; marking it internal
 # would cut that outbound traffic. Nothing outside the host can reach it.
@@ -103,7 +103,7 @@ services:
       API_HOST: ${API_HOST:-}
       DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
-      # Where uploaded files go: `disk` (the media volume below) or, once supported, `s3`.
+      # Where uploaded files go: `disk` (the media volume below) or `s3` (with S3_*).
       STORAGE_DRIVER: ${STORAGE_DRIVER:-disk}
       MEDIA_DIR: /var/lib/storeforge/media
       S3_ENDPOINT: ${S3_ENDPOINT:-}

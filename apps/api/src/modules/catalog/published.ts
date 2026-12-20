@@ -61,6 +61,8 @@ export interface ListingOptions {
   /** Every word must appear in the title. */
   q?: string | undefined;
   excludeProductId?: string | undefined;
+  /** Only these products. */
+  productIds?: readonly string[] | undefined;
   minPrice?: number | undefined;
   maxPrice?: number | undefined;
   /** Option name to accepted values; a single variant must satisfy all of them. */
@@ -105,7 +107,9 @@ const inCategories = (ids: readonly string[]) =>
     and ${productCategory.productId} = ${product.id}
     and ${productCategory.categoryId} = any(${sql.param([...ids])}::uuid[]))`;
 
-function variantMatch(opts: ListingOptions): SQL | undefined {
+function variantMatch(
+  opts: Pick<ListingOptions, 'onSale' | 'variantIds' | 'options'>,
+): SQL | undefined {
   const conditions: SQL[] = [];
   if (opts.onSale) conditions.push(sql`v.compare_at_amount > v.price_amount`);
   if (opts.variantIds) {
@@ -141,10 +145,8 @@ function wordMatch(word: string, categories: NonNullable<ListingOptions['searchC
   return inNamed.length > 0 ? or(inTitle, inCategories(inNamed)) : inTitle;
 }
 
-export async function publishedListing(
-  tx: TenantTx,
-  opts: ListingOptions,
-): Promise<{ total: number; items: PublishedProductSummary[] }> {
+/** The cheapest and dearest variant of every product, and which products `opts` lets through. */
+function matching(tx: TenantTx, opts: Omit<ListingOptions, 'sort' | 'limit'>) {
   const prices = tx
     .select({
       productId: productVariant.productId,
@@ -160,12 +162,38 @@ export async function publishedListing(
     opts.categoryIds ? inCategories(opts.categoryIds) : undefined,
     ...words.map((w) => wordMatch(w, opts.searchCategories ?? [])),
     opts.excludeProductId ? ne(product.id, opts.excludeProductId) : undefined,
+    opts.productIds ? inArray(product.id, [...opts.productIds]) : undefined,
     opts.minPrice === undefined ? undefined : sql`${prices.min} >= ${opts.minPrice}::bigint`,
     opts.maxPrice === undefined ? undefined : sql`${prices.min} <= ${opts.maxPrice}::bigint`,
     opts.brands ? inArray(product.brand, [...opts.brands]) : undefined,
     variantMatch(opts),
   );
+  // What the join to the prices also did: a product without a variant is not listed.
+  const sellable = sql`exists (select 1 from ${productVariant} s where s.tenant_id = ${product.tenantId}
+    and s.product_id = ${product.id})`;
+  return { prices, where, sellable };
+}
 
+/** Every product `opts` lets through, newest first, for a caller that puts them in order. */
+export async function publishedIds(
+  tx: TenantTx,
+  opts: Omit<ListingOptions, 'sort' | 'limit'>,
+): Promise<string[]> {
+  const { prices, where, sellable } = matching(tx, opts);
+  const listed = tx.select({ id: product.id }).from(product);
+  const rows = await (
+    opts.minPrice !== undefined || opts.maxPrice !== undefined
+      ? listed.innerJoin(prices, eq(prices.productId, product.id)).where(where)
+      : listed.where(and(where, sellable))
+  ).orderBy(desc(product.publishedAt), desc(product.id));
+  return rows.map((r) => r.id);
+}
+
+export async function publishedListing(
+  tx: TenantTx,
+  opts: ListingOptions,
+): Promise<{ total: number; items: PublishedProductSummary[] }> {
+  const { prices, where, sellable } = matching(tx, opts);
   const { field, direction } = opts.sort;
   // Summing every variant of the store is the expensive part, so the prices are joined only
   // when they decide which products are shown. Otherwise they come from the page's variants.
@@ -190,9 +218,6 @@ export async function publishedListing(
   const after = opts.after
     ? sql`(${column}, ${product.id}) ${op} (${opts.after[0]}::${cast}, ${opts.after[1]}::uuid)`
     : undefined;
-  // What the join to the prices also did: a product without a variant is not listed.
-  const sellable = sql`exists (select 1 from ${productVariant} s where s.tenant_id = ${product.tenantId}
-    and s.product_id = ${product.id})`;
 
   const columns = {
     id: product.id,
@@ -468,6 +493,106 @@ export async function publishedProduct(tx: TenantTx, slug: string) {
       ),
     })),
   };
+}
+
+/** One published product in {@link publishedIndex}. */
+export interface IndexedProduct {
+  id: string;
+  slug: string;
+  title: string;
+  brand: string | null;
+  publishedAt: Date;
+  /** The cheapest variant. */
+  price: number;
+  variantIds: string[];
+  categoryIds: string[];
+  /** `Name:Value` of every option value. */
+  options: string[];
+}
+
+/** What tells products apart, for all of the newest `max` published ones at once. */
+export async function publishedIndex(tx: TenantTx, max: number): Promise<IndexedProduct[]> {
+  const { rows } = await tx.execute<{
+    id: string;
+    slug: string;
+    title: string;
+    brand: string | null;
+    published_at: Date | string | null;
+    price: string;
+    variant_ids: string[];
+    category_ids: string[] | null;
+    options: string[] | null;
+  }>(sql`
+    with listed as materialized (
+      select ${product.tenantId}, ${product.id}, ${product.slug}, ${product.title},
+             ${product.brand}, ${product.publishedAt}
+        from ${product} where ${product.status} = 'published'
+       order by ${product.publishedAt} desc, ${product.id} desc limit ${max}
+    ), variants as (
+      select product_id, min(price_amount)::text as price, array_agg(id::text) as ids
+        from ${productVariant} group by product_id
+    ), categories as (
+      select product_id, array_agg(category_id::text) as ids
+        from ${productCategory} group by product_id
+    ), choices as (
+      select o.product_id, array_agg(o.name || ':' || v.value) as names
+        from ${productOption} o
+        join ${productOptionValue} v on v.tenant_id = o.tenant_id and v.option_id = o.id
+       group by o.product_id
+    )
+    select l.id, l.slug, l.title, l.brand, l.published_at, v.price, v.ids as variant_ids,
+           c.ids as category_ids, o.names as options
+      from listed l
+      join variants v on v.product_id = l.id
+      left join categories c on c.product_id = l.id
+      left join choices o on o.product_id = l.id
+     order by l.published_at desc, l.id desc`);
+  return rows.map((r) => ({
+    id: r.id,
+    slug: r.slug,
+    title: r.title,
+    brand: r.brand,
+    publishedAt: new Date(r.published_at ?? 0),
+    price: Number(r.price),
+    variantIds: r.variant_ids,
+    categoryIds: r.category_ids ?? [],
+    options: r.options ?? [],
+  }));
+}
+
+/** The `Name:Value` pairs that make up each variant. */
+export async function variantOptions(
+  tx: TenantTx,
+  variantIds: readonly string[],
+): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  if (variantIds.length === 0) return out;
+  const rows = await tx
+    .select({
+      variantId: variantOptionValue.variantId,
+      name: productOption.name,
+      value: productOptionValue.value,
+    })
+    .from(variantOptionValue)
+    .innerJoin(
+      productOption,
+      and(
+        eq(productOption.tenantId, variantOptionValue.tenantId),
+        eq(productOption.id, variantOptionValue.optionId),
+      ),
+    )
+    .innerJoin(
+      productOptionValue,
+      and(
+        eq(productOptionValue.tenantId, variantOptionValue.tenantId),
+        eq(productOptionValue.id, variantOptionValue.optionValueId),
+      ),
+    )
+    .where(inArray(variantOptionValue.variantId, [...variantIds]));
+  for (const { variantId, name, value } of rows) {
+    out.set(variantId, [...(out.get(variantId) ?? []), `${name}:${value}`]);
+  }
+  return out;
 }
 
 /** Slugs of every published product, newest change first, for the sitemap. */

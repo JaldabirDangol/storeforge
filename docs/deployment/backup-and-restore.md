@@ -11,6 +11,7 @@ This page sets out how a self-hosted install backs up its database and files, ho
 | PostgreSQL database (all store data, staff and shopper accounts, orders, audit log) | `pgdata` volume | Nightly `pg_dump -Fc`, then encrypted restic snapshot off-site |
 | Product images and uploads, external bucket (default) | Customer's R2, B2 or S3 bucket | Synced into the same off-site restic repository |
 | Product images and uploads (`STORAGE_DRIVER=disk`) | `media` volume | Synced into the same off-site restic repository |
+| Product images and uploads (`STORAGE_DRIVER=s3`) | your S3 bucket | **Not copied by `backup.sh`.** Turn on object versioning in the bucket |
 | Configuration | `.env`, `compose.yml`, `Caddyfile` | `.env` is **not** copied into the backup repository by default because it holds the backup password itself. Keep a copy of `.env` in a password manager. |
 | TLS certificates | `caddy_data` volume | Not backed up; Caddy requests new ones after a restore |
 

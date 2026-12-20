@@ -6,9 +6,11 @@ import { STORE_PAGE_LIMIT, type StoreCategoryPage } from '@storeforge/contracts'
 import { Sheet, Swap, leave, useListMotion } from '@storeforge/ui';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { track } from './activity';
 import { filterCount, parseListingSearch, type ListingSearch } from './listing';
 import { Results, SortSelect, type OnSearchChange } from './listing-view';
 import { ListingCard, swatchColour } from './listing-card';
+import { useFilterActivity } from './use-filter-activity';
 
 const LABEL = 'font-mono text-mono-sm text-light-on-surface-variant uppercase tracking-wider';
 const GROUP = 'flex flex-col gap-sm pb-lg border-b border-light-outline-variant';
@@ -361,6 +363,8 @@ export function CategoryView({
     onSearchChange(next);
   };
   const { category, total } = page;
+  useEffect(() => track({ type: 'category_view', category: category.slug }), [category.slug]);
+  useFilterActivity(search);
   const current = search.page ?? 1;
   const last = Math.max(1, Math.ceil(total / STORE_PAGE_LIMIT));
   const first = (current - 1) * STORE_PAGE_LIMIT + 1;
@@ -477,10 +481,10 @@ export function CategoryView({
             />
             <Results>
               {page.data.length > 0 ? (
-                <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-lg items-stretch">
+                <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-lg items-stretch">
                   {page.data.map((card, i) => (
                     <li key={card.slug}>
-                      <ListingCard card={card} eager={i < 2} />
+                      <ListingCard card={card} eager={i < 2} compact />
                     </li>
                   ))}
                 </ul>

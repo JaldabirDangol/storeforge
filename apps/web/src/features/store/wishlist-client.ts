@@ -3,6 +3,7 @@
  * follow them to another device.
  */
 import { useSyncExternalStore } from 'react';
+import { track } from './activity';
 
 const KEY = 'storeforge.wishlist';
 const LIMIT = 50;
@@ -54,5 +55,6 @@ export function toggleWishlist(slug: string): void {
   } catch {
     return;
   }
+  track({ type: current.includes(slug) ? 'wishlist_remove' : 'wishlist_add', product: slug });
   for (const listener of listeners) listener();
 }

@@ -438,6 +438,9 @@
 .stitch .aspect-\[3\/4\] {
   aspect-ratio: 3/4;
 }
+.stitch .aspect-\[5\/4\] {
+  aspect-ratio: 5/4;
+}
 .stitch .aspect-\[4\/3\] {
   aspect-ratio: 4/3;
 }
@@ -701,6 +704,9 @@
 }
 .stitch .p-lg {
   padding: 24px;
+}
+.stitch .p-sm {
+  padding: 8px;
 }
 .stitch .p-md {
   padding: 16px;
@@ -1193,7 +1199,10 @@
 
 @media (min-width: 1280px) {
 
-.stitch .xl\:grid-cols-3 {
+.stitch .xl\:grid-cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .stitch .xl\:grid-cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

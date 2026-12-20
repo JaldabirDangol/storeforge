@@ -853,6 +853,43 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/store/activity': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Whether suggestions use this shopper’s activity */
+    get: operations['Activity_state'];
+    /** Turns personal suggestions on, or off and forgets the activity */
+    put: operations['Activity_choose'];
+    /** Records what the shopper did. Safe to send again; does nothing when turned off */
+    post: operations['Activity_record'];
+    /** Forgets everything kept about this shopper’s activity */
+    delete: operations['Activity_clear'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/recommendations/performance': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What recommendations were shown, opened and led to */
+    get: operations['RecommendationPerformance_overview'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/store/me/reviews/{slug}': {
     parameters: {
       query?: never;
@@ -1123,6 +1160,40 @@ export interface paths {
     };
     /** Slugs of published categories and products, for sitemap.xml */
     get: operations['StorePages_sitemap'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/recommendations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The suggestion lists for one place in the store, without repeats */
+    get: operations['StoreRecommendations_forPlacement'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/recommendations/{strategy}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One list by how it is made, such as trending, similar or recent */
+    get: operations['StoreRecommendations_one'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1985,6 +2056,188 @@ export interface components {
       orders: number;
       averageOrder: components['schemas']['Price'] | null;
     };
+    ActivityBatch: {
+      /** Format: uuid */
+      sessionId: string;
+      events: (
+        | {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: 'product_view';
+            product: components['schemas']['Slug'];
+          }
+        | {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: 'gallery';
+            product: components['schemas']['Slug'];
+          }
+        | {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: 'wishlist_add';
+            product: components['schemas']['Slug'];
+          }
+        | {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: 'wishlist_remove';
+            product: components['schemas']['Slug'];
+          }
+        | {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: 'variant_select';
+            /** Format: uuid */
+            variantId: string;
+          }
+        | {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: 'cart_add';
+            /** Format: uuid */
+            variantId: string;
+          }
+        | {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: 'cart_remove';
+            /** Format: uuid */
+            variantId: string;
+          }
+        | {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: 'search';
+            term: string;
+          }
+        | {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: 'category_view';
+            category: components['schemas']['Slug'];
+          }
+        | {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: 'filter';
+            /** @default [] */
+            brands: string[];
+            /** @default [] */
+            options: string[];
+          }
+        | {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: 'recommendation_view';
+            /** @enum {string} */
+            placement: 'home' | 'product' | 'cart' | 'wishlist' | 'search';
+            /** @enum {string} */
+            strategy:
+              | 'for-you'
+              | 'browsing'
+              | 'interest'
+              | 'similar'
+              | 'together'
+              | 'complementary'
+              | 'brand'
+              | 'continue'
+              | 'recent'
+              | 'trending'
+              | 'best-sellers'
+              | 'new';
+            products: components['schemas']['Slug'][];
+          }
+        | {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: 'recommendation_click';
+            /** @enum {string} */
+            placement: 'home' | 'product' | 'cart' | 'wishlist' | 'search';
+            /** @enum {string} */
+            strategy:
+              | 'for-you'
+              | 'browsing'
+              | 'interest'
+              | 'similar'
+              | 'together'
+              | 'complementary'
+              | 'brand'
+              | 'continue'
+              | 'recent'
+              | 'trending'
+              | 'best-sellers'
+              | 'new';
+            product: components['schemas']['Slug'];
+          }
+      )[];
+    };
+    ActivityState: {
+      personalised: boolean;
+      offBecause: ('shopper' | 'browser') | null;
+      hasHistory: boolean;
+    };
+    ActivityStateUpdate: {
+      personalised: boolean;
+    };
+    RecommendationPerformance: {
+      days: number;
+      totals: {
+        impressions: number;
+        clicks: number;
+        addsToBag: number;
+        purchases: number;
+        revenue: components['schemas']['Price'];
+      };
+      strategies: {
+        /** @enum {string} */
+        strategy:
+          | 'for-you'
+          | 'browsing'
+          | 'interest'
+          | 'similar'
+          | 'together'
+          | 'complementary'
+          | 'brand'
+          | 'continue'
+          | 'recent'
+          | 'trending'
+          | 'best-sellers'
+          | 'new';
+        impressions: number;
+        clicks: number;
+        addsToBag: number;
+        purchases: number;
+        revenue: components['schemas']['Price'];
+      }[];
+      placements: {
+        /** @enum {string} */
+        placement: 'home' | 'product' | 'cart' | 'wishlist' | 'search';
+        impressions: number;
+        clicks: number;
+        addsToBag: number;
+        purchases: number;
+        revenue: components['schemas']['Price'];
+      }[];
+      products: {
+        title: string;
+        slug: components['schemas']['Slug'];
+        impressions: number;
+        clicks: number;
+      }[];
+    };
     MyReview: {
       canReview: boolean;
       review: {
@@ -2313,6 +2566,28 @@ export interface components {
         /** Format: date-time */
         updatedAt: string;
       }[];
+    };
+    Recommendations: {
+      sections: components['schemas']['RecommendationSection'][];
+      personalised: boolean;
+    };
+    RecommendationSection: {
+      /** @enum {string} */
+      strategy:
+        | 'for-you'
+        | 'browsing'
+        | 'interest'
+        | 'similar'
+        | 'together'
+        | 'complementary'
+        | 'brand'
+        | 'continue'
+        | 'recent'
+        | 'trending'
+        | 'best-sellers'
+        | 'new';
+      title: string;
+      products: components['schemas']['StoreListingCard'][];
     };
     ShopperCodeRequest: {
       email: string;
@@ -6196,6 +6471,218 @@ export interface operations {
       };
     };
   };
+  Activity_state: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The choice */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ActivityState'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Activity_choose: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ActivityStateUpdate'];
+      };
+    };
+    responses: {
+      /** @description Saved in this browser */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Activity_record: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ActivityBatch'];
+      };
+    };
+    responses: {
+      /** @description Recorded, or not wanted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too many requests from this address */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Activity_clear: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Forgotten */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  RecommendationPerformance_overview: {
+    parameters: {
+      query?: {
+        days?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Figures */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RecommendationPerformance'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   ShopperReviews_mine: {
     parameters: {
       query?: never;
@@ -7162,6 +7649,8 @@ export interface operations {
         limit?: number;
         cursor?: string;
         sort?:
+          | 'recommended'
+          | '-recommended'
           | 'publishedAt'
           | '-publishedAt'
           | 'price'
@@ -7262,6 +7751,8 @@ export interface operations {
         limit?: number;
         cursor?: string;
         sort?:
+          | 'recommended'
+          | '-recommended'
           | 'publishedAt'
           | '-publishedAt'
           | 'price'
@@ -7335,6 +7826,120 @@ export interface operations {
       };
       /** @description The host is not a store of this install */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StoreRecommendations_forPlacement: {
+    parameters: {
+      query: {
+        placement: 'home' | 'product' | 'cart' | 'wishlist' | 'search';
+        product?: components['schemas']['Slug'] | components['schemas']['Slug'][];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The lists */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Recommendations'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too many requests from this address */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StoreRecommendations_one: {
+    parameters: {
+      query?: {
+        product?: components['schemas']['Slug'] | components['schemas']['Slug'][];
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        strategy:
+          | 'for-you'
+          | 'browsing'
+          | 'interest'
+          | 'similar'
+          | 'together'
+          | 'complementary'
+          | 'brand'
+          | 'continue'
+          | 'recent'
+          | 'trending'
+          | 'best-sellers'
+          | 'new';
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Recommendations'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too many requests from this address */
+      429: {
         headers: {
           [name: string]: unknown;
         };

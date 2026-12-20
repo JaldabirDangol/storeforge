@@ -6,4 +6,4 @@ export type {
   VariantInfo,
   VariantListPosition,
 } from './catalog.service.js';
-export type { PublishedCategory, PublishedProductSummary } from './published.js';
+export type { IndexedProduct, PublishedCategory, PublishedProductSummary } from './published.js';
