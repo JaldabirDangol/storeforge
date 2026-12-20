@@ -14,10 +14,12 @@ export type AdminPath =
   | '/admin/orders'
   | '/admin/products'
   | '/admin/stock'
+  | '/admin/collections'
   | '/admin/customers'
   | '/admin/discounts'
   | '/admin/reviews'
   | '/admin/recommendations'
+  | '/admin/homepage'
   | '/admin/team'
   | '/admin/settings';
 
@@ -41,6 +43,12 @@ export const adminNav: readonly AdminNavItem[] = [
     icon: ProductsIcon,
     keywords: ['catalog', 'categories'],
     tab: true,
+  },
+  {
+    label: 'Collections',
+    to: '/admin/collections',
+    icon: ProductsIcon,
+    keywords: ['groups', 'picks'],
   },
   {
     label: 'Stock',
@@ -70,6 +78,12 @@ export const adminNav: readonly AdminNavItem[] = [
 ];
 
 export const adminSecondaryNav: readonly AdminNavItem[] = [
+  {
+    label: 'Home page',
+    to: '/admin/homepage',
+    icon: HomeIcon,
+    keywords: ['homepage', 'banner', 'storefront', 'sections', 'theme'],
+  },
   {
     label: 'Team',
     to: '/admin/team',

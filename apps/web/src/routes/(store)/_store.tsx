@@ -53,6 +53,7 @@ function StoreLayout() {
         product ||
         path === '/' ||
         path.startsWith('/c/') ||
+        path.startsWith('/collections/') ||
         path === '/search' ||
         path === '/wishlist'
       }

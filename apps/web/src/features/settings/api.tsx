@@ -8,6 +8,8 @@ export type StoreSettings = Schemas['StoreSettings'];
 export type StoreSettingsUpdate = Schemas['StoreSettingsUpdate'];
 export type StoreTheme = Schemas['StoreTheme'];
 export type StoreThemeUpdate = Schemas['StoreThemeUpdate'];
+export type Homepage = Schemas['Homepage'];
+export type HomepageUpdate = Schemas['HomepageUpdate'];
 export type ShippingZone = Schemas['ShippingZone'];
 export type ShippingZoneCreate = Schemas['ShippingZoneCreate'];
 export type ShippingZoneUpdate = Schemas['ShippingZoneUpdate'];
@@ -19,6 +21,8 @@ export interface SettingsApi {
   getTheme(): Promise<ApiResult<StoreTheme>>;
   updateTheme(body: StoreThemeUpdate, etag: string): Promise<ApiResult<StoreTheme>>;
   uploadLogo(file: File, etag: string): Promise<ApiResult<StoreTheme>>;
+  getHomepage(): Promise<ApiResult<Homepage>>;
+  saveHomepage(body: HomepageUpdate, etag: string): Promise<ApiResult<Homepage>>;
   listZones(): Promise<ApiResult<{ items: ShippingZone[] }>>;
   createZone(body: ShippingZoneCreate): Promise<ApiResult<ShippingZone>>;
   updateZone(id: string, body: ShippingZoneUpdate): Promise<ApiResult<ShippingZone>>;
@@ -46,6 +50,11 @@ export function createSettingsApi(client: ApiClient): SettingsApi {
           body: { file: '' },
           bodySerializer: fileForm(file),
         }),
+      ),
+    getHomepage: () => toResult(() => client.GET('/api/v1/admin/settings/homepage')),
+    saveHomepage: (body, etag) =>
+      toResult(() =>
+        client.PUT('/api/v1/admin/settings/homepage', { params: { header: ifMatch(etag) }, body }),
       ),
     listZones: () => toResult(() => client.GET('/api/v1/admin/shipping-zones')),
     createZone: (body) => toResult(() => client.POST('/api/v1/admin/shipping-zones', { body })),

@@ -290,6 +290,13 @@ describe('strategies', () => {
     ]);
     expect(ids('complementary', ask({ complements }))).toEqual(['mouse']);
   });
+  it('gives a first visit to a new store the products its home page does not show yet', () => {
+    const products = Array.from({ length: 12 }, (_, i) => raw(`p${i}`, 'computers'));
+    const big = build({ products, categories: [] });
+    const got = answer('new', ask({ about: [], placement: 'home', index: big }))!;
+    expect(got.title).toBe('More to explore');
+    expect(got.ranked.map((r) => r.product.id).toSorted()).toEqual(['p10', 'p11', 'p8', 'p9']);
+  });
   it('finds the same brand by any spelling, and names it as the shop does', () => {
     const a = answer('brand', ask())!;
     expect(a.title).toBe('More from Apex');

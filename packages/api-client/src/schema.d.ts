@@ -264,6 +264,43 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/collections': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every collection with its products */
+    get: operations['Collections_list'];
+    put?: never;
+    /** Create a collection */
+    post: operations['Collections_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/collections/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One collection */
+    get: operations['Collections_get'];
+    put?: never;
+    post?: never;
+    /** Delete a collection; its products stay */
+    delete: operations['Collections_remove'];
+    options?: never;
+    head?: never;
+    /** Change a collection; productIds replaces its products */
+    patch: operations['Collections_update'];
+    trace?: never;
+  };
   '/api/v1/admin/products': {
     parameters: {
       query?: never;
@@ -960,6 +997,24 @@ export interface paths {
     patch: operations['Settings_update'];
     trace?: never;
   };
+  '/api/v1/admin/settings/homepage': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The sections of the shop's home page */
+    get: operations['Settings_getHomepage'];
+    /** Replace the home page sections; null restores the standard ones */
+    put: operations['Settings_updateHomepage'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/settings/theme': {
     parameters: {
       query?: never;
@@ -1109,6 +1164,23 @@ export interface paths {
     };
     /** A published category with its products, filtered and sorted */
     get: operations['StorePages_category'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/collections/{slug}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A published collection with its products, in their order */
+    get: operations['StorePages_collection'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1578,6 +1650,39 @@ export interface components {
       parentId?: string | null;
       position?: number;
       published?: boolean;
+    };
+    CollectionList: {
+      items: components['schemas']['Collection'][];
+    };
+    Collection: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      slug: components['schemas']['Slug'];
+      description: string | null;
+      published: boolean;
+      products: {
+        /** Format: uuid */
+        id: string;
+        title: string;
+        status: string;
+      }[];
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    CollectionCreate: {
+      name: string;
+      slug?: components['schemas']['Slug'];
+      description?: string | null;
+      published?: boolean;
+      productIds?: string[];
+    };
+    CollectionUpdate: {
+      name?: string;
+      slug?: components['schemas']['Slug'];
+      description?: string | null;
+      published?: boolean;
+      productIds?: string[];
     };
     /** @enum {string} */
     ProductStatus: 'draft' | 'published' | 'archived';
@@ -2306,6 +2411,70 @@ export interface components {
       }[];
       bankTransferInstructions?: string | null;
     };
+    Homepage: {
+      sections: components['schemas']['HomeSection'][];
+      custom: boolean;
+    };
+    HomeSection:
+      | {
+          id: string;
+          hidden: boolean;
+          /** @enum {string} */
+          type: 'hero';
+          title: string | null;
+          text: string | null;
+        }
+      | {
+          id: string;
+          hidden: boolean;
+          /** @enum {string} */
+          type: 'categories';
+          title: string | null;
+        }
+      | {
+          id: string;
+          hidden: boolean;
+          /** @enum {string} */
+          type: 'latest';
+          title: string | null;
+        }
+      | {
+          id: string;
+          hidden: boolean;
+          /** @enum {string} */
+          type: 'products';
+          title: string | null;
+          category: string | null;
+        }
+      | {
+          id: string;
+          hidden: boolean;
+          /** @enum {string} */
+          type: 'collection';
+          title: string | null;
+          collection: string | null;
+        }
+      | {
+          id: string;
+          hidden: boolean;
+          /** @enum {string} */
+          type: 'banner';
+          title: string;
+          text: string | null;
+          linkLabel: string | null;
+          href: string | null;
+        }
+      | {
+          id: string;
+          hidden: boolean;
+          /** @enum {string} */
+          type: 'text';
+          title: string | null;
+          body: string;
+        };
+    HomepageUpdate: {
+      sections: components['schemas']['HomeSection'][] | null;
+    };
     StoreTheme: {
       logoRef: string | null;
       logoUrl: string | null;
@@ -2409,10 +2578,7 @@ export interface components {
         image: components['schemas']['StoreImage'] | null;
       }[];
       latest: components['schemas']['StoreListingCard'][];
-      featured: {
-        category: components['schemas']['StoreCategoryRef'];
-        products: components['schemas']['StoreListingCard'][];
-      } | null;
+      sections: components['schemas']['StoreHomeSection'][];
     };
     StoreImage: {
       alt: string | null;
@@ -2447,6 +2613,61 @@ export interface components {
       average: number;
       count: number;
     };
+    StoreHomeSection:
+      | {
+          id: string;
+          /** @enum {string} */
+          type: 'hero';
+          title: string | null;
+          text: string | null;
+        }
+      | {
+          id: string;
+          /** @enum {string} */
+          type: 'categories';
+          title: string | null;
+        }
+      | {
+          id: string;
+          /** @enum {string} */
+          type: 'latest';
+          title: string | null;
+        }
+      | {
+          id: string;
+          /** @enum {string} */
+          type: 'products';
+          title: string | null;
+          category: components['schemas']['StoreCategoryRef'];
+          products: components['schemas']['StoreListingCard'][];
+        }
+      | {
+          id: string;
+          /** @enum {string} */
+          type: 'collection';
+          title: string | null;
+          collection: {
+            slug: components['schemas']['Slug'];
+            name: string;
+          };
+          products: components['schemas']['StoreListingCard'][];
+        }
+      | {
+          id: string;
+          /** @enum {string} */
+          type: 'banner';
+          title: string;
+          text: string | null;
+          linkLabel: string | null;
+          href: string | null;
+        }
+      | {
+          id: string;
+          /** @enum {string} */
+          type: 'text';
+          title: string | null;
+          body: string;
+        };
     StoreCategoryRef: {
       slug: components['schemas']['Slug'];
       name: string;
@@ -2479,6 +2700,14 @@ export interface components {
       };
       data: components['schemas']['StoreListingCard'][];
       page: components['schemas']['PageInfo'];
+    };
+    StoreCollectionPage: {
+      collection: {
+        slug: components['schemas']['Slug'];
+        name: string;
+        description: string | null;
+      };
+      data: components['schemas']['StoreListingCard'][];
     };
     StoreProduct: {
       slug: components['schemas']['Slug'];
@@ -3706,6 +3935,280 @@ export interface operations {
         };
       };
       /** @description No such category in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Collections_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Collections */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CollectionList'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Collections_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CollectionCreate'];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Collection'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Collections_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The collection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Collection'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such collection in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Collections_remove: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such collection in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Collections_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CollectionUpdate'];
+      };
+    };
+    responses: {
+      /** @description The updated collection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Collection'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such collection in this store */
       404: {
         headers: {
           [name: string]: unknown;
@@ -7011,6 +7514,111 @@ export interface operations {
       };
     };
   };
+  Settings_getHomepage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The sections; a never-saved shop has the standard ones */
+      200: {
+        headers: {
+          /** @description Version of the resource */
+          ETag?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Homepage'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Settings_updateHomepage: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description The theme ETag you last saw; a stale one is refused with 412 */
+        'If-Match'?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['HomepageUpdate'];
+      };
+    };
+    responses: {
+      /** @description The saved sections */
+      200: {
+        headers: {
+          /** @description Version of the resource */
+          ETag?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Homepage'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   Settings_getTheme: {
     parameters: {
       query?: never;
@@ -7683,6 +8291,46 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['StoreCategoryPage'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StorePages_collection: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: components['schemas']['Slug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Collection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreCollectionPage'];
         };
       };
       /** @description The host is not a store of this install */

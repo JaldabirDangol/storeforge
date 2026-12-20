@@ -1,6 +1,8 @@
-import { Body, Controller, Get, Headers, Patch, Res } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Patch, Put, Res } from '@nestjs/common';
 import { ApiHeader, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
+  Homepage,
+  HomepageUpdate,
   StoreSettings,
   StoreSettingsUpdate,
   StoreTheme,
@@ -65,6 +67,41 @@ export class SettingsController {
     @Res({ passthrough: true }) res: Response,
   ) {
     return tagged(res, await this.settings.update(tenant, body, ifMatch));
+  }
+
+  @Get('homepage')
+  @RequirePermission('settings:manage')
+  @ApiOperation({ summary: "The sections of the shop's home page" })
+  @ApiResponse({
+    status: 200,
+    description: 'The sections; a never-saved shop has the standard ones',
+    standardSchema: Homepage,
+    headers: ETagHeader,
+  })
+  async getHomepage(
+    @CurrentTenant() tenant: TenantContextOf,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return tagged(res, await this.settings.getHomepage(tenant));
+  }
+
+  @Put('homepage')
+  @RequirePermission('settings:manage')
+  @IfMatch('theme')
+  @ApiOperation({ summary: 'Replace the home page sections; null restores the standard ones' })
+  @ApiResponse({
+    status: 200,
+    description: 'The saved sections',
+    standardSchema: Homepage,
+    headers: ETagHeader,
+  })
+  async updateHomepage(
+    @CurrentTenant() tenant: TenantContextOf,
+    @Body({ schema: HomepageUpdate }) body: HomepageUpdate,
+    @Headers('if-match') ifMatch: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return tagged(res, await this.settings.updateHomepage(tenant, body, ifMatch));
   }
 
   @Get('theme')

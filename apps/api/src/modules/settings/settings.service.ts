@@ -1,4 +1,11 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  DEFAULT_HOME_SECTIONS,
+  HomeSection,
+  MAX_HOME_SECTIONS,
+  type Homepage,
+  type HomepageUpdate,
+} from '@storeforge/contracts';
 import type {
   StoreDeliveryZone,
   StoreSettings,
@@ -18,6 +25,7 @@ import {
 import { asc, eq, sql } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import type pg from 'pg';
+import { z } from 'zod';
 import type { TenantContextOf } from '../../platform/auth/index.js';
 import { PG_POOL } from '../../platform/db/index.js';
 import {
@@ -37,6 +45,16 @@ import {
 import { knownFont, resolveLogoUrl, themeTokens, toStoreTheme } from './theme.js';
 
 type SettingsRow = typeof tenantSettings.$inferSelect;
+
+const StoredSections = z.array(HomeSection).max(MAX_HOME_SECTIONS);
+
+/** A list that no longer fits the contract falls back to the standard layout. */
+function toHomepage(stored: unknown): Homepage {
+  const parsed = stored == null ? null : StoredSections.safeParse(stored);
+  return parsed?.success
+    ? { sections: parsed.data, custom: true }
+    : { sections: DEFAULT_HOME_SECTIONS, custom: false };
+}
 export interface Tagged<T> {
   body: T;
   version: number;
@@ -151,6 +169,28 @@ export class SettingsService {
     return this.saveTheme(ctx, changes, ifMatch);
   }
 
+  async getHomepage(ctx: TenantContextOf): Promise<Tagged<Homepage>> {
+    const [row] = await this.tenantDb.run(ctx, (tx) => tx.select().from(storefrontTheme));
+    return { body: toHomepage(row?.homeSections), version: row?.version ?? 0 };
+  }
+
+  async updateHomepage(
+    ctx: TenantContextOf,
+    input: HomepageUpdate,
+    ifMatch: string | undefined,
+  ): Promise<Tagged<Homepage>> {
+    await this.saveTheme(ctx, { homeSections: input.sections }, ifMatch);
+    return this.getHomepage(ctx);
+  }
+
+  /** The sections of the public home page, hidden ones included. */
+  async publicHomeSections(tenantId: string): Promise<HomeSection[]> {
+    const [row] = await this.tenantDb.run({ tenantId }, (tx) =>
+      tx.select({ sections: storefrontTheme.homeSections }).from(storefrontTheme),
+    );
+    return toHomepage(row?.sections).sections;
+  }
+
   /**
    * Stores an uploaded logo (checked by magic bytes and re-encoded like a product image, smallest
    * WebP only) under this store's id and makes it the theme's logo. The replaced file is removed.
@@ -200,7 +240,12 @@ export class SettingsService {
 
   private async saveTheme(
     ctx: TenantContextOf,
-    changes: { logoRef?: string | null; brandColor?: string | null; headingFont?: string | null },
+    changes: {
+      logoRef?: string | null;
+      brandColor?: string | null;
+      headingFont?: string | null;
+      homeSections?: HomeSection[] | null;
+    },
     ifMatch: string | undefined,
     uploaded = false,
   ): Promise<Tagged<StoreTheme>> {

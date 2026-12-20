@@ -59,6 +59,10 @@ export interface ApiFailure {
 }
 export type ApiResult<T> = { ok: true; data: T; etag: string | null } | ApiFailure;
 
+export type Collection = components['schemas']['Collection'];
+export type CollectionCreate = components['schemas']['CollectionCreate'];
+export type CollectionUpdate = components['schemas']['CollectionUpdate'];
+
 export interface ProductListParams {
   q?: string | undefined;
   status?: ProductStatus | undefined;
@@ -79,6 +83,10 @@ export interface CategoryListParams {
 /** What the screens use. Tests pass a fake with the same shape. */
 export interface CatalogApi {
   me(): Promise<ApiResult<StaffMe>>;
+  listCollections(): Promise<ApiResult<{ items: Collection[] }>>;
+  createCollection(body: CollectionCreate): Promise<ApiResult<Collection>>;
+  updateCollection(id: string, body: CollectionUpdate): Promise<ApiResult<Collection>>;
+  deleteCollection(id: string): Promise<ApiResult<null>>;
   listProducts(params: ProductListParams): Promise<ApiResult<Page<ProductSummary>>>;
   getProduct(id: string): Promise<ApiResult<Product>>;
   createProduct(body: ProductCreate): Promise<ApiResult<Product>>;
@@ -280,6 +288,18 @@ export function createCatalogApi(client: ApiClient): CatalogApi {
         }),
       );
       return result.ok ? { ok: true, data: null, etag: result.etag } : result;
+    },
+    listCollections: () => toResult(() => client.GET('/api/v1/admin/collections')),
+    createCollection: (body) => toResult(() => client.POST('/api/v1/admin/collections', { body })),
+    updateCollection: (id, body) =>
+      toResult(() =>
+        client.PATCH('/api/v1/admin/collections/{id}', { params: { path: { id } }, body }),
+      ),
+    deleteCollection: async (id) => {
+      const result = await toResult(() =>
+        client.DELETE('/api/v1/admin/collections/{id}', { params: { path: { id } } }),
+      );
+      return result.ok ? { ok: true, data: null, etag: null } : result;
     },
     listCategories: (params) =>
       toResult(() => client.GET('/api/v1/admin/categories', { params: { query: params } })),

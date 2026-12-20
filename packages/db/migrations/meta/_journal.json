@@ -190,6 +190,20 @@
       "when": 1797745942243,
       "tag": "0031_recommendations",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797748223491,
+      "tag": "0032_home_sections",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797748689835,
+      "tag": "0033_collections",
+      "breakpoints": true
     }
   ]
 }

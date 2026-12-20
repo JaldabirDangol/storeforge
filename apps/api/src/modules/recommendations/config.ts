@@ -93,7 +93,16 @@ export const RECOMMENDATION_CONFIG = {
   /** Lists tried for each place, in order, and the most shown there. */
   placements: {
     home: {
-      tries: ['continue', 'for-you', 'browsing', 'interest', 'trending', 'best-sellers', 'recent'],
+      tries: [
+        'continue',
+        'for-you',
+        'browsing',
+        'interest',
+        'trending',
+        'best-sellers',
+        'recent',
+        'new',
+      ],
       max: 5,
     },
     // "Similar products" is part of the product page itself.

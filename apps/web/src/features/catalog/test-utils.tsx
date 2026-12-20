@@ -45,6 +45,10 @@ export function fakeApi(
   const base = {
     me: vi.fn(async () => ok(me(permissions))),
     listProducts: vi.fn(async () => ok({ data: [], page: { nextCursor: null, hasMore: false } })),
+    listCollections: vi.fn(async () => ok({ items: [] })),
+    createCollection: missing,
+    updateCollection: missing,
+    deleteCollection: missing,
     listCategories: vi.fn(async () => ok({ data: [], page: { nextCursor: null, hasMore: false } })),
     getProduct: missing,
     createProduct: missing,

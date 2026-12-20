@@ -189,6 +189,8 @@ export class RecommendationsService {
       if (sections.length === max) break;
       // Both are the shopper's own last products.
       if (strategy === 'recent' && sections.some((s) => s.strategy === 'continue')) continue;
+      // Only while little is known of the shopper and the store.
+      if (strategy === 'new' && placement === 'home' && sections.length > 1) continue;
       // A list of what was viewed is wrong with holes in it, so it may repeat a product.
       const free = ranked.filter(
         ({ product: p }) => inStock.has(p.id) && (strategy === 'recent' || !used.has(p.id)),

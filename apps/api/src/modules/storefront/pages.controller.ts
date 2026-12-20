@@ -4,6 +4,7 @@ import {
   Slug,
   StoreCategoryPage,
   StoreCategoryQuery,
+  StoreCollectionPage,
   StoreHome,
   StoreProduct,
   StoreSearchPage,
@@ -45,6 +46,16 @@ export class StorePagesController {
   ): Promise<StoreCategoryPage> {
     const visitor = await this.visitorFor(store, query, req);
     return this.pages.category(store.tenantId, slug, query, visitor);
+  }
+
+  @Get('collections/:slug')
+  @ApiOperation({ summary: 'A published collection with its products, in their order' })
+  @ApiResponse({ status: 200, description: 'Collection', standardSchema: StoreCollectionPage })
+  collection(
+    @CurrentStore() store: StoreContext,
+    @Param('slug', { schema: Slug }) slug: string,
+  ): Promise<StoreCollectionPage> {
+    return this.pages.collection(store.tenantId, slug);
   }
 
   @Get('products/:slug')

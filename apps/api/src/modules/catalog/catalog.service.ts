@@ -22,6 +22,7 @@ import { likeContains } from './keyset.js';
 import {
   categoriesOfProduct,
   publishedCategories,
+  publishedCollection,
   publishedCardDetails,
   publishedFacets,
   publishedIds,
@@ -156,6 +157,10 @@ export class CatalogService {
   }
 
   // ---- published data for the storefront pages ----------------------------------------------
+
+  publishedCollection(tenantId: string, slug: string) {
+    return this.tenantDb.run({ tenantId }, (tx) => publishedCollection(tx, slug));
+  }
 
   publishedCategories(tenantId: string) {
     return this.tenantDb.run({ tenantId }, publishedCategories);

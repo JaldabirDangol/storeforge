@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { CatalogService } from './catalog.service.js';
 import { CategoriesController } from './categories.controller.js';
 import { CategoriesService } from './categories.service.js';
+import { CollectionsController } from './collections.controller.js';
+import { CollectionsService } from './collections.service.js';
 import { ImagesController } from './images.controller.js';
 import { ImagesService } from './images.service.js';
 import { AdminMediaController, StoreMediaController } from './media.controller.js';
@@ -13,12 +15,20 @@ import { VariantsService } from './variants.service.js';
 @Module({
   controllers: [
     CategoriesController,
+    CollectionsController,
     ProductsController,
     ImagesController,
     AdminMediaController,
     StoreMediaController,
   ],
-  providers: [CatalogService, CategoriesService, ImagesService, ProductsService, VariantsService],
+  providers: [
+    CatalogService,
+    CategoriesService,
+    CollectionsService,
+    ImagesService,
+    ProductsService,
+    VariantsService,
+  ],
   exports: [CatalogService],
 })
 export class CatalogModule {}

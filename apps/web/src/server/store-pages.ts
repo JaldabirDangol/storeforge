@@ -7,6 +7,7 @@
  */
 import type {
   StoreCategoryPage,
+  StoreCollectionPage,
   StoreHome,
   StoreProduct,
   StoreSearchPage,
@@ -67,6 +68,10 @@ export const getCategoryPage = createServerFn({ method: 'GET' })
       data.search,
     ),
   );
+
+export const getCollectionPage = createServerFn({ method: 'GET' })
+  .validator((input: { slug: string }) => input)
+  .handler(({ data }) => get<StoreCollectionPage>(`/collections/${encodeURIComponent(data.slug)}`));
 
 export const getSearchPage = createServerFn({ method: 'GET' })
   .validator((input: ListingSearch) => input)

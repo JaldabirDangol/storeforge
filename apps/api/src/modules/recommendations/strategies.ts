@@ -1,4 +1,8 @@
-import type { RecommendationPlacement, RecommendationStrategy } from '@storeforge/contracts';
+import {
+  STORE_HOME_LIMIT,
+  type RecommendationPlacement,
+  type RecommendationStrategy,
+} from '@storeforge/contracts';
 import { RECOMMENDATION_CONFIG as CONFIG } from './config.js';
 import type { Interests, ProductFeatures } from './interests.js';
 import { discovery, rank, similarity, sorted, willingness, type Scored } from './ranking.js';
@@ -192,10 +196,14 @@ export function answer(strategy: RecommendationStrategy, q: Question): Answer | 
     case 'best-sellers':
       return { title: 'Best sellers', ranked: scored(q.sales) };
     case 'new': {
-      const ranked = unique(index.products.slice(0, newest)).map((product, i) => ({
+      // The home page already has the newest; a first visit gets some of the rest, by category.
+      const home = q.placement === 'home';
+      const from = home ? STORE_HOME_LIMIT : 0;
+      const ranked = unique(index.products.slice(from, from + newest)).map((product, i) => ({
         product,
-        score: 1 / (1 + i / 10),
+        score: home ? discovery(product, q.seed, now) : 1 / (1 + i / 10),
       }));
+      if (home) return { title: 'More to explore', ranked: sorted(ranked) };
       return { title: 'New arrivals', ranked };
     }
   }

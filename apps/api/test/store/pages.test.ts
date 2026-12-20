@@ -133,7 +133,14 @@ describe('home', () => {
       'Cotton Shawl',
       'Dhaka Tee',
     ]);
-    expect(home.featured.category.slug).toBe(shawls.slug);
+    // The standard layout, with the first category that has products in the spotlight.
+    expect(home.sections.map((s: any) => s.type)).toEqual([
+      'hero',
+      'categories',
+      'latest',
+      'products',
+    ]);
+    expect(home.sections[3].category.slug).toBe(shawls.slug);
     const cotton = home.latest.find((c: any) => c.title === 'Cotton Shawl');
     expect(cotton).toMatchObject({
       priceFrom: npr(500),
@@ -143,6 +150,97 @@ describe('home', () => {
     });
     expect(cotton.image.files.map((f: any) => f.format)).toContain('avif');
     expect(cotton.image.files[0].url).toMatch(/^\/api\/v1\/store\/media\//);
+  });
+});
+
+describe('home page builder', () => {
+  const settings = (method: 'GET' | 'PUT', body?: unknown, team = a) =>
+    api(env, team.owner, method, '/settings/homepage', body);
+  const banner = {
+    id: 'sale',
+    hidden: false,
+    type: 'banner',
+    title: 'Sale',
+    text: null,
+    linkLabel: null,
+    href: '/c/shawls',
+  };
+
+  it('saves the sections, shows them on the shop in order, and restores the standard ones', async () => {
+    expect(must(await settings('GET'), 200).body).toMatchObject({ custom: false });
+    must(
+      await settings('PUT', {
+        sections: [
+          banner,
+          { id: 'gone', hidden: false, type: 'products', title: null, category: 'nope' },
+          { id: 'h', hidden: true, type: 'hero', title: null, text: null },
+        ],
+      }),
+      200,
+    );
+    // Hidden sections and product rows with nothing to show are left out.
+    expect((await body('/home')).sections).toEqual([
+      { id: 'sale', type: 'banner', title: 'Sale', text: null, linkLabel: null, href: '/c/shawls' },
+    ]);
+    // Another store keeps its own page.
+    expect((await body('/home', hostB)).sections[0].type).toBe('hero');
+    must(await settings('PUT', { sections: null }), 200);
+    expect((await body('/home')).sections).toHaveLength(4);
+  });
+
+  it('refuses unsafe links and repeated ids', async () => {
+    for (const href of ['javascript:alert(1)', '//evil.example', '/\\evil.example', 'http://x.y']) {
+      must(await settings('PUT', { sections: [{ ...banner, href }] }), 422);
+    }
+    must(await settings('PUT', { sections: [banner, banner] }), 422);
+  });
+});
+
+describe('collections', () => {
+  const admin = (method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown, team = a) =>
+    api(env, team.owner, method, `/collections${path}`, body);
+
+  it('keeps the chosen order, shows only published ones, and can sit on the home page', async () => {
+    const made = must(
+      await admin('POST', '', {
+        name: 'Winter picks',
+        productIds: [soldOut.id, draft.id, cheap.id],
+      }),
+      201,
+    ).body as { id: string; slug: string };
+    expect(made.slug).toBe('winter-picks');
+    // Hidden until published.
+    must(await get('/collections/winter-picks'), 404);
+    must(await admin('PATCH', `/${made.id}`, { published: true }), 200);
+
+    const page = await body('/collections/winter-picks');
+    expect(titles(page.data)).toEqual(['Silk Shawl', 'Cotton Shawl']);
+    must(await get('/collections/winter-picks', hostB), 404);
+
+    must(
+      await api(env, a.owner, 'PUT', '/settings/homepage', {
+        sections: [
+          { id: 'w', hidden: false, type: 'collection', title: null, collection: made.slug },
+        ],
+      }),
+      200,
+    );
+    const [section] = (await body('/home')).sections;
+    expect(section.collection).toEqual({ slug: made.slug, name: 'Winter picks' });
+    expect(titles(section.products)).toEqual(['Silk Shawl', 'Cotton Shawl']);
+
+    must(await admin('DELETE', `/${made.id}`), 204);
+    expect((await body('/home')).sections).toEqual([]);
+    must(await api(env, a.owner, 'PUT', '/settings/homepage', { sections: null }), 200);
+  });
+
+  it('never takes another store’s product or shows its collections', async () => {
+    must(await admin('POST', '', { name: 'Theirs', productIds: [bProduct.id] }), 422);
+    const mine = must(await admin('POST', '', { name: 'Mine' }), 201).body as { id: string };
+    must(await admin('GET', `/${mine.id}`, undefined, b), 404);
+    must(await admin('DELETE', `/${mine.id}`, undefined, b), 404);
+    must(await admin('POST', '', { name: 'Again', slug: 'mine' }), 409);
+    must(await admin('DELETE', `/${mine.id}`), 204);
   });
 });
 

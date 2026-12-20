@@ -71,7 +71,7 @@ A list with fewer than two products is not shown ("bought together" may have one
 
 | Place | Lists tried, in order | Most shown |
 | --- | --- | --- |
-| Home | continue, for-you, browsing, interest, trending, best-sellers, recent | 5 |
+| Home | continue, for-you, browsing, interest, trending, best-sellers, recent, new ("More to explore", only beside fewer than two other lists) | 5 |
 | Product | "Similar products" in the page itself; then together, for-you, brand, complementary, recent | 4 |
 | Bag | together, complementary, for-you | 2 |
 | Empty bag | for-you, trending, best-sellers, new | 1 |

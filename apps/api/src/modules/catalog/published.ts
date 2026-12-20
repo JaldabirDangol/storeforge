@@ -5,6 +5,8 @@
  */
 import {
   category,
+  collection,
+  collectionProduct,
   product,
   productCategory,
   productOption,
@@ -92,6 +94,26 @@ export function publishedCategories(tx: TenantTx): Promise<PublishedCategory[]> 
     .from(category)
     .where(eq(category.published, true))
     .orderBy(asc(category.position), asc(category.name), asc(category.id));
+}
+
+/** A published collection by URL name, with its product ids in order (drafts included). */
+export async function publishedCollection(tx: TenantTx, slug: string) {
+  const [row] = await tx
+    .select({
+      id: collection.id,
+      slug: collection.slug,
+      name: collection.name,
+      description: collection.description,
+    })
+    .from(collection)
+    .where(and(eq(collection.slug, slug), eq(collection.published, true)));
+  if (!row) return undefined;
+  const members = await tx
+    .select({ id: collectionProduct.productId })
+    .from(collectionProduct)
+    .where(eq(collectionProduct.collectionId, row.id))
+    .orderBy(asc(collectionProduct.position));
+  return { ...row, productIds: members.map((m) => m.id) };
 }
 
 /** The published categories a product is in. */

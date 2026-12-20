@@ -74,16 +74,65 @@ export const StoreCategoryRef = z
   .meta({ id: 'StoreCategoryRef' });
 export type StoreCategoryRef = z.infer<typeof StoreCategoryRef>;
 
+/** A collection page: the published products, in the merchant's order. */
+export const StoreCollectionPage = z
+  .object({
+    collection: z.object({ slug: Slug, name: z.string(), description: z.string().nullable() }),
+    data: z.array(StoreListingCard),
+  })
+  .meta({ id: 'StoreCollectionPage' });
+export type StoreCollectionPage = z.infer<typeof StoreCollectionPage>;
+
+export const StoreHomeSection = z
+  .discriminatedUnion('type', [
+    z.object({
+      id: z.string(),
+      type: z.literal('hero'),
+      title: z.string().nullable(),
+      text: z.string().nullable(),
+    }),
+    z.object({ id: z.string(), type: z.literal('categories'), title: z.string().nullable() }),
+    z.object({ id: z.string(), type: z.literal('latest'), title: z.string().nullable() }),
+    z.object({
+      id: z.string(),
+      type: z.literal('products'),
+      title: z.string().nullable(),
+      category: StoreCategoryRef,
+      products: z.array(StoreListingCard),
+    }),
+    z.object({
+      id: z.string(),
+      type: z.literal('collection'),
+      title: z.string().nullable(),
+      collection: z.object({ slug: Slug, name: z.string() }),
+      products: z.array(StoreListingCard),
+    }),
+    z.object({
+      id: z.string(),
+      type: z.literal('banner'),
+      title: z.string(),
+      text: z.string().nullable(),
+      linkLabel: z.string().nullable(),
+      href: z.string().nullable(),
+    }),
+    z.object({
+      id: z.string(),
+      type: z.literal('text'),
+      title: z.string().nullable(),
+      body: z.string(),
+    }),
+  ])
+  .meta({ id: 'StoreHomeSection' });
+export type StoreHomeSection = z.infer<typeof StoreHomeSection>;
+
 export const StoreHome = z
   .object({
     /** Published top-level categories, with a picture from one of their products. */
     categories: z.array(StoreCategoryRef.extend({ image: StoreImage.nullable() })),
     /** Newest published products. */
     latest: z.array(StoreListingCard),
-    /** The "collection" section: the first category that has products. */
-    featured: z
-      .object({ category: StoreCategoryRef, products: z.array(StoreListingCard) })
-      .nullable(),
+    /** The sections to show, in order. Hidden and empty ones are left out. */
+    sections: z.array(StoreHomeSection),
   })
   .meta({ id: 'StoreHome' });
 export type StoreHome = z.infer<typeof StoreHome>;

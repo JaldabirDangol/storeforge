@@ -4,6 +4,7 @@ import {
   STORE_HOME_LIMIT,
   STORE_RELATED_LIMIT,
   StoreCategoryPage,
+  StoreCollectionPage,
   StoreHome,
   StoreProduct,
   StoreSearchPage,
@@ -125,20 +126,86 @@ export class StorePagesService {
       tenantId,
       perCategory.flatMap((c) => (c.items[0] ? [c.items[0].id] : [])),
     );
-    const featured = perCategory.find((c) => c.items.length > 0);
     return StoreHome.parse({
       categories: perCategory.map(({ category, items }) => {
         const image = items[0] && images.get(items[0].id)?.[0];
         return { ...ref(category), image: image ? toStoreImage(image) : null };
       }),
       latest: await this.homeCards(tenantId, latest.items, categories),
-      featured: featured
-        ? {
-            category: ref(featured.category),
-            products: await this.homeCards(tenantId, featured.items, categories),
-          }
-        : null,
+      sections: await this.homeSections(tenantId, categories),
     });
+  }
+
+  /** The merchant's sections in order, with the products of each product row. */
+  private async homeSections(tenantId: string, categories: readonly PublishedCategory[]) {
+    const shown = (await this.settings.publicHomeSections(tenantId)).filter((s) => !s.hidden);
+    const newest = async (of: PublishedCategory) =>
+      (
+        await this.catalog.publishedListing(tenantId, {
+          categoryIds: withChildren(categories, of),
+          sort: { field: 'publishedAt', direction: 'desc' },
+          limit: STORE_RELATED_LIMIT,
+          count: false,
+        })
+      ).items;
+    const sections = await Promise.all(
+      shown.map(async ({ hidden: _hidden, ...section }) => {
+        if (section.type === 'collection') {
+          const found = section.collection
+            ? await this.collectionCards(tenantId, section.collection, categories)
+            : null;
+          if (!found || found.data.length === 0) return null;
+          const { slug, name } = found.collection;
+          return { ...section, collection: { slug, name }, products: found.data };
+        }
+        if (section.type !== 'products') return section;
+        // A chosen category that is gone or empty drops the section.
+        const candidates = section.category
+          ? categories.filter((c) => c.slug === section.category)
+          : categories.filter((c) => c.parentId === null);
+        for (const category of candidates) {
+          const items = await newest(category);
+          if (items.length === 0) continue;
+          return {
+            ...section,
+            category: ref(category),
+            products: await this.homeCards(tenantId, items, categories),
+          };
+        }
+        return null;
+      }),
+    );
+    return sections.filter((s) => s !== null);
+  }
+
+  async collection(tenantId: string, slug: string): Promise<StoreCollectionPage> {
+    const categories = await this.catalog.publishedCategories(tenantId);
+    const found = await this.collectionCards(tenantId, slug, categories);
+    if (!found) throw notFound();
+    return StoreCollectionPage.parse(found);
+  }
+
+  private async collectionCards(
+    tenantId: string,
+    slug: string,
+    categories: readonly PublishedCategory[],
+  ) {
+    const found = await this.catalog.publishedCollection(tenantId, slug);
+    if (!found) return null;
+    const { items } =
+      found.productIds.length === 0
+        ? { items: [] }
+        : await this.catalog.publishedListing(tenantId, {
+            productIds: found.productIds,
+            sort: { field: 'publishedAt', direction: 'desc' },
+            limit: found.productIds.length,
+            count: false,
+          });
+    const ordered = found.productIds.flatMap((id) => items.find((p) => p.id === id) ?? []);
+    return {
+      collection: { slug: found.slug, name: found.name, description: found.description },
+      data: await this.homeCards(tenantId, ordered, categories),
+    };
   }
 
   private async homeCards(

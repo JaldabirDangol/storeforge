@@ -456,6 +456,8 @@ button.store-choice.is-swatch[aria-pressed='true'] {
 }
 .store-lists {
   display: grid;
+  /* Without this a row of cards makes the whole page as wide as itself. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 4rem;
 }
 /* Holds a screen's worth of room, so the lists do not push the footer away when they arrive. */

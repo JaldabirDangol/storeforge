@@ -56,14 +56,17 @@ export function Recommended({
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) setNear(true);
       },
-      { rootMargin: '500px' },
+      { rootMargin: '1200px' },
     );
     observer.observe(box.current);
     return () => observer.disconnect();
   }, [near]);
 
   return (
-    <div ref={box} className={`stitch store-suggested font-body text-light-on-surface ${settled ? '' : 'is-coming'}`}>
+    <div
+      ref={box}
+      className={`stitch store-suggested font-body text-light-on-surface ${settled ? '' : 'is-coming'}`}
+    >
       {near && ready ? (
         <Optional onBroken={onSettled}>
           <Suspense>

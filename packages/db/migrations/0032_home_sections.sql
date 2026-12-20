@@ -1,0 +1,2 @@
+ALTER TABLE "app"."storefront_theme" ADD COLUMN "home_sections" jsonb;--> statement-breakpoint
+ALTER TABLE "app"."storefront_theme" ADD CONSTRAINT "storefront_theme_home_sections_check" CHECK ("app"."storefront_theme"."home_sections" IS NULL OR jsonb_typeof("app"."storefront_theme"."home_sections") = 'array');

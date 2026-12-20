@@ -4,10 +4,10 @@ import type {
   RecommendationSection,
   Recommendations,
 } from '@storeforge/contracts';
+import { Skeleton } from '@storeforge/ui';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { flush, track } from './activity';
 import { ListingCard } from './listing-card';
-import { CardsSkeleton } from './loading';
 import { SuggestionsChoice } from './suggestions-choice';
 
 /** How long the lists wait for what was just done to be saved. */
@@ -107,7 +107,19 @@ export default function RecommendationLists({
     };
   }, [placement, about, asked, onSettled]);
 
-  if (answer === undefined) return <CardsSkeleton label="Loading suggestions…" cards={4} />;
+  if (answer === undefined) {
+    return (
+      <div role="status" className="store-late flex flex-col gap-lg">
+        <span className="sr-only">Loading suggestions…</span>
+        <Skeleton className="h-9 w-64" />
+        <div className="store-row">
+          {[1, 2, 3, 4].map((n) => (
+            <Skeleton key={n} className="h-80" />
+          ))}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="store-lists animate-enter">
       {answer?.sections.map((section) => (

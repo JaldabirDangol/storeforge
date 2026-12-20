@@ -6,6 +6,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   primaryKey,
   text,
   timestamp,
@@ -38,6 +39,8 @@ export const storefrontTheme = tenantTable(
     brandColor: text('brand_color'),
     /** Key of one of the curated heading faces (`HEADING_FONTS` in the contracts); null is Inter. */
     headingFont: text('heading_font'),
+    /** The home page's sections as the merchant arranged them; null is the standard layout. */
+    homeSections: jsonb('home_sections'),
     version: integer('version').notNull().default(1),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })
       .notNull()
@@ -59,6 +62,10 @@ export const storefrontTheme = tenantTable(
       sql`${t.headingFont} IS NULL OR ${t.headingFont} ~ '^[a-z0-9-]{1,40}$'`,
     ),
     check('storefront_theme_version_check', sql`${t.version} >= 1`),
+    check(
+      'storefront_theme_home_sections_check',
+      sql`${t.homeSections} IS NULL OR jsonb_typeof(${t.homeSections}) = 'array'`,
+    ),
   ],
 );
 
