@@ -1015,6 +1015,42 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/settings/menu': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The header and footer links */
+    get: operations['Settings_getMenu'];
+    /** Replace the header and footer links */
+    put: operations['Settings_updateMenu'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/settings/appearance': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The shop's layout and colours */
+    get: operations['Settings_getAppearance'];
+    /** Replace the layout and colours */
+    put: operations['Settings_updateAppearance'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/settings/theme': {
     parameters: {
       query?: never;
@@ -2475,6 +2511,22 @@ export interface components {
     HomepageUpdate: {
       sections: components['schemas']['HomeSection'][] | null;
     };
+    Menu: {
+      header: components['schemas']['MenuLink'][] | null;
+      footer: components['schemas']['MenuLink'][];
+    };
+    MenuLink: {
+      label: string;
+      href: string;
+    };
+    Appearance: {
+      /** @enum {string} */
+      layout: 'standard' | 'compact' | 'roomy';
+      /** @enum {string} */
+      sections: 'plain' | 'banded' | 'lined';
+      pageColor: string | null;
+      highlightColor: string | null;
+    };
     StoreTheme: {
       logoRef: string | null;
       logoUrl: string | null;
@@ -2560,6 +2612,8 @@ export interface components {
       theme: components['schemas']['ThemeTokens'] | null;
       promo: string | null;
       categories: components['schemas']['StoreLink'][];
+      footerLinks: components['schemas']['StoreLink'][];
+      appearance: components['schemas']['Appearance'];
       contact: {
         phone: string | null;
         email: string | null;
@@ -2786,6 +2840,11 @@ export interface components {
     };
     StoreSitemap: {
       categories: {
+        slug: components['schemas']['Slug'];
+        /** Format: date-time */
+        updatedAt: string;
+      }[];
+      collections: {
         slug: components['schemas']['Slug'];
         /** Format: date-time */
         updatedAt: string;
@@ -7588,6 +7647,216 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['Homepage'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Settings_getMenu: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Saved or standard */
+      200: {
+        headers: {
+          /** @description Version of the resource */
+          ETag?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Menu'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Settings_updateMenu: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description The theme ETag you last saw; a stale one is refused with 412 */
+        'If-Match'?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Menu'];
+      };
+    };
+    responses: {
+      /** @description Saved */
+      200: {
+        headers: {
+          /** @description Version of the resource */
+          ETag?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Menu'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Settings_getAppearance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Saved or standard */
+      200: {
+        headers: {
+          /** @description Version of the resource */
+          ETag?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Appearance'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Settings_updateAppearance: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description The theme ETag you last saw; a stale one is refused with 412 */
+        'If-Match'?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Appearance'];
+      };
+    };
+    responses: {
+      /** @description Saved */
+      200: {
+        headers: {
+          /** @description Version of the resource */
+          ETag?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Appearance'];
         };
       };
       /** @description No staff session */

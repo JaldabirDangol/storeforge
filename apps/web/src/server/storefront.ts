@@ -5,7 +5,7 @@
  * addresses (the web container's internal network), and answers 404 for a
  * host that is not one of its stores.
  */
-import type { HeadingFont } from '@storeforge/contracts';
+import type { Appearance, HeadingFont } from '@storeforge/contracts';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestHeader, getRequestHost } from '@tanstack/react-start/server';
 import { HEADING_FACES } from '../features/store/heading-fonts';
@@ -30,6 +30,8 @@ export interface Storefront {
   /** One-line promo bar, e.g. "Cash on delivery across Nepal". */
   promo: string | null;
   categories: StoreLink[];
+  footerLinks?: StoreLink[];
+  appearance?: Appearance;
   contact: { phone: string | null; email: string | null };
   social: StoreLink[];
   returnsUrl: string | null;
@@ -71,6 +73,22 @@ function links(v: unknown, max = 12): StoreLink[] {
 const headingFontOf = (v: unknown): HeadingFont | null =>
   typeof v === 'string' && Object.hasOwn(HEADING_FACES, v) ? (v as HeadingFont) : null;
 
+const oneOf = <T extends string>(v: unknown, all: readonly T[], fallback: T): T =>
+  all.includes(v as T) ? (v as T) : fallback;
+const colourOf = (v: unknown): string | null =>
+  typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null;
+
+/** The merchant's look, with anything unknown replaced by the standard. */
+function appearanceOf(v: unknown): Appearance {
+  const r = (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
+  return {
+    layout: oneOf(r.layout, ['standard', 'compact', 'roomy'], 'standard'),
+    sections: oneOf(r.sections, ['plain', 'banded', 'lined'], 'plain'),
+    pageColor: colourOf(r.pageColor),
+    highlightColor: colourOf(r.highlightColor),
+  };
+}
+
 /** Reads the API body defensively: anything malformed is dropped, never rendered raw. */
 export function parseStorefront(body: unknown): Storefront | null {
   if (typeof body !== 'object' || body === null) return null;
@@ -89,6 +107,8 @@ export function parseStorefront(body: unknown): Storefront | null {
     headingFont: headingFontOf(r.headingFont),
     promo: str(r.promo, 160),
     categories: links(r.categories, 8),
+    footerLinks: links(r.footerLinks),
+    appearance: appearanceOf(r.appearance),
     contact: { phone: str(contact.phone, 30), email: str(contact.email, 254) },
     social: links(r.social, 6),
     returnsUrl: safeUrl(r.returnsUrl),

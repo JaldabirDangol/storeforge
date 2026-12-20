@@ -352,9 +352,11 @@ describe('GET /api/v1/store/storefront with the theme', () => {
     expect(text).not.toContain('bankTransfer');
     expect(text).not.toContain(a.owner.businessId);
     expect(Object.keys(ra.body).sort()).toEqual([
+      'appearance',
       'brandColor',
       'categories',
       'contact',
+      'footerLinks',
       'headingFont',
       'logoUrl',
       'name',

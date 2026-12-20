@@ -1,6 +1,7 @@
 export * from './auth.js';
 export * from './cart.js';
 export * from './catalog.js';
+export * from './appearance.js';
 export * from './checkout.js';
 export * from './collections.js';
 export * from './customers.js';

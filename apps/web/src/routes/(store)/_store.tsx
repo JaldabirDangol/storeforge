@@ -5,10 +5,12 @@ import {
   useLocation,
   useRouterState,
 } from '@tanstack/react-router';
+import { appearanceProps } from '../../features/store/appearance';
 import { StoreNotFound, StoreUnavailable } from '../../features/store/store-errors';
 import { headingFontLinks } from '../../features/store/heading-fonts';
 import { StitchChrome } from '../../features/store/stitch/store-chrome';
 import { getStorefront } from '../../server/storefront';
+import '../../features/store/appearance.css';
 
 /** Pathless layout for every storefront page, server-rendered for SEO. */
 export const Route = createFileRoute('/(store)/_store')({
@@ -46,19 +48,22 @@ function StoreLayout() {
   });
   const product = path.startsWith('/p/');
   return (
-    <StitchChrome
-      store={store}
-      current={product && category ? `/c/${category}` : path}
-      designed={
-        product ||
-        path === '/' ||
-        path.startsWith('/c/') ||
-        path.startsWith('/collections/') ||
-        path === '/search' ||
-        path === '/wishlist'
-      }
-    >
-      <Outlet />
-    </StitchChrome>
+    // Carries the merchant's look for appearance.css; `contents` adds no box of its own.
+    <div className="contents" {...appearanceProps(store.appearance)}>
+      <StitchChrome
+        store={store}
+        current={product && category ? `/c/${category}` : path}
+        designed={
+          product ||
+          path === '/' ||
+          path.startsWith('/c/') ||
+          path.startsWith('/collections/') ||
+          path === '/search' ||
+          path === '/wishlist'
+        }
+      >
+        <Outlet />
+      </StitchChrome>
+    </div>
   );
 }

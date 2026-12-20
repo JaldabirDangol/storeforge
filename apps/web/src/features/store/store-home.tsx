@@ -53,7 +53,10 @@ export function StoreHome({ storeName, home }: { storeName: string; home: HomeDa
       case 'hero': {
         const { title, text } = section;
         return (
-          <section className="relative flex min-h-[520px] items-end bg-light-primary">
+          <section
+            data-home-hero
+            className="relative flex min-h-[520px] items-end bg-light-primary"
+          >
             {heroImage ? (
               <>
                 <ProductImage
@@ -180,7 +183,10 @@ export function StoreHome({ storeName, home }: { storeName: string; home: HomeDa
       case 'banner':
         return (
           <section aria-labelledby={headingId} className={SECTION}>
-            <div className="flex flex-col items-center gap-md rounded-sm bg-light-primary px-md py-3xl text-center text-light-on-primary">
+            <div
+              data-home-banner
+              className="flex flex-col items-center gap-md rounded-sm bg-light-primary px-md py-3xl text-center text-light-on-primary"
+            >
               <h2 id={headingId} className="font-headline text-headline-lg">
                 {section.title}
               </h2>
@@ -220,9 +226,11 @@ export function StoreHome({ storeName, home }: { storeName: string; home: HomeDa
     <>
       {/* Without a hero the page still needs its one top heading. */}
       {sections.some((s) => s.type === 'hero') ? null : <h1 className="sr-only">{storeName}</h1>}
-      {sections.map((section) => (
-        <Fragment key={section.id}>{render(section)}</Fragment>
-      ))}
+      <div data-home-sections>
+        {sections.map((section) => (
+          <Fragment key={section.id}>{render(section)}</Fragment>
+        ))}
+      </div>
 
       {hasProducts ? null : (
         <section aria-labelledby="home-empty" className={`${SECTION} text-center`}>

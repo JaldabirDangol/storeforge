@@ -67,6 +67,29 @@ const FOOT_HEAD =
 const FOOT_LINK =
   'ease-state font-body text-body-md text-light-on-primary/85 hover:text-light-on-primary';
 
+/** A plain path is followed in the app; a query, a fragment or another site loads as a page. */
+function StoreAnchor({
+  href,
+  className,
+  current,
+  children,
+}: {
+  href: string;
+  className: string;
+  current?: 'page';
+  children: ReactNode;
+}) {
+  return href.startsWith('/') && !/[?#]/.test(href) ? (
+    <Link to={href} aria-current={current} className={className}>
+      {children}
+    </Link>
+  ) : (
+    <a href={href} rel="noopener noreferrer" aria-current={current} className={className}>
+      {children}
+    </a>
+  );
+}
+
 /** A thin line along the top while the next page is fetched; short waits never show it. */
 function Progress() {
   const loading = useRouterState({ select: (s) => s.isLoading });
@@ -156,11 +179,11 @@ function Categories({
 
   return (
     <nav ref={nav} aria-label={label} className={`store-nav relative ${className}`}>
-      {store.categories.map((c) => (
-        <Link
-          key={c.href}
-          to={c.href}
-          aria-current={c.href === current ? 'page' : undefined}
+      {store.categories.map((c, i) => (
+        <StoreAnchor
+          key={`${i}-${c.href}`}
+          href={c.href}
+          current={c.href === current ? 'page' : undefined}
           className={`shrink-0 whitespace-nowrap py-xs font-body text-label-lg ${
             c.href === current
               ? 'text-light-secondary'
@@ -168,7 +191,7 @@ function Categories({
           }`}
         >
           {c.label}
-        </Link>
+        </StoreAnchor>
       ))}
     </nav>
   );
@@ -223,7 +246,10 @@ export function StitchChrome({
       {/* `contents` keeps the header sticky against the whole page. */}
       <div className="stitch contents font-body text-light-on-surface antialiased">
         {store.promo ? (
-          <p className="bg-light-primary px-md py-xs text-center font-mono text-mono-sm text-light-on-primary tracking-wide">
+          <p
+            data-promo-bar
+            className="bg-light-primary px-md py-xs text-center font-mono text-mono-sm text-light-on-primary tracking-wide"
+          >
             {store.promo}
           </p>
         ) : null}
@@ -276,7 +302,11 @@ export function StitchChrome({
       </main>
       <div className="stitch font-body antialiased">
         <footer className="bg-light-primary text-light-on-primary">
-          <div className="max-w-[1360px] mx-auto px-md md:px-xl py-3xl grid grid-cols-1 sm:grid-cols-3 gap-xl">
+          <div
+            className={`max-w-[1360px] mx-auto px-md md:px-xl py-3xl grid grid-cols-1 gap-xl ${
+              store.footerLinks?.length ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'
+            }`}
+          >
             <div className="flex flex-col gap-md">
               <Brand store={store} className="text-light-on-primary" />
               <p className="font-mono text-mono-sm text-light-on-primary-container">
@@ -285,12 +315,22 @@ export function StitchChrome({
             </div>
             <nav aria-label="Shop" className="flex flex-col gap-sm">
               <h2 className={FOOT_HEAD}>Shop</h2>
-              {store.categories.map((c) => (
-                <Link key={c.href} to={c.href} className={FOOT_LINK}>
+              {store.categories.map((c, i) => (
+                <StoreAnchor key={`${i}-${c.href}`} href={c.href} className={FOOT_LINK}>
                   {c.label}
-                </Link>
+                </StoreAnchor>
               ))}
             </nav>
+            {store.footerLinks?.length ? (
+              <nav aria-label="More" className="flex flex-col gap-sm">
+                <h2 className={FOOT_HEAD}>More</h2>
+                {store.footerLinks.map((link, i) => (
+                  <StoreAnchor key={`${i}-${link.href}`} href={link.href} className={FOOT_LINK}>
+                    {link.label}
+                  </StoreAnchor>
+                ))}
+              </nav>
+            ) : null}
             <nav aria-label="Help" className="flex flex-col gap-sm">
               <h2 className={FOOT_HEAD}>Help</h2>
               <Link to="/account" className={FOOT_LINK}>

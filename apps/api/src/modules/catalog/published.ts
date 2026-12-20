@@ -96,6 +96,14 @@ export function publishedCategories(tx: TenantTx): Promise<PublishedCategory[]> 
     .orderBy(asc(category.position), asc(category.name), asc(category.id));
 }
 
+export async function publishedCollectionSlugs(tx: TenantTx) {
+  return tx
+    .select({ slug: collection.slug, updatedAt: collection.updatedAt })
+    .from(collection)
+    .where(eq(collection.published, true))
+    .orderBy(asc(collection.slug));
+}
+
 /** A published collection by URL name, with its product ids in order (drafts included). */
 export async function publishedCollection(tx: TenantTx, slug: string) {
   const [row] = await tx

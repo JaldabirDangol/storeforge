@@ -7,6 +7,8 @@ import {
   StoreSettingsUpdate,
   StoreTheme,
   StoreThemeUpdate,
+  Appearance,
+  Menu,
 } from '@storeforge/contracts';
 import type { Response } from 'express';
 import {
@@ -102,6 +104,71 @@ export class SettingsController {
     @Res({ passthrough: true }) res: Response,
   ) {
     return tagged(res, await this.settings.updateHomepage(tenant, body, ifMatch));
+  }
+
+  @Get('menu')
+  @RequirePermission('settings:manage')
+  @ApiOperation({ summary: 'The header and footer links' })
+  @ApiResponse({
+    status: 200,
+    description: 'Saved or standard',
+    standardSchema: Menu,
+    headers: ETagHeader,
+  })
+  async getMenu(
+    @CurrentTenant() tenant: TenantContextOf,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return tagged(res, await this.settings.getMenu(tenant));
+  }
+
+  @Put('menu')
+  @RequirePermission('settings:manage')
+  @IfMatch('theme')
+  @ApiOperation({ summary: 'Replace the header and footer links' })
+  @ApiResponse({ status: 200, description: 'Saved', standardSchema: Menu, headers: ETagHeader })
+  async updateMenu(
+    @CurrentTenant() tenant: TenantContextOf,
+    @Body({ schema: Menu }) body: Menu,
+    @Headers('if-match') ifMatch: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return tagged(res, await this.settings.updateMenu(tenant, body, ifMatch));
+  }
+
+  @Get('appearance')
+  @RequirePermission('settings:manage')
+  @ApiOperation({ summary: "The shop's layout and colours" })
+  @ApiResponse({
+    status: 200,
+    description: 'Saved or standard',
+    standardSchema: Appearance,
+    headers: ETagHeader,
+  })
+  async getAppearance(
+    @CurrentTenant() tenant: TenantContextOf,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return tagged(res, await this.settings.getAppearance(tenant));
+  }
+
+  @Put('appearance')
+  @RequirePermission('settings:manage')
+  @IfMatch('theme')
+  @ApiOperation({ summary: 'Replace the layout and colours' })
+  @ApiResponse({
+    status: 200,
+    description: 'Saved',
+    standardSchema: Appearance,
+    headers: ETagHeader,
+  })
+  async updateAppearance(
+    @CurrentTenant() tenant: TenantContextOf,
+    @Body({ schema: Appearance }) body: Appearance,
+    @Headers('if-match') ifMatch: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return tagged(res, await this.settings.updateAppearance(tenant, body, ifMatch));
   }
 
   @Get('theme')

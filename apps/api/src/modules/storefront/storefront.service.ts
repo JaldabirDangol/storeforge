@@ -52,6 +52,7 @@ export class StorefrontService {
     const social = SocialLinks.safeParse(settings.socialLinks);
     if (!social.success) this.logger.warn({ msg: 'ignoring malformed social_links', tenantId });
     const theme = await this.settings.publicTheme(tenantId);
+    const { menu, appearance } = await this.settings.publicLook(tenantId);
     return Storefront.parse({
       name: settings.storeName,
       // Branding comes from storefront_theme (task 28); the theme is computed, never raw input.
@@ -60,7 +61,9 @@ export class StorefrontService {
       headingFont: theme.headingFont,
       theme: theme.theme,
       promo: settings.promoText,
-      categories: await this.catalog.headerCategories(tenantId),
+      categories: menu.header ?? (await this.catalog.headerCategories(tenantId)),
+      footerLinks: menu.footer,
+      appearance,
       contact: { phone: settings.contactPhone, email: settings.contactEmail },
       social: social.success ? social.data : [],
       returnsUrl: settings.returnsUrl,

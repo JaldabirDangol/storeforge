@@ -1,0 +1,85 @@
+/*
+ * The merchant's look (themes), switched on by the attributes appearanceProps() sets around the
+ * shop. Without an attribute no rule here applies. Unlayered, and more specific than
+ * stitch/home.css, so it wins over the design's utilities.
+ */
+
+/* Layout: content width and spacing. */
+[data-layout='compact'] .stitch .max-w-\[1360px\],
+[data-layout='compact'] [data-store-theme] > main.max-w-340 {
+  max-width: 1120px;
+}
+[data-layout='compact'] .stitch .py-3xl {
+  padding-block: 40px;
+}
+[data-layout='compact'] .stitch .py-2xl {
+  padding-block: 32px;
+}
+[data-layout='compact'] .stitch .gap-2xl {
+  gap: 32px;
+}
+[data-layout='compact'] .stitch .gap-xl {
+  gap: 20px;
+}
+
+[data-layout='roomy'] .stitch .max-w-\[1360px\],
+[data-layout='roomy'] [data-store-theme] > main.max-w-340 {
+  max-width: 1520px;
+}
+[data-layout='roomy'] .stitch .py-3xl {
+  padding-block: 96px;
+}
+[data-layout='roomy'] .stitch .py-2xl {
+  padding-block: 72px;
+}
+[data-layout='roomy'] .stitch .gap-2xl {
+  gap: 64px;
+}
+[data-layout='roomy'] .stitch .gap-xl {
+  gap: 44px;
+}
+
+/* Page colour. The shop has only a light look ([data-store-theme] in styles.css). */
+[data-page-color] [data-store-theme],
+[data-page-color] [data-store-theme] .stitch .bg-light-surface {
+  background-color: var(--store-page);
+}
+[data-page-color] [data-store-theme] .stitch .bg-light-surface-container-low {
+  background-color: color-mix(in srgb, var(--store-page) 96%, #041534);
+}
+
+/* Highlight colour: the promo bar and the home page banners. */
+[data-highlight] [data-store-theme] [data-promo-bar],
+[data-highlight] [data-store-theme] .stitch [data-home-banner] {
+  background-color: var(--store-highlight);
+  color: var(--store-on-highlight);
+}
+[data-highlight] [data-store-theme] .stitch [data-home-banner] a {
+  background-color: var(--store-on-highlight);
+  color: var(--store-highlight);
+}
+
+/*
+ * Home sections. The shadow and clip carry a tint to the window's edges, past the width of the
+ * section. The hero keeps its own look.
+ */
+[data-sections] [data-store-theme] [data-home-sections] > section:not([data-home-hero]) {
+  border-width: 0;
+  background-color: transparent;
+}
+[data-sections='banded']
+  [data-store-theme]
+  [data-home-sections]
+  > section:nth-of-type(even):not([data-home-hero]) {
+  --store-band: color-mix(in srgb, var(--store-page, #f8f9fb) 93%, #041534);
+  background-color: var(--store-band);
+  box-shadow: 0 0 0 100vmax var(--store-band);
+  clip-path: inset(0 -100vmax);
+}
+[data-sections='lined']
+  [data-store-theme]
+  [data-home-sections]
+  > section
+  + section:not([data-home-hero]) {
+  border-top: 1px solid #c5c6cf;
+}

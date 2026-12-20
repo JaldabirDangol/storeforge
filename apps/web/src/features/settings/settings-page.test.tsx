@@ -2,7 +2,13 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fail, fakeApi, ok, renderScreen } from '../catalog/test-utils';
-import { SettingsApiProvider, type SettingsApi, type StoreSettings, type StoreTheme } from './api';
+import {
+  SettingsApiProvider,
+  type Appearance,
+  type SettingsApi,
+  type StoreSettings,
+  type StoreTheme,
+} from './api';
 import { SettingsPage } from './settings-page';
 
 afterEach(cleanup);
@@ -31,6 +37,13 @@ const theme: StoreTheme = {
   updatedAt: null,
 };
 
+const appearance: Appearance = {
+  layout: 'standard',
+  sections: 'plain',
+  pageColor: null,
+  highlightColor: null,
+};
+
 function settingsApi(over: Partial<SettingsApi> = {}, permissions = ['settings:manage']) {
   return {
     me: vi.fn(async () => ok({ role: 'owner', permissions, business: null } as const)),
@@ -41,6 +54,8 @@ function settingsApi(over: Partial<SettingsApi> = {}, permissions = ['settings:m
     uploadLogo: vi.fn(async () =>
       ok({ ...theme, logoRef: 'media/x', logoUrl: '/logo.webp' }, '"1"'),
     ),
+    getAppearance: vi.fn(async () => ok(appearance, '"0"')),
+    saveAppearance: vi.fn(async (body: Appearance) => ok(body, '"1"')),
     listZones: vi.fn(async () => ok({ items: [] })),
     createZone: vi.fn(async () => ok({ name: 'Valley' })),
     updateZone: vi.fn(),
@@ -98,6 +113,59 @@ describe('store settings', () => {
       { brandColor: '#ffd400', headingFont: 'inter' },
       '"0"',
     );
+  });
+
+  it('saves the theme with the ETag, lower-casing colours', async () => {
+    const api = settingsApi();
+    show(api);
+    const user = userEvent.setup();
+    await user.selectOptions(await screen.findByLabelText('Layout'), 'compact');
+    await user.selectOptions(screen.getByLabelText('Home page sections'), 'banded');
+    await user.type(screen.getByLabelText('Highlight colour'), '#FFD400');
+    await user.click(screen.getByRole('button', { name: 'Save theme' }));
+    expect(api.saveAppearance).toHaveBeenCalledWith(
+      { layout: 'compact', sections: 'banded', pageColor: null, highlightColor: '#ffd400' },
+      '"0"',
+    );
+  });
+
+  it('warns about a page colour that hides the text, and still saves it', async () => {
+    const api = settingsApi();
+    show(api);
+    const field = await screen.findByLabelText('Page colour');
+    await userEvent.type(field, '#f4ede4');
+    expect(screen.queryByText('Text would be hard to read')).toBeNull();
+    await userEvent.clear(field);
+    await userEvent.type(field, '#333333');
+    expect(screen.getByText('Text would be hard to read')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Save theme' }));
+    expect(api.saveAppearance).toHaveBeenCalledWith({ ...appearance, pageColor: '#333333' }, '"0"');
+  });
+
+  it('does not save a colour that is not one', async () => {
+    const api = settingsApi();
+    show(api);
+    await userEvent.type(await screen.findByLabelText('Page colour'), 'red');
+    await userEvent.click(screen.getByRole('button', { name: 'Save theme' }));
+    expect(screen.getByText('Use a colour such as #f4ede4.')).toBeTruthy();
+    expect(api.saveAppearance).not.toHaveBeenCalled();
+  });
+
+  it('hands the new ETag from either of branding and theme to the other', async () => {
+    const api = settingsApi({
+      saveAppearance: vi.fn(async (body: Appearance) => ok(body, '"1"')),
+      updateTheme: vi.fn(async () => ok({ ...theme, brandColor: '#ffd400' }, '"2"')),
+    });
+    show(api);
+    const user = userEvent.setup();
+    await user.selectOptions(await screen.findByLabelText('Layout'), 'roomy');
+    await user.click(screen.getByRole('button', { name: 'Save theme' }));
+    await user.type(screen.getByLabelText('Brand colour'), '#ffd400');
+    await user.click(screen.getByRole('button', { name: 'Save colour and font' }));
+    expect(api.updateTheme).toHaveBeenCalledWith(expect.anything(), '"1"');
+    await user.selectOptions(screen.getByLabelText('Layout'), 'compact');
+    await user.click(screen.getByRole('button', { name: 'Save theme' }));
+    expect(api.saveAppearance).toHaveBeenLastCalledWith(expect.anything(), '"2"');
   });
 
   it('uploads a logo and shows it', async () => {

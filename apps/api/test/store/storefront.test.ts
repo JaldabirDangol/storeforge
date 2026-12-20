@@ -22,9 +22,11 @@ import { AuthTestEnv, type Actor } from '../support/auth.js';
 
 const PATH = '/api/v1/store/storefront';
 const STOREFRONT_KEYS = [
+  'appearance',
   'brandColor',
   'categories',
   'contact',
+  'footerLinks',
   'headingFont',
   'logoUrl',
   'name',
@@ -129,6 +131,8 @@ describe('single mode: STORE_HOST is the one store', () => {
       contact: { phone: null, email: null },
       social: [],
       returnsUrl: null,
+      footerLinks: [],
+      appearance: { layout: 'standard', sections: 'plain', pageColor: null, highlightColor: null },
     });
   });
 

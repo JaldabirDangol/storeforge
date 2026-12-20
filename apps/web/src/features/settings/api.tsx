@@ -10,6 +10,8 @@ export type StoreTheme = Schemas['StoreTheme'];
 export type StoreThemeUpdate = Schemas['StoreThemeUpdate'];
 export type Homepage = Schemas['Homepage'];
 export type HomepageUpdate = Schemas['HomepageUpdate'];
+export type Menu = Schemas['Menu'];
+export type Appearance = Schemas['Appearance'];
 export type ShippingZone = Schemas['ShippingZone'];
 export type ShippingZoneCreate = Schemas['ShippingZoneCreate'];
 export type ShippingZoneUpdate = Schemas['ShippingZoneUpdate'];
@@ -23,6 +25,10 @@ export interface SettingsApi {
   uploadLogo(file: File, etag: string): Promise<ApiResult<StoreTheme>>;
   getHomepage(): Promise<ApiResult<Homepage>>;
   saveHomepage(body: HomepageUpdate, etag: string): Promise<ApiResult<Homepage>>;
+  getMenu(): Promise<ApiResult<Menu>>;
+  saveMenu(body: Menu, etag: string): Promise<ApiResult<Menu>>;
+  getAppearance(): Promise<ApiResult<Appearance>>;
+  saveAppearance(body: Appearance, etag: string): Promise<ApiResult<Appearance>>;
   listZones(): Promise<ApiResult<{ items: ShippingZone[] }>>;
   createZone(body: ShippingZoneCreate): Promise<ApiResult<ShippingZone>>;
   updateZone(id: string, body: ShippingZoneUpdate): Promise<ApiResult<ShippingZone>>;
@@ -55,6 +61,16 @@ export function createSettingsApi(client: ApiClient): SettingsApi {
     saveHomepage: (body, etag) =>
       toResult(() =>
         client.PUT('/api/v1/admin/settings/homepage', { params: { header: ifMatch(etag) }, body }),
+      ),
+    getMenu: () => toResult(() => client.GET('/api/v1/admin/settings/menu')),
+    saveMenu: (body, etag) =>
+      toResult(() =>
+        client.PUT('/api/v1/admin/settings/menu', { params: { header: ifMatch(etag) }, body }),
+      ),
+    getAppearance: () => toResult(() => client.GET('/api/v1/admin/settings/appearance')),
+    saveAppearance: (body, etag) =>
+      toResult(() =>
+        client.PUT('/api/v1/admin/settings/appearance', { params: { header: ifMatch(etag) }, body }),
       ),
     listZones: () => toResult(() => client.GET('/api/v1/admin/shipping-zones')),
     createZone: (body) => toResult(() => client.POST('/api/v1/admin/shipping-zones', { body })),

@@ -1,0 +1,4 @@
+ALTER TABLE "app"."storefront_theme" ADD COLUMN "menu" jsonb;--> statement-breakpoint
+ALTER TABLE "app"."storefront_theme" ADD COLUMN "appearance" jsonb;--> statement-breakpoint
+ALTER TABLE "app"."storefront_theme" ADD CONSTRAINT "storefront_theme_menu_check" CHECK ("app"."storefront_theme"."menu" IS NULL OR jsonb_typeof("app"."storefront_theme"."menu") = 'object');--> statement-breakpoint
+ALTER TABLE "app"."storefront_theme" ADD CONSTRAINT "storefront_theme_appearance_check" CHECK ("app"."storefront_theme"."appearance" IS NULL OR jsonb_typeof("app"."storefront_theme"."appearance") = 'object');

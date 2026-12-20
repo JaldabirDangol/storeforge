@@ -2,7 +2,8 @@ import { Banner, Button, PageHeader, Skeleton } from '@storeforge/ui';
 import type { ReactNode } from 'react';
 import type { ApiResult } from '../catalog/api';
 import { useResource } from '../catalog/use-resource';
-import { useSettingsApi } from './api';
+import { useSettingsApi, type SettingsApi } from './api';
+import { AppearanceSection } from './appearance-section';
 import { BrandingSection } from './branding-section';
 import { StoreDetailsForm } from './details-form';
 import { ZonesSection } from './zones-section';
@@ -75,6 +76,23 @@ function Loaded<T>({
 
 type Resource<T> = ReturnType<typeof useResource<T>>;
 
+/**
+ * Branding and theme are one record on the server with one version, so they load together and a
+ * save of either hands the new ETag to both.
+ */
+async function loadLook(api: SettingsApi) {
+  const [theme, appearance] = await Promise.all([api.getTheme(), api.getAppearance()]);
+  if (!theme.ok) return theme;
+  if (!appearance.ok) return appearance;
+  // Should they differ, someone saved in between: keep the older one, so the next save is refused.
+  const version = (etag: string | null) => Number(etag?.replace(/\D/g, '') ?? 0);
+  return {
+    ok: true as const,
+    data: { theme: theme.data, appearance: appearance.data },
+    etag: version(theme.etag) <= version(appearance.etag) ? theme.etag : appearance.etag,
+  };
+}
+
 function Sections() {
   const api = useSettingsApi();
   return (
@@ -84,9 +102,22 @@ function Sections() {
           <StoreDetailsForm settings={settings} etag={etag} onSaved={replace} onReload={reload} />
         )}
       </Loaded>
-      <Loaded load={() => api.getTheme()} name="branding">
-        {(theme, etag, { replace, reload }) => (
-          <BrandingSection theme={theme} etag={etag} onSaved={replace} onReload={reload} />
+      <Loaded load={() => loadLook(api)} name="branding and theme">
+        {({ theme, appearance }, etag, { replace, reload }) => (
+          <>
+            <BrandingSection
+              theme={theme}
+              etag={etag}
+              onSaved={(saved, next) => replace({ theme: saved, appearance }, next)}
+              onReload={reload}
+            />
+            <AppearanceSection
+              appearance={appearance}
+              etag={etag}
+              onSaved={(saved, next) => replace({ theme, appearance: saved }, next)}
+              onReload={reload}
+            />
+          </>
         )}
       </Loaded>
       <Loaded

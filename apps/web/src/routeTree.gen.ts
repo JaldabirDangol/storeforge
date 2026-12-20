@@ -30,6 +30,7 @@ import { Route as AdminDashboardCategoriesRouteImport } from './routes/admin/_da
 import { Route as AdminDashboardCollectionsRouteImport } from './routes/admin/_dashboard/collections'
 import { Route as AdminDashboardDiscountsRouteImport } from './routes/admin/_dashboard/discounts'
 import { Route as AdminDashboardHomepageRouteImport } from './routes/admin/_dashboard/homepage'
+import { Route as AdminDashboardMenuRouteImport } from './routes/admin/_dashboard/menu'
 import { Route as AdminDashboardRecommendationsRouteImport } from './routes/admin/_dashboard/recommendations'
 import { Route as AdminDashboardReviewsRouteImport } from './routes/admin/_dashboard/reviews'
 import { Route as AdminDashboardSettingsRouteImport } from './routes/admin/_dashboard/settings'
@@ -154,6 +155,11 @@ const AdminDashboardDiscountsRoute = AdminDashboardDiscountsRouteImport.update({
 const AdminDashboardHomepageRoute = AdminDashboardHomepageRouteImport.update({
   id: '/homepage',
   path: '/homepage',
+  getParentRoute: () => AdminDashboardRoute,
+} as any)
+const AdminDashboardMenuRoute = AdminDashboardMenuRouteImport.update({
+  id: '/menu',
+  path: '/menu',
   getParentRoute: () => AdminDashboardRoute,
 } as any)
 const AdminDashboardRecommendationsRoute =
@@ -297,6 +303,7 @@ export interface FileRoutesByFullPath {
   '/admin/collections': typeof AdminDashboardCollectionsRoute
   '/admin/discounts': typeof AdminDashboardDiscountsRoute
   '/admin/homepage': typeof AdminDashboardHomepageRoute
+  '/admin/menu': typeof AdminDashboardMenuRoute
   '/admin/recommendations': typeof AdminDashboardRecommendationsRoute
   '/admin/reviews': typeof AdminDashboardReviewsRoute
   '/admin/settings': typeof AdminDashboardSettingsRoute
@@ -337,6 +344,7 @@ export interface FileRoutesByTo {
   '/admin/collections': typeof AdminDashboardCollectionsRoute
   '/admin/discounts': typeof AdminDashboardDiscountsRoute
   '/admin/homepage': typeof AdminDashboardHomepageRoute
+  '/admin/menu': typeof AdminDashboardMenuRoute
   '/admin/recommendations': typeof AdminDashboardRecommendationsRoute
   '/admin/reviews': typeof AdminDashboardReviewsRoute
   '/admin/settings': typeof AdminDashboardSettingsRoute
@@ -382,6 +390,7 @@ export interface FileRoutesById {
   '/admin/_dashboard/collections': typeof AdminDashboardCollectionsRoute
   '/admin/_dashboard/discounts': typeof AdminDashboardDiscountsRoute
   '/admin/_dashboard/homepage': typeof AdminDashboardHomepageRoute
+  '/admin/_dashboard/menu': typeof AdminDashboardMenuRoute
   '/admin/_dashboard/recommendations': typeof AdminDashboardRecommendationsRoute
   '/admin/_dashboard/reviews': typeof AdminDashboardReviewsRoute
   '/admin/_dashboard/settings': typeof AdminDashboardSettingsRoute
@@ -426,6 +435,7 @@ export interface FileRouteTypes {
     | '/admin/collections'
     | '/admin/discounts'
     | '/admin/homepage'
+    | '/admin/menu'
     | '/admin/recommendations'
     | '/admin/reviews'
     | '/admin/settings'
@@ -466,6 +476,7 @@ export interface FileRouteTypes {
     | '/admin/collections'
     | '/admin/discounts'
     | '/admin/homepage'
+    | '/admin/menu'
     | '/admin/recommendations'
     | '/admin/reviews'
     | '/admin/settings'
@@ -510,6 +521,7 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/collections'
     | '/admin/_dashboard/discounts'
     | '/admin/_dashboard/homepage'
+    | '/admin/_dashboard/menu'
     | '/admin/_dashboard/recommendations'
     | '/admin/_dashboard/reviews'
     | '/admin/_dashboard/settings'
@@ -693,6 +705,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardHomepageRouteImport
       parentRoute: typeof AdminDashboardRoute
     }
+    '/admin/_dashboard/menu': {
+      id: '/admin/_dashboard/menu'
+      path: '/menu'
+      fullPath: '/admin/menu'
+      preLoaderRoute: typeof AdminDashboardMenuRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
     '/admin/_dashboard/recommendations': {
       id: '/admin/_dashboard/recommendations'
       path: '/recommendations'
@@ -874,6 +893,7 @@ interface AdminDashboardRouteChildren {
   AdminDashboardCollectionsRoute: typeof AdminDashboardCollectionsRoute
   AdminDashboardDiscountsRoute: typeof AdminDashboardDiscountsRoute
   AdminDashboardHomepageRoute: typeof AdminDashboardHomepageRoute
+  AdminDashboardMenuRoute: typeof AdminDashboardMenuRoute
   AdminDashboardRecommendationsRoute: typeof AdminDashboardRecommendationsRoute
   AdminDashboardReviewsRoute: typeof AdminDashboardReviewsRoute
   AdminDashboardSettingsRoute: typeof AdminDashboardSettingsRoute
@@ -894,6 +914,7 @@ const AdminDashboardRouteChildren: AdminDashboardRouteChildren = {
   AdminDashboardCollectionsRoute: AdminDashboardCollectionsRoute,
   AdminDashboardDiscountsRoute: AdminDashboardDiscountsRoute,
   AdminDashboardHomepageRoute: AdminDashboardHomepageRoute,
+  AdminDashboardMenuRoute: AdminDashboardMenuRoute,
   AdminDashboardRecommendationsRoute: AdminDashboardRecommendationsRoute,
   AdminDashboardReviewsRoute: AdminDashboardReviewsRoute,
   AdminDashboardSettingsRoute: AdminDashboardSettingsRoute,

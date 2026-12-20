@@ -3,6 +3,7 @@ import {
   CustomersIcon,
   DiscountsIcon,
   HomeIcon,
+  MenuIcon,
   OrdersIcon,
   ProductsIcon,
   SettingsIcon,
@@ -20,6 +21,7 @@ export type AdminPath =
   | '/admin/reviews'
   | '/admin/recommendations'
   | '/admin/homepage'
+  | '/admin/menu'
   | '/admin/team'
   | '/admin/settings';
 
@@ -83,6 +85,12 @@ export const adminSecondaryNav: readonly AdminNavItem[] = [
     to: '/admin/homepage',
     icon: HomeIcon,
     keywords: ['homepage', 'banner', 'storefront', 'sections', 'theme'],
+  },
+  {
+    label: 'Menu',
+    to: '/admin/menu',
+    icon: MenuIcon,
+    keywords: ['navigation', 'header', 'footer', 'links'],
   },
   {
     label: 'Team',

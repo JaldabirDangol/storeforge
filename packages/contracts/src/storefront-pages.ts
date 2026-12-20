@@ -272,6 +272,10 @@ export type StoreProduct = z.infer<typeof StoreProduct>;
 const sitemapEntry = z.object({ slug: Slug, updatedAt: z.iso.datetime() });
 
 export const StoreSitemap = z
-  .object({ categories: z.array(sitemapEntry), products: z.array(sitemapEntry) })
+  .object({
+    categories: z.array(sitemapEntry),
+    collections: z.array(sitemapEntry),
+    products: z.array(sitemapEntry),
+  })
   .meta({ id: 'StoreSitemap' });
 export type StoreSitemap = z.infer<typeof StoreSitemap>;

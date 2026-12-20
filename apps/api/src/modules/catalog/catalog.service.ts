@@ -23,6 +23,7 @@ import {
   categoriesOfProduct,
   publishedCategories,
   publishedCollection,
+  publishedCollectionSlugs,
   publishedCardDetails,
   publishedFacets,
   publishedIds,
@@ -160,6 +161,10 @@ export class CatalogService {
 
   publishedCollection(tenantId: string, slug: string) {
     return this.tenantDb.run({ tenantId }, (tx) => publishedCollection(tx, slug));
+  }
+
+  publishedCollectionSlugs(tenantId: string) {
+    return this.tenantDb.run({ tenantId }, (tx) => publishedCollectionSlugs(tx));
   }
 
   publishedCategories(tenantId: string) {

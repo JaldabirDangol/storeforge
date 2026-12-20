@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { Appearance, MAX_FOOTER_LINKS, MAX_HEADER_LINKS } from './appearance.js';
 import { HeadingFont, ThemeTokens } from './settings.js';
 
 /**
@@ -40,8 +41,12 @@ export const Storefront = z
     theme: ThemeTokens.nullable(),
     /** One-line promo bar text. */
     promo: z.string().max(160).nullable(),
-    /** Top-level categories for the header navigation, at most 8. */
-    categories: z.array(StoreLink).max(8),
+    /** The header navigation: the merchant's links, else the top categories. At most 8. */
+    categories: z.array(StoreLink).max(MAX_HEADER_LINKS),
+    /** Extra links the merchant put in the footer. */
+    footerLinks: z.array(StoreLink).max(MAX_FOOTER_LINKS),
+    /** Layout and colours the merchant chose. */
+    appearance: Appearance,
     /** The business's public contact details (footer). */
     contact: z.object({
       phone: z.string().max(30).nullable(),

@@ -197,8 +197,12 @@ describe('home page builder', () => {
 });
 
 describe('collections', () => {
-  const admin = (method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown, team = a) =>
-    api(env, team.owner, method, `/collections${path}`, body);
+  const admin = (
+    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+    path: string,
+    body?: unknown,
+    team = a,
+  ) => api(env, team.owner, method, `/collections${path}`, body);
 
   it('keeps the chosen order, shows only published ones, and can sit on the home page', async () => {
     const made = must(
@@ -241,6 +245,50 @@ describe('collections', () => {
     must(await admin('DELETE', `/${mine.id}`, undefined, b), 404);
     must(await admin('POST', '', { name: 'Again', slug: 'mine' }), 409);
     must(await admin('DELETE', `/${mine.id}`), 204);
+  });
+});
+
+describe('menu and look', () => {
+  const shell = async (host = hostA) => (await body('/storefront', host)) as any;
+  const save = (path: 'menu' | 'appearance', value: unknown) =>
+    api(env, a.owner, 'PUT', `/settings/${path}`, value);
+
+  it('replaces the header links, adds footer links and applies the look', async () => {
+    const before = await shell();
+    expect(before.footerLinks).toEqual([]);
+    expect(before.appearance.layout).toBe('standard');
+
+    const links = [{ label: 'Winter', href: '/collections/winter' }];
+    must(await save('menu', { header: links, footer: links }), 200);
+    const look = {
+      layout: 'compact',
+      sections: 'banded',
+      pageColor: '#f4ede4',
+      highlightColor: null,
+    };
+    must(await save('appearance', look), 200);
+    const after = await shell();
+    expect(after.categories).toEqual(links);
+    expect(after.footerLinks).toEqual(links);
+    expect(after.appearance).toEqual(look);
+    expect((await shell(hostB)).footerLinks).toEqual([]);
+
+    must(await save('menu', { header: null, footer: [] }), 200);
+    expect((await shell()).categories).toEqual(before.categories);
+  });
+
+  it('refuses unsafe links and colours', async () => {
+    const bad = [{ label: 'x', href: 'javascript:alert(1)' }];
+    must(await save('menu', { header: bad, footer: [] }), 422);
+    must(
+      await save('appearance', {
+        layout: 'compact',
+        sections: 'plain',
+        pageColor: 'red;}body{',
+        highlightColor: null,
+      }),
+      422,
+    );
   });
 });
 

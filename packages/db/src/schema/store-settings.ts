@@ -41,6 +41,10 @@ export const storefrontTheme = tenantTable(
     headingFont: text('heading_font'),
     /** The home page's sections as the merchant arranged them; null is the standard layout. */
     homeSections: jsonb('home_sections'),
+    /** Header and footer links; null shows the top categories and no extra links. */
+    menu: jsonb('menu'),
+    /** Layout and colour choices; null is the standard look. */
+    appearance: jsonb('appearance'),
     version: integer('version').notNull().default(1),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })
       .notNull()
@@ -65,6 +69,14 @@ export const storefrontTheme = tenantTable(
     check(
       'storefront_theme_home_sections_check',
       sql`${t.homeSections} IS NULL OR jsonb_typeof(${t.homeSections}) = 'array'`,
+    ),
+    check(
+      'storefront_theme_menu_check',
+      sql`${t.menu} IS NULL OR jsonb_typeof(${t.menu}) = 'object'`,
+    ),
+    check(
+      'storefront_theme_appearance_check',
+      sql`${t.appearance} IS NULL OR jsonb_typeof(${t.appearance}) = 'object'`,
     ),
   ],
 );

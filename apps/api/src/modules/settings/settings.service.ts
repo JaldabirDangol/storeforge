@@ -5,6 +5,10 @@ import {
   MAX_HOME_SECTIONS,
   type Homepage,
   type HomepageUpdate,
+  Appearance,
+  DEFAULT_APPEARANCE,
+  DEFAULT_MENU,
+  Menu,
 } from '@storeforge/contracts';
 import type {
   StoreDeliveryZone,
@@ -55,6 +59,16 @@ function toHomepage(stored: unknown): Homepage {
     ? { sections: parsed.data, custom: true }
     : { sections: DEFAULT_HOME_SECTIONS, custom: false };
 }
+function toMenu(stored: unknown): Menu {
+  const parsed = Menu.safeParse(stored);
+  return parsed.success ? parsed.data : DEFAULT_MENU;
+}
+
+function toAppearance(stored: unknown): Appearance {
+  const parsed = Appearance.safeParse(stored);
+  return parsed.success ? parsed.data : DEFAULT_APPEARANCE;
+}
+
 export interface Tagged<T> {
   body: T;
   version: number;
@@ -191,6 +205,44 @@ export class SettingsService {
     return toHomepage(row?.sections).sections;
   }
 
+  async getMenu(ctx: TenantContextOf): Promise<Tagged<Menu>> {
+    const [row] = await this.tenantDb.run(ctx, (tx) => tx.select().from(storefrontTheme));
+    return { body: toMenu(row?.menu), version: row?.version ?? 0 };
+  }
+
+  async updateMenu(
+    ctx: TenantContextOf,
+    input: Menu,
+    ifMatch: string | undefined,
+  ): Promise<Tagged<Menu>> {
+    await this.saveTheme(ctx, { menu: input }, ifMatch);
+    return this.getMenu(ctx);
+  }
+
+  async getAppearance(ctx: TenantContextOf): Promise<Tagged<Appearance>> {
+    const [row] = await this.tenantDb.run(ctx, (tx) => tx.select().from(storefrontTheme));
+    return { body: toAppearance(row?.appearance), version: row?.version ?? 0 };
+  }
+
+  async updateAppearance(
+    ctx: TenantContextOf,
+    input: Appearance,
+    ifMatch: string | undefined,
+  ): Promise<Tagged<Appearance>> {
+    await this.saveTheme(ctx, { appearance: input }, ifMatch);
+    return this.getAppearance(ctx);
+  }
+
+  /** The menu and look the public shop shell needs. */
+  async publicLook(tenantId: string): Promise<{ menu: Menu; appearance: Appearance }> {
+    const [row] = await this.tenantDb.run({ tenantId }, (tx) =>
+      tx
+        .select({ menu: storefrontTheme.menu, appearance: storefrontTheme.appearance })
+        .from(storefrontTheme),
+    );
+    return { menu: toMenu(row?.menu), appearance: toAppearance(row?.appearance) };
+  }
+
   /**
    * Stores an uploaded logo (checked by magic bytes and re-encoded like a product image, smallest
    * WebP only) under this store's id and makes it the theme's logo. The replaced file is removed.
@@ -245,6 +297,8 @@ export class SettingsService {
       brandColor?: string | null;
       headingFont?: string | null;
       homeSections?: HomeSection[] | null;
+      menu?: Menu;
+      appearance?: Appearance;
     },
     ifMatch: string | undefined,
     uploaded = false,

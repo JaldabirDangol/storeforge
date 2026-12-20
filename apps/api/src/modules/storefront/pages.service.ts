@@ -375,6 +375,7 @@ export class StorePagesService {
     });
     return StoreSitemap.parse({
       categories: categories.map(entry),
+      collections: (await this.catalog.publishedCollectionSlugs(tenantId)).map(entry),
       products: products.map(entry),
     });
   }

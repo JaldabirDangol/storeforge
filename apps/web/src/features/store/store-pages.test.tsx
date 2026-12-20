@@ -135,6 +135,7 @@ describe('sitemap and robots', () => {
     const at = '2026-12-19T00:00:00.000Z';
     const xml = sitemapXml('https://a&b.example', {
       categories: [{ slug: 'shawls', updatedAt: at }],
+      collections: [],
       products: [{ slug: 'tee', updatedAt: at }],
     });
     expect(xml).toContain('<loc>https://a&amp;b.example/</loc>');
