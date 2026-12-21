@@ -81,7 +81,9 @@ export class VariantsService {
             `At most ${MAX_PRODUCT_VARIANTS}.`,
           );
         }
-        assertCurrency(await storeCurrency(tx), input.price, 'price');
+        const currency = await storeCurrency(tx);
+        assertCurrency(currency, input.price, 'price');
+        if (input.costPrice) assertCurrency(currency, input.costPrice, 'costPrice');
         const chosen = chooseValues(before.options, input.optionValues, before.variants, undefined);
         const id = uuidv7();
         const now = new Date();
@@ -93,6 +95,7 @@ export class VariantsService {
           priceAmount: input.price.amount,
           currency: input.price.currency,
           compareAtAmount: input.compareAtPrice?.amount ?? null,
+          costAmount: input.costPrice?.amount ?? null,
           position: before.variants.reduce((max, v) => Math.max(max, v.position), -1) + 1,
           createdAt: now,
           updatedAt: now,
@@ -134,6 +137,9 @@ export class VariantsService {
         const compareAt =
           input.compareAtPrice === undefined ? current.compareAtPrice : input.compareAtPrice;
         if (input.price) assertCurrency(await storeCurrency(tx), input.price, 'price');
+        if (input.costPrice) {
+          assertCurrency(await storeCurrency(tx), input.costPrice, 'costPrice');
+        }
         if (
           compareAt &&
           (compareAt.currency !== price.currency || compareAt.amount <= price.amount)
@@ -149,6 +155,7 @@ export class VariantsService {
             priceAmount: price.amount,
             currency: price.currency,
             compareAtAmount: compareAt?.amount ?? null,
+            ...(input.costPrice !== undefined && { costAmount: input.costPrice?.amount ?? null }),
             updatedAt: new Date(),
           })
           .where(eq(productVariant.id, variantId));

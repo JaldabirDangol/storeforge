@@ -353,6 +353,21 @@ export class CatalogService {
   }
 
   /**
+   * Variants of published products, inside the caller's transaction: the named ones, or all of
+   * them without `variantIds` (low stock).
+   */
+  publishedVariantInfos(tx: TenantTx, variantIds?: readonly string[]): Promise<VariantInfo[]> {
+    if (variantIds?.length === 0) return Promise.resolve([]);
+    return this.loadInfos(
+      tx,
+      and(
+        eq(product.status, 'published'),
+        variantIds ? inArray(productVariant.id, [...variantIds]) : undefined,
+      ),
+    );
+  }
+
+  /**
    * What can be bought now among `variantIds`, with its current price, inside the caller's
    * transaction (the cart and, later, checkout). Only variants of published products are
    * returned: a draft, archived, deleted or other store's id is simply missing.

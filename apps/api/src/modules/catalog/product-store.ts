@@ -26,6 +26,7 @@ export function toVariant(
     price: { amount: row.priceAmount, currency: row.currency },
     compareAtPrice:
       row.compareAtAmount === null ? null : { amount: row.compareAtAmount, currency: row.currency },
+    costPrice: row.costAmount === null ? null : { amount: row.costAmount, currency: row.currency },
     position: row.position,
     optionValues,
     createdAt: row.createdAt.toISOString(),

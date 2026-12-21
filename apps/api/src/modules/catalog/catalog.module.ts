@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { CatalogBulk } from './bulk-catalog.js';
 import { CatalogService } from './catalog.service.js';
 import { CategoriesController } from './categories.controller.js';
 import { CategoriesService } from './categories.service.js';
@@ -22,6 +23,7 @@ import { VariantsService } from './variants.service.js';
     StoreMediaController,
   ],
   providers: [
+    CatalogBulk,
     CatalogService,
     CategoriesService,
     CollectionsService,
@@ -29,6 +31,6 @@ import { VariantsService } from './variants.service.js';
     ProductsService,
     VariantsService,
   ],
-  exports: [CatalogService],
+  exports: [CatalogBulk, CatalogService],
 })
 export class CatalogModule {}
