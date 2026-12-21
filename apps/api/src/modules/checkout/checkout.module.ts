@@ -3,10 +3,10 @@ import { RateLimitService } from '../../platform/rate-limit/index.js';
 import { CartModule } from '../cart/index.js';
 import { CatalogModule } from '../catalog/index.js';
 import { CustomersModule } from '../customers/index.js';
-import { DiscountsModule } from '../discounts/index.js';
 import { InventoryModule } from '../inventory/index.js';
 import { OrdersModule } from '../orders/index.js';
 import { PaymentsModule } from '../payments/index.js';
+import { PromotionsModule } from '../promotions/index.js';
 import { ReturnsModule } from '../returns/index.js';
 import { RecommendationsModule } from '../recommendations/index.js';
 import { SettingsModule } from '../settings/index.js';
@@ -25,10 +25,10 @@ import { ShopperOrdersController } from './shopper-orders.controller.js';
     CartModule,
     CatalogModule,
     CustomersModule,
-    DiscountsModule,
     InventoryModule,
     OrdersModule,
     PaymentsModule,
+    PromotionsModule,
     RecommendationsModule,
     ReturnsModule,
     SettingsModule,
