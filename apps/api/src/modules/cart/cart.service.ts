@@ -125,6 +125,68 @@ export class CartService {
     });
   }
 
+  /**
+   * Adds as much of each item as can be bought now (reorder), in one change. `added` holds the
+   * units that went in for each item, in the order given.
+   */
+  async addAvailable(
+    tenantId: string,
+    token: string | null,
+    items: readonly { variantId: string | null; quantity: number }[],
+  ): Promise<CartResult & { added: number[] }> {
+    const added: number[] = [];
+    const result = await this.change(tenantId, token, true, async (tx, row) => {
+      const ids = items.flatMap((i) => (i.variantId ? [i.variantId] : []));
+      const variants = await this.catalog.sellableVariants(tx, ids);
+      const stock = await this.inventory.available(tx, ids);
+      const currency = await this.currency(tx);
+      const lines = await tx.select().from(cartItem).where(eq(cartItem.cartId, row.id));
+      const held = new Map(lines.map((l) => [l.variantId, l]));
+      let count = lines.length;
+      for (const item of items) {
+        const variant = item.variantId ? variants.get(item.variantId) : undefined;
+        const line = variant ? held.get(variant.variantId) : undefined;
+        const have = line?.quantity ?? 0;
+        const room =
+          variant && variant.currency === currency && (line || count < MAX_CART_LINES)
+            ? Math.min(stock.get(variant.variantId) ?? 0, MAX_CART_LINE_QUANTITY) - have
+            : 0;
+        const quantity = Math.max(0, Math.min(item.quantity, room));
+        if (
+          !variant ||
+          quantity === 0 ||
+          !Number.isSafeInteger(variant.priceAmount * (have + quantity))
+        ) {
+          added.push(0);
+          continue;
+        }
+        added.push(quantity);
+        if (line) {
+          line.quantity += quantity;
+          await tx
+            .update(cartItem)
+            .set({ quantity: line.quantity, updatedAt: new Date() })
+            .where(eq(cartItem.id, line.id));
+          continue;
+        }
+        const [inserted] = await tx
+          .insert(cartItem)
+          .values({
+            tenantId,
+            cartId: row.id,
+            variantId: variant.variantId,
+            productTitle: variant.productTitle,
+            variantLabel: variant.label,
+            quantity,
+          })
+          .returning();
+        held.set(variant.variantId, inserted!);
+        count += 1;
+      }
+    });
+    return { ...result, added };
+  }
+
   /** Sets the quantity of one line. Lowering it is always allowed. */
   async updateItem(
     tenantId: string,

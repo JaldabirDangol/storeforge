@@ -12,7 +12,12 @@ import { z } from 'zod';
 import { Public } from '../../platform/auth/index.js';
 import { RateLimitService, type RateLimitRule } from '../../platform/rate-limit/index.js';
 import { CurrentStore, StoreRoute, type StoreContext } from '../../platform/tenancy/index.js';
-import { CART_COOKIE, CART_TTL_SECONDS, cartTokenFrom } from './cart-token.js';
+import {
+  CART_COOKIE,
+  CART_COOKIE_OPTIONS as COOKIE_OPTIONS,
+  CART_TTL_SECONDS,
+  cartTokenFrom,
+} from './cart-token.js';
 import { CartService, type CartResult } from './cart.service.js';
 
 /** Cart changes per client address and store. Generous: mobile carriers share addresses. */
@@ -29,8 +34,6 @@ export const CART_CREATE_LIMIT: RateLimitRule = {
 };
 
 const ItemId = z.uuid();
-
-const COOKIE_OPTIONS = { httpOnly: true, secure: true, sameSite: 'lax', path: '/' } as const;
 
 const CART = { description: 'The cart as it is now', standardSchema: Cart };
 

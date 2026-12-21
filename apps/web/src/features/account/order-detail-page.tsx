@@ -6,6 +6,7 @@ import { RowsSkeleton } from '../store/loading';
 import { OrderSummary } from '../store/order-summary';
 import { fetchMyOrder } from './account-client';
 import { useSignInRedirect } from './account-nav';
+import { OrderActions } from './order-actions';
 import { orderDate, orderState } from './status';
 
 /** One of the signed-in shopper's orders. Another shopper's order reads as not found. */
@@ -63,6 +64,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
         <Badge tone={shown.tone}>{shown.label}</Badge>
       </div>
       <p className="text-text-secondary">Placed {orderDate(order.createdAt)}</p>
+      <OrderActions order={order} onChanged={setOrder} />
       <OrderSummary order={order} />
     </div>
   );

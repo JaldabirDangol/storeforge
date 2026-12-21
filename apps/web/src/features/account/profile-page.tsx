@@ -5,6 +5,8 @@ import { fetchProfile, updateProfile } from './account-client';
 import { SuggestionsChoice } from '../store/suggestions-choice';
 import { FormSkeleton } from '../store/loading';
 import { AccountNav, useSignInRedirect } from './account-nav';
+import { DeleteAccount } from './delete-account';
+import { Devices } from './devices';
 
 /** Name and phone, which checkout can use; the email changes only through a new code (not built). */
 export function ProfilePage() {
@@ -92,6 +94,12 @@ export function ProfilePage() {
         </form>
       ) : null}
       <SuggestionsChoice />
+      {profile && profile !== 'failed' ? (
+        <>
+          <Devices />
+          <DeleteAccount />
+        </>
+      ) : null}
     </div>
   );
 }

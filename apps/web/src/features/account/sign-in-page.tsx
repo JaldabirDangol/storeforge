@@ -2,6 +2,7 @@ import { Banner, Button, Input } from '@storeforge/ui';
 import { useRouter } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { fetchCart } from '../store/cart-client';
+import { mergeWishlist } from '../store/wishlist-client';
 import { requestCode, safeRedirect, verifyCode } from './account-client';
 
 const ERRORS: Record<string, string> = {
@@ -78,6 +79,7 @@ export function SignInPage({
     }
     // Signing in may have moved a guest bag into the account; refresh the header count.
     void fetchCart();
+    void mergeWishlist();
     router.history.push(safeRedirect(redirect));
   }
 

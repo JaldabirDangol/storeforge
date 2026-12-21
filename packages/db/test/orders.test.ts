@@ -78,7 +78,9 @@ describe('order tables', () => {
   it('the runtime role cannot change or delete an order', async () => {
     for (const statement of [
       sql`update app."order" set total = 1`,
-      sql`update app."order" set email = 'x'`,
+      // Contact details are the only other columns it may change (account deletion, 0035).
+      sql`update app."order" set province = 'x'`,
+      sql`update app."order" set number = 7`,
       sql`delete from app."order"`,
       sql`update app.order_line set quantity = 1`,
       sql`update app.payment set amount = 1`,

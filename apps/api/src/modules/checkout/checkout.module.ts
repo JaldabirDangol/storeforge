@@ -5,11 +5,13 @@ import { CatalogModule } from '../catalog/index.js';
 import { CustomersModule } from '../customers/index.js';
 import { DiscountsModule } from '../discounts/index.js';
 import { InventoryModule } from '../inventory/index.js';
+import { OrdersModule } from '../orders/index.js';
 import { RecommendationsModule } from '../recommendations/index.js';
 import { SettingsModule } from '../settings/index.js';
 import { CheckoutController } from './checkout.controller.js';
 import { CheckoutService } from './checkout.service.js';
 import { OrderClaims } from './order-claims.js';
+import { OrderErasure } from './order-erasure.js';
 import { ShopperOrdersController } from './shopper-orders.controller.js';
 
 /**
@@ -23,10 +25,11 @@ import { ShopperOrdersController } from './shopper-orders.controller.js';
     CustomersModule,
     DiscountsModule,
     InventoryModule,
+    OrdersModule,
     RecommendationsModule,
     SettingsModule,
   ],
   controllers: [CheckoutController, ShopperOrdersController],
-  providers: [CheckoutService, OrderClaims, RateLimitService],
+  providers: [CheckoutService, OrderClaims, OrderErasure, RateLimitService],
 })
 export class CheckoutModule {}

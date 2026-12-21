@@ -101,7 +101,9 @@ export function renderOrderMail(kind: OrderMailKind, payload: OutboxPayload): Ma
       ]);
     case 'order-cancelled':
       return mail(`Order ${ref} cancelled`, [
-        `${store} has cancelled your order ${ref}.`,
+        order.cancelledByShopper
+          ? `You cancelled your order ${ref} at ${store}.`
+          : `${store} has cancelled your order ${ref}.`,
         order.paymentStatus === 'paid'
           ? `You paid ${money(order.total)} for this order. ${store} will contact you about your refund.`
           : 'Nothing was charged for this order.',

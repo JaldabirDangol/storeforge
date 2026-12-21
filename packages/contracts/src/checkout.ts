@@ -21,13 +21,19 @@ export const PaymentMethod = z.enum(['cod', 'bank_transfer']);
 export type PaymentMethod = z.infer<typeof PaymentMethod>;
 
 /** Trimmed, single-line text. */
-const text = (max: number) =>
+export const text = (max: number) =>
   z
     .string()
     .trim()
     .min(1)
     .max(max)
     .regex(/^[^\p{Cc}]*$/u, 'No control characters');
+
+/** A phone number as checkout takes it. */
+export const DeliveryPhone = z
+  .string()
+  .trim()
+  .regex(/^\+?[0-9][0-9 -]{5,18}[0-9]$/, 'Enter a phone number');
 
 const discountCode = z.string().trim().min(1).max(32);
 
@@ -74,10 +80,7 @@ export const CheckoutRequest = z
     /** Required for a guest; ignored for a signed-in shopper (the account's address is used). */
     email: z.string().trim().toLowerCase().max(254).pipe(z.email()).optional(),
     name: text(120),
-    phone: z
-      .string()
-      .trim()
-      .regex(/^\+?[0-9][0-9 -]{5,18}[0-9]$/, 'Enter a phone number'),
+    phone: DeliveryPhone,
     province: z.enum(NEPAL_PROVINCES),
     district: text(80),
     municipality: text(120),

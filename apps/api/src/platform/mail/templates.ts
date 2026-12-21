@@ -65,6 +65,21 @@ export function renderMail(kind: OutboxKind, payload: OutboxPayload): MailMessag
         ].join('\n'),
       };
     }
+    case 'shopper-delete-code': {
+      const store = oneLine(payload.businessName ?? '') || 'the store';
+      return {
+        to,
+        subject: `Your code to delete your account at ${store}`,
+        text: [
+          `Enter this code to delete your account at ${store}:`,
+          '',
+          payload.code ?? '',
+          '',
+          'The code works once and expires in 10 minutes. Deleting cannot be undone.',
+          'If you did not ask for it, do not share the code, and ignore this email.',
+        ].join('\n'),
+      };
+    }
     case 'invitation': {
       const business = oneLine(payload.businessName ?? '') || 'a business';
       return {
