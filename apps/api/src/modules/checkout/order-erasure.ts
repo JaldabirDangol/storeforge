@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { ShopperErasureHooks, type Shopper } from '../customers/index.js';
 import { ERASED_EMAIL } from '../notifications/index.js';
 import { ReturnErasure } from '../returns/index.js';
+import { SupportErasure } from '../support/index.js';
 import * as problems from './problems.js';
 
 /** What stands where a contact detail was, on the orders of a deleted account. */
@@ -26,6 +27,7 @@ export class OrderErasure implements OnModuleInit {
   constructor(
     private readonly erasures: ShopperErasureHooks,
     private readonly returns: ReturnErasure,
+    private readonly support: SupportErasure,
   ) {}
 
   onModuleInit(): void {
@@ -105,6 +107,10 @@ export class OrderErasure implements OnModuleInit {
   private async erase(tx: TenantTx, shopper: Shopper) {
     // First: once the orders are blanked they are no longer found as the shopper's.
     const orders = await tx.select({ id: order.id }).from(order).where(this.theirs(shopper));
+    await this.support.erase(
+      tx,
+      orders.map((o) => o.id),
+    );
     const cleanUp = await this.returns.erase(
       tx,
       shopper.tenantId,

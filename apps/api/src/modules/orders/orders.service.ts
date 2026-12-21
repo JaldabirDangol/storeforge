@@ -36,6 +36,7 @@ import { buildPage, cursorCodec } from '../../platform/http/index.js';
 import { queueOrderMail, queueOrderSms } from '../notifications/index.js';
 import { SettingsService, type LogoAsset } from '../settings/index.js';
 import { OrderCancellation } from './cancellation.js';
+import { orderDiscounts } from '../discounts/index.js';
 import * as problems from './problems.js';
 
 // Numbers are unique per store and only grow, so they are the whole keyset.
@@ -175,6 +176,7 @@ export class OrdersService {
         lines: o.lines,
         subtotal: o.subtotal,
         discount: o.discount,
+        discounts: o.discounts,
         delivery: o.delivery,
         total: o.total,
         payment: {
@@ -465,9 +467,7 @@ export class OrdersService {
         lineTotal: money(l.lineTotal),
       })),
       subtotal: money(row.subtotal),
-      discount: row.discountCode
-        ? { code: row.discountCode, amount: money(row.discountAmount) }
-        : null,
+      ...orderDiscounts(row),
       delivery: {
         zoneName: row.deliveryZoneName,
         rateName: row.deliveryRateName,

@@ -8,6 +8,7 @@ export {
   type VariantPrices,
 } from './bulk-catalog.js';
 export type {
+  ProductPricingFacts,
   PublishedImage,
   SellableVariant,
   VariantInfo,

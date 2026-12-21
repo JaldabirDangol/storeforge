@@ -106,6 +106,7 @@ export {
   type PaymentAttemptStatus,
   type RefundProviderState,
   type OrderEventType,
+  type OrderDiscountSnapshot,
   type OrderStatus,
   type PaymentMethod,
   type PaymentStatus,
@@ -115,3 +116,13 @@ export * from './recommendations.js';
 export * from './returns.js';
 export * from './support.js';
 export { searchSynonym, searchTerm } from './search.js';
+export * from './promotions.js';
+export {
+  LOYALTY_ENTRY_TYPES,
+  loyaltyAccount,
+  loyaltyEntry,
+  loyaltyOrder,
+  loyaltyProgram,
+  referral,
+  type LoyaltyEntryType,
+} from './loyalty.js';

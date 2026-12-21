@@ -11,29 +11,41 @@ import {
   createTenantDb,
   discount,
   discountRedemption,
+  order,
   tenantSettings,
   uuidv7,
   type TenantDb,
   type TenantTx,
 } from '@storeforge/db';
-import { and, desc, eq, gt, ilike, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, ilike, ne, sql } from 'drizzle-orm';
 import type pg from 'pg';
 import { z } from 'zod';
 import type { TenantContextOf } from '../../platform/auth/index.js';
 import { PG_POOL } from '../../platform/db/index.js';
 import { buildPage, cursorCodec } from '../../platform/http/index.js';
 import { audit } from './audit.js';
-import { discountStatus, evaluateDiscount, type DiscountEvaluation } from './evaluate.js';
+import { identityMatch, type CustomerIdentity } from './customer-history.js';
+import {
+  discountStatus,
+  evaluateDiscount,
+  type CustomerHistory,
+  type DiscountEvaluation,
+} from './evaluate.js';
 import { conflict, discountRefused, notFound, pgError, unprocessable } from './problems.js';
 
 type Row = typeof discount.$inferSelect;
 
 const cursors = cursorCodec('admin.discounts', z.tuple([z.iso.datetime(), z.uuid()]));
 
-/** The order asking for a discount: items subtotal in minor units, delivery not included. */
+/**
+ * The order asking for a discount: what the items cost after automatic offers and, separately, the
+ * delivery charge a free delivery code would waive (null while none is chosen).
+ */
 export interface DiscountOrder {
   subtotal: number;
   currency: string;
+  delivery?: number | null;
+  customer?: CustomerIdentity | undefined;
 }
 
 /** A code that was applied: what checkout writes on the order. */
@@ -42,6 +54,8 @@ export interface AppliedDiscount {
   code: string;
   amount: number;
   currency: string;
+  /** The amount is delivery waived, not taken off the items. */
+  freeShipping: boolean;
 }
 
 export type DiscountQuote =
@@ -63,6 +77,8 @@ function toDiscount(row: Row, now: Date): Discount {
     usageLimit: row.usageLimit,
     usedCount: row.usedCount,
     active: row.active,
+    perCustomerLimit: row.perCustomerLimit,
+    firstOrderOnly: row.firstOrderOnly,
     status: discountStatus(row, now),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -102,10 +118,18 @@ export class DiscountsService {
   ): Promise<DiscountQuote> {
     const row = await this.findByCode(tx, code, false);
     if (!row) return { ok: false, reason: 'unknown_code' };
-    const result = evaluateDiscount(row, order, now);
+    const result = evaluateDiscount(row, order, now, await this.history(tx, row, order.customer));
     if (!result.ok) return result;
     const { id, code: stored, currency } = row;
-    return { ok: true, discountId: id, code: stored, amount: result.amount, currency };
+    const freeShipping = row.type === 'free_shipping';
+    return {
+      ok: true,
+      discountId: id,
+      code: stored,
+      amount: result.amount,
+      currency,
+      freeShipping,
+    };
   }
 
   /**
@@ -123,8 +147,12 @@ export class DiscountsService {
   ): Promise<AppliedDiscount> {
     const row = await this.findByCode(tx, input.code, true);
     if (!row) throw discountRefused('unknown_code');
-    const result = evaluateDiscount(row, input, now);
+    // Under the row lock, so two orders of one customer cannot both be "the first".
+    const history = await this.history(tx, row, input.customer, input.orderId);
+    const result = evaluateDiscount(row, input, now, history);
     if (!result.ok) throw discountRefused(result.reason);
+    // Waived by a rule already, or no delivery: there is nothing to record.
+    if (result.amount === 0) throw discountRefused('nothing_to_discount');
     await tx
       .update(discount)
       .set({ usedCount: sql`${discount.usedCount} + 1` })
@@ -139,7 +167,13 @@ export class DiscountsService {
       currency: row.currency,
       createdAt: now,
     });
-    return { discountId: row.id, code: row.code, amount: result.amount, currency: row.currency };
+    return {
+      discountId: row.id,
+      code: row.code,
+      amount: result.amount,
+      currency: row.currency,
+      freeShipping: row.type === 'free_shipping',
+    };
   }
 
   /**
@@ -156,6 +190,35 @@ export class DiscountsService {
       .update(discount)
       .set({ usedCount: sql`${discount.usedCount} - 1` })
       .where(and(eq(discount.id, used.discountId), gt(discount.usedCount, 0)));
+  }
+
+  private async history(
+    tx: TenantTx,
+    row: Row,
+    customer: CustomerIdentity | undefined,
+    excludeOrderId?: string,
+  ): Promise<CustomerHistory | undefined> {
+    if (!row.firstOrderOnly && row.perCustomerLimit === null) return undefined;
+    const mine = identityMatch(customer);
+    if (!mine) return undefined;
+    const [counts] = await tx
+      .select({
+        orders: sql<number>`count(*)::int`,
+        uses: sql<number>`count(${discountRedemption.id})::int`,
+      })
+      .from(order)
+      .leftJoin(
+        discountRedemption,
+        and(eq(discountRedemption.orderId, order.id), eq(discountRedemption.discountId, row.id)),
+      )
+      .where(
+        and(
+          mine,
+          ne(order.status, 'cancelled'),
+          excludeOrderId ? ne(order.id, excludeOrderId) : undefined,
+        ),
+      );
+    return counts!;
   }
 
   private async findByCode(tx: TenantTx, code: string, lock: boolean): Promise<Row | undefined> {
@@ -217,6 +280,8 @@ export class DiscountsService {
           endsAt: toDate(input.endsAt),
           usageLimit: input.usageLimit ?? null,
           active: input.active ?? true,
+          perCustomerLimit: input.perCustomerLimit ?? null,
+          firstOrderOnly: input.firstOrderOnly ?? false,
         };
         assertValid(values, input, currency, 0);
         const [row] = await tx
@@ -257,6 +322,11 @@ export class DiscountsService {
           endsAt: input.endsAt === undefined ? current.endsAt : toDate(input.endsAt),
           usageLimit: input.usageLimit === undefined ? current.usageLimit : input.usageLimit,
           active: input.active ?? current.active,
+          perCustomerLimit:
+            input.perCustomerLimit === undefined
+              ? current.perCustomerLimit
+              : input.perCustomerLimit,
+          firstOrderOnly: input.firstOrderOnly ?? current.firstOrderOnly,
         };
         assertValid(values, input, current.currency, current.usedCount);
         const now = new Date();
@@ -334,9 +404,12 @@ function assertValid(
   if (values.type === 'percent') {
     if (values.percentOff === null) errors.push({ path: 'percentOff', code: 'required' });
     if (input.amountOff) errors.push({ path: 'amountOff', code: 'not_allowed' });
-  } else {
+  } else if (values.type === 'fixed') {
     if (values.amountOff === null) errors.push({ path: 'amountOff', code: 'required' });
     if (input.percentOff !== undefined) errors.push({ path: 'percentOff', code: 'not_allowed' });
+  } else {
+    if (input.percentOff !== undefined) errors.push({ path: 'percentOff', code: 'not_allowed' });
+    if (input.amountOff) errors.push({ path: 'amountOff', code: 'not_allowed' });
   }
   for (const key of ['amountOff', 'minimumOrder'] as const) {
     if (input[key] && input[key].currency !== currency) {

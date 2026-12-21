@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { MAX_PRODUCT_OPTIONS, Price, ProductSpecification, Slug } from './catalog.js';
 import { PageInfo, PageQuery, sortParam } from './pagination.js';
+import { SaleBadge } from './promotions.js';
 import { ReviewSummary, StoreProductReviews } from './reviews.js';
 
 /**
@@ -51,6 +52,8 @@ export const StoreProductCard = z
     compareAtPrice: Price.nullable(),
     inStock: z.boolean(),
     image: StoreImage.nullable(),
+    /** Set while a sale or product discount lowers `priceFrom`. */
+    sale: SaleBadge.optional(),
   })
   .meta({ id: 'StoreProductCard' });
 export type StoreProductCard = z.infer<typeof StoreProductCard>;
@@ -114,6 +117,19 @@ export const StoreHomeSection = z
       text: z.string().nullable(),
       linkLabel: z.string().nullable(),
       href: z.string().nullable(),
+    }),
+    z.object({
+      id: z.string(),
+      type: z.literal('sale'),
+      title: z.string().nullable(),
+      sales: z.array(
+        z.object({
+          name: z.string(),
+          endsAt: z.iso.datetime(),
+          remaining: z.number().int().min(0).nullable(),
+          products: z.array(StoreListingCard),
+        }),
+      ),
     }),
     z.object({
       id: z.string(),
@@ -259,6 +275,7 @@ export const StoreVariant = z
     values: z.array(z.string()).max(MAX_PRODUCT_OPTIONS),
     price: Price,
     compareAtPrice: Price.nullable(),
+    sale: SaleBadge.optional(),
     inStock: z.boolean(),
     /** Units left, only when low (at most LOW_STOCK_THRESHOLD). */
     left: z.number().int().min(1).max(LOW_STOCK_THRESHOLD).nullable(),

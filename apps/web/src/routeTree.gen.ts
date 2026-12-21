@@ -36,7 +36,9 @@ import { Route as AdminDashboardDiscountsRouteImport } from './routes/admin/_das
 import { Route as AdminDashboardFaqRouteImport } from './routes/admin/_dashboard/faq'
 import { Route as AdminDashboardHomepageRouteImport } from './routes/admin/_dashboard/homepage'
 import { Route as AdminDashboardImportRouteImport } from './routes/admin/_dashboard/import'
+import { Route as AdminDashboardLoyaltyRouteImport } from './routes/admin/_dashboard/loyalty'
 import { Route as AdminDashboardMenuRouteImport } from './routes/admin/_dashboard/menu'
+import { Route as AdminDashboardOffersRouteImport } from './routes/admin/_dashboard/offers'
 import { Route as AdminDashboardPagesRouteImport } from './routes/admin/_dashboard/pages'
 import { Route as AdminDashboardPaymentsRouteImport } from './routes/admin/_dashboard/payments'
 import { Route as AdminDashboardQuestionsRouteImport } from './routes/admin/_dashboard/questions'
@@ -50,6 +52,7 @@ import { Route as AdminDashboardStockRouteImport } from './routes/admin/_dashboa
 import { Route as AdminDashboardTeamRouteImport } from './routes/admin/_dashboard/team'
 import { Route as storeStoreAccountIndexRouteImport } from './routes/(store)/_store/account/index'
 import { Route as storeStoreAccountAddressesRouteImport } from './routes/(store)/_store/account/addresses'
+import { Route as storeStoreAccountPointsRouteImport } from './routes/(store)/_store/account/points'
 import { Route as storeStoreAccountProfileRouteImport } from './routes/(store)/_store/account/profile'
 import { Route as storeStoreAccountSignInRouteImport } from './routes/(store)/_store/account/sign-in'
 import { Route as storeStoreAccountSupportRouteImport } from './routes/(store)/_store/account/support'
@@ -210,9 +213,19 @@ const AdminDashboardImportRoute = AdminDashboardImportRouteImport.update({
   path: '/import',
   getParentRoute: () => AdminDashboardRoute,
 } as any)
+const AdminDashboardLoyaltyRoute = AdminDashboardLoyaltyRouteImport.update({
+  id: '/loyalty',
+  path: '/loyalty',
+  getParentRoute: () => AdminDashboardRoute,
+} as any)
 const AdminDashboardMenuRoute = AdminDashboardMenuRouteImport.update({
   id: '/menu',
   path: '/menu',
+  getParentRoute: () => AdminDashboardRoute,
+} as any)
+const AdminDashboardOffersRoute = AdminDashboardOffersRouteImport.update({
+  id: '/offers',
+  path: '/offers',
   getParentRoute: () => AdminDashboardRoute,
 } as any)
 const AdminDashboardPagesRoute = AdminDashboardPagesRouteImport.update({
@@ -282,6 +295,11 @@ const storeStoreAccountAddressesRoute =
     path: '/account/addresses',
     getParentRoute: () => storeStoreRoute,
   } as any)
+const storeStoreAccountPointsRoute = storeStoreAccountPointsRouteImport.update({
+  id: '/account/points',
+  path: '/account/points',
+  getParentRoute: () => storeStoreRoute,
+} as any)
 const storeStoreAccountProfileRoute =
   storeStoreAccountProfileRouteImport.update({
     id: '/account/profile',
@@ -454,7 +472,9 @@ export interface FileRoutesByFullPath {
   '/admin/faq': typeof AdminDashboardFaqRoute
   '/admin/homepage': typeof AdminDashboardHomepageRoute
   '/admin/import': typeof AdminDashboardImportRoute
+  '/admin/loyalty': typeof AdminDashboardLoyaltyRoute
   '/admin/menu': typeof AdminDashboardMenuRoute
+  '/admin/offers': typeof AdminDashboardOffersRoute
   '/admin/pages': typeof AdminDashboardPagesRoute
   '/admin/payments': typeof AdminDashboardPaymentsRoute
   '/admin/questions': typeof AdminDashboardQuestionsRoute
@@ -468,6 +488,7 @@ export interface FileRoutesByFullPath {
   '/admin/team': typeof AdminDashboardTeamRoute
   '/admin/': typeof AdminDashboardIndexRoute
   '/account/addresses': typeof storeStoreAccountAddressesRoute
+  '/account/points': typeof storeStoreAccountPointsRoute
   '/account/profile': typeof storeStoreAccountProfileRoute
   '/account/sign-in': typeof storeStoreAccountSignInRoute
   '/account/support': typeof storeStoreAccountSupportRoute
@@ -518,7 +539,9 @@ export interface FileRoutesByTo {
   '/admin/faq': typeof AdminDashboardFaqRoute
   '/admin/homepage': typeof AdminDashboardHomepageRoute
   '/admin/import': typeof AdminDashboardImportRoute
+  '/admin/loyalty': typeof AdminDashboardLoyaltyRoute
   '/admin/menu': typeof AdminDashboardMenuRoute
+  '/admin/offers': typeof AdminDashboardOffersRoute
   '/admin/pages': typeof AdminDashboardPagesRoute
   '/admin/payments': typeof AdminDashboardPaymentsRoute
   '/admin/questions': typeof AdminDashboardQuestionsRoute
@@ -532,6 +555,7 @@ export interface FileRoutesByTo {
   '/admin/team': typeof AdminDashboardTeamRoute
   '/': typeof storeStoreIndexRoute
   '/account/addresses': typeof storeStoreAccountAddressesRoute
+  '/account/points': typeof storeStoreAccountPointsRoute
   '/account/profile': typeof storeStoreAccountProfileRoute
   '/account/sign-in': typeof storeStoreAccountSignInRoute
   '/account/support': typeof storeStoreAccountSupportRoute
@@ -587,7 +611,9 @@ export interface FileRoutesById {
   '/admin/_dashboard/faq': typeof AdminDashboardFaqRoute
   '/admin/_dashboard/homepage': typeof AdminDashboardHomepageRoute
   '/admin/_dashboard/import': typeof AdminDashboardImportRoute
+  '/admin/_dashboard/loyalty': typeof AdminDashboardLoyaltyRoute
   '/admin/_dashboard/menu': typeof AdminDashboardMenuRoute
+  '/admin/_dashboard/offers': typeof AdminDashboardOffersRoute
   '/admin/_dashboard/pages': typeof AdminDashboardPagesRoute
   '/admin/_dashboard/payments': typeof AdminDashboardPaymentsRoute
   '/admin/_dashboard/questions': typeof AdminDashboardQuestionsRoute
@@ -602,6 +628,7 @@ export interface FileRoutesById {
   '/(store)/_store/': typeof storeStoreIndexRoute
   '/admin/_dashboard/': typeof AdminDashboardIndexRoute
   '/(store)/_store/account/addresses': typeof storeStoreAccountAddressesRoute
+  '/(store)/_store/account/points': typeof storeStoreAccountPointsRoute
   '/(store)/_store/account/profile': typeof storeStoreAccountProfileRoute
   '/(store)/_store/account/sign-in': typeof storeStoreAccountSignInRoute
   '/(store)/_store/account/support': typeof storeStoreAccountSupportRoute
@@ -655,7 +682,9 @@ export interface FileRouteTypes {
     | '/admin/faq'
     | '/admin/homepage'
     | '/admin/import'
+    | '/admin/loyalty'
     | '/admin/menu'
+    | '/admin/offers'
     | '/admin/pages'
     | '/admin/payments'
     | '/admin/questions'
@@ -669,6 +698,7 @@ export interface FileRouteTypes {
     | '/admin/team'
     | '/admin/'
     | '/account/addresses'
+    | '/account/points'
     | '/account/profile'
     | '/account/sign-in'
     | '/account/support'
@@ -719,7 +749,9 @@ export interface FileRouteTypes {
     | '/admin/faq'
     | '/admin/homepage'
     | '/admin/import'
+    | '/admin/loyalty'
     | '/admin/menu'
+    | '/admin/offers'
     | '/admin/pages'
     | '/admin/payments'
     | '/admin/questions'
@@ -733,6 +765,7 @@ export interface FileRouteTypes {
     | '/admin/team'
     | '/'
     | '/account/addresses'
+    | '/account/points'
     | '/account/profile'
     | '/account/sign-in'
     | '/account/support'
@@ -787,7 +820,9 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/faq'
     | '/admin/_dashboard/homepage'
     | '/admin/_dashboard/import'
+    | '/admin/_dashboard/loyalty'
     | '/admin/_dashboard/menu'
+    | '/admin/_dashboard/offers'
     | '/admin/_dashboard/pages'
     | '/admin/_dashboard/payments'
     | '/admin/_dashboard/questions'
@@ -802,6 +837,7 @@ export interface FileRouteTypes {
     | '/(store)/_store/'
     | '/admin/_dashboard/'
     | '/(store)/_store/account/addresses'
+    | '/(store)/_store/account/points'
     | '/(store)/_store/account/profile'
     | '/(store)/_store/account/sign-in'
     | '/(store)/_store/account/support'
@@ -1030,11 +1066,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardImportRouteImport
       parentRoute: typeof AdminDashboardRoute
     }
+    '/admin/_dashboard/loyalty': {
+      id: '/admin/_dashboard/loyalty'
+      path: '/loyalty'
+      fullPath: '/admin/loyalty'
+      preLoaderRoute: typeof AdminDashboardLoyaltyRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
     '/admin/_dashboard/menu': {
       id: '/admin/_dashboard/menu'
       path: '/menu'
       fullPath: '/admin/menu'
       preLoaderRoute: typeof AdminDashboardMenuRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
+    '/admin/_dashboard/offers': {
+      id: '/admin/_dashboard/offers'
+      path: '/offers'
+      fullPath: '/admin/offers'
+      preLoaderRoute: typeof AdminDashboardOffersRouteImport
       parentRoute: typeof AdminDashboardRoute
     }
     '/admin/_dashboard/pages': {
@@ -1126,6 +1176,13 @@ declare module '@tanstack/react-router' {
       path: '/account/addresses'
       fullPath: '/account/addresses'
       preLoaderRoute: typeof storeStoreAccountAddressesRouteImport
+      parentRoute: typeof storeStoreRoute
+    }
+    '/(store)/_store/account/points': {
+      id: '/(store)/_store/account/points'
+      path: '/account/points'
+      fullPath: '/account/points'
+      preLoaderRoute: typeof storeStoreAccountPointsRouteImport
       parentRoute: typeof storeStoreRoute
     }
     '/(store)/_store/account/profile': {
@@ -1342,7 +1399,9 @@ interface AdminDashboardRouteChildren {
   AdminDashboardFaqRoute: typeof AdminDashboardFaqRoute
   AdminDashboardHomepageRoute: typeof AdminDashboardHomepageRoute
   AdminDashboardImportRoute: typeof AdminDashboardImportRoute
+  AdminDashboardLoyaltyRoute: typeof AdminDashboardLoyaltyRoute
   AdminDashboardMenuRoute: typeof AdminDashboardMenuRoute
+  AdminDashboardOffersRoute: typeof AdminDashboardOffersRoute
   AdminDashboardPagesRoute: typeof AdminDashboardPagesRoute
   AdminDashboardPaymentsRoute: typeof AdminDashboardPaymentsRoute
   AdminDashboardQuestionsRoute: typeof AdminDashboardQuestionsRoute
@@ -1376,7 +1435,9 @@ const AdminDashboardRouteChildren: AdminDashboardRouteChildren = {
   AdminDashboardFaqRoute: AdminDashboardFaqRoute,
   AdminDashboardHomepageRoute: AdminDashboardHomepageRoute,
   AdminDashboardImportRoute: AdminDashboardImportRoute,
+  AdminDashboardLoyaltyRoute: AdminDashboardLoyaltyRoute,
   AdminDashboardMenuRoute: AdminDashboardMenuRoute,
+  AdminDashboardOffersRoute: AdminDashboardOffersRoute,
   AdminDashboardPagesRoute: AdminDashboardPagesRoute,
   AdminDashboardPaymentsRoute: AdminDashboardPaymentsRoute,
   AdminDashboardQuestionsRoute: AdminDashboardQuestionsRoute,
@@ -1448,6 +1509,7 @@ interface storeStoreRouteChildren {
   storeStoreWishlistRoute: typeof storeStoreWishlistRoute
   storeStoreIndexRoute: typeof storeStoreIndexRoute
   storeStoreAccountAddressesRoute: typeof storeStoreAccountAddressesRoute
+  storeStoreAccountPointsRoute: typeof storeStoreAccountPointsRoute
   storeStoreAccountProfileRoute: typeof storeStoreAccountProfileRoute
   storeStoreAccountSignInRoute: typeof storeStoreAccountSignInRoute
   storeStoreAccountSupportRoute: typeof storeStoreAccountSupportRoute
@@ -1471,6 +1533,7 @@ const storeStoreRouteChildren: storeStoreRouteChildren = {
   storeStoreWishlistRoute: storeStoreWishlistRoute,
   storeStoreIndexRoute: storeStoreIndexRoute,
   storeStoreAccountAddressesRoute: storeStoreAccountAddressesRoute,
+  storeStoreAccountPointsRoute: storeStoreAccountPointsRoute,
   storeStoreAccountProfileRoute: storeStoreAccountProfileRoute,
   storeStoreAccountSignInRoute: storeStoreAccountSignInRoute,
   storeStoreAccountSupportRoute: storeStoreAccountSupportRoute,

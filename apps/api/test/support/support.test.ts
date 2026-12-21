@@ -396,6 +396,36 @@ describe('another store and account deletion', () => {
     expect(must(await staff('GET', '/tickets', undefined, b), 200).body.data).toEqual([]);
   });
 
+  it('erases a ticket staff linked to the account’s order from another address', async () => {
+    const email = address();
+    const cookie = await signIn(email);
+    const [order] = await env.sql<{ id: string; number: number }>(
+      `update app."order" set customer_id = c.id, email = c.email, status = 'cancelled'
+         from app.customer c
+        where c.email = $1 and app."order".tenant_id = c.tenant_id
+          and app."order".id =
+            (select o.id from app."order" o where o.tenant_id = c.tenant_id limit 1)
+        returning app."order".id, app."order".number`,
+      [email],
+    );
+    const linked = await open(address());
+    const unrelated = await open(address());
+    must(await staff('PATCH', `/tickets/${linked.id}`, { orderNumber: order!.number }), 200);
+
+    must(await store('POST', '/me/deletion/code', { cookie }), 202);
+    const [row] = await env.sql<{ code: string }>(
+      `select payload->>'code' as code from app.outbox
+        where kind = 'shopper-delete-code' and payload->>'to' = $1 order by id desc limit 1`,
+      [email],
+    );
+    must(await store('POST', '/me/deletion', { cookie, body: { code: row!.code } }), 204);
+    const left = await env.sql<{ id: string }>(
+      'select id from app.support_ticket where id = any($1::uuid[])',
+      [[linked.id, unrelated.id]],
+    );
+    expect(left).toEqual([{ id: unrelated.id }]);
+  });
+
   it('lists a shopper’s tickets and erases them with the account', async () => {
     const email = address();
     const guest = await open(email);

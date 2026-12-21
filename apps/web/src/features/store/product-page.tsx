@@ -1,4 +1,5 @@
 import type { StoreProduct, StoreVariant } from '@storeforge/contracts';
+import { SaleNote } from './offers';
 import { Money, Spinner, Swap, formatMoney } from '@storeforge/ui';
 import { Link } from '@tanstack/react-router';
 import {
@@ -532,6 +533,7 @@ export function ProductView({
                   </s>
                 ) : null}
               </div>
+              {variant.sale ? <SaleNote sale={variant.sale} /> : null}
               <div className="flex items-center justify-between gap-md pt-xs">
                 <p role="status" className="font-mono text-mono-sm text-light-primary">
                   <Swap value={stockLine(variant)}>{stockLine(variant)}</Swap>

@@ -10,6 +10,18 @@ Customer support: a Help page with a contact form that opens a ticket, linked to
 - **Settings:** none in `.env`. Live chat is off until switched on on the Support page. The new permission `support:handle` belongs to every staff role; editing the FAQ and switching chat on need `settings:manage`.
 - **Manual steps:** none.
 
+Loyalty points and referrals, off until the store turns them on under Loyalty on the dashboard. Signed-in shoppers earn points on an order once it is delivered, paid for and past the return window, spend them on goods (never delivery) at checkout, and see their balance, history and expiry on a Points page. Cancelling gives spent points back; refunds take earned points back and give spent ones back in proportion, and the balance can go below zero when points already spent are taken back. Referral codes and links reward both people after the friend's first delivered order; the store sets the points, the smallest order that counts and the most referrals per shopper. Guests earn and spend nothing. Deleting an account deletes its points, code and history.
+
+- **Migrations:** `0046_loyalty_referrals`.
+- **Settings:** none in `.env`.
+- **Manual steps:** none.
+
+Offers without a code, on a new Offers page: flash sales with a countdown and an optional sale stock, percent or fixed discounts by product, category or brand, spend-and-save, quantity tiers, buy X get Y, bundles and free delivery rules. Discount codes can now give free delivery, be limited per customer, or work on a first order only. The home page can show running flash sales. Stacking: each item gets the one item offer that saves most, then the best spend-and-save offer, then one code; free delivery adds to all of them. Each order keeps what was applied and each line's share, so a returned item refunds what was paid for it. Offers with a per-customer limit need a signed-in shopper. Listing price filters and sorting use the price before offers.
+
+- **Migrations:** `0045_promotions`.
+- **Settings:** none.
+- **Manual steps:** none. A home page you have arranged yourself does not get the flash sale section until you add it.
+
 Shoppers can pay online with Khalti or eSewa. An order counts as paid only after the server has asked the provider and the amount matches. An unpaid online order keeps its stock for 60 minutes, then is cancelled and the stock returns; while the provider is undecided or not answering, it is kept. The dashboard has a Payments page, the attempts and refunds of each order, partial refunds, and refunds sent through Khalti (eSewa has no refund API: send the money and record it). Fonepay is not supported: it publishes no integration documentation. Refunds of returns come out of the same total, so they and the other refunds of an order never exceed what was paid, and can be sent through Khalti too. An account cannot be deleted while a payment is under way. Neither provider has been tried against its real sandbox yet: do that with your test keys before going live.
 
 - **Migrations:** `0044_online_payments`.

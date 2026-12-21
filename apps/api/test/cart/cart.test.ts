@@ -103,6 +103,9 @@ describe('a guest cart', () => {
       lines: [],
       itemCount: 0,
       subtotal: npr(0),
+      discounts: [],
+      freeShipping: false,
+      total: npr(0),
       readyForCheckout: false,
       expiresAt: null,
     });

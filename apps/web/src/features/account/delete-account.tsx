@@ -49,7 +49,8 @@ export function DeleteAccount({ byText = false }: { byText?: boolean }) {
       <p className="text-text-secondary">
         Your profile, addresses, wishlist, reviews, questions and messages to the store are deleted,
         and your name, contact details and street address are removed from past orders. The shop
-        keeps the order amounts and items for its accounts. This cannot be undone.
+        keeps the order amounts and items for its accounts. This cannot be undone. Any points you
+        have are lost.
       </p>
       {error ? <Banner tone="danger" title={error} live /> : null}
       {asked ? (

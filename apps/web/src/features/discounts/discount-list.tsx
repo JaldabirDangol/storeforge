@@ -60,7 +60,7 @@ export function DiscountList({ api: injected }: { api?: DiscountsApi }) {
   const header = (
     <PageHeader
       title="Discounts"
-      description="Codes shoppers enter at checkout: a percentage or a fixed amount off the order."
+      description="Codes shoppers enter at checkout: a percentage or a fixed amount off the order, or free delivery."
       actions={addButton}
     />
   );
@@ -112,7 +112,11 @@ export function DiscountList({ api: injected }: { api?: DiscountsApi }) {
               <TableRow key={d.id} className="h-12">
                 <TableCell className="font-medium">{d.code}</TableCell>
                 <TableCell>
-                  {d.amountOff ? `${formatMoney(d.amountOff)} off` : `${d.percentOff}% off`}
+                  {d.type === 'free_shipping'
+                    ? 'Free delivery'
+                    : d.amountOff
+                      ? `${formatMoney(d.amountOff)} off`
+                      : `${d.percentOff}% off`}
                   {d.minimumOrder ? (
                     <span className="block text-sm text-text-muted">
                       Orders from {formatMoney(d.minimumOrder)}

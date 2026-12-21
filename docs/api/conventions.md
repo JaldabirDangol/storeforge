@@ -403,3 +403,36 @@ Code: `apps/api/src/modules/payments`, contracts in `packages/contracts/src/paym
 - **For other modules:** `RefundService` (`request(tx, ...)`, then `send(...)` or a manual record).
 
 With returns: a return's refund is written through the same `requestRefund` (one per return, `refund.return_id`), so it shares the order's ceiling. It is sent through the order's `POST .../refunds/{refundId}/send` or recorded on the return (`POST /admin/returns/{id}/refund/paid`); `POST /admin/orders/{id}/refund/paid` settles only the refunds that belong to no return. Sales reports subtract every refund of an order that is not cancelled. An attempt still `open` blocks account deletion.
+
+### Offers and the price evaluation (as built)
+
+`GET|POST /api/v1/admin/promotions`, `GET|PUT|DELETE /api/v1/admin/promotions/{id}` (`discounts:manage`). `PUT` replaces the settings; units already sold stay counted. A used offer cannot be deleted (409 `PROMOTION_IN_USE`); at most 100 can be on and not over.
+
+One evaluation (`PricingService` in `modules/promotions`) prices listings, the product page, the cart, the quote and checkout. The order stores the result and payment charges the order. Order of application:
+
+1. Each line gets at most one item offer: flash sale, product discount, quantity tier, buy X get Y or bundle. An offer over several lines is used only when it saves more than the best single offers on those lines together. A flash sale with less stock left than the line's quantity discounts only the units left.
+2. The largest order discount whose minimum is met by what is left.
+3. One discount code on what is left. Its minimum order is measured there too.
+4. Free delivery, from a rule (minimum spend judged after 1 and 2) or a code.
+5. Other discount sources registered with `DiscountSources`, on what is left of the items.
+
+Percentages are rounded down to a minor unit, per unit for item offers. Listings show only flash sales and product discounts, and filter and sort by the price before them.
+
+Cart, quote and order responses carry `discounts: [{ kind, name, amount }]`. `free_shipping` entries are delivery waived and are not subtracted from the total; every other entry is. `discount` is only the code's share of the items.
+
+The quote takes an optional `email` and `phone` so that first-order and per-customer codes can be checked before ordering. An order counts as the same customer's when the account, the email or the last 10 digits of the phone match; cancelled orders do not count. Both endpoints are rate limited when a code is sent, but a refusal does tell the sender that those details have ordered before. An offer with a per-customer limit is given to signed-in shoppers only. Placing an order returns 409 `PRICE_CHANGED` when a sale sold out in between and `expectedTotal` no longer holds.
+
+Returns refund the line's recorded share (`order_line.discount_amount`); no offer is taken back when part of a bundle or tier is returned.
+
+### Loyalty points and referrals (as built)
+
+| Method and path | Who | What |
+| --- | --- | --- |
+| `GET`, `PUT /admin/loyalty` | `settings:manage` | The rules. No saved row means everything is off |
+| `GET /store/me/loyalty` | signed-in shopper | Balance, pending points, next expiry, last 50 entries, referral code and counts |
+
+- `POST /store/checkout/quote` and `POST /store/checkout` take `redeemPoints` and `referralCode`. The quote answers with `loyalty` (balance, most usable, earned by this order) and `referral.refused`.
+- Points that cannot be used are 422 `POINTS_NOT_REDEEMABLE`. A referral code never refuses an order: one that does not qualify (the friend's phone, email or address matches the referrer's, the phone has ordered before, the limit is reached) is ignored without saying which.
+- A code works once its owner has had an order delivered.
+- Points spent appear among an order's `discounts` as kind `loyalty`, and are part of its discount.
+
