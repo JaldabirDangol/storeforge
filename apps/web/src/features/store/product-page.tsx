@@ -13,6 +13,7 @@ import {
 import { track } from './activity';
 import { BagLink } from './bag-link';
 import { addCartItem } from './cart-client';
+import { CompareToggle } from './compare-bar';
 import { ListingCard, SWATCHES } from './listing-card';
 import { ProductImage } from './product-image';
 import { Recommended } from './recommendations';
@@ -649,6 +650,8 @@ export function ProductView({
                 ) : null}
               </div>
             </div>
+
+            <CompareToggle slug={product.slug} />
 
             <Delivery zones={product.delivery} />
 

@@ -20,6 +20,7 @@ import { Route as AdminPrintRouteImport } from './routes/admin/_print'
 import { Route as storeStoreIndexRouteImport } from './routes/(store)/_store/index'
 import { Route as storeStoreCartRouteImport } from './routes/(store)/_store/cart'
 import { Route as storeStoreCheckoutRouteImport } from './routes/(store)/_store/checkout'
+import { Route as storeStoreCompareRouteImport } from './routes/(store)/_store/compare'
 import { Route as storeStoreSearchRouteImport } from './routes/(store)/_store/search'
 import { Route as storeStoreWishlistRouteImport } from './routes/(store)/_store/wishlist'
 import { Route as AdminAuthForgotPasswordRouteImport } from './routes/admin/_auth/forgot-password'
@@ -38,6 +39,7 @@ import { Route as AdminDashboardPagesRouteImport } from './routes/admin/_dashboa
 import { Route as AdminDashboardRecommendationsRouteImport } from './routes/admin/_dashboard/recommendations'
 import { Route as AdminDashboardReportsRouteImport } from './routes/admin/_dashboard/reports'
 import { Route as AdminDashboardReviewsRouteImport } from './routes/admin/_dashboard/reviews'
+import { Route as AdminDashboardSearchRouteImport } from './routes/admin/_dashboard/search'
 import { Route as AdminDashboardSecurityRouteImport } from './routes/admin/_dashboard/security'
 import { Route as AdminDashboardSettingsRouteImport } from './routes/admin/_dashboard/settings'
 import { Route as AdminDashboardStockRouteImport } from './routes/admin/_dashboard/stock'
@@ -113,6 +115,11 @@ const storeStoreCartRoute = storeStoreCartRouteImport.update({
 const storeStoreCheckoutRoute = storeStoreCheckoutRouteImport.update({
   id: '/checkout',
   path: '/checkout',
+  getParentRoute: () => storeStoreRoute,
+} as any)
+const storeStoreCompareRoute = storeStoreCompareRouteImport.update({
+  id: '/compare',
+  path: '/compare',
   getParentRoute: () => storeStoreRoute,
 } as any)
 const storeStoreSearchRoute = storeStoreSearchRouteImport.update({
@@ -206,6 +213,11 @@ const AdminDashboardReportsRoute = AdminDashboardReportsRouteImport.update({
 const AdminDashboardReviewsRoute = AdminDashboardReviewsRouteImport.update({
   id: '/reviews',
   path: '/reviews',
+  getParentRoute: () => AdminDashboardRoute,
+} as any)
+const AdminDashboardSearchRoute = AdminDashboardSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
   getParentRoute: () => AdminDashboardRoute,
 } as any)
 const AdminDashboardSecurityRoute = AdminDashboardSecurityRouteImport.update({
@@ -355,6 +367,7 @@ export interface FileRoutesByFullPath {
   '/': typeof storeStoreIndexRoute
   '/cart': typeof storeStoreCartRoute
   '/checkout': typeof storeStoreCheckoutRoute
+  '/compare': typeof storeStoreCompareRoute
   '/search': typeof storeStoreSearchRoute
   '/wishlist': typeof storeStoreWishlistRoute
   '/admin/forgot-password': typeof AdminAuthForgotPasswordRoute
@@ -372,6 +385,7 @@ export interface FileRoutesByFullPath {
   '/admin/recommendations': typeof AdminDashboardRecommendationsRoute
   '/admin/reports': typeof AdminDashboardReportsRoute
   '/admin/reviews': typeof AdminDashboardReviewsRoute
+  '/admin/search': typeof AdminDashboardSearchRoute
   '/admin/security': typeof AdminDashboardSecurityRoute
   '/admin/settings': typeof AdminDashboardSettingsRoute
   '/admin/stock': typeof AdminDashboardStockRoute
@@ -406,6 +420,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/cart': typeof storeStoreCartRoute
   '/checkout': typeof storeStoreCheckoutRoute
+  '/compare': typeof storeStoreCompareRoute
   '/search': typeof storeStoreSearchRoute
   '/wishlist': typeof storeStoreWishlistRoute
   '/admin/forgot-password': typeof AdminAuthForgotPasswordRoute
@@ -423,6 +438,7 @@ export interface FileRoutesByTo {
   '/admin/recommendations': typeof AdminDashboardRecommendationsRoute
   '/admin/reports': typeof AdminDashboardReportsRoute
   '/admin/reviews': typeof AdminDashboardReviewsRoute
+  '/admin/search': typeof AdminDashboardSearchRoute
   '/admin/security': typeof AdminDashboardSecurityRoute
   '/admin/settings': typeof AdminDashboardSettingsRoute
   '/admin/stock': typeof AdminDashboardStockRoute
@@ -462,6 +478,7 @@ export interface FileRoutesById {
   '/admin/_print': typeof AdminPrintRouteWithChildren
   '/(store)/_store/cart': typeof storeStoreCartRoute
   '/(store)/_store/checkout': typeof storeStoreCheckoutRoute
+  '/(store)/_store/compare': typeof storeStoreCompareRoute
   '/(store)/_store/search': typeof storeStoreSearchRoute
   '/(store)/_store/wishlist': typeof storeStoreWishlistRoute
   '/admin/_auth/forgot-password': typeof AdminAuthForgotPasswordRoute
@@ -479,6 +496,7 @@ export interface FileRoutesById {
   '/admin/_dashboard/recommendations': typeof AdminDashboardRecommendationsRoute
   '/admin/_dashboard/reports': typeof AdminDashboardReportsRoute
   '/admin/_dashboard/reviews': typeof AdminDashboardReviewsRoute
+  '/admin/_dashboard/search': typeof AdminDashboardSearchRoute
   '/admin/_dashboard/security': typeof AdminDashboardSecurityRoute
   '/admin/_dashboard/settings': typeof AdminDashboardSettingsRoute
   '/admin/_dashboard/stock': typeof AdminDashboardStockRoute
@@ -517,6 +535,7 @@ export interface FileRouteTypes {
     | '/'
     | '/cart'
     | '/checkout'
+    | '/compare'
     | '/search'
     | '/wishlist'
     | '/admin/forgot-password'
@@ -534,6 +553,7 @@ export interface FileRouteTypes {
     | '/admin/recommendations'
     | '/admin/reports'
     | '/admin/reviews'
+    | '/admin/search'
     | '/admin/security'
     | '/admin/settings'
     | '/admin/stock'
@@ -568,6 +588,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/cart'
     | '/checkout'
+    | '/compare'
     | '/search'
     | '/wishlist'
     | '/admin/forgot-password'
@@ -585,6 +606,7 @@ export interface FileRouteTypes {
     | '/admin/recommendations'
     | '/admin/reports'
     | '/admin/reviews'
+    | '/admin/search'
     | '/admin/security'
     | '/admin/settings'
     | '/admin/stock'
@@ -623,6 +645,7 @@ export interface FileRouteTypes {
     | '/admin/_print'
     | '/(store)/_store/cart'
     | '/(store)/_store/checkout'
+    | '/(store)/_store/compare'
     | '/(store)/_store/search'
     | '/(store)/_store/wishlist'
     | '/admin/_auth/forgot-password'
@@ -640,6 +663,7 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/recommendations'
     | '/admin/_dashboard/reports'
     | '/admin/_dashboard/reviews'
+    | '/admin/_dashboard/search'
     | '/admin/_dashboard/security'
     | '/admin/_dashboard/settings'
     | '/admin/_dashboard/stock'
@@ -754,6 +778,13 @@ declare module '@tanstack/react-router' {
       path: '/checkout'
       fullPath: '/checkout'
       preLoaderRoute: typeof storeStoreCheckoutRouteImport
+      parentRoute: typeof storeStoreRoute
+    }
+    '/(store)/_store/compare': {
+      id: '/(store)/_store/compare'
+      path: '/compare'
+      fullPath: '/compare'
+      preLoaderRoute: typeof storeStoreCompareRouteImport
       parentRoute: typeof storeStoreRoute
     }
     '/(store)/_store/search': {
@@ -880,6 +911,13 @@ declare module '@tanstack/react-router' {
       path: '/reviews'
       fullPath: '/admin/reviews'
       preLoaderRoute: typeof AdminDashboardReviewsRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
+    '/admin/_dashboard/search': {
+      id: '/admin/_dashboard/search'
+      path: '/search'
+      fullPath: '/admin/search'
+      preLoaderRoute: typeof AdminDashboardSearchRouteImport
       parentRoute: typeof AdminDashboardRoute
     }
     '/admin/_dashboard/security': {
@@ -1093,6 +1131,7 @@ interface AdminDashboardRouteChildren {
   AdminDashboardRecommendationsRoute: typeof AdminDashboardRecommendationsRoute
   AdminDashboardReportsRoute: typeof AdminDashboardReportsRoute
   AdminDashboardReviewsRoute: typeof AdminDashboardReviewsRoute
+  AdminDashboardSearchRoute: typeof AdminDashboardSearchRoute
   AdminDashboardSecurityRoute: typeof AdminDashboardSecurityRoute
   AdminDashboardSettingsRoute: typeof AdminDashboardSettingsRoute
   AdminDashboardStockRoute: typeof AdminDashboardStockRoute
@@ -1119,6 +1158,7 @@ const AdminDashboardRouteChildren: AdminDashboardRouteChildren = {
   AdminDashboardRecommendationsRoute: AdminDashboardRecommendationsRoute,
   AdminDashboardReportsRoute: AdminDashboardReportsRoute,
   AdminDashboardReviewsRoute: AdminDashboardReviewsRoute,
+  AdminDashboardSearchRoute: AdminDashboardSearchRoute,
   AdminDashboardSecurityRoute: AdminDashboardSecurityRoute,
   AdminDashboardSettingsRoute: AdminDashboardSettingsRoute,
   AdminDashboardStockRoute: AdminDashboardStockRoute,
@@ -1173,6 +1213,7 @@ const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
 interface storeStoreRouteChildren {
   storeStoreCartRoute: typeof storeStoreCartRoute
   storeStoreCheckoutRoute: typeof storeStoreCheckoutRoute
+  storeStoreCompareRoute: typeof storeStoreCompareRoute
   storeStoreSearchRoute: typeof storeStoreSearchRoute
   storeStoreWishlistRoute: typeof storeStoreWishlistRoute
   storeStoreIndexRoute: typeof storeStoreIndexRoute
@@ -1191,6 +1232,7 @@ interface storeStoreRouteChildren {
 const storeStoreRouteChildren: storeStoreRouteChildren = {
   storeStoreCartRoute: storeStoreCartRoute,
   storeStoreCheckoutRoute: storeStoreCheckoutRoute,
+  storeStoreCompareRoute: storeStoreCompareRoute,
   storeStoreSearchRoute: storeStoreSearchRoute,
   storeStoreWishlistRoute: storeStoreWishlistRoute,
   storeStoreIndexRoute: storeStoreIndexRoute,
