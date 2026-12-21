@@ -13,3 +13,4 @@ phase0-review/
 **/test-results
 **/playwright-report
 apps/web/src/features/store/stitch/home.css
+**/.expo
