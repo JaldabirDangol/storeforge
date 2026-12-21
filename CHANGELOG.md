@@ -4,6 +4,12 @@ One section per release, `## <version>`. The release workflow puts the section i
 
 ## Unreleased
 
+Shopper app for iPhone and Android (`apps/mobile`, Expo SDK 58): browsing, search, product pages, bag, checkout with cash on delivery, bank transfer, Khalti and eSewa, order tracking, returns, addresses, wishlist, sign-in by email or phone code, account deletion, push notifications for order updates, deep links, optional biometric unlock and offline viewing of the bag and wishlist. The app talks to the api host with a bearer token: every `/api/v1/store/*` route now answers there with the `X-Store-Id` header, and the cart token travels in the `X-Cart-Token` header instead of a cookie. Shoppers can register Expo push tokens; the worker sends order status pushes when turned on. Not yet tried on a real device.
+
+- **Migrations:** `0048_shopper_push_tokens`.
+- **Settings:** optional `PUSH_DRIVER` (api and worker) and `EXPO_ACCESS_TOKEN` (worker only); see [self-hosting](docs/deployment/self-hosting.md).
+- **Manual steps:** none for the server. Universal and app links need the files in `apps/mobile/app-links/` served on the store host under `/.well-known/` (not done).
+
 Shoppers can pay online with Khalti or eSewa. An order counts as paid only after the server has asked the provider and the amount matches. An unpaid online order keeps its stock for 60 minutes, then is cancelled and the stock returns; while the provider is undecided or not answering, it is kept. The dashboard has a Payments page, the attempts and refunds of each order, partial refunds, and refunds sent through Khalti (eSewa has no refund API: send the money and record it). Fonepay is not supported: it publishes no integration documentation. Refunds of returns come out of the same total, so they and the other refunds of an order never exceed what was paid, and can be sent through Khalti too. An account cannot be deleted while a payment is under way. Neither provider has been tried against its real sandbox yet: do that with your test keys before going live.
 
 - **Migrations:** `0044_online_payments`.
