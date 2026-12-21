@@ -13,7 +13,7 @@ import type { Storefront } from '../../../server/storefront';
 import { BagDrawerSlot, BagLink } from '../bag-link';
 import { fetchCart, useBagCount } from '../cart-client';
 import { SearchBar } from '../search-bar';
-import { useWishlist } from '../wishlist-client';
+import { refreshWishlist, useWishlist } from '../wishlist-client';
 import './home.css';
 import '../motion.css';
 
@@ -212,6 +212,7 @@ export function StitchChrome({
 }) {
   useEffect(() => {
     void fetchCart();
+    void refreshWishlist();
   }, []);
   // The search page with nothing asked yet has no other field, so the bar starts open there.
   const bareSearch = useRouterState({
