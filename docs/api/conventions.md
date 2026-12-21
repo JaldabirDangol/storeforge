@@ -317,3 +317,18 @@ Responses never carry SKUs, stock counts (except "only N left" when N is 5 or le
 ### Recommendations (as built)
 
 `/api/v1/store/activity`, `/api/v1/store/recommendations` and `/api/v1/admin/recommendations/performance` are described in [recommendations.md](../architecture/recommendations.md#endpoints). `sort=recommended` on the category and search endpoints uses the same scores; its cursor is a place in the order, so a product can move between pages if the shopper does something in between.
+
+### Text pages, product extras and analytics (as built)
+
+Code: `apps/api/src/modules/content`, contracts in `packages/contracts/src/content.ts`, table `store_page` (migration `0035`), dashboard `/admin/pages`, storefront `/pages/{slug}`.
+
+| Method and path | Permission | Notes |
+| --- | --- | --- |
+| `GET /admin/pages`, `GET /admin/pages/{slug}` | `settings:manage` | the five pages `privacy`, `terms`, `returns`, `about`, `contact`; one never saved is a starting template (`template: true`, ETag `"0"`) |
+| `PUT /admin/pages/{slug}` | `settings:manage` | `{ title, body, published }`, `If-Match` honoured; publishing a text that still holds the template's review marker is 422 `PAGE_NOT_REVIEWED` |
+| `GET /store/pages/{slug}` | public, store host | published pages only, else 404 |
+
+- A body is plain text (`## ` heading, `- ` list item); the web app never reads it as HTML.
+- `GET /store/storefront` adds `pages` (footer links) and `analytics`; `returnsUrl` falls back to a published returns page. `GET /store/sitemap` adds `pages`.
+- **Products** take `specifications` (up to 30 `{ name, value }`) and `videoUrl` (YouTube or Vimeo over https). The storefront gets only the player address built from the video id, and loads it after a click.
+- **Analytics ids** (`gaMeasurementId`, `metaPixelId` in `/admin/settings`). The storefront loads the scripts only after the shopper accepts, never when Global Privacy Control is on, and never in a document that showed an order page (its address holds the access token). The web server adds the providers' hosts to the Content-Security-Policy only for pages of a store that set an id (`apps/web/csp.mjs`).
