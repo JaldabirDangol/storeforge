@@ -5165,7 +5165,7 @@ export interface components {
       /** Format: uuid */
       id: string;
       number: number;
-      token: string;
+      token?: string;
     };
     StoreTicket: {
       /** Format: uuid */
@@ -5258,6 +5258,7 @@ export interface components {
       priority: 'low' | 'normal' | 'high' | 'urgent';
       name: string;
       email: string | null;
+      senderVerified: boolean;
       orderId: string | null;
       assigneeUserId: string | null;
       assigneeName: string | null;
@@ -5280,6 +5281,7 @@ export interface components {
       priority: 'low' | 'normal' | 'high' | 'urgent';
       name: string;
       email: string | null;
+      senderVerified: boolean;
       orderId: string | null;
       assigneeUserId: string | null;
       assigneeName: string | null;

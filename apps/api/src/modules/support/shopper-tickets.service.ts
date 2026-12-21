@@ -186,25 +186,28 @@ export class ShopperTicketsService implements OnModuleInit {
           support: { ...base, step: 'new', subject: ticket!.subject, message: input.message },
         });
       }
-      return { id: ticket!.id, number: ticket!.number, token };
+      // A guest's address is unproven: the link of a form ticket goes there and nowhere else.
+      // A live chat is read on screen, so it has to be handed over; staff see it as unverified.
+      const show = shopper !== null || input.channel === 'chat';
+      return { id: ticket!.id, number: ticket!.number, ...(show ? { token } : {}) };
     });
   }
 
   /** The thread with the messages after `after`. Reading it counts as being there. */
   read(tenantId: string, id: string, access: TicketAccess, after: number): Promise<StoreTicket> {
     return this.tenantDb.run({ tenantId }, async (tx) => {
-      await this.allowed(tx, id, access);
+      const own = await this.allowed(tx, id, access);
       await tx
         .update(supportTicket)
         .set({ shopperSeenAt: new Date() })
         .where(eq(supportTicket.id, id));
-      return this.thread(tx, id, after);
+      return this.thread(tx, id, after, own);
     });
   }
 
   reply(tenantId: string, id: string, access: TicketAccess, body: string): Promise<StoreTicket> {
     return this.tenantDb.run({ tenantId }, async (tx) => {
-      await this.allowed(tx, id, access);
+      const own = await this.allowed(tx, id, access);
       const ticket = await lockTicket(tx, id);
       if (ticket.status === 'closed') throw problems.ticketClosed();
       await addMessage(
@@ -215,7 +218,7 @@ export class ShopperTicketsService implements OnModuleInit {
       );
       // One mail per turn: more messages before staff answer send nothing further.
       if (ticket.status !== 'open') await this.tellStaff(tx, ticket, body);
-      return this.thread(tx, id, ticket.lastSeq);
+      return this.thread(tx, id, ticket.lastSeq, own);
     });
   }
 
@@ -232,22 +235,30 @@ export class ShopperTicketsService implements OnModuleInit {
     });
   }
 
-  /** A wrong link and somebody else's ticket look like a ticket that does not exist. */
+  /**
+   * Whether a signed-in shopper is reading their own ticket, rather than the holder of its link.
+   * A wrong link and somebody else's ticket look like a ticket that does not exist.
+   */
   private async allowed(tx: TenantTx, id: string, { token, shopper }: TicketAccess) {
     const [ticket] = await tx.select().from(supportTicket).where(eq(supportTicket.id, id));
     if (!ticket) throw problems.notFound();
-    if (token && tokenMatches(this.config.authSecret, ticket, token)) return;
     if (shopper) {
       const own = await tx
         .select({ id: supportTicket.id })
         .from(supportTicket)
         .where(and(eq(supportTicket.id, id), theirs(shopper)));
-      if (own.length > 0) return;
+      if (own.length > 0) return true;
     }
+    if (token && tokenMatches(this.config.authSecret, ticket, token)) return false;
     throw problems.notFound();
   }
 
-  private async thread(tx: TenantTx, id: string, after: number): Promise<StoreTicket> {
+  private async thread(
+    tx: TenantTx,
+    id: string,
+    after: number,
+    own: boolean,
+  ): Promise<StoreTicket> {
     const [row] = await tx
       .select(summaryColumns)
       .from(supportTicket)
@@ -272,6 +283,9 @@ export class ShopperTicketsService implements OnModuleInit {
       .orderBy(asc(supportMessage.seq));
     return {
       ...toSummary(row!),
+      // An order is linked by the address given: to confirm that to a link holder would tell a
+      // stranger whose orders that address placed.
+      ...(own ? {} : { orderNumber: null }),
       messages: messages.map((m) => ({
         ...m,
         author: m.author as 'shopper' | 'staff',

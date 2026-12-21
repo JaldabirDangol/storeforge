@@ -12,6 +12,7 @@ import type {
 import {
   auditLog,
   createTenantDb,
+  customer,
   member,
   order,
   supportMessage,
@@ -50,6 +51,9 @@ const summaryColumns = {
   channel: supportTicket.channel,
   name: supportTicket.name,
   email: supportTicket.email,
+  // Written by a signed-in shopper, under their account's own address.
+  senderVerified: sql<boolean>`${supportTicket.customerId} is not null and (${supportTicket.email} is null
+    or coalesce(lower(${supportTicket.email}) = lower(${customer.email}), false))`,
   orderId: supportTicket.orderId,
   orderNumber: order.number,
   assigneeUserId: supportTicket.assigneeUserId,
@@ -261,6 +265,7 @@ export class AdminTicketsService {
       .from(supportTicket)
       .leftJoin(order, eq(order.id, supportTicket.orderId))
       .leftJoin(user, eq(user.id, supportTicket.assigneeUserId))
+      .leftJoin(customer, eq(customer.id, supportTicket.customerId))
       .where(where)
       .orderBy(desc(supportTicket.lastMessageAt), desc(supportTicket.id))
       .$dynamic();

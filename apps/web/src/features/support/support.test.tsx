@@ -1,5 +1,5 @@
 import { ToastProvider } from '@storeforge/ui';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TestRouter } from '../../test/test-router';
@@ -20,6 +20,7 @@ const ticket: Ticket = {
   channel: 'form',
   name: 'Sita',
   email: 'sita@shop.test',
+  senderVerified: false,
   orderId: null,
   orderNumber: null,
   assigneeUserId: null,
@@ -38,7 +39,10 @@ const ticket: Ticket = {
   ],
 };
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe('the shopper’s help page', () => {
   it('offers the form, not a chat, when nobody is there', async () => {
@@ -47,6 +51,22 @@ describe('the shopper’s help page', () => {
     expect(await screen.findByText(/Nobody is there to chat/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Chat with us/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy();
+  });
+
+  it('tells a guest to look in their mail when no link comes back', async () => {
+    vi.stubGlobal('fetch', (url: string) =>
+      Promise.resolve(
+        reply(url.endsWith('/status') ? { chat: 'off' } : { id: ticket.id, number: 7 }),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<TestRouter path="/support" ui={<SupportPage />} />);
+    await user.type(await screen.findByRole('textbox', { name: /Your name/ }), 'Sita');
+    await user.type(screen.getByRole('textbox', { name: /^Email/ }), 'sita@shop.test');
+    await user.type(screen.getByRole('textbox', { name: /Subject/ }), 'Parcel');
+    await user.type(screen.getByRole('textbox', { name: /Message/ }), 'Where?');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText(/emailed you a link/)).toBeTruthy();
   });
 
   it('shows a thread', async () => {
@@ -76,7 +96,8 @@ describe('a ticket for staff', () => {
         }
       />,
     );
-    await user.click(await screen.findByRole('checkbox', { name: /Internal note/ }));
+    expect(await screen.findByText('Unverified sender')).toBeTruthy();
+    await user.click(screen.getByRole('checkbox', { name: /Internal note/ }));
     await user.type(screen.getByRole('textbox', { name: /^Internal note/ }), 'Call her');
     await user.click(screen.getByRole('button', { name: 'Add note' }));
     expect(write).toHaveBeenCalledWith(ticket.id, 'Call her', true);

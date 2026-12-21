@@ -14,6 +14,7 @@ export function SupportPage({ orderNumber }: { orderNumber?: number | undefined 
   const [chatting, setChatting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [mailed, setMailed] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -33,6 +34,8 @@ export function SupportPage({ orderNumber }: { orderNumber?: number | undefined 
     const number = Number(text('orderNumber').replace(/^#/, ''));
     setBusy(true);
     setError('');
+    setMailed(false);
+    const formElement = event.currentTarget;
     const reply = await createTicket({
       channel: chatting ? 'chat' : 'form',
       name: text('name'),
@@ -43,11 +46,16 @@ export function SupportPage({ orderNumber }: { orderNumber?: number | undefined 
       ...(Number.isInteger(number) && number > 0 ? { orderNumber: number } : {}),
     });
     setBusy(false);
+    if (reply.ok && !reply.data.token) {
+      formElement.reset();
+      setMailed(true);
+      return;
+    }
     if (reply.ok) {
       void router.navigate({
         to: '/support/tickets/$ticketId',
         params: { ticketId: reply.data.id },
-        hash: reply.data.token,
+        hash: reply.data.token!,
       });
       return;
     }
@@ -95,6 +103,9 @@ export function SupportPage({ orderNumber }: { orderNumber?: number | undefined 
             <input name="website" tabIndex={-1} autoComplete="off" />
           </label>
         </div>
+        {mailed ? (
+          <Banner tone="success" title="Sent. We have emailed you a link to your message." live />
+        ) : null}
         {error ? <Banner tone="danger" title={error} live /> : null}
         <div className="flex gap-2">
           <Button type="submit" loading={busy}>

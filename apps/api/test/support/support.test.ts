@@ -65,13 +65,16 @@ interface Made {
   token: string;
 }
 
+const send = (email: string, extra: Record<string, unknown> = {}) =>
+  store('POST', '/support/tickets', {
+    body: { name: 'Sita', email, subject: 'Where is it?', message: 'My parcel', ...extra },
+  });
+
+/** A guest's form message; the token is only in the mail, so that is where it is taken from. */
 async function open(email: string, extra: Record<string, unknown> = {}): Promise<Made> {
-  return must(
-    await store('POST', '/support/tickets', {
-      body: { name: 'Sita', email, subject: 'Where is it?', message: 'My parcel', ...extra },
-    }),
-    201,
-  ).body as Made;
+  const made = must(await send(email, extra), 201).body as Omit<Made, 'token'>;
+  const url = (await mails(email)).find((m) => m.url?.includes(made.id))!.url!;
+  return { ...made, token: url.split('#')[1]! };
 }
 const link = (t: Made): CallOptions => ({ headers: { 'x-ticket-token': t.token } });
 const read = (t: Made, after = 0) =>
@@ -239,8 +242,32 @@ describe('the contact form and its thread', () => {
       'select number from app."order" where id = $1',
       [placed.orderId],
     );
+    const sent = must(await send(buyer, { orderNumber: order!.number }), 201).body;
+    const unmatched = must(await send(address(), { orderNumber: order!.number }), 201).body;
+    // Matched or not, the answer is the same, and neither hands out the link.
+    expect(Object.keys(sent).sort()).toEqual(['id', 'number']);
+    expect(Object.keys(unmatched).sort()).toEqual(['id', 'number']);
     const mine = await open(buyer, { orderNumber: order!.number });
-    expect(must(await read(mine), 200).body.orderNumber).toBe(order!.number);
+    // A link holder is not told which address placed which order; staff are warned.
+    expect(must(await read(mine), 200).body.orderNumber).toBeNull();
+    expect(must(await say(mine, 'Any news?'), 200).body.orderNumber).toBeNull();
+    expect(must(await staff('GET', `/tickets/${mine.id}`), 200).body).toMatchObject({
+      orderNumber: order!.number,
+      senderVerified: false,
+    });
+    const cookie = await signIn(buyer);
+    expect(
+      must(await store('GET', `/support/tickets/${mine.id}`, { cookie }), 200).body.orderNumber,
+    ).toBe(order!.number);
+    const own = must(
+      await store('POST', '/support/tickets', {
+        cookie,
+        body: { name: 'Sita', message: 'Signed in' },
+      }),
+      201,
+    ).body;
+    expect(own.token).toEqual(expect.any(String));
+    expect(must(await staff('GET', `/tickets/${own.id}`), 200).body.senderVerified).toBe(true);
     const other = await open(address(), { orderNumber: order!.number });
     expect(must(await read(other), 200).body.orderNumber).toBeNull();
     const seen = must(await staff('GET', `/tickets/${other.id}`), 200).body;
@@ -259,12 +286,13 @@ describe('spam controls', () => {
 
   it('drops a filled honeypot, refuses link spam and a missing address', async () => {
     const before = await count();
-    must(
+    const dropped = must(
       await store('POST', '/support/tickets', {
         body: { name: 'Bot', email: 'bot@x.test', message: 'hi', website: 'http://spam' },
       }),
       201,
     );
+    expect(Object.keys(dropped.body as object).sort()).toEqual(['id', 'number']);
     expect(await count()).toBe(before);
     const links = Array.from({ length: 6 }, (_, i) => `http://spam${i}.test`).join(' ');
     must(
@@ -329,6 +357,9 @@ describe('live chat', () => {
     must(await api(env, a.owner, 'PUT', '/support/settings', { chatEnabled: true }), 200);
     must(await staff('POST', '/presence'), 204);
     const t = must(await chat(), 201).body as Made;
+    // The caller holds a chat's token, so staff are told the address is unproven.
+    expect(must(await staff('GET', `/tickets/${t.id}`), 200).body.senderVerified).toBe(false);
+    expect(must(await read(t), 200).body.orderNumber).toBeNull();
     const before = (await mails('chat@support.test')).length;
     must(await staff('POST', `/tickets/${t.id}/messages`, { body: 'Yes, hello' }), 200);
     expect(await mails('chat@support.test')).toHaveLength(before);

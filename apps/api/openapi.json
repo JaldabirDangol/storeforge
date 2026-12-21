@@ -25537,7 +25537,7 @@
             "type": "string"
           }
         },
-        "required": ["id", "number", "token"],
+        "required": ["id", "number"],
         "additionalProperties": false
       },
       "StoreTicket": {
@@ -25880,6 +25880,9 @@
           "email": {
             "type": ["string", "null"]
           },
+          "senderVerified": {
+            "type": "boolean"
+          },
           "orderId": {
             "anyOf": [
               {
@@ -25920,6 +25923,7 @@
           "priority",
           "name",
           "email",
+          "senderVerified",
           "orderId",
           "assigneeUserId",
           "assigneeName"
@@ -25982,6 +25986,9 @@
           "email": {
             "type": ["string", "null"]
           },
+          "senderVerified": {
+            "type": "boolean"
+          },
           "orderId": {
             "anyOf": [
               {
@@ -26028,6 +26035,7 @@
           "priority",
           "name",
           "email",
+          "senderVerified",
           "orderId",
           "assigneeUserId",
           "assigneeName",
