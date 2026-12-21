@@ -245,9 +245,9 @@ Code: `apps/api/src/modules/customers/`, order history and claiming in `apps/api
 | `GET /api/v1/store/me/sessions`; `DELETE .../{id}`; `POST .../sign-out-others` | live sessions with the User-Agent sent at sign-in |
 | `POST /api/v1/store/me/orders/{id}/cancel` | only while `pending` (409 `ORDER_NOT_CANCELLABLE`) |
 | `POST /api/v1/store/me/orders/{id}/reorder` | adds to the cart what can be bought now, and lists what could not |
-| `POST /api/v1/store/me/deletion/code`, `POST .../deletion { code }` | 202, then 204; 409 `ACCOUNT_HAS_OPEN_ORDERS` |
+| `POST /api/v1/store/me/deletion/code`, `POST .../deletion { code }` | 202, then 204; 409 `ACCOUNT_HAS_OPEN_ORDERS` while an order is undelivered or unpaid, or a refund is owed |
 
 - **Deletion codes** are stored like sign-in codes under their own `purpose`, so neither works for the other. At most 3 codes in 15 minutes and 10 tries an hour per account.
-- **Erasure.** The account row is deleted; sessions, addresses, wishlist, reviews and the activity profile cascade. Orders of the account, and guest orders with its address, keep numbers, dates, lines, amounts, payments, province and district; name, email, phone, municipality, street and landmark are blanked and the emailed status link stops working. Kept unchanged: staff order notes, the audit log, and the store's blocked phone and email list. A module holding other personal data registers with `ShopperErasureHooks`.
+- **Erasure.** The account row is deleted; sessions, addresses, wishlist, reviews and the activity profile cascade. Orders of the account, and guest orders with its address, keep numbers, dates, lines, amounts, payments, province and district; name, email, phone, municipality, street and landmark are blanked and the emailed status link stops working. Kept unchanged: staff order notes, the audit log, and the store's blocked phone and email list. No order mail is queued for an erased address. A module holding other personal data registers with `ShopperErasureHooks`.
 
 **Not built:** email change, shopper passwords, the api-host route with `X-Store-Id` for native apps, an audit of failed tries, and purging of old codes, sessions and counters.
