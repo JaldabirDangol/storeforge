@@ -74,7 +74,7 @@ export interface OrderMail {
   deliveryRateName: string;
   deliveryAmount: number;
   total: number;
-  paymentMethod: 'cod' | 'bank_transfer';
+  paymentMethod: 'cod' | 'bank_transfer' | 'khalti' | 'esewa';
   paymentStatus: 'pending' | 'paid';
   /** The bank transfer text the shopper was shown; null for cash on delivery. */
   paymentInstructions: string | null;

@@ -239,6 +239,13 @@
       "when": 1797843569299,
       "tag": "0038_two_factor",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797844569299,
+      "tag": "0039_online_payments",
+      "breakpoints": true
     }
   ]
 }
