@@ -4,6 +4,12 @@ One section per release, `## <version>`. The release workflow puts the section i
 
 ## Unreleased
 
+Returns: once the store turns them on and sets a window in days, shoppers can ask to return delivered items with a reason and up to 5 photos, from their account or from the order link. Staff approve or decline, record the items as restocked or written off, and refund all, part or none, never more than was paid for them plus delivery; the refund is sent by hand and recorded, as for cancelled orders. Shoppers are mailed at each step and the store is mailed about new requests. Single products can be excluded from returns. An account with an open return or unsent refund cannot be deleted yet; deleting it removes its return and review photos and the shopper's notes. Shoppers can also add up to 4 photos to a review. Sales reports do not subtract refunds of returns.
+
+- **Migrations:** `0040_returns`.
+- **Settings:** none in `.env`. The return policy is set on the Returns page; it is off by default.
+- **Manual steps:** restart Caddy (`docker compose restart caddy`) so photo uploads above 1 MiB are accepted.
+
 Shopper accounts can do more: up to 10 saved delivery addresses with a default, chosen at checkout; a wishlist kept on the account and merged with the browser's at sign-in; "Order again" from an order; cancelling an order the store has not confirmed yet (stock returns, the shopper is mailed, a paid order gets a refund record); a list of signed-in devices with sign-out; and deleting the account with an emailed code. Deleting removes the account, its addresses, wishlist, reviews and activity, and blanks name, email, phone, municipality, street and landmark on past orders; order numbers, items, amounts, payments, province and district stay. It waits while an order is not yet delivered or paid for, or a refund is owed. Check with your accountant whether your invoices must keep the buyer's name.
 
 Running the shop in bulk: low stock alerts (a list on the overview and one email per item to the store's contact address), product import and export as CSV with a check before anything is written, bulk price and stock changes, order export and bulk order actions, packing slips and shipping labels, and a sales report with profit from an optional cost price per variant. CSV files are guarded against spreadsheet formulas.
