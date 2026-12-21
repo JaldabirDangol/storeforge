@@ -1,4 +1,15 @@
-import { Controller, Get, Header, HttpCode, Param, Post, Query, Req, Res } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Inject,
+  Param,
+  Post,
+  Query,
+  Req,
+  Res,
+} from '@nestjs/common';
 import {
   ApiConflictResponse,
   ApiNotFoundResponse,
@@ -16,14 +27,15 @@ import {
 } from '@storeforge/contracts';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
+import { APP_CONFIG, type AppConfig } from '../../platform/config/index.js';
 import { RateLimitService } from '../../platform/rate-limit/index.js';
 import {
-  CART_COOKIE,
-  CART_COOKIE_OPTIONS,
+  ApiCartTokenHeader,
   CART_CREATE_LIMIT,
-  CART_TTL_SECONDS,
+  CART_TOKEN_RESPONSE_HEADERS,
   CART_WRITE_LIMIT,
-  cartTokenFrom,
+  cartTokenOf,
+  sendCartToken,
 } from '../cart/index.js';
 import { CurrentShopper, ShopperRoute, type Shopper } from '../customers/index.js';
 import { CheckoutService } from './checkout.service.js';
@@ -39,6 +51,7 @@ export class ShopperOrdersController {
   constructor(
     private readonly checkout: CheckoutService,
     private readonly limits: RateLimitService,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   @Get()
@@ -82,10 +95,12 @@ export class ShopperOrdersController {
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: 'Put the items of an order into the bag, as far as they can be bought' })
+  @ApiCartTokenHeader()
   @ApiResponse({
     status: 200,
     description: 'The bag, and what was left out',
     standardSchema: ReorderResult,
+    headers: CART_TOKEN_RESPONSE_HEADERS,
   })
   @ApiNotFoundResponse({ description: 'No such order of this shopper' })
   async reorder(
@@ -94,19 +109,14 @@ export class ShopperOrdersController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<ReorderResult> {
-    const token = cartTokenFrom(req.headers.cookie);
+    const token = cartTokenOf(req, this.config);
     const subject = `${shopper.tenantId}|${req.ip ?? ''}`;
     const retryAfter = (seconds: string) => res.setHeader('Retry-After', seconds);
     await this.limits.consume(CART_WRITE_LIMIT, subject, retryAfter);
     if (!token) await this.limits.consume(CART_CREATE_LIMIT, subject, retryAfter);
     const { result, newToken } = await this.checkout.reorder(shopper, id, token);
     const current = newToken ?? token;
-    if (current) {
-      res.cookie(CART_COOKIE, current, {
-        ...CART_COOKIE_OPTIONS,
-        maxAge: CART_TTL_SECONDS * 1000,
-      });
-    }
+    if (current) sendCartToken(req, res, this.config, current);
     return result;
   }
 }

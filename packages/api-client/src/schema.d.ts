@@ -2513,6 +2513,24 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/store/me/push-tokens': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Register this device for push notifications (at most 10; the oldest goes first) */
+    put: operations['ShopperPush_register'];
+    post?: never;
+    /** Stop push notifications to this device (call before signing out) */
+    delete: operations['ShopperPush_remove'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/customers': {
     parameters: {
       query?: never;
@@ -4592,6 +4610,14 @@ export interface components {
     AccountDeletionRequest: {
       code: string;
     };
+    PushTokenRegister: {
+      token: string;
+      /** @enum {string} */
+      platform: 'ios' | 'android';
+    };
+    PushTokenRemove: {
+      token: string;
+    };
     CustomerPage: {
       data: components['schemas']['CustomerSummary'][];
       page: components['schemas']['PageInfo'];
@@ -5066,7 +5092,12 @@ export interface operations {
   Cart_get: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the cart token, in place of the `__Host-store_cart` cookie */
+        'X-Cart-Token'?: string;
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -5075,6 +5106,8 @@ export interface operations {
       /** @description The cart as it is now */
       200: {
         headers: {
+          /** @description Api host only (native apps): the current cart token, to send on the next cart and checkout calls; empty when the cart is gone */
+          'X-Cart-Token'?: string;
           [name: string]: unknown;
         };
         content: {
@@ -5104,7 +5137,12 @@ export interface operations {
   Cart_create: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the cart token, in place of the `__Host-store_cart` cookie */
+        'X-Cart-Token'?: string;
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -5113,6 +5151,8 @@ export interface operations {
       /** @description The cart as it is now */
       201: {
         headers: {
+          /** @description Api host only (native apps): the current cart token, to send on the next cart and checkout calls; empty when the cart is gone */
+          'X-Cart-Token'?: string;
           [name: string]: unknown;
         };
         content: {
@@ -5151,7 +5191,12 @@ export interface operations {
   Cart_add: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the cart token, in place of the `__Host-store_cart` cookie */
+        'X-Cart-Token'?: string;
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -5164,6 +5209,8 @@ export interface operations {
       /** @description The cart as it is now */
       201: {
         headers: {
+          /** @description Api host only (native apps): the current cart token, to send on the next cart and checkout calls; empty when the cart is gone */
+          'X-Cart-Token'?: string;
           [name: string]: unknown;
         };
         content: {
@@ -5211,7 +5258,12 @@ export interface operations {
   Cart_remove: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the cart token, in place of the `__Host-store_cart` cookie */
+        'X-Cart-Token'?: string;
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         itemId: string;
       };
@@ -5222,6 +5274,8 @@ export interface operations {
       /** @description The cart as it is now */
       200: {
         headers: {
+          /** @description Api host only (native apps): the current cart token, to send on the next cart and checkout calls; empty when the cart is gone */
+          'X-Cart-Token'?: string;
           [name: string]: unknown;
         };
         content: {
@@ -5260,7 +5314,12 @@ export interface operations {
   Cart_update: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the cart token, in place of the `__Host-store_cart` cookie */
+        'X-Cart-Token'?: string;
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         itemId: string;
       };
@@ -5275,6 +5334,8 @@ export interface operations {
       /** @description The cart as it is now */
       200: {
         headers: {
+          /** @description Api host only (native apps): the current cart token, to send on the next cart and checkout calls; empty when the cart is gone */
+          'X-Cart-Token'?: string;
           [name: string]: unknown;
         };
         content: {
@@ -5322,7 +5383,12 @@ export interface operations {
   Checkout_quote: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+        /** @description Api host only (native apps): the cart token, in place of the `__Host-store_cart` cookie */
+        'X-Cart-Token'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -5374,6 +5440,10 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+        /** @description Api host only (native apps): the cart token, in place of the `__Host-store_cart` cookie */
+        'X-Cart-Token'?: string;
         /** @description Unique key for this operation (a UUID is recommended), at most 255 visible ASCII characters. Repeats within 24 hours return the stored response with `Idempotent-Replayed: true`. */
         'Idempotency-Key': string;
       };
@@ -5449,7 +5519,10 @@ export interface operations {
   Checkout_view: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         orderId: string;
       };
@@ -5492,7 +5565,10 @@ export interface operations {
         limit?: number;
         cursor?: string;
       };
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -5539,7 +5615,10 @@ export interface operations {
   ShopperOrders_get: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         id: string;
       };
@@ -5588,7 +5667,10 @@ export interface operations {
   ShopperOrders_cancel: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         id: string;
       };
@@ -5646,7 +5728,12 @@ export interface operations {
   ShopperOrders_reorder: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+        /** @description Api host only (native apps): the cart token, in place of the `__Host-store_cart` cookie */
+        'X-Cart-Token'?: string;
+      };
       path: {
         id: string;
       };
@@ -5657,6 +5744,8 @@ export interface operations {
       /** @description The bag, and what was left out */
       200: {
         headers: {
+          /** @description Api host only (native apps): the current cart token, to send on the next cart and checkout calls; empty when the cart is gone */
+          'X-Cart-Token'?: string;
           [name: string]: unknown;
         };
         content: {
@@ -7574,7 +7663,10 @@ export interface operations {
   StoreMedia_get: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         assetKey: string;
         file: string;
@@ -7771,7 +7863,10 @@ export interface operations {
   StoreContent_page: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         slug: components['schemas']['Slug'];
       };
@@ -10106,6 +10201,8 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
         /** @description Unique key for this operation (a UUID is recommended), at most 255 visible ASCII characters. Repeats within 24 hours return the stored response with `Idempotent-Replayed: true`. */
         'Idempotency-Key': string;
       };
@@ -10170,7 +10267,10 @@ export interface operations {
   StorePayments_back: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         attemptId: string;
       };
@@ -10209,6 +10309,8 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
         /** @description Unique key for this operation (a UUID is recommended), at most 255 visible ASCII characters. Repeats within 24 hours return the stored response with `Idempotent-Replayed: true`. */
         'Idempotency-Key': string;
       };
@@ -10282,7 +10384,10 @@ export interface operations {
   Activity_state: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -10320,7 +10425,10 @@ export interface operations {
   Activity_choose: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -10360,7 +10468,10 @@ export interface operations {
   Activity_record: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -10409,7 +10520,10 @@ export interface operations {
   Activity_clear: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -10494,7 +10608,10 @@ export interface operations {
   AccountReturns_view: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         orderId: string;
       };
@@ -10552,7 +10669,10 @@ export interface operations {
   AccountReturns_create: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         orderId: string;
       };
@@ -10614,7 +10734,10 @@ export interface operations {
   AccountReturns_cancel: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         orderId: string;
         returnId: string;
@@ -10673,7 +10796,10 @@ export interface operations {
   AccountReturns_photo: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         orderId: string;
         returnId: string;
@@ -10739,7 +10865,10 @@ export interface operations {
   GuestReturns_view: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         orderId: string;
       };
@@ -10788,7 +10917,10 @@ export interface operations {
   GuestReturns_create: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         orderId: string;
       };
@@ -10841,7 +10973,10 @@ export interface operations {
   GuestReturns_cancel: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         orderId: string;
         returnId: string;
@@ -10891,7 +11026,10 @@ export interface operations {
   GuestReturns_photo: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         orderId: string;
         returnId: string;
@@ -11760,7 +11898,10 @@ export interface operations {
   ShopperReviews_addPhoto: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         slug: components['schemas']['Slug'];
       };
@@ -11825,7 +11966,10 @@ export interface operations {
   ShopperReviews_removePhoto: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         slug: components['schemas']['Slug'];
         photoId: string;
@@ -11875,7 +12019,10 @@ export interface operations {
   ShopperReviews_mine: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         slug: components['schemas']['Slug'];
       };
@@ -11924,7 +12071,10 @@ export interface operations {
   ShopperReviews_save: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         slug: components['schemas']['Slug'];
       };
@@ -12157,7 +12307,10 @@ export interface operations {
   StoreReviewPhotos_get: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         assetKey: string;
         file: string;
@@ -13053,7 +13206,10 @@ export interface operations {
   StoreLogo_get: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         assetKey: string;
         file: string;
@@ -13368,7 +13524,10 @@ export interface operations {
   Storefront_get: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -13406,7 +13565,10 @@ export interface operations {
   StorePages_home: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -13466,7 +13628,10 @@ export interface operations {
         brand?: string | string[];
         option?: string | string[];
       };
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         slug: components['schemas']['Slug'];
       };
@@ -13506,7 +13671,10 @@ export interface operations {
   StorePages_collection: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         slug: components['schemas']['Slug'];
       };
@@ -13546,7 +13714,10 @@ export interface operations {
   StorePages_product: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         slug: components['schemas']['Slug'];
       };
@@ -13588,7 +13759,10 @@ export interface operations {
       query?: {
         q?: string;
       };
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -13651,7 +13825,10 @@ export interface operations {
         option?: string | string[];
         q?: string;
       };
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -13689,7 +13866,10 @@ export interface operations {
   StorePages_sitemap: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -13730,7 +13910,10 @@ export interface operations {
         placement: 'home' | 'product' | 'cart' | 'wishlist' | 'search';
         product?: components['schemas']['Slug'] | components['schemas']['Slug'][];
       };
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -13780,7 +13963,10 @@ export interface operations {
         product?: components['schemas']['Slug'] | components['schemas']['Slug'][];
         limit?: number;
       };
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         strategy:
           | 'for-you'
@@ -13841,7 +14027,10 @@ export interface operations {
   ShopperAuth_code: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -13893,6 +14082,8 @@ export interface operations {
     parameters: {
       query?: never;
       header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
         /** @description `native`: the session token comes back in the body and no cookie is set */
         'X-Client'?: string;
       };
@@ -13955,7 +14146,10 @@ export interface operations {
   ShopperAuth_methods: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -13993,7 +14187,10 @@ export interface operations {
   ShopperAuth_phoneCode: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -14054,6 +14251,8 @@ export interface operations {
     parameters: {
       query?: never;
       header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
         /** @description `native`: the session token comes back in the body and no cookie is set */
         'X-Client'?: string;
       };
@@ -14125,7 +14324,10 @@ export interface operations {
   ShopperAuth_logout: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -14161,7 +14363,10 @@ export interface operations {
   ShopperMe_get: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -14208,7 +14413,10 @@ export interface operations {
   ShopperMe_update: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -14259,7 +14467,10 @@ export interface operations {
   ShopperAccount_list: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -14306,7 +14517,10 @@ export interface operations {
   ShopperAccount_create: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -14366,7 +14580,10 @@ export interface operations {
   ShopperAccount_remove: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         id: string;
       };
@@ -14413,7 +14630,10 @@ export interface operations {
   ShopperAccount_update: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         id: string;
       };
@@ -14466,7 +14686,10 @@ export interface operations {
   ShopperAccount_saved: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -14513,7 +14736,10 @@ export interface operations {
   ShopperAccount_save: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -14564,7 +14790,10 @@ export interface operations {
   ShopperAccount_unsave: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         slug: string;
       };
@@ -14611,7 +14840,10 @@ export interface operations {
   ShopperAccount_devices: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -14658,7 +14890,10 @@ export interface operations {
   ShopperAccount_signOutOthers: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -14703,7 +14938,10 @@ export interface operations {
   ShopperAccount_signOut: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path: {
         id: string;
       };
@@ -14750,7 +14988,10 @@ export interface operations {
   ShopperAccount_deletionCode: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -14813,7 +15054,10 @@ export interface operations {
   ShopperAccount_delete: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -14889,7 +15133,10 @@ export interface operations {
   ShopperIdentity_phoneCode: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -14965,7 +15212,10 @@ export interface operations {
   ShopperIdentity_addPhone: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -15034,7 +15284,10 @@ export interface operations {
   ShopperIdentity_removePhone: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -15090,7 +15343,10 @@ export interface operations {
   ShopperIdentity_emailCode: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -15157,7 +15413,10 @@ export interface operations {
   ShopperIdentity_addEmail: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -15205,6 +15464,110 @@ export interface operations {
       };
       /** @description IDENTIFIER_IN_USE, EMAIL_ALREADY_SET */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ShopperPush_register: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PushTokenRegister'];
+      };
+    };
+    responses: {
+      /** @description Registered; a token of another account moves here */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No shopper session at this store */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ShopperPush_remove: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PushTokenRemove'];
+      };
+    };
+    responses: {
+      /** @description Removed, or was not registered to this shopper */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No shopper session at this store */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
         headers: {
           [name: string]: unknown;
         };

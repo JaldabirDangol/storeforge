@@ -8,6 +8,7 @@ import { CustomerDirectoryService } from './customer-directory.service.js';
 import { CustomersService } from './customers.service.js';
 import { ShopperErasureHooks } from './erasure-hooks.js';
 import { PhoneCodeLimits } from './phone-limits.js';
+import { PushTokensService } from './push-tokens.service.js';
 import { ShopperIdentityController } from './shopper-identity.controller.js';
 import { ShopperIdentityService } from './shopper-identity.service.js';
 import { ShopperRateLimits } from './rate-limits.js';
@@ -15,6 +16,7 @@ import { ShopperAccountController } from './shopper-account.controller.js';
 import { ShopperAuthController } from './shopper-auth.controller.js';
 import { ShopperAuthService } from './shopper-auth.service.js';
 import { ShopperMeController } from './shopper-me.controller.js';
+import { ShopperPushController } from './shopper-push.controller.js';
 import { ShopperSessions } from './shopper-sessions.service.js';
 import { ShopperSessionGuard } from './shopper.decorators.js';
 import { ShopperSignInHooks } from './sign-in-hooks.js';
@@ -33,6 +35,7 @@ import { WishlistService } from './wishlist.service.js';
     ShopperMeController,
     ShopperAccountController,
     ShopperIdentityController,
+    ShopperPushController,
     CustomerDirectoryController,
   ],
   providers: [
@@ -51,6 +54,7 @@ import { WishlistService } from './wishlist.service.js';
     AccountDeletionService,
     PhoneCodeLimits,
     ShopperIdentityService,
+    PushTokensService,
   ],
   exports: [ShopperSessions, ShopperSessionGuard, ShopperSignInHooks, ShopperErasureHooks],
 })

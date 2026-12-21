@@ -1,4 +1,15 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Req, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Inject,
+  Param,
+  Patch,
+  Post,
+  Req,
+  Res,
+} from '@nestjs/common';
 import {
   ApiConflictResponse,
   ApiOperation,
@@ -10,13 +21,14 @@ import { Cart, CartItemAdd, CartItemUpdate } from '@storeforge/contracts';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { Public } from '../../platform/auth/index.js';
+import { APP_CONFIG, type AppConfig } from '../../platform/config/index.js';
 import { RateLimitService, type RateLimitRule } from '../../platform/rate-limit/index.js';
 import { CurrentStore, StoreRoute, type StoreContext } from '../../platform/tenancy/index.js';
 import {
-  CART_COOKIE,
-  CART_COOKIE_OPTIONS as COOKIE_OPTIONS,
-  CART_TTL_SECONDS,
-  cartTokenFrom,
+  ApiCartTokenHeader,
+  CART_TOKEN_RESPONSE_HEADERS,
+  cartTokenOf,
+  sendCartToken,
 } from './cart-token.js';
 import { CartService, type CartResult } from './cart.service.js';
 
@@ -35,20 +47,27 @@ export const CART_CREATE_LIMIT: RateLimitRule = {
 
 const ItemId = z.uuid();
 
-const CART = { description: 'The cart as it is now', standardSchema: Cart };
+const CART = {
+  description: 'The cart as it is now',
+  standardSchema: Cart,
+  headers: CART_TOKEN_RESPONSE_HEADERS,
+};
 
 /**
  * The shopper's cart on a store host. The cart is named by the `__Host-store_cart` cookie, never
  * by an id in the URL; state-changing calls must come from the store's own origin (OriginGuard).
+ * On the api host (native apps) the token travels in the `X-Cart-Token` header instead.
  */
 @ApiTags('store')
 @Public()
 @StoreRoute()
+@ApiCartTokenHeader()
 @Controller('store/cart')
 export class CartController {
   constructor(
     private readonly carts: CartService,
     private readonly limits: RateLimitService,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   @Get()
@@ -60,10 +79,10 @@ export class CartController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<Cart> {
     res.setHeader('Cache-Control', 'no-store');
-    const token = cartTokenFrom(req.headers.cookie);
+    const token = cartTokenOf(req, this.config);
     const cart = await this.carts.get(store.tenantId, token);
-    // A cart that expired or never existed: tell the browser to forget the cookie.
-    if (token && cart.expiresAt === null) res.clearCookie(CART_COOKIE, COOKIE_OPTIONS);
+    // A cart that expired or never existed: tell the client to forget its token.
+    if (token && cart.expiresAt === null) sendCartToken(req, res, this.config, null);
     return cart;
   }
 
@@ -127,7 +146,7 @@ export class CartController {
     );
   }
 
-  /** Rate limits, runs the change and sends the cookie with its life renewed. */
+  /** Rate limits, runs the change and sends the token (cookie or header) with its life renewed. */
   private async write(
     store: StoreContext,
     req: Request,
@@ -136,7 +155,7 @@ export class CartController {
     change: (token: string | null) => Promise<CartResult>,
   ): Promise<Cart> {
     res.setHeader('Cache-Control', 'no-store');
-    const token = cartTokenFrom(req.headers.cookie);
+    const token = cartTokenOf(req, this.config);
     const subject = `${store.tenantId}|${req.ip ?? ''}`;
     const retryAfter = (seconds: string) => res.setHeader('Retry-After', seconds);
     await this.limits.consume(CART_WRITE_LIMIT, subject, retryAfter);
@@ -145,9 +164,7 @@ export class CartController {
     }
     const result = await change(token);
     const current = result.newToken ?? token;
-    if (current) {
-      res.cookie(CART_COOKIE, current, { ...COOKIE_OPTIONS, maxAge: CART_TTL_SECONDS * 1000 });
-    }
+    if (current) sendCartToken(req, res, this.config, current);
     return result.cart;
   }
 }

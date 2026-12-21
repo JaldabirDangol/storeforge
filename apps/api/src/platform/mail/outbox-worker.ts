@@ -1,6 +1,7 @@
 import { Logger, type LoggerService } from '@nestjs/common';
 import {
   claimOutbox,
+  isPushKind,
   isSmsKind,
   markOutboxFailed,
   markOutboxSent,
@@ -9,6 +10,7 @@ import {
   type Db,
   type OutboxPayload,
 } from '@storeforge/db';
+import { PushError, type PushDeliverer } from '../push/index.js';
 import { renderSms, SmsError, type SmsSender } from '../sms/index.js';
 import { DEFAULT_RETRY_POLICY, describeFailure, nextAttemptAt, type RetryPolicy } from './retry.js';
 import { isPermanentFailure, type MailTransport } from './smtp-transport.js';
@@ -26,6 +28,8 @@ export interface OutboxWorkerOptions {
   render?: MailRenderer;
   /** Sends the SMS kinds; without it text messages are given up (SMS is off). */
   sms?: SmsSender | undefined;
+  /** Sends the push kinds; without it push notifications are given up (push is off). */
+  push?: PushDeliverer | undefined;
   now?: () => Date;
   random?: () => number;
   logger?: Pick<LoggerService, 'log' | 'warn' | 'error'>;
@@ -78,6 +82,7 @@ export class OutboxWorker {
   private readonly retry: RetryPolicy;
   private readonly render: MailRenderer;
   private readonly sms: SmsSender | undefined;
+  private readonly push: PushDeliverer | undefined;
   private readonly now: () => Date;
   private readonly random: () => number;
   private readonly logger: Pick<LoggerService, 'log' | 'warn' | 'error'>;
@@ -96,6 +101,7 @@ export class OutboxWorker {
     this.retry = options.retry ?? DEFAULT_RETRY_POLICY;
     this.render = options.render ?? renderMail;
     this.sms = options.sms;
+    this.push = options.push;
     this.now = options.now ?? (() => new Date());
     this.random = options.random ?? Math.random;
     this.logger = options.logger ?? new Logger('Outbox');
@@ -186,7 +192,9 @@ export class OutboxWorker {
       await send();
     } catch (err) {
       const error = describeFailure(err, secretsOf(message.payload));
-      const permanent = (err instanceof SmsError && err.permanent) || isPermanentFailure(err);
+      const permanent =
+        ((err instanceof SmsError || err instanceof PushError) && err.permanent) ||
+        isPermanentFailure(err);
       const retryAt = nextAttemptAt(message.attempts, permanent, this.now(), retry, this.random);
       const current = await markOutboxFailed(this.db, { ...message, error, retryAt });
       if (!current) {
@@ -211,7 +219,13 @@ export class OutboxWorker {
   }
 
   /** Renders the row and returns what sends it; throws when it never can be sent. */
-  private prepare({ kind, payload }: ClaimedOutboxMessage): () => Promise<void> {
+  private prepare({ kind, payload, tenantId }: ClaimedOutboxMessage): () => Promise<void> {
+    if (isPushKind(kind)) {
+      const push = this.push;
+      if (!push) throw new Error('push notifications are not configured (PUSH_DRIVER)');
+      if (!tenantId) throw new Error('a push notification needs its tenant');
+      return () => push.deliver(tenantId, payload);
+    }
     if (!isSmsKind(kind)) {
       const mail = this.render(kind, payload);
       return () => this.transport.send(mail);

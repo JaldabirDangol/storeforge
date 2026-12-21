@@ -1,5 +1,6 @@
 export { GLOBAL_PREFIX, JSON_BODY_LIMIT, configureApp } from './configure-app.js';
 export { HttpPlatformModule } from './http.module.js';
+export { hostAudience, type HostAudience } from './host-audience.guard.js';
 export {
   DOCS_PATH,
   OPENAPI_EMIT_CONFIG,

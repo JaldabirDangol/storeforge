@@ -262,7 +262,9 @@ Code: `apps/api/src/modules/customers/`, order history and claiming in `apps/api
 - **Deletion codes** are stored like sign-in codes under their own `purpose`, so neither works for the other. At most 3 codes in 15 minutes and 10 tries an hour per account.
 - **Erasure.** The account row is deleted; sessions, addresses, wishlist, reviews and the activity profile cascade. Orders of the account, and guest orders with its address, keep numbers, dates, lines, amounts, payments, province and district; name, email, phone, municipality, street and landmark are blanked and the emailed status link stops working. Kept unchanged: staff order notes, the audit log, and the store's blocked phone and email list. No order mail is queued for an erased address. A module holding other personal data registers with `ShopperErasureHooks`.
 
-**Not built:** email change, shopper passwords, the api-host route with `X-Store-Id` for native apps, an audit of failed tries, and purging of old codes, sessions and counters.
+**Native apps** (as built): the same routes answer on `API_HOST`, where Caddy strips cookies. The app names the store in `X-Store-Id` (a store with a verified host; single mode, the store of `STORE_HOST`; anything else is 404), signs in with `X-Client: native`, sends the token as `Authorization: Bearer`, and its guest cart as `X-Cart-Token`. Every session lookup is under that store's tenant, so another store's token is 401; logout revokes the bearer session. Requests without a cookie or `Origin` pass the Origin check; a page naming an origin there is refused. Details in [conventions.md](../api/conventions.md#shopper-app-on-the-api-host-as-built), with the app's push tokens.
+
+**Not built:** email change, shopper passwords, an audit of failed tries, and purging of old codes, sessions and counters.
 
 ## Phone numbers and text messages (as built)
 

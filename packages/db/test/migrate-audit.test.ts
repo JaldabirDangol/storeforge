@@ -31,6 +31,7 @@ describe('migrations', () => {
       { relname: 'collection_product', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'customer', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'customer_address', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'customer_push_token', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'customer_session', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'customer_token', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'discount', owner: 'app_owner', enabled: true, forced: true },

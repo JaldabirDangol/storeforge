@@ -116,6 +116,14 @@ export type CheckoutResult = z.infer<typeof CheckoutResult>;
 
 /** The header `GET /api/v1/store/orders/{id}` reads the access token from. */
 export const ORDER_TOKEN_HEADER = 'x-order-token';
+/**
+ * On the api host (native apps), the guest cart token travels in this header both ways instead of
+ * the `__Host-store_cart` cookie: sent with every cart and checkout call, and answered by every
+ * call that creates, renews or forgets the cart (an empty value: forget it).
+ */
+export const CART_TOKEN_HEADER = 'X-Cart-Token';
+/** On the api host (native apps): the id of the store a `/api/v1/store/*` call is for. */
+export const STORE_ID_HEADER = 'X-Store-Id';
 
 export const FulfillmentStatus = z.enum(['out_for_delivery', 'delivered']);
 export type FulfillmentStatus = z.infer<typeof FulfillmentStatus>;

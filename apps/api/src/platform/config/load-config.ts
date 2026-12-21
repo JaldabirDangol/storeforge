@@ -57,6 +57,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
           },
         }
       : {}),
+    ...(e.PUSH_DRIVER ? { push: { driver: e.PUSH_DRIVER } } : {}),
     rateLimits: {
       storePerMinute: e.RATE_LIMIT_STORE_PER_MINUTE,
       adminPerMinute: e.RATE_LIMIT_ADMIN_PER_MINUTE,
@@ -140,6 +141,7 @@ export function loadWorkerConfig(
           },
         }
       : {}),
+    ...(e.PUSH_DRIVER ? { push: { driver: e.PUSH_DRIVER, accessToken: e.EXPO_ACCESS_TOKEN } } : {}),
     smtp: {
       host,
       port: e.SMTP_PORT ?? (e.SMTP_HOST === undefined ? DEV_SMTP.port : 587),
