@@ -36,6 +36,8 @@ import { PaymentProviders, type CheckResult } from './providers.js';
 const MAX_ATTEMPTS = 10;
 /** Orders and attempts one reconciliation of a store looks at. */
 const BATCH = 50;
+/** How long after an attempt expired an unanswered last check still holds back its order. */
+const LAST_CHECK_MS = 24 * 60 * 60_000;
 
 const cursors = cursorCodec('admin.payments', z.uuid());
 
@@ -171,9 +173,13 @@ export class PaymentsService {
     }
     const provider = this.providers.get(attempt.provider);
     if (!provider || provider.mode !== attempt.mode) {
+      // Nobody can be asked: once it has expired, it is for a person, who can then release it.
       await this.update(tenantId, attemptId, {
         checkedAt: new Date(),
         note: `${attempt.provider} (${attempt.mode}) is not set up on the server`,
+        ...(attempt.status === 'open' && attempt.expiresAt.getTime() < Date.now()
+          ? { status: 'review' as const }
+          : {}),
       });
       return { orderId: attempt.orderId, state: 'pending' };
     }
@@ -229,7 +235,16 @@ export class PaymentsService {
     );
     let cancelled = 0;
     for (const { id } of overdue) {
-      if (await this.expire(tenantId, id, before)) cancelled += 1;
+      try {
+        if (!(await this.lastCheck(tenantId, id))) continue;
+        if (await this.expire(tenantId, id, before)) cancelled += 1;
+      } catch (err) {
+        this.logger.error({
+          msg: 'order expiry failed',
+          orderId: id,
+          error: err instanceof Error ? err.message : 'unknown',
+        });
+      }
     }
     return { checked: due.length, cancelled };
   }
@@ -499,6 +514,38 @@ export class PaymentsService {
         where a.tenant_id = ${order.tenantId} and a.order_id = ${order.id}
           and a.status in ('open', 'review'))`,
     );
+  }
+
+  /**
+   * Before an order is given up: its closed attempts are asked about once more, as money can
+   * arrive after the provider first knew nothing of it. False while the order must be kept.
+   */
+  private async lastCheck(tenantId: string, orderId: string): Promise<boolean> {
+    const closed = await this.tenantDb.run({ tenantId }, (tx) =>
+      tx
+        .select()
+        .from(paymentAttempt)
+        .where(and(eq(paymentAttempt.orderId, orderId), eq(paymentAttempt.status, 'closed'))),
+    );
+    let giveUp = true;
+    for (const attempt of closed) {
+      const provider = this.providers.get(attempt.provider);
+      if (!attempt.providerRef || !provider || provider.mode !== attempt.mode) continue;
+      const result = await provider.check({
+        providerRef: attempt.providerRef,
+        amount: attempt.amount,
+      });
+      await this.tenantDb.run({ tenantId }, (tx) => this.apply(tx, tenantId, attempt.id, result));
+      if (result.outcome !== 'unknown') continue;
+      giveUp = false;
+      if (attempt.expiresAt.getTime() < Date.now() - LAST_CHECK_MS) {
+        await this.update(tenantId, attempt.id, {
+          status: 'review',
+          note: 'No answer about this payment. Check it with the provider.',
+        });
+      }
+    }
+    return giveUp;
   }
 
   private async expire(tenantId: string, orderId: string, before: Date): Promise<boolean> {
