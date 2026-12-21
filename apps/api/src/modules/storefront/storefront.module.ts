@@ -13,7 +13,14 @@ import { StorefrontController } from './storefront.controller.js';
 import { StorefrontService } from './storefront.service.js';
 
 @Module({
-  imports: [CatalogModule, ContentModule, InventoryModule, RecommendationsModule, ReviewsModule, SettingsModule],
+  imports: [
+    CatalogModule,
+    ContentModule,
+    InventoryModule,
+    RecommendationsModule,
+    ReviewsModule,
+    SettingsModule,
+  ],
   controllers: [StorefrontController, StorePagesController, StoreRecommendationsController],
   providers: [RateLimitService, StorefrontService, StorePagesService],
   exports: [StorefrontService],

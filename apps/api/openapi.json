@@ -3443,7 +3443,7 @@
             "required": true,
             "in": "path",
             "schema": {
-              "$ref": "#/components/schemas/StorePageSlug"
+              "$ref": "#/components/schemas/Slug"
             }
           }
         ],
@@ -3508,7 +3508,7 @@
             "required": true,
             "in": "path",
             "schema": {
-              "$ref": "#/components/schemas/StorePageSlug"
+              "$ref": "#/components/schemas/Slug"
             }
           },
           {
@@ -3594,7 +3594,7 @@
             "required": true,
             "in": "path",
             "schema": {
-              "$ref": "#/components/schemas/StorePageSlug"
+              "$ref": "#/components/schemas/Slug"
             }
           }
         ],

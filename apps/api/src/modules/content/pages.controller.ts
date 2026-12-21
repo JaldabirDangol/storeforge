@@ -4,6 +4,7 @@ import {
   AdminStorePage,
   AdminStorePageList,
   PublicStorePage,
+  Slug,
   StorePageSlug,
   StorePageUpdate,
 } from '@storeforge/contracts';
@@ -14,10 +15,20 @@ import {
   RequirePermission,
   type TenantContextOf,
 } from '../../platform/auth/index.js';
+import { ProblemException } from '../../platform/http/index.js';
 import { CurrentStore, StoreRoute, type StoreContext } from '../../platform/tenancy/index.js';
 import { ContentService, type Versioned } from './content.service.js';
 
 const ETagHeader = { ETag: { description: 'Version of the page', schema: { type: 'string' } } };
+
+/** A name outside the fixed five is a page that does not exist. */
+function pageSlug(slug: string): StorePageSlug {
+  const known = StorePageSlug.safeParse(slug);
+  if (!known.success) {
+    throw new ProblemException({ status: 404, code: 'NOT_FOUND', title: 'Not Found' });
+  }
+  return known.data;
+}
 
 function tagged(res: Response, result: Versioned): AdminStorePage {
   res.setHeader('ETag', `"${result.version}"`);
@@ -48,10 +59,10 @@ export class PagesAdminController {
   })
   async get(
     @CurrentTenant() tenant: TenantContextOf,
-    @Param('slug', { schema: StorePageSlug }) slug: StorePageSlug,
+    @Param('slug', { schema: Slug }) slug: string,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return tagged(res, await this.content.get(tenant, slug));
+    return tagged(res, await this.content.get(tenant, pageSlug(slug)));
   }
 
   @Put(':slug')
@@ -66,12 +77,12 @@ export class PagesAdminController {
   })
   async save(
     @CurrentTenant() tenant: TenantContextOf,
-    @Param('slug', { schema: StorePageSlug }) slug: StorePageSlug,
+    @Param('slug', { schema: Slug }) slug: string,
     @Body({ schema: StorePageUpdate }) body: StorePageUpdate,
     @Headers('if-match') ifMatch: string | undefined,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return tagged(res, await this.content.save(tenant, slug, body, ifMatch));
+    return tagged(res, await this.content.save(tenant, pageSlug(slug), body, ifMatch));
   }
 }
 
@@ -87,8 +98,8 @@ export class StoreContentController {
   @ApiResponse({ status: 200, description: 'The page', standardSchema: PublicStorePage })
   page(
     @CurrentStore() store: StoreContext,
-    @Param('slug', { schema: StorePageSlug }) slug: StorePageSlug,
+    @Param('slug', { schema: Slug }) slug: string,
   ): Promise<PublicStorePage> {
-    return this.content.publicPage(store.tenantId, slug);
+    return this.content.publicPage(store.tenantId, pageSlug(slug));
   }
 }

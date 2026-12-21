@@ -5697,7 +5697,7 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
-        slug: components['schemas']['StorePageSlug'];
+        slug: components['schemas']['Slug'];
       };
       cookie?: never;
     };
@@ -5751,7 +5751,7 @@ export interface operations {
         'If-Match'?: string;
       };
       path: {
-        slug: components['schemas']['StorePageSlug'];
+        slug: components['schemas']['Slug'];
       };
       cookie?: never;
     };
@@ -5806,7 +5806,7 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
-        slug: components['schemas']['StorePageSlug'];
+        slug: components['schemas']['Slug'];
       };
       cookie?: never;
     };
