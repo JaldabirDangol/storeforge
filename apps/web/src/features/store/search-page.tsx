@@ -67,8 +67,10 @@ export function SearchView({
           <div className="flex-1 min-w-0 w-full flex flex-col gap-xl">
             <div className="flex flex-wrap items-center justify-between gap-md pb-md lg:sticky lg:top-16 lg:z-10 lg:-mt-4 lg:pt-4 bg-light-surface border-b border-light-outline-variant">
               <p role="status" className="font-mono text-mono-sm text-light-on-surface-variant">
+                {page.closeMatches ? <span className="block">No exact match. </span> : null}
                 <Swap value={`${page.total} ${search.q}`}>
-                  {page.total} {page.total === 1 ? 'result' : 'results'} for “{search.q}”
+                  {page.total} {page.closeMatches ? 'similar ' : ''}
+                  {page.total === 1 ? 'result' : 'results'} for “{search.q}”
                 </Swap>
               </p>
               <SortSelect search={search} onChange={(next) => onSearchChange(next)} />

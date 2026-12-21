@@ -31,6 +31,7 @@ describe('AdminSidebar', () => {
       'Reviews',
       'Recommendations',
       'Reports',
+      'Search',
       'View storefront (opens in a new tab)',
       'Home page',
       'Menu',
