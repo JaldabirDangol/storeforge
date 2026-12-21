@@ -45,6 +45,8 @@ export const user = app.table(
     email: text('email').notNull(),
     emailVerified: boolean('email_verified').notNull().default(false),
     image: text('image'),
+    /** Set once the user has confirmed an authenticator app (Better Auth's two-factor plugin). */
+    twoFactorEnabled: boolean('two_factor_enabled').notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -75,6 +77,27 @@ export const session = app.table(
     index('session_user_id_idx').on(t.userId),
     index('session_expires_at_idx').on(t.expiresAt),
   ],
+);
+
+/**
+ * A staff user's authenticator secret and recovery codes, both encrypted with the auth secret by
+ * Better Auth. `verified` turns true with the first correct code; until then 2FA is not asked for.
+ */
+export const twoFactor = app.table(
+  'two_factor',
+  {
+    id: id(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    secret: text('secret').notNull(),
+    backupCodes: text('backup_codes').notNull(),
+    verified: boolean('verified').notNull().default(true),
+    /** Consecutive wrong codes at sign-in; the account's second step locks after too many. */
+    failedVerificationCount: integer('failed_verification_count').notNull().default(0),
+    lockedUntil: timestamp('locked_until', { withTimezone: true, mode: 'date' }),
+  },
+  (t) => [uniqueIndex('two_factor_user_id_key').on(t.userId)],
 );
 
 /** Credentials. `password` holds the Argon2id hash for the email-and-password provider. */

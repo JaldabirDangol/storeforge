@@ -25,6 +25,7 @@ import { Route as storeStoreWishlistRouteImport } from './routes/(store)/_store/
 import { Route as AdminAuthForgotPasswordRouteImport } from './routes/admin/_auth/forgot-password'
 import { Route as AdminAuthResetPasswordRouteImport } from './routes/admin/_auth/reset-password'
 import { Route as AdminAuthSignInRouteImport } from './routes/admin/_auth/sign-in'
+import { Route as AdminAuthTwoFactorRouteImport } from './routes/admin/_auth/two-factor'
 import { Route as AdminDashboardIndexRouteImport } from './routes/admin/_dashboard/index'
 import { Route as AdminDashboardCategoriesRouteImport } from './routes/admin/_dashboard/categories'
 import { Route as AdminDashboardCollectionsRouteImport } from './routes/admin/_dashboard/collections'
@@ -33,6 +34,7 @@ import { Route as AdminDashboardHomepageRouteImport } from './routes/admin/_dash
 import { Route as AdminDashboardMenuRouteImport } from './routes/admin/_dashboard/menu'
 import { Route as AdminDashboardRecommendationsRouteImport } from './routes/admin/_dashboard/recommendations'
 import { Route as AdminDashboardReviewsRouteImport } from './routes/admin/_dashboard/reviews'
+import { Route as AdminDashboardSecurityRouteImport } from './routes/admin/_dashboard/security'
 import { Route as AdminDashboardSettingsRouteImport } from './routes/admin/_dashboard/settings'
 import { Route as AdminDashboardStockRouteImport } from './routes/admin/_dashboard/stock'
 import { Route as AdminDashboardTeamRouteImport } from './routes/admin/_dashboard/team'
@@ -130,6 +132,11 @@ const AdminAuthSignInRoute = AdminAuthSignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => AdminAuthRoute,
 } as any)
+const AdminAuthTwoFactorRoute = AdminAuthTwoFactorRouteImport.update({
+  id: '/two-factor',
+  path: '/two-factor',
+  getParentRoute: () => AdminAuthRoute,
+} as any)
 const AdminDashboardIndexRoute = AdminDashboardIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -171,6 +178,11 @@ const AdminDashboardRecommendationsRoute =
 const AdminDashboardReviewsRoute = AdminDashboardReviewsRouteImport.update({
   id: '/reviews',
   path: '/reviews',
+  getParentRoute: () => AdminDashboardRoute,
+} as any)
+const AdminDashboardSecurityRoute = AdminDashboardSecurityRouteImport.update({
+  id: '/security',
+  path: '/security',
   getParentRoute: () => AdminDashboardRoute,
 } as any)
 const AdminDashboardSettingsRoute = AdminDashboardSettingsRouteImport.update({
@@ -299,6 +311,7 @@ export interface FileRoutesByFullPath {
   '/admin/forgot-password': typeof AdminAuthForgotPasswordRoute
   '/admin/reset-password': typeof AdminAuthResetPasswordRoute
   '/admin/sign-in': typeof AdminAuthSignInRoute
+  '/admin/two-factor': typeof AdminAuthTwoFactorRoute
   '/admin/categories': typeof AdminDashboardCategoriesRoute
   '/admin/collections': typeof AdminDashboardCollectionsRoute
   '/admin/discounts': typeof AdminDashboardDiscountsRoute
@@ -306,6 +319,7 @@ export interface FileRoutesByFullPath {
   '/admin/menu': typeof AdminDashboardMenuRoute
   '/admin/recommendations': typeof AdminDashboardRecommendationsRoute
   '/admin/reviews': typeof AdminDashboardReviewsRoute
+  '/admin/security': typeof AdminDashboardSecurityRoute
   '/admin/settings': typeof AdminDashboardSettingsRoute
   '/admin/stock': typeof AdminDashboardStockRoute
   '/admin/team': typeof AdminDashboardTeamRoute
@@ -340,6 +354,7 @@ export interface FileRoutesByTo {
   '/admin/forgot-password': typeof AdminAuthForgotPasswordRoute
   '/admin/reset-password': typeof AdminAuthResetPasswordRoute
   '/admin/sign-in': typeof AdminAuthSignInRoute
+  '/admin/two-factor': typeof AdminAuthTwoFactorRoute
   '/admin/categories': typeof AdminDashboardCategoriesRoute
   '/admin/collections': typeof AdminDashboardCollectionsRoute
   '/admin/discounts': typeof AdminDashboardDiscountsRoute
@@ -347,6 +362,7 @@ export interface FileRoutesByTo {
   '/admin/menu': typeof AdminDashboardMenuRoute
   '/admin/recommendations': typeof AdminDashboardRecommendationsRoute
   '/admin/reviews': typeof AdminDashboardReviewsRoute
+  '/admin/security': typeof AdminDashboardSecurityRoute
   '/admin/settings': typeof AdminDashboardSettingsRoute
   '/admin/stock': typeof AdminDashboardStockRoute
   '/admin/team': typeof AdminDashboardTeamRoute
@@ -386,6 +402,7 @@ export interface FileRoutesById {
   '/admin/_auth/forgot-password': typeof AdminAuthForgotPasswordRoute
   '/admin/_auth/reset-password': typeof AdminAuthResetPasswordRoute
   '/admin/_auth/sign-in': typeof AdminAuthSignInRoute
+  '/admin/_auth/two-factor': typeof AdminAuthTwoFactorRoute
   '/admin/_dashboard/categories': typeof AdminDashboardCategoriesRoute
   '/admin/_dashboard/collections': typeof AdminDashboardCollectionsRoute
   '/admin/_dashboard/discounts': typeof AdminDashboardDiscountsRoute
@@ -393,6 +410,7 @@ export interface FileRoutesById {
   '/admin/_dashboard/menu': typeof AdminDashboardMenuRoute
   '/admin/_dashboard/recommendations': typeof AdminDashboardRecommendationsRoute
   '/admin/_dashboard/reviews': typeof AdminDashboardReviewsRoute
+  '/admin/_dashboard/security': typeof AdminDashboardSecurityRoute
   '/admin/_dashboard/settings': typeof AdminDashboardSettingsRoute
   '/admin/_dashboard/stock': typeof AdminDashboardStockRoute
   '/admin/_dashboard/team': typeof AdminDashboardTeamRoute
@@ -431,6 +449,7 @@ export interface FileRouteTypes {
     | '/admin/forgot-password'
     | '/admin/reset-password'
     | '/admin/sign-in'
+    | '/admin/two-factor'
     | '/admin/categories'
     | '/admin/collections'
     | '/admin/discounts'
@@ -438,6 +457,7 @@ export interface FileRouteTypes {
     | '/admin/menu'
     | '/admin/recommendations'
     | '/admin/reviews'
+    | '/admin/security'
     | '/admin/settings'
     | '/admin/stock'
     | '/admin/team'
@@ -472,6 +492,7 @@ export interface FileRouteTypes {
     | '/admin/forgot-password'
     | '/admin/reset-password'
     | '/admin/sign-in'
+    | '/admin/two-factor'
     | '/admin/categories'
     | '/admin/collections'
     | '/admin/discounts'
@@ -479,6 +500,7 @@ export interface FileRouteTypes {
     | '/admin/menu'
     | '/admin/recommendations'
     | '/admin/reviews'
+    | '/admin/security'
     | '/admin/settings'
     | '/admin/stock'
     | '/admin/team'
@@ -517,6 +539,7 @@ export interface FileRouteTypes {
     | '/admin/_auth/forgot-password'
     | '/admin/_auth/reset-password'
     | '/admin/_auth/sign-in'
+    | '/admin/_auth/two-factor'
     | '/admin/_dashboard/categories'
     | '/admin/_dashboard/collections'
     | '/admin/_dashboard/discounts'
@@ -524,6 +547,7 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/menu'
     | '/admin/_dashboard/recommendations'
     | '/admin/_dashboard/reviews'
+    | '/admin/_dashboard/security'
     | '/admin/_dashboard/settings'
     | '/admin/_dashboard/stock'
     | '/admin/_dashboard/team'
@@ -670,6 +694,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAuthSignInRouteImport
       parentRoute: typeof AdminAuthRoute
     }
+    '/admin/_auth/two-factor': {
+      id: '/admin/_auth/two-factor'
+      path: '/two-factor'
+      fullPath: '/admin/two-factor'
+      preLoaderRoute: typeof AdminAuthTwoFactorRouteImport
+      parentRoute: typeof AdminAuthRoute
+    }
     '/admin/_dashboard/': {
       id: '/admin/_dashboard/'
       path: '/'
@@ -724,6 +755,13 @@ declare module '@tanstack/react-router' {
       path: '/reviews'
       fullPath: '/admin/reviews'
       preLoaderRoute: typeof AdminDashboardReviewsRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
+    '/admin/_dashboard/security': {
+      id: '/admin/_dashboard/security'
+      path: '/security'
+      fullPath: '/admin/security'
+      preLoaderRoute: typeof AdminDashboardSecurityRouteImport
       parentRoute: typeof AdminDashboardRoute
     }
     '/admin/_dashboard/settings': {
@@ -873,6 +911,7 @@ interface AdminAuthRouteChildren {
   AdminAuthForgotPasswordRoute: typeof AdminAuthForgotPasswordRoute
   AdminAuthResetPasswordRoute: typeof AdminAuthResetPasswordRoute
   AdminAuthSignInRoute: typeof AdminAuthSignInRoute
+  AdminAuthTwoFactorRoute: typeof AdminAuthTwoFactorRoute
   AdminAuthAcceptInvitationInvitationIdRoute: typeof AdminAuthAcceptInvitationInvitationIdRoute
 }
 
@@ -880,6 +919,7 @@ const AdminAuthRouteChildren: AdminAuthRouteChildren = {
   AdminAuthForgotPasswordRoute: AdminAuthForgotPasswordRoute,
   AdminAuthResetPasswordRoute: AdminAuthResetPasswordRoute,
   AdminAuthSignInRoute: AdminAuthSignInRoute,
+  AdminAuthTwoFactorRoute: AdminAuthTwoFactorRoute,
   AdminAuthAcceptInvitationInvitationIdRoute:
     AdminAuthAcceptInvitationInvitationIdRoute,
 }
@@ -896,6 +936,7 @@ interface AdminDashboardRouteChildren {
   AdminDashboardMenuRoute: typeof AdminDashboardMenuRoute
   AdminDashboardRecommendationsRoute: typeof AdminDashboardRecommendationsRoute
   AdminDashboardReviewsRoute: typeof AdminDashboardReviewsRoute
+  AdminDashboardSecurityRoute: typeof AdminDashboardSecurityRoute
   AdminDashboardSettingsRoute: typeof AdminDashboardSettingsRoute
   AdminDashboardStockRoute: typeof AdminDashboardStockRoute
   AdminDashboardTeamRoute: typeof AdminDashboardTeamRoute
@@ -917,6 +958,7 @@ const AdminDashboardRouteChildren: AdminDashboardRouteChildren = {
   AdminDashboardMenuRoute: AdminDashboardMenuRoute,
   AdminDashboardRecommendationsRoute: AdminDashboardRecommendationsRoute,
   AdminDashboardReviewsRoute: AdminDashboardReviewsRoute,
+  AdminDashboardSecurityRoute: AdminDashboardSecurityRoute,
   AdminDashboardSettingsRoute: AdminDashboardSettingsRoute,
   AdminDashboardStockRoute: AdminDashboardStockRoute,
   AdminDashboardTeamRoute: AdminDashboardTeamRoute,

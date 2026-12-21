@@ -66,6 +66,7 @@ describe('migrations', () => {
       { relname: 'storefront_theme', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'tenant_domain', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'tenant_settings', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'two_factor', owner: 'app_owner', enabled: false, forced: false },
       { relname: 'user', owner: 'app_owner', enabled: false, forced: false },
       { relname: 'variant_option_value', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'verification', owner: 'app_owner', enabled: false, forced: false },

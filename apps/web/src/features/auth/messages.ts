@@ -8,6 +8,9 @@ export function authErrorMessage(failure: AuthFailure): string {
   if (failure.code === 'API_UNREACHABLE') {
     return 'We could not reach StoreForge. Check your connection and try again.';
   }
+  if (failure.code === 'ACCOUNT_TEMPORARILY_LOCKED') {
+    return 'Too many wrong codes. Wait 15 minutes, then sign in again.';
+  }
   if (failure.status === 429) return 'Too many tries. Wait a minute, then try again.';
   switch (failure.code) {
     case 'INVALID_EMAIL_OR_PASSWORD':
@@ -17,6 +20,13 @@ export function authErrorMessage(failure: AuthFailure): string {
       return 'That email and password do not match an account.';
     case 'EMAIL_NOT_VERIFIED':
       return 'Verify your email first: open the link we sent when you created your account.';
+    case 'INVALID_CODE':
+      return 'That code is not right. Use the newest code in your authenticator app.';
+    case 'INVALID_BACKUP_CODE':
+      return 'That recovery code is not right or was already used.';
+    case 'INVALID_TWO_FACTOR_COOKIE':
+    case 'TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE':
+      return 'This sign-in has expired. Go back and enter your password again.';
     case 'USER_ALREADY_EXISTS':
     case 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL':
       return 'An account with this email already exists. Sign in instead.';

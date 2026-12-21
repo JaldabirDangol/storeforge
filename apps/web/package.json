@@ -28,7 +28,8 @@
     "@tanstack/react-start": "1.170.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "srvx": "1.0.10"
+    "srvx": "1.0.10",
+    "uqr": "0.1.3"
   },
   "devDependencies": {
     "@storeforge/config": "workspace:*",
