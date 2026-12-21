@@ -12,6 +12,7 @@ import {
   sortParam,
   type Page,
 } from '../src/index.js';
+import { DEFAULT_APPEARANCE } from '../src/appearance.js';
 
 describe('ProblemDetails', () => {
   it('accepts the example from the API conventions', () => {
@@ -141,6 +142,8 @@ describe('Storefront', () => {
     theme: null,
     promo: null,
     categories: [],
+    footerLinks: [],
+    appearance: DEFAULT_APPEARANCE,
     contact: { phone: '+977 0000000000', email: 'hello@example.com' },
     social: [],
     returnsUrl: null,
@@ -157,9 +160,11 @@ describe('Storefront', () => {
       contact: { ...store.contact, x: 1 },
     });
     expect(Object.keys(parsed).sort()).toEqual([
+      'appearance',
       'brandColor',
       'categories',
       'contact',
+      'footerLinks',
       'headingFont',
       'logoUrl',
       'name',
