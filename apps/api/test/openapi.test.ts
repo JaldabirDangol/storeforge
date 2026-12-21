@@ -83,6 +83,8 @@ describe('OpenAPI document', () => {
       '/api/v1/admin/products/{id}/unpublish',
       '/api/v1/admin/products/{id}/variants',
       '/api/v1/admin/products/{id}/variants/{variantId}',
+      '/api/v1/admin/promotions',
+      '/api/v1/admin/promotions/{id}',
       '/api/v1/admin/recommendations/performance',
       '/api/v1/admin/reports/orders/export',
       '/api/v1/admin/reports/sales',

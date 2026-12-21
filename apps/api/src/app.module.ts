@@ -6,6 +6,7 @@ import { CatalogModule } from './modules/catalog/index.js';
 import { ContentModule } from './modules/content/index.js';
 import { CustomersModule } from './modules/customers/index.js';
 import { DiscountsModule } from './modules/discounts/index.js';
+import { PromotionsModule } from './modules/promotions/index.js';
 import { InventoryModule } from './modules/inventory/index.js';
 import { LoyaltyModule } from './modules/loyalty/index.js';
 import { OrdersModule } from './modules/orders/index.js';
@@ -53,6 +54,7 @@ export class AppModule {
         InventoryModule,
         LoyaltyModule,
         DiscountsModule,
+        PromotionsModule,
         OrdersModule,
         PaymentsModule,
         RecommendationsModule,

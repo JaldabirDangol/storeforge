@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { MAX_HEADER_CATEGORIES, type StoreLink } from '@storeforge/contracts';
 import {
+  productCategory,
   category,
   createTenantDb,
   product,
@@ -55,6 +56,11 @@ export interface VariantInfo {
 }
 
 /** A variant of a published product, with what it costs now (minor units). */
+export interface ProductPricingFacts {
+  brand: string | null;
+  categoryIds: string[];
+}
+
 export interface SellableVariant {
   variantId: string;
   productId: string;
@@ -396,6 +402,41 @@ export class CatalogService {
         eq(product.status, 'published'),
         variantIds ? inArray(productVariant.id, [...variantIds]) : undefined,
       ),
+    );
+  }
+
+  /** What offers target: each product's brand and categories, parent categories included. */
+  async pricingFacts(
+    tx: TenantTx,
+    productIds: readonly string[],
+  ): Promise<Map<string, ProductPricingFacts>> {
+    const ids = [...new Set(productIds)];
+    if (ids.length === 0) return new Map();
+    const brands = await tx
+      .select({ id: product.id, brand: product.brand })
+      .from(product)
+      .where(inArray(product.id, ids));
+    const links = await tx
+      .select({ productId: productCategory.productId, categoryId: productCategory.categoryId })
+      .from(productCategory)
+      .where(inArray(productCategory.productId, ids));
+    const parents = new Map(
+      (await tx.select({ id: category.id, parentId: category.parentId }).from(category)).map(
+        (c) => [c.id, c.parentId],
+      ),
+    );
+    return new Map(
+      brands.map(({ id, brand }) => {
+        const all = new Set<string>();
+        for (const link of links.filter((l) => l.productId === id)) {
+          let at: string | null | undefined = link.categoryId;
+          while (at && !all.has(at)) {
+            all.add(at);
+            at = parents.get(at);
+          }
+        }
+        return [id, { brand, categoryIds: [...all] }];
+      }),
     );
   }
 

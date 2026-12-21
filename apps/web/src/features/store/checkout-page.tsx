@@ -1,3 +1,4 @@
+import { OfferLines } from './offers';
 import type { CheckoutQuote, CheckoutRequest, SavedAddress } from '@storeforge/contracts';
 import {
   Button,
@@ -52,6 +53,9 @@ const DISCOUNT_REASONS: Record<string, string> = {
   expired: 'That code has expired.',
   used_up: 'That code has been used up.',
   below_minimum: 'Your order is below the minimum for that code.',
+  already_used: 'You have already used that code.',
+  not_first_order: 'That code is only for a first order.',
+  nothing_to_discount: 'That code takes nothing off this order.',
 };
 
 const REFERRAL_REASONS: Record<string, string> = {
@@ -96,6 +100,8 @@ export function CheckoutPage() {
     setTypedReferral(kept);
     setReferral(kept);
   }, []);
+  /** A guest's contact details once typed, for codes that depend on who is ordering. */
+  const [contact, setContact] = useState({ email: '', phone: '' });
   const [quote, setQuote] = useState<CheckoutQuote | null>();
   // The store may not offer the chosen method (cash on delivery can be switched off).
   const method = quote?.paymentMethods.includes(chosen)
@@ -149,6 +155,8 @@ export function CheckoutPage() {
       ...(code ? { discountCode: code } : {}),
       ...(redeem ? { redeemPoints: redeem } : {}),
       ...(/^[A-Z0-9]{8}$/.test(referral) ? { referralCode: referral } : {}),
+      ...(code && contact.email ? { email: contact.email } : {}),
+      ...(code && contact.phone ? { phone: contact.phone } : {}),
     }).then((reply) => {
       if (call !== latest.current) return;
       setQuoting(false);
@@ -164,7 +172,7 @@ export function CheckoutPage() {
       const options = reply.data.deliveryOptions;
       if (!options.some((o) => o.rateId === rateId)) setRateId(options[0]?.rateId ?? '');
     });
-  }, [form.province, district, rateId, code, redeem, referral]);
+  }, [form.province, district, rateId, code, contact, redeem, referral]);
 
   useEffect(refresh, [refresh]);
 
@@ -172,6 +180,12 @@ export function CheckoutPage() {
     value: form[name],
     onChange: (e: { target: { value: string } }) => setForm({ ...form, [name]: e.target.value }),
   });
+
+  const rememberContact = () => {
+    if (contact.email !== form.email || contact.phone !== form.phone) {
+      setContact({ email: form.email, phone: form.phone });
+    }
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -280,11 +294,25 @@ export function CheckoutPage() {
       <section className="flex flex-col gap-3">
         <h2>Contact</h2>
         <Input label="Full name" autoComplete="name" required maxLength={120} {...field('name')} />
-        <Input label="Phone" type="tel" autoComplete="tel" required {...field('phone')} />
+        <Input
+          label="Phone"
+          type="tel"
+          autoComplete="tel"
+          required
+          {...field('phone')}
+          onBlur={rememberContact}
+        />
         {quote.accountEmail ? (
           <p>Order updates go to {quote.accountEmail}.</p>
         ) : (
-          <Input label="Email" type="email" autoComplete="email" required {...field('email')} />
+          <Input
+            label="Email"
+            type="email"
+            autoComplete="email"
+            required
+            {...field('email')}
+            onBlur={rememberContact}
+          />
         )}
       </section>
 
@@ -468,22 +496,7 @@ export function CheckoutPage() {
           <span>Subtotal</span>
           <Money value={quote.subtotal} />
         </p>
-        {quote.discount ? (
-          <p className="flex animate-enter justify-between">
-            <span>Discount {quote.discount.code}</span>
-            <span>
-              −<Money value={quote.discount.amount} />
-            </span>
-          </p>
-        ) : null}
-        {quote.loyalty?.points ? (
-          <p className="flex animate-enter justify-between">
-            <span>Points ({quote.loyalty.points})</span>
-            <span>
-              −<Money value={quote.loyalty.amount} />
-            </span>
-          </p>
-        ) : null}
+        <OfferLines offers={quote.discounts} className="animate-enter" />
         {quote.delivery ? (
           <p className="flex justify-between">
             <span>Delivery</span>

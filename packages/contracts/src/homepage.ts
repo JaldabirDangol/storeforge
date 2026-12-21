@@ -45,6 +45,8 @@ export const HomeSection = z
       linkLabel: line(40),
       href: HomeLink.nullable(),
     }),
+    /** Running flash sales with their countdown; not shown when there is none. */
+    z.object({ ...base, type: z.literal('sale'), title: line(80) }),
     z.object({
       ...base,
       type: z.literal('text'),
@@ -77,6 +79,7 @@ export type HomepageUpdate = z.infer<typeof HomepageUpdate>;
 
 export const DEFAULT_HOME_SECTIONS: HomeSection[] = [
   { id: 'hero', hidden: false, type: 'hero', title: null, text: null },
+  { id: 'flash-sale', hidden: false, type: 'sale', title: null },
   { id: 'categories', hidden: false, type: 'categories', title: null },
   { id: 'latest', hidden: false, type: 'latest', title: null },
   { id: 'spotlight', hidden: false, type: 'products', title: null, category: null },

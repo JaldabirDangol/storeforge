@@ -31,9 +31,12 @@ const DAY = 86_400_000;
 /** Points given back after a cancellation or refund last at least this long again. */
 const RESTORE_GRACE_DAYS = 30;
 
-/** What was paid for the goods, delivery not included. */
-export const goodsPaid = (o: Pick<OrderRow, 'subtotal' | 'discountAmount' | 'pointsAmount'>) =>
-  o.subtotal - o.discountAmount - o.pointsAmount;
+/**
+ * What was paid for the goods, delivery not included. `discountAmount` holds everything taken off
+ * them: offers, the code and points.
+ */
+export const goodsPaid = (o: Pick<OrderRow, 'subtotal' | 'discountAmount'>) =>
+  o.subtotal - o.discountAmount;
 
 /** How much of the order's goods the shopper was given their money (or points) back for. */
 async function givenBack(tx: TenantTx, row: OrderRow): Promise<Fraction> {

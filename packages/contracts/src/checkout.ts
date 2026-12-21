@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { CartLine } from './cart.js';
 import { Price } from './catalog.js';
+import { AppliedOffer } from './promotions.js';
 import { ReferralBlock, ReferralCode } from './loyalty.js';
 
 /**
@@ -52,6 +53,9 @@ export const CheckoutQuoteRequest = z
     /** Loyalty points to spend; signed-in shoppers only. */
     redeemPoints: z.number().int().min(1).max(1_000_000_000).optional(),
     referralCode: ReferralCode.optional(),
+    /** A guest's contact details, so limits and first-order codes can be checked before ordering. */
+    email: z.string().trim().toLowerCase().max(254).optional(),
+    phone: z.string().trim().max(20).optional(),
   })
   .meta({ id: 'CheckoutQuoteRequest' });
 export type CheckoutQuoteRequest = z.infer<typeof CheckoutQuoteRequest>;
@@ -73,7 +77,10 @@ export const CheckoutQuote = z
     discount: z.object({ code: z.string(), amount: Price }).nullable(),
     /** Why the code sent was refused, e.g. `unknown_code` or `expired`. */
     discountError: z.string().nullable(),
-    /** Subtotal less discount, plus delivery when chosen. */
+    /** Every offer and code taken off. `free_shipping` entries are delivery waived. */
+    discounts: z.array(AppliedOffer),
+    freeShipping: z.boolean(),
+    /** Subtotal less the discounts, plus delivery when chosen and not free. */
     total: Price,
     paymentMethods: z.array(PaymentMethod),
     bankTransferInstructions: z.string().nullable(),
@@ -181,10 +188,11 @@ export const StoreOrder = z
       }),
     ),
     subtotal: Price,
+    /** The code's part of the discount. */
     discount: z.object({ code: z.string(), amount: Price }).nullable(),
+    /** Every offer and code used; `free_shipping` entries are delivery waived. */
+    discounts: z.array(AppliedOffer),
     delivery: z.object({ zoneName: z.string(), rateName: z.string(), price: Price }),
-    /** Loyalty points spent on the order. */
-    points: z.object({ used: z.number().int(), amount: Price }).nullable().optional(),
     total: Price,
     /** Null until the parcel is handed to the courier. */
     fulfillment: OrderFulfillment.nullable(),

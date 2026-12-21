@@ -75,7 +75,7 @@ export class ShopperReturnsService {
         .where(eq(orderLine.orderId, orderId))
         .orderBy(asc(orderLine.position));
       const used = await usedQuantities(tx, orderId);
-      const paid = paidPerLine(lines, row.discountAmount + row.pointsAmount);
+      const paid = paidPerLine(lines, row.discountAmount);
       let itemsAmount = 0;
       for (const item of input.items) {
         const line = lines.find((l) => l.id === item.orderLineId);

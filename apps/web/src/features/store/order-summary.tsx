@@ -1,3 +1,4 @@
+import { OfferLines } from './offers';
 import type { StoreOrder } from '@storeforge/contracts';
 import { Money } from '@storeforge/ui';
 import { PROVIDER_NAMES, isOnline } from './pay';
@@ -38,22 +39,7 @@ export function OrderSummary({ order }: { order: StoreOrder }) {
           <span>Subtotal</span>
           <Money value={order.subtotal} />
         </p>
-        {order.discount ? (
-          <p className="flex justify-between">
-            <span>Discount {order.discount.code}</span>
-            <span>
-              −<Money value={order.discount.amount} />
-            </span>
-          </p>
-        ) : null}
-        {order.points ? (
-          <p className="flex justify-between">
-            <span>Points ({order.points.used})</span>
-            <span>
-              −<Money value={order.points.amount} />
-            </span>
-          </p>
-        ) : null}
+        <OfferLines offers={order.discounts} />
         <p className="flex justify-between">
           <span>Delivery ({order.delivery.rateName})</span>
           <Money value={order.delivery.price} />

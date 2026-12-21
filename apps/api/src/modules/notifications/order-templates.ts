@@ -123,11 +123,17 @@ function summary(order: OrderMail, money: (amount: number) => string): string[] 
     return `- ${oneLine(l.title)}${variant} x ${l.quantity}: ${money(l.lineTotal)}`;
   });
   out.push('', `Subtotal: ${money(order.subtotal)}`);
-  if (order.discountAmount > 0) {
+  const offers = order.offers ?? [];
+  if (offers.length === 0 && order.discountAmount > 0) {
     const code = order.discountCode ? ` (${oneLine(order.discountCode)})` : '';
     out.push(`Discount${code}: -${money(order.discountAmount)}`);
   }
-  if (order.pointsAmount) out.push(`Points: -${money(order.pointsAmount)}`);
+  for (const offer of offers) {
+    if (offer.kind === 'free_shipping') out.push(`Free delivery: ${oneLine(offer.name)}`);
+    else if (offer.kind === 'code') {
+      out.push(`Discount (${oneLine(offer.name)}): -${money(offer.amount)}`);
+    } else out.push(`${oneLine(offer.name)}: -${money(offer.amount)}`);
+  }
   out.push(
     `Delivery (${oneLine(order.deliveryRateName)}): ${money(order.deliveryAmount)}`,
     `Total: ${money(order.total)}`,

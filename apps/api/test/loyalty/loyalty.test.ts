@@ -178,14 +178,14 @@ async function withPoints(s: Store, quantity = 1): Promise<Shopper> {
 
 const orderRow = async (id: string) =>
   (
-    await env.sql<{ total: string; points_redeemed: string; points_amount: string }>(
-      'select total, points_redeemed, points_amount from app."order" where id = $1',
+    await env.sql<{ total: string; discount_amount: string }>(
+      'select total, discount_amount from app."order" where id = $1',
       [id],
     )
   )[0]!;
 
 /** Returns `quantity` units of the order and refunds what they were paid. */
-async function returnUnits(s: Store, who: Shopper, orderId: string, quantity: number) {
+async function returnUnits(s: Store, who: Shopper, orderId: string, quantity: number, line = 0) {
   const view = must(
     await store('GET', `/me/orders/${orderId}/returns`, s, { cookie: who.session }),
     200,
@@ -193,7 +193,7 @@ async function returnUnits(s: Store, who: Shopper, orderId: string, quantity: nu
   must(
     await store('POST', `/me/orders/${orderId}/returns`, s, {
       cookie: who.session,
-      body: { reason: 'damaged', items: [{ orderLineId: view.items[0].orderLineId, quantity }] },
+      body: { reason: 'damaged', items: [{ orderLineId: view.items[line].orderLineId, quantity }] },
     }),
     201,
   );
@@ -316,8 +316,7 @@ describe('spending', () => {
     ).body;
     expect(await orderRow(placed.orderId)).toEqual({
       total: String(PRICE - 4000 + DELIVERY),
-      points_redeemed: '40',
-      points_amount: '4000',
+      discount_amount: '4000',
     });
     const after = await mine(A, who);
     // 1210.00 of goods paid in money earns 12 on delivery.
@@ -326,7 +325,7 @@ describe('spending', () => {
       await store('GET', `/me/orders/${placed.orderId}`, A, { cookie: who.session }),
       200,
     ).body;
-    expect(seen.points).toEqual({ used: 40, amount: npr(4000) });
+    expect(seen.discounts).toEqual([{ kind: 'loyalty', name: '40 points', amount: npr(4000) }]);
   });
 
   it('cannot spend the same points twice at once', async () => {
@@ -375,6 +374,88 @@ describe('spending', () => {
     expect((await mine(A, who)).balance).toBe(-25);
     const cookie = await fillCart(A, who);
     must(await order(A, cookie, who, { redeemPoints: 1 }), 422);
+  });
+});
+
+describe('with an offer and a discount code', () => {
+  it('takes points after both, and a partial return gives back that line’s share', async () => {
+    const owner = A.team.owner;
+    const p = must(await api(env, owner, 'POST', '/products', simpleProduct()), 201).body;
+    must(await api(env, owner, 'POST', `/products/${p.id}/publish`), 200);
+    const variant = p.variants[0].id as string;
+    must(
+      await api(env, owner, 'POST', `/inventory/variants/${variant}/adjustments`, {
+        delta: 5,
+        reason: 'received',
+      }),
+      201,
+    );
+    const offer = {
+      name: 'Fifth off',
+      kind: 'product_discount',
+      active: true,
+      startsAt: null,
+      endsAt: null,
+      perCustomerLimit: null,
+      target: { type: 'products', productIds: [p.id] },
+      value: { type: 'percent', percentOff: 20 },
+    };
+    const made = must(await api(env, owner, 'POST', '/promotions', offer), 201).body;
+    must(
+      await api(env, owner, 'POST', '/discounts', { code: 'TEN', type: 'percent', percentOff: 10 }),
+      201,
+    );
+
+    const who = await withPoints(A, 4);
+    const cookie = await fillCart(A, who);
+    must(
+      await store('POST', '/cart/items', A, { cookie, body: { variantId: variant, quantity: 1 } }),
+      201,
+    );
+    const request = { discountCode: 'TEN', redeemPoints: 40 };
+    const quote = must(
+      await store('POST', '/checkout/quote', A, { cookie, body: request }),
+      200,
+    ).body;
+    // 250000, less 25000 off the second item, less 10% of the rest, less 40 points.
+    const goods = 250_000 - 25_000 - 22_500 - 4000;
+    expect(quote.discounts.map((d: { kind: string }) => d.kind)).toEqual([
+      'product_discount',
+      'code',
+      'loyalty',
+    ]);
+    expect(quote.loyalty).toMatchObject({ points: 40, earnPoints: 19 });
+    const id = must(await order(A, cookie, who, { ...request, rateId: A.rate }), 201).body
+      .orderId as string;
+    expect(await orderRow(id)).toEqual({
+      total: String(goods + DELIVERY),
+      discount_amount: String(250_000 - goods),
+    });
+    const lines = await env.sql<{ paid: number }>(
+      `select (line_total - discount_amount)::int as paid from app.order_line
+        where order_id = $1 order by position`,
+      [id],
+    );
+    expect(lines[0]!.paid + lines[1]!.paid).toBe(goods);
+
+    await deliver(A, id, { age: 1 });
+    await env.sql('update app.loyalty_order set hold_days = 0 where order_id = $1', [id]);
+    expect((await mine(A, who)).balance).toBe(10 + 19);
+    await (
+      await returnUnits(A, who, id, 1, 1)
+    )();
+    // The offer's line was paid less than half, and only its share moves.
+    const back = lines[1]!.paid;
+    const [refunded] = await env.sql<{ amount: number }>(
+      'select amount::int as amount from app.refund where order_id = $1',
+      [id],
+    );
+    expect(refunded!.amount).toBe(back);
+    const restored = Math.floor((40 * back) / goods);
+    const kept = Math.floor((19 * (goods - back)) / goods);
+    expect((await mine(A, who)).balance).toBe(10 + kept + restored);
+
+    must(await api(env, owner, 'PUT', `/promotions/${made.id}`, { ...offer, active: false }), 200);
   });
 });
 

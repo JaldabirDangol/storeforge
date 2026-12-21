@@ -1,7 +1,6 @@
 /**
- * Loyalty at checkout, as its own step after prices and discounts: how many points the order may
- * use, spending them, what it will earn, and a friend's referral code. The goods total it is
- * given is what is left after discounts; delivery is never part of it.
+ * Loyalty at checkout: points as a discount source of the price evaluation, what an order will
+ * earn, and a friend's referral code. Delivery is never part of any of it.
  */
 import type { CheckoutQuote, ReferralBlock } from '@storeforge/contracts';
 import {
@@ -15,61 +14,78 @@ import {
   returnPolicy,
   type TenantTx,
 } from '@storeforge/db';
+import type { DiscountSource } from '../promotions/index.js';
 import { and, count, eq, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 import { balanceOf, debit, lockAccount } from './ledger.js';
-import { settle } from './orders.js';
+import { settle, syncOrder } from './orders.js';
 import * as problems from './problems.js';
 import { programOf, referralsOn } from './program.js';
 import { canRedeem, earnedPoints, maxRedeemable } from './rules.js';
 
-export interface Redemption {
-  points: number;
-  /** Minor units taken off the goods. */
-  amount: number;
-}
+/** The `kind` of the points entry among an order's discounts. */
+export const POINTS_SOURCE = 'loyalty';
 
-const NONE: Redemption = { points: 0, amount: 0 };
+/** The checkout or quote request's own field. */
+const requestedPoints = (request: object) => (request as { redeemPoints?: number }).redeemPoints;
 
 /**
- * What the requested points take off. Reads only; {@link recordLoyalty} decides under the lock.
- * Throws 422 when they cannot be used.
+ * Points as one of the price evaluation's discount sources: taken off after offers and the code,
+ * never off delivery. The amount becomes part of the order's discount, shared over its lines.
  */
-export async function planRedemption(
-  tx: TenantTx,
-  customerId: string | null,
+export const pointsSource: DiscountSource = {
+  key: POINTS_SOURCE,
+  async quote(tx, { customerId, request, amount }) {
+    const points = requestedPoints(request);
+    if (points === undefined || !customerId) return null;
+    const program = await programOf(tx);
+    if (!program.enabled) return null;
+    if (!canRedeem(points, await balanceOf(tx, customerId), amount, program)) return null;
+    return { name: `${points} points`, amount: points * program.pointValue };
+  },
+  async redeem(tx, { tenantId, customerId, request, orderId }) {
+    const points = requestedPoints(request)!;
+    await lockAccount(tx, tenantId, customerId!);
+    await settle(tx, tenantId, customerId!);
+    // Another order may have spent them since the price was worked out.
+    if ((await balanceOf(tx, customerId!)) < points) throw problems.notRedeemable();
+    await debit(tx, { tenantId, customerId: customerId!, type: 'redeem', points, orderId });
+  },
+  release: (tx, orderId) => syncOrder(tx, orderId),
+};
+
+/** Throws 422 when points were asked for and the price does not take them off. */
+export function redeemedPointsMissing(
   requested: number | undefined,
-  goods: number,
-): Promise<Redemption> {
-  if (requested === undefined) return NONE;
-  const program = await programOf(tx);
-  if (!program.enabled || !customerId) throw problems.notRedeemable();
-  if (!canRedeem(requested, await balanceOf(tx, customerId), goods, program)) {
+  price: { applied: readonly { kind: string }[] },
+): void {
+  if (requested !== undefined && !price.applied.some((a) => a.kind === POINTS_SOURCE)) {
     throw problems.notRedeemable();
   }
-  return { points: requested, amount: requested * program.pointValue };
 }
 
 export interface LoyaltyQuote {
   loyalty: CheckoutQuote['loyalty'];
   referral: CheckoutQuote['referral'];
-  redemption: Redemption;
 }
 
-/** The quote's part. Brings the shopper's points up to date first. */
+/** The quote's part, after the price evaluation. The shopper's points must be settled already. */
 export async function quoteLoyalty(
   tx: TenantTx,
   input: {
-    tenantId: string;
     shopper: { customerId: string; email: string | null } | null;
-    goods: number;
+    price: {
+      subtotal: number;
+      discount: number;
+      applied: readonly { kind: string; amount: number }[];
+    };
     subtotal: number;
     currency: string;
     redeemPoints?: number | undefined;
     referralCode?: string | undefined;
   },
 ): Promise<LoyaltyQuote> {
-  const { tenantId, shopper, goods, redeemPoints, referralCode: code } = input;
+  const { shopper, price, referralCode: code } = input;
   const program = await programOf(tx);
   let found: LoyaltyQuote['referral'] = null;
   if (code) {
@@ -80,24 +96,18 @@ export async function quoteLoyalty(
         : (await checkReferral(tx, { ...shopper, code, subtotal: input.subtotal })).refused;
     found = { code, refused };
   }
-  if (!program.enabled || !shopper) {
-    return { loyalty: null, referral: found, redemption: NONE };
-  }
-  await settle(tx, tenantId, shopper.customerId);
+  if (!program.enabled || !shopper) return { loyalty: null, referral: found };
   const balance = await balanceOf(tx, shopper.customerId);
-  const redemption =
-    redeemPoints !== undefined && canRedeem(redeemPoints, balance, goods, program)
-      ? { points: redeemPoints, amount: redeemPoints * program.pointValue }
-      : NONE;
+  const taken = price.applied.find((a) => a.kind === POINTS_SOURCE)?.amount ?? 0;
+  const goods = price.subtotal - price.discount;
   return {
     referral: found,
-    redemption,
     loyalty: {
       balance,
-      maxPoints: maxRedeemable(balance, goods, program),
-      points: redemption.points,
-      amount: { amount: redemption.amount, currency: input.currency },
-      earnPoints: earnedPoints(goods - redemption.amount, program.spendPerPoint),
+      maxPoints: maxRedeemable(balance, goods + taken, program),
+      points: taken > 0 ? input.redeemPoints! : 0,
+      amount: { amount: taken, currency: input.currency },
+      earnPoints: earnedPoints(goods, program.spendPerPoint),
     },
   };
 }
@@ -108,36 +118,23 @@ export interface PlacedOrder {
   /** Null for a guest, who earns nothing. */
   customerId: string | null;
   subtotal: number;
-  /** Goods after discounts and points. */
+  /** Goods after every discount, points included. */
   goods: number;
-  redemption: Redemption;
   referralCode?: string | undefined;
   contact: Contact;
 }
 
 /**
- * Spends the points, notes what the order will earn and takes the referral, inside the checkout
- * transaction, after the order row is written. A code that does not qualify is ignored: the
- * order is never refused over it, and the shopper is not told which check failed.
+ * Notes what the order will earn and takes the referral, inside the checkout transaction, after
+ * the order row is written. A code that does not qualify is ignored: the order is never refused
+ * over it, and the shopper is not told which check failed.
  */
 export async function recordLoyalty(tx: TenantTx, placed: PlacedOrder): Promise<void> {
-  const { tenantId, orderId, customerId, redemption } = placed;
+  const { tenantId, orderId, customerId } = placed;
   if (!customerId) return;
   const program = await programOf(tx);
   if (!program.enabled) return;
   await lockAccount(tx, tenantId, customerId);
-  if (redemption.points > 0) {
-    await settle(tx, tenantId, customerId);
-    // Another order may have spent them since the plan was made.
-    if ((await balanceOf(tx, customerId)) < redemption.points) throw problems.notRedeemable();
-    await debit(tx, {
-      tenantId,
-      customerId,
-      type: 'redeem',
-      points: redemption.points,
-      orderId,
-    });
-  }
 
   const [policy] = await tx.select().from(returnPolicy);
   const terms = {

@@ -27,6 +27,8 @@ const quote: CheckoutQuote = {
   delivery: npr(10000),
   discount: null,
   discountError: null,
+  discounts: [],
+  freeShipping: false,
   total: npr(110000),
   paymentMethods: ['cod'],
   bankTransferInstructions: null,

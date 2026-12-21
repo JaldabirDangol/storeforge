@@ -25,12 +25,16 @@ const line: CartLine = {
   lineTotal: npr(100000),
   status: 'ok',
   availableQuantity: null,
+  discount: null,
 };
 
 const cart = (lines: CartLine[]): Cart => ({
   lines,
   itemCount: lines.reduce((n, l) => n + l.quantity, 0),
   subtotal: npr(lines.reduce((n, l) => n + (l.lineTotal?.amount ?? 0), 0)),
+  discounts: [],
+  freeShipping: false,
+  total: npr(lines.reduce((n, l) => n + (l.lineTotal?.amount ?? 0), 0)),
   readyForCheckout: lines.length > 0 && lines.every((l) => l.status === 'ok'),
   expiresAt: null,
 });

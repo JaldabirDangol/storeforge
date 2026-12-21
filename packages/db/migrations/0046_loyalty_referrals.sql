@@ -79,9 +79,6 @@ CREATE TABLE "app"."referral" (
 );
 --> statement-breakpoint
 ALTER TABLE "app"."referral" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
-ALTER TABLE "app"."order" DROP CONSTRAINT "order_amounts_check";--> statement-breakpoint
-ALTER TABLE "app"."order" ADD COLUMN "points_redeemed" bigint DEFAULT 0 NOT NULL;--> statement-breakpoint
-ALTER TABLE "app"."order" ADD COLUMN "points_amount" bigint DEFAULT 0 NOT NULL;--> statement-breakpoint
 ALTER TABLE "app"."loyalty_account" ADD CONSTRAINT "loyalty_account_tenant_id_organization_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "app"."organization"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "app"."loyalty_account" ADD CONSTRAINT "loyalty_account_customer_fk" FOREIGN KEY ("tenant_id","customer_id") REFERENCES "app"."customer"("tenant_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "app"."loyalty_entry" ADD CONSTRAINT "loyalty_entry_tenant_id_organization_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "app"."organization"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -102,7 +99,6 @@ CREATE INDEX "referral_referrer_idx" ON "app"."referral" USING btree ("tenant_id
 CREATE UNIQUE INDEX "referral_friend_key" ON "app"."referral" USING btree ("tenant_id","friend_id") WHERE "app"."referral"."voided_at" IS NULL;--> statement-breakpoint
 CREATE UNIQUE INDEX "referral_phone_key" ON "app"."referral" USING btree ("tenant_id","phone_key") WHERE "app"."referral"."voided_at" IS NULL;--> statement-breakpoint
 CREATE UNIQUE INDEX "referral_address_key" ON "app"."referral" USING btree ("tenant_id","address_key") WHERE "app"."referral"."voided_at" IS NULL;--> statement-breakpoint
-ALTER TABLE "app"."order" ADD CONSTRAINT "order_amounts_check" CHECK ("app"."order"."subtotal" BETWEEN 0 AND 9007199254740991 AND "app"."order"."discount_amount" BETWEEN 0 AND "app"."order"."subtotal" AND "app"."order"."delivery_amount" BETWEEN 0 AND 9007199254740991 AND "app"."order"."total" BETWEEN 0 AND 9007199254740991 AND "app"."order"."total" = "app"."order"."subtotal" - "app"."order"."discount_amount" - "app"."order"."points_amount" + "app"."order"."delivery_amount" AND "app"."order"."points_redeemed" >= 0 AND "app"."order"."points_amount" BETWEEN 0 AND "app"."order"."subtotal" - "app"."order"."discount_amount");--> statement-breakpoint
 CREATE POLICY "tenant_isolation" ON "app"."loyalty_account" AS PERMISSIVE FOR ALL TO "app_user", "app_worker" USING (tenant_id = app.current_tenant_id()) WITH CHECK (tenant_id = app.current_tenant_id());--> statement-breakpoint
 CREATE POLICY "tenant_isolation" ON "app"."loyalty_entry" AS PERMISSIVE FOR ALL TO "app_user", "app_worker" USING (tenant_id = app.current_tenant_id()) WITH CHECK (tenant_id = app.current_tenant_id());--> statement-breakpoint
 CREATE POLICY "tenant_isolation" ON "app"."loyalty_order" AS PERMISSIVE FOR ALL TO "app_user", "app_worker" USING (tenant_id = app.current_tenant_id()) WITH CHECK (tenant_id = app.current_tenant_id());--> statement-breakpoint

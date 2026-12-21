@@ -62,6 +62,8 @@ describe('migrations', () => {
       { relname: 'product_review', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'product_signal', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'product_variant', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'promotion', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'promotion_redemption', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'rate_limit', owner: 'app_owner', enabled: false, forced: false },
       { relname: 'referral', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'refund', owner: 'app_owner', enabled: true, forced: true },

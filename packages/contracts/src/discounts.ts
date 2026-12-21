@@ -4,14 +4,16 @@ import { PageQuery, pageOf } from './pagination.js';
 
 /**
  * Discount code contracts (roadmap task 29): one code takes a whole percentage or a fixed amount
- * off the order's item subtotal (never the delivery charge), with an optional minimum order, usage
- * limit and validity window. Money is `{ amount, currency }` in minor units.
+ * off the order's items, or waives the delivery charge, with an optional minimum order, usage
+ * limits and validity window. Money is `{ amount, currency }` in minor units.
  */
 
 export const DISCOUNT_CODE_PATTERN = /^[A-Z0-9][A-Z0-9_-]{2,31}$/;
 export const MAX_USAGE_LIMIT = 1_000_000_000;
 
-export const DiscountType = z.enum(['percent', 'fixed']).meta({ id: 'DiscountType' });
+export const DiscountType = z
+  .enum(['percent', 'fixed', 'free_shipping'])
+  .meta({ id: 'DiscountType' });
 export type DiscountType = z.infer<typeof DiscountType>;
 
 /** What a staff member or a shopper types; matching ignores case and outer spaces. */
@@ -43,6 +45,10 @@ export const Discount = z
     endsAt: z.iso.datetime().nullable(),
     usageLimit: z.number().int().nullable(),
     usedCount: z.number().int().min(0),
+    /** Most orders one customer (account, email or phone) may use it on. */
+    perCustomerLimit: z.number().int().nullable(),
+    /** Only for a customer with no earlier order. */
+    firstOrderOnly: z.boolean(),
     active: z.boolean(),
     status: DiscountStatus,
     createdAt: z.iso.datetime(),
@@ -66,9 +72,14 @@ const fields = {
   endsAt: z.iso.datetime().nullable(),
   usageLimit: z.number().int().min(1).max(MAX_USAGE_LIMIT).nullable(),
   active: z.boolean(),
+  perCustomerLimit: z.number().int().min(1).max(1000).nullable(),
+  firstOrderOnly: z.boolean(),
 };
 
-/** A `percent` code needs `percentOff` only; a `fixed` code needs `amountOff` only. */
+/**
+ * A `percent` code needs `percentOff` only; a `fixed` code needs `amountOff` only; a
+ * `free_shipping` code takes neither and waives the delivery charge.
+ */
 export const DiscountCreate = z
   .object({
     code: fields.code,
@@ -80,6 +91,8 @@ export const DiscountCreate = z
     endsAt: fields.endsAt.optional(),
     usageLimit: fields.usageLimit.optional(),
     active: fields.active.optional(),
+    perCustomerLimit: fields.perCustomerLimit.optional(),
+    firstOrderOnly: fields.firstOrderOnly.optional(),
   })
   .meta({ id: 'DiscountCreate' });
 export type DiscountCreate = z.infer<typeof DiscountCreate>;
@@ -99,6 +112,8 @@ export const DiscountUpdate = z
     endsAt: fields.endsAt.optional(),
     usageLimit: fields.usageLimit.optional(),
     active: fields.active.optional(),
+    perCustomerLimit: fields.perCustomerLimit.optional(),
+    firstOrderOnly: fields.firstOrderOnly.optional(),
   })
   .refine((v) => Object.keys(v).length > 0, { message: 'Send at least one field to change' })
   .meta({ id: 'DiscountUpdate' });

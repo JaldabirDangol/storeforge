@@ -28,17 +28,19 @@ const NAMES: Record<Type, string> = {
   latest: 'New arrivals',
   products: 'Products from a category',
   collection: 'Collection',
+  sale: 'Flash sales',
   banner: 'Banner',
   text: 'Text',
 };
 /** A second one of these would only repeat the first. */
-const ONCE: Type[] = ['hero', 'categories', 'latest'];
+const ONCE: Type[] = ['hero', 'sale', 'categories', 'latest'];
 
 function blank(type: Type, id: string): Section {
   const base = { id, hidden: false };
   switch (type) {
     case 'hero':
       return { ...base, type, title: null, text: null };
+    case 'sale':
     case 'categories':
     case 'latest':
       return { ...base, type, title: null };

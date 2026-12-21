@@ -875,6 +875,43 @@ export interface paths {
     patch: operations['Discounts_update'];
     trace?: never;
   };
+  '/api/v1/admin/promotions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Automatic offers, newest first (cursor pagination) */
+    get: operations['Promotions_list'];
+    put?: never;
+    /** Create an offer */
+    post: operations['Promotions_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/promotions/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One offer */
+    get: operations['Promotions_get'];
+    /** Replace an offer's settings */
+    put: operations['Promotions_update'];
+    post?: never;
+    /** Delete an unused offer (409 once an order used it) */
+    delete: operations['Promotions_remove'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/orders': {
     parameters: {
       query?: never;
@@ -2728,6 +2765,9 @@ export interface components {
       lines: components['schemas']['CartLine'][];
       itemCount: number;
       subtotal: components['schemas']['Price'];
+      discounts: components['schemas']['AppliedOffer'][];
+      freeShipping: boolean;
+      total: components['schemas']['Price'];
       readyForCheckout: boolean;
       expiresAt: string | null;
     };
@@ -2748,9 +2788,15 @@ export interface components {
       unitPrice: components['schemas']['Price'] | null;
       compareAtPrice: components['schemas']['Price'] | null;
       lineTotal: components['schemas']['Price'] | null;
+      discount: components['schemas']['Price'] | null;
       /** @enum {string} */
       status: 'ok' | 'insufficient_stock' | 'out_of_stock' | 'unavailable';
       availableQuantity: number | null;
+    };
+    AppliedOffer: {
+      kind: string;
+      name: string;
+      amount: components['schemas']['Price'];
     };
     CartItemAdd: {
       /** Format: uuid */
@@ -2771,6 +2817,8 @@ export interface components {
       discountCode?: string;
       redeemPoints?: number;
       referralCode?: string;
+      email?: string;
+      phone?: string;
     };
     CheckoutQuote: {
       lines: components['schemas']['CartLine'][];
@@ -2783,6 +2831,8 @@ export interface components {
         amount: components['schemas']['Price'];
       } | null;
       discountError: string | null;
+      discounts: components['schemas']['AppliedOffer'][];
+      freeShipping: boolean;
       total: components['schemas']['Price'];
       paymentMethods: ('cod' | 'bank_transfer' | 'khalti' | 'esewa')[];
       bankTransferInstructions: string | null;
@@ -2870,15 +2920,12 @@ export interface components {
         code: string;
         amount: components['schemas']['Price'];
       } | null;
+      discounts: components['schemas']['AppliedOffer'][];
       delivery: {
         zoneName: string;
         rateName: string;
         price: components['schemas']['Price'];
       };
-      points?: {
-        used: number;
-        amount: components['schemas']['Price'];
-      } | null;
       total: components['schemas']['Price'];
       fulfillment: components['schemas']['OrderFulfillment'] | null;
       payment: {
@@ -3327,6 +3374,8 @@ export interface components {
       endsAt: string | null;
       usageLimit: number | null;
       usedCount: number;
+      perCustomerLimit: number | null;
+      firstOrderOnly: boolean;
       active: boolean;
       status: components['schemas']['DiscountStatus'];
       /** Format: date-time */
@@ -3335,7 +3384,7 @@ export interface components {
       updatedAt: string;
     };
     /** @enum {string} */
-    DiscountType: 'percent' | 'fixed';
+    DiscountType: 'percent' | 'fixed' | 'free_shipping';
     /** @enum {string} */
     DiscountStatus: 'active' | 'scheduled' | 'expired' | 'used_up' | 'disabled';
     DiscountCreate: {
@@ -3348,6 +3397,8 @@ export interface components {
       endsAt?: string | null;
       usageLimit?: number | null;
       active?: boolean;
+      perCustomerLimit?: number | null;
+      firstOrderOnly?: boolean;
     };
     DiscountCode: string;
     DiscountUpdate: {
@@ -3360,7 +3411,145 @@ export interface components {
       endsAt?: string | null;
       usageLimit?: number | null;
       active?: boolean;
+      perCustomerLimit?: number | null;
+      firstOrderOnly?: boolean;
     };
+    PromotionPage: {
+      data: components['schemas']['Promotion'][];
+      page: components['schemas']['PageInfo'];
+    };
+    Promotion: {
+      /** Format: uuid */
+      id: string;
+      status: components['schemas']['PromotionStatus'];
+      unitsSold: number;
+      settings: components['schemas']['PromotionInput'];
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    /** @enum {string} */
+    PromotionStatus: 'active' | 'scheduled' | 'expired' | 'sold_out' | 'disabled';
+    PromotionInput:
+      | {
+          name: string;
+          active: boolean;
+          startsAt: string | null;
+          /** Format: date-time */
+          endsAt: string;
+          perCustomerLimit: number | null;
+          /** @enum {string} */
+          kind: 'flash_sale';
+          target: components['schemas']['PromotionTarget'];
+          value: components['schemas']['PromotionValue'];
+          stockLimit: number | null;
+        }
+      | {
+          name: string;
+          active: boolean;
+          startsAt: string | null;
+          endsAt: string | null;
+          perCustomerLimit: number | null;
+          /** @enum {string} */
+          kind: 'product_discount';
+          target: components['schemas']['PromotionTarget'];
+          value: components['schemas']['PromotionValue'];
+        }
+      | {
+          name: string;
+          active: boolean;
+          startsAt: string | null;
+          endsAt: string | null;
+          perCustomerLimit: number | null;
+          /** @enum {string} */
+          kind: 'order_discount';
+          minimumSubtotal: components['schemas']['Price'] | null;
+          value: components['schemas']['PromotionValue'];
+        }
+      | {
+          name: string;
+          active: boolean;
+          startsAt: string | null;
+          endsAt: string | null;
+          perCustomerLimit: number | null;
+          /** @enum {string} */
+          kind: 'quantity_tier';
+          target: components['schemas']['PromotionTarget'];
+          tiers: {
+            minQuantity: number;
+            percentOff: number;
+          }[];
+        }
+      | {
+          name: string;
+          active: boolean;
+          startsAt: string | null;
+          endsAt: string | null;
+          perCustomerLimit: number | null;
+          /** @enum {string} */
+          kind: 'buy_x_get_y';
+          target: components['schemas']['PromotionTarget'];
+          buyQuantity: number;
+          getQuantity: number;
+          percentOff: number;
+        }
+      | {
+          name: string;
+          active: boolean;
+          startsAt: string | null;
+          endsAt: string | null;
+          perCustomerLimit: number | null;
+          /** @enum {string} */
+          kind: 'bundle';
+          items: {
+            /** Format: uuid */
+            productId: string;
+            quantity: number;
+          }[];
+          price: components['schemas']['Price'];
+        }
+      | {
+          name: string;
+          active: boolean;
+          startsAt: string | null;
+          endsAt: string | null;
+          perCustomerLimit: number | null;
+          /** @enum {string} */
+          kind: 'free_shipping';
+          minimumSubtotal: components['schemas']['Price'] | null;
+        };
+    PromotionTarget:
+      | {
+          /** @enum {string} */
+          type: 'all';
+        }
+      | {
+          /** @enum {string} */
+          type: 'products';
+          productIds: string[];
+        }
+      | {
+          /** @enum {string} */
+          type: 'categories';
+          categoryIds: string[];
+        }
+      | {
+          /** @enum {string} */
+          type: 'brands';
+          brands: string[];
+        };
+    PromotionValue:
+      | {
+          /** @enum {string} */
+          type: 'percent';
+          percentOff: number;
+        }
+      | {
+          /** @enum {string} */
+          type: 'fixed';
+          amountOff: components['schemas']['Price'];
+        };
     AdminOrderPage: {
       data: components['schemas']['AdminOrderSummary'][];
       page: components['schemas']['PageInfo'];
@@ -3412,15 +3601,12 @@ export interface components {
         code: string;
         amount: components['schemas']['Price'];
       } | null;
+      discounts: components['schemas']['AppliedOffer'][];
       delivery: {
         zoneName: string;
         rateName: string;
         price: components['schemas']['Price'];
       };
-      points?: {
-        used: number;
-        amount: components['schemas']['Price'];
-      } | null;
       total: components['schemas']['Price'];
       payment: {
         /** @enum {string} */
@@ -3500,15 +3686,12 @@ export interface components {
         code: string;
         amount: components['schemas']['Price'];
       } | null;
+      discounts: components['schemas']['AppliedOffer'][];
       delivery: {
         zoneName: string;
         rateName: string;
         price: components['schemas']['Price'];
       };
-      points?: {
-        used: number;
-        amount: components['schemas']['Price'];
-      } | null;
       total: components['schemas']['Price'];
       payment: {
         /** @enum {string} */
@@ -4198,6 +4381,13 @@ export interface components {
           id: string;
           hidden: boolean;
           /** @enum {string} */
+          type: 'sale';
+          title: string | null;
+        }
+      | {
+          id: string;
+          hidden: boolean;
+          /** @enum {string} */
           type: 'text';
           title: string | null;
           body: string;
@@ -4352,6 +4542,7 @@ export interface components {
       compareAtPrice: components['schemas']['Price'] | null;
       inStock: boolean;
       image: components['schemas']['StoreImage'] | null;
+      sale?: components['schemas']['SaleBadge'];
       brand: string | null;
       subcategory: string | null;
       summary: string | null;
@@ -4361,6 +4552,11 @@ export interface components {
       }[];
       quickAddVariantId: string | null;
       rating: components['schemas']['ReviewSummary'] | null;
+    };
+    SaleBadge: {
+      name: string;
+      endsAt: string | null;
+      remaining: number | null;
     };
     ReviewSummary: {
       average: number;
@@ -4413,6 +4609,19 @@ export interface components {
           text: string | null;
           linkLabel: string | null;
           href: string | null;
+        }
+      | {
+          id: string;
+          /** @enum {string} */
+          type: 'sale';
+          title: string | null;
+          sales: {
+            name: string;
+            /** Format: date-time */
+            endsAt: string;
+            remaining: number | null;
+            products: components['schemas']['StoreListingCard'][];
+          }[];
         }
       | {
           id: string;
@@ -4497,6 +4706,7 @@ export interface components {
       values: string[];
       price: components['schemas']['Price'];
       compareAtPrice: components['schemas']['Price'] | null;
+      sale?: components['schemas']['SaleBadge'];
       inStock: boolean;
       left: number | null;
     };
@@ -8704,6 +8914,283 @@ export interface operations {
         };
       };
       /** @description No such discount code in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Promotions_list: {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of offers */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PromotionPage'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Promotions_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PromotionInput'];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Promotion'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Promotions_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The offer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Promotion'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such offer in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Promotions_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PromotionInput'];
+      };
+    };
+    responses: {
+      /** @description The updated offer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Promotion'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such offer in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Promotions_remove: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such offer in this store */
       404: {
         headers: {
           [name: string]: unknown;

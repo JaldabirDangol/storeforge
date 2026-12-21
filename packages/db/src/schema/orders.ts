@@ -7,6 +7,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   primaryKey,
   text,
   timestamp,
@@ -54,6 +55,14 @@ export const ORDER_EVENT_TYPES = [
 ] as const;
 export type OrderEventType = (typeof ORDER_EVENT_TYPES)[number];
 
+export interface OrderDiscountSnapshot {
+  /** A promotion kind, `code`, `free_shipping`, or another discount source's key. */
+  kind: string;
+  id: string | null;
+  name: string;
+  amount: number;
+}
+
 const MAX_AMOUNT = sql.raw(String(Number.MAX_SAFE_INTEGER));
 
 const id = () =>
@@ -96,9 +105,11 @@ export const order = tenantTable(
     subtotal: amount('subtotal'),
     discountAmount: amount('discount_amount'),
     discountCode: text('discount_code'),
-    /** Loyalty points spent on the order, and what they paid of the goods. */
-    pointsRedeemed: bigint('points_redeemed', { mode: 'number' }).notNull().default(0),
-    pointsAmount: bigint('points_amount', { mode: 'number' }).notNull().default(0),
+    /** Snapshot of every offer and code used; free delivery entries are not in `discount_amount`. */
+    appliedDiscounts: jsonb('applied_discounts')
+      .$type<OrderDiscountSnapshot[]>()
+      .notNull()
+      .default([]),
     deliveryAmount: amount('delivery_amount'),
     total: amount('total'),
     /** SHA-256 (hex) of the token that opens the confirmation page. */
@@ -126,7 +137,7 @@ export const order = tenantTable(
     check('order_currency_check', sql`${t.currency} ~ '^[A-Z]{3}$'`),
     check(
       'order_amounts_check',
-      sql`${t.subtotal} BETWEEN 0 AND ${MAX_AMOUNT} AND ${t.discountAmount} BETWEEN 0 AND ${t.subtotal} AND ${t.deliveryAmount} BETWEEN 0 AND ${MAX_AMOUNT} AND ${t.total} BETWEEN 0 AND ${MAX_AMOUNT} AND ${t.total} = ${t.subtotal} - ${t.discountAmount} - ${t.pointsAmount} + ${t.deliveryAmount} AND ${t.pointsRedeemed} >= 0 AND ${t.pointsAmount} BETWEEN 0 AND ${t.subtotal} - ${t.discountAmount}`,
+      sql`${t.subtotal} BETWEEN 0 AND ${MAX_AMOUNT} AND ${t.discountAmount} BETWEEN 0 AND ${t.subtotal} AND ${t.deliveryAmount} BETWEEN 0 AND ${MAX_AMOUNT} AND ${t.total} BETWEEN 0 AND ${MAX_AMOUNT} AND ${t.total} = ${t.subtotal} - ${t.discountAmount} + ${t.deliveryAmount}`,
     ),
     check('order_access_token_hash_check', sql`${t.accessTokenHash} ~ '^[0-9a-f]{64}$'`),
   ],
@@ -145,6 +156,11 @@ export const orderLine = tenantTable(
     unitPrice: amount('unit_price'),
     quantity: integer('quantity').notNull(),
     lineTotal: amount('line_total'),
+    /**
+     * This line's share of the order's discount, so a return refunds what was paid for it.
+     * NULL on orders placed before promotions: the share is then in proportion to the total.
+     */
+    discountAmount: bigint('discount_amount', { mode: 'number' }),
     /**
      * The variant's cost price when the order was placed, filled by a database trigger
      * (migration 0035) so every way of placing an order records it; NULL when none was set.
@@ -171,6 +187,10 @@ export const orderLine = tenantTable(
     check(
       'order_line_amounts_check',
       sql`${t.quantity} >= 1 AND ${t.unitPrice} >= 0 AND ${t.lineTotal} = ${t.unitPrice} * ${t.quantity} AND ${t.lineTotal} <= ${MAX_AMOUNT}`,
+    ),
+    check(
+      'order_line_discount_check',
+      sql`${t.discountAmount} IS NULL OR ${t.discountAmount} BETWEEN 0 AND ${t.lineTotal}`,
     ),
   ],
 );

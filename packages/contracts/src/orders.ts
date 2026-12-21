@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { Price } from './catalog.js';
+import { AppliedOffer } from './promotions.js';
 import { FulfillmentStatus, OrderFulfillment, PaymentMethod } from './checkout.js';
 import { PageQuery, pageOf } from './pagination.js';
 import { ReturnStatus } from './returns.js';
@@ -93,10 +94,11 @@ export const AdminOrder = z
       }),
     ),
     subtotal: Price,
+    /** The code's part of the discount. */
     discount: z.object({ code: z.string(), amount: Price }).nullable(),
+    /** Every offer and code used. `free_shipping` entries are delivery waived, not part of the total. */
+    discounts: z.array(AppliedOffer),
     delivery: z.object({ zoneName: z.string(), rateName: z.string(), price: Price }),
-    /** Loyalty points spent on the order. */
-    points: z.object({ used: z.number().int(), amount: Price }).nullable().optional(),
     total: Price,
     payment: z.object({
       method: PaymentMethod,
@@ -191,10 +193,11 @@ export const OrderInvoice = z
       }),
     ),
     subtotal: Price,
+    /** The code's part of the discount. */
     discount: z.object({ code: z.string(), amount: Price }).nullable(),
+    /** Every offer and code used. `free_shipping` entries are delivery waived, not part of the total. */
+    discounts: z.array(AppliedOffer),
     delivery: z.object({ zoneName: z.string(), rateName: z.string(), price: Price }),
-    /** Loyalty points spent on the order. */
-    points: z.object({ used: z.number().int(), amount: Price }).nullable().optional(),
     total: Price,
     payment: z.object({
       method: PaymentMethod,

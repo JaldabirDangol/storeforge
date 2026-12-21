@@ -1,3 +1,4 @@
+import { OfferLines } from '../store/offers';
 import {
   Banner,
   Button,
@@ -178,22 +179,7 @@ export function OrderDetail({ orderId, api: injected }: { orderId: string; api?:
           <span>Subtotal</span>
           <Money value={order.subtotal} />
         </p>
-        {order.discount ? (
-          <p className="flex justify-between">
-            <span>Discount {order.discount.code}</span>
-            <span>
-              −<Money value={order.discount.amount} />
-            </span>
-          </p>
-        ) : null}
-        {order.points ? (
-          <p className="flex justify-between">
-            <span>Points ({order.points.used})</span>
-            <span>
-              −<Money value={order.points.amount} />
-            </span>
-          </p>
-        ) : null}
+        <OfferLines offers={order.discounts} />
         <p className="flex justify-between">
           <span>
             Delivery ({order.delivery.zoneName}, {order.delivery.rateName})

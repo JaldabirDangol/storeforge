@@ -101,11 +101,20 @@ Checkout computes `subtotal` from its own prices, never from the client. The car
 - Return and review photos are re-encoded to one WebP file. Return photos are served to staff only; review photos are public while the review is shown.
 - The sales report and the overview subtract refunds (of returns, and parts staff gave back) from revenue, on the day the order was placed. Profit on goods also leaves out the cost of units put back into stock. Best and worst sellers still count returned units.
 
+
+## Promotions
+
+`modules/promotions` owns automatic offers and the price evaluation. `evaluate.ts` is the pure rules; `PricingService` loads what is running, applies the discount code through `discounts`, asks other `DiscountSources`, and at checkout counts what was used (`record`) and gives it back on cancel (`releaseOffers`, then `releaseDiscounts`). Cart, checkout, orders and storefront use it; it depends on `catalog` and `discounts` only, and reads the `order` table to count a customer's earlier orders.
+
+A new discount source (loyalty points, referral credit) implements `DiscountSource` and calls `DiscountSources.register` when its module starts.
+
+Checkout locks offers with a stock or customer limit first, then takes stock, then locks the discount code. Cancelling follows the same order.
+
 ## Loyalty
 
-`modules/loyalty` owns points and referrals. Checkout calls `quoteLoyalty`, `planRedemption` and `recordLoyalty` as a step after prices and discounts; order cancellation, `requestRefund` and finishing a return call `syncLoyalty` in their transaction. These are functions over the caller's `TenantTx`, and the module imports only `customers`.
+`modules/loyalty` owns points and referrals. Points are spent as a `DiscountSource` of the price evaluation (kind `loyalty`): after offers and the code, part of the order's discount and of each line's share, given back by `releaseDiscounts` on cancel. Checkout also calls `quoteLoyalty` and `recordLoyalty`; `requestRefund` and finishing a return call `syncLoyalty` in their transaction. The module imports `customers` and `promotions`.
 
-- Tables: `loyalty_program`, `loyalty_account`, `loyalty_entry` (ledger), `loyalty_order` (what an order will earn, fixed when placed) and `referral`; the order stores `points_redeemed` and `points_amount`.
+- Tables: `loyalty_program`, `loyalty_account`, `loyalty_entry` (ledger), `loyalty_order` (what an order will earn, fixed when placed) and `referral`.
 - Every ledger change holds the account row lock, so two orders cannot spend the same points.
 - There is no timer: what has become due or expired is written when the account is next read or spent from, with dates computed from the delivery, so reading late changes nothing.
 - The goods refunded decide what is taken back: a return's refund counts up to the value of its items, any other refund in full. An order paid wholly without money goes by the returned units.

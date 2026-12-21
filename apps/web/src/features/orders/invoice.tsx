@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Button, Money } from '@storeforge/ui';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useMemo } from 'react';
@@ -188,22 +189,26 @@ export function InvoiceSheet({ invoice }: { invoice: OrderInvoice }) {
         <dd className="text-right">
           <Money value={invoice.subtotal} />
         </dd>
-        {invoice.discount ? (
-          <>
-            <dt>Discount ({invoice.discount.code})</dt>
+        {invoice.discounts.map((offer, i) => (
+          <Fragment key={i}>
+            <dt>
+              {offer.kind === 'free_shipping'
+                ? `Free delivery (${offer.name})`
+                : offer.kind === 'code'
+                  ? `Discount (${offer.name})`
+                  : offer.name}
+            </dt>
             <dd className="text-right">
-              −<Money value={invoice.discount.amount} />
+              {offer.kind === 'free_shipping' ? (
+                <Money value={{ ...offer.amount, amount: 0 }} />
+              ) : (
+                <>
+                  −<Money value={offer.amount} />
+                </>
+              )}
             </dd>
-          </>
-        ) : null}
-        {invoice.points ? (
-          <>
-            <dt>Points ({invoice.points.used})</dt>
-            <dd className="text-right">
-              −<Money value={invoice.points.amount} />
-            </dd>
-          </>
-        ) : null}
+          </Fragment>
+        ))}
         <dt>
           Delivery ({invoice.delivery.zoneName}, {invoice.delivery.rateName})
         </dt>
