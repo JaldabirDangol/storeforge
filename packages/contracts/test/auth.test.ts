@@ -26,6 +26,7 @@ describe('role to permission map', () => {
       'inventory:adjust',
       'orders:fulfil',
       'orders:read',
+      'support:handle',
     ]);
   });
 

@@ -267,6 +267,13 @@
       "when": 1797861825485,
       "tag": "0044_online_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797861828485,
+      "tag": "0047_support",
+      "breakpoints": true
     }
   ]
 }
