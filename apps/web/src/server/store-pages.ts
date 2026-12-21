@@ -6,6 +6,7 @@
  * reaches the browser.
  */
 import type {
+  PublicStorePage,
   StoreCategoryPage,
   StoreCollectionPage,
   StoreHome,
@@ -15,7 +16,7 @@ import type {
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestHeader, getRequestHost } from '@tanstack/react-start/server';
 import { categoryQuery, searchQuery, type ListingSearch } from '../features/store/listing';
-import { apiBaseUrl, buildApiRequest } from './api';
+import { apiBaseUrl, buildApiRequest, forwardClientAddress } from './api';
 
 export type PageResult<T> =
   { status: 'ok'; data: T } | { status: 'not-found' } | { status: 'unavailable' };
@@ -30,6 +31,7 @@ export async function storeGet<T>(
   const headers = new Headers();
   for (const [name, value] of Object.entries(shopper)) if (value) headers.set(name, value);
   if (host) headers.set('x-forwarded-host', host);
+  forwardClientAddress(headers);
   try {
     const res = await fetch(
       buildApiRequest(`/api/v1/store${path}`, { baseUrl: apiBaseUrl(), init: { headers } }),
@@ -80,3 +82,7 @@ export const getSearchPage = createServerFn({ method: 'GET' })
 export const getProduct = createServerFn({ method: 'GET' })
   .validator((input: { slug: string }) => input)
   .handler(({ data }) => get<StoreProduct>(`/products/${encodeURIComponent(data.slug)}`));
+
+export const getContentPage = createServerFn({ method: 'GET' })
+  .validator((input: { slug: string }) => input)
+  .handler(({ data }) => get<PublicStorePage>(`/pages/${encodeURIComponent(data.slug)}`));

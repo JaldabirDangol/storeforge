@@ -1,6 +1,13 @@
 import { resolve } from 'node:path';
 import { z } from 'zod';
-import { EnvSchema, WorkerEnvSchema, type AppConfig, type WorkerConfig } from './config.schema.js';
+import { SPARROW_DEFAULT_URL } from '../sms/sparrow.js';
+import {
+  EnvSchema,
+  WorkerEnvSchema,
+  type AppConfig,
+  type MonitoringConfig,
+  type WorkerConfig,
+} from './config.schema.js';
 
 /** Thrown when the environment is missing or has invalid settings. */
 export class ConfigError extends Error {
@@ -24,6 +31,36 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     publicHttpsPort: e.PUBLIC_HTTPS_PORT,
     adminOrigin: httpsOrigin(e.ADMIN_HOST, e.PUBLIC_HTTPS_PORT),
     authSecret: e.BETTER_AUTH_SECRET,
+    ...monitoringOf(e),
+    payments: {
+      holdMinutes: e.PAYMENT_HOLD_MINUTES,
+      // The schema requires each provider's settings together.
+      ...(e.KHALTI_SECRET_KEY
+        ? { khalti: { secretKey: e.KHALTI_SECRET_KEY, mode: e.KHALTI_MODE! } }
+        : {}),
+      ...(e.ESEWA_SECRET_KEY
+        ? {
+            esewa: {
+              productCode: e.ESEWA_PRODUCT_CODE!,
+              secretKey: e.ESEWA_SECRET_KEY,
+              mode: e.ESEWA_MODE!,
+            },
+          }
+        : {}),
+    },
+    ...(e.SMS_DRIVER
+      ? {
+          sms: {
+            driver: e.SMS_DRIVER,
+            hourlyLimit: e.SMS_HOURLY_LIMIT,
+            dailyLimit: e.SMS_DAILY_LIMIT,
+          },
+        }
+      : {}),
+    rateLimits: {
+      storePerMinute: e.RATE_LIMIT_STORE_PER_MINUTE,
+      adminPerMinute: e.RATE_LIMIT_ADMIN_PER_MINUTE,
+    },
     storage: {
       driver: e.STORAGE_DRIVER,
       mediaDir: resolve(e.MEDIA_DIR),
@@ -40,6 +77,22 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
             },
           }
         : {}),
+    },
+  };
+}
+
+function monitoringOf(e: {
+  NODE_ENV: string;
+  SENTRY_DSN?: string | undefined;
+  SENTRY_ENVIRONMENT?: string | undefined;
+  SENTRY_RELEASE?: string | undefined;
+}): { monitoring?: MonitoringConfig } {
+  if (!e.SENTRY_DSN) return {};
+  return {
+    monitoring: {
+      dsn: e.SENTRY_DSN,
+      environment: e.SENTRY_ENVIRONMENT ?? e.NODE_ENV,
+      release: e.SENTRY_RELEASE,
     },
   };
 }
@@ -68,9 +121,25 @@ export function loadWorkerConfig(
 ): WorkerConfig {
   const e = parseEnv(WorkerEnvSchema, env);
   const host = e.SMTP_HOST ?? DEV_SMTP.host;
+  const apiInternalUrl =
+    e.API_INTERNAL_URL ?? (e.NODE_ENV === 'development' ? 'http://127.0.0.1:3000' : undefined);
   return {
     nodeEnv: e.NODE_ENV,
     databaseUrl: e.DATABASE_URL,
+    ...monitoringOf(e),
+    ...(apiInternalUrl ? { apiInternalUrl } : {}),
+    ...(e.SMS_DRIVER === 'log' ? { sms: { driver: e.SMS_DRIVER } } : {}),
+    ...(e.SMS_DRIVER === 'sparrow'
+      ? {
+          sms: {
+            driver: e.SMS_DRIVER,
+            // The schema requires both with the sparrow driver.
+            token: e.SPARROW_SMS_TOKEN!,
+            from: e.SPARROW_SMS_FROM!,
+            url: e.SPARROW_SMS_URL ?? SPARROW_DEFAULT_URL,
+          },
+        }
+      : {}),
     smtp: {
       host,
       port: e.SMTP_PORT ?? (e.SMTP_HOST === undefined ? DEV_SMTP.port : 587),

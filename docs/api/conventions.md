@@ -49,6 +49,16 @@ Stack traces and SQL never leave the server; `requestId` ties the response to th
 - OpenAPI 3.1 generated from the Zod contracts, served at `/api/v1/docs` (staff-only in production) and published as a static file with each release.
 - Rate limits per audience: auth endpoints strict per IP and per account, `/store` moderate per IP, `/admin` per user, `/integrations` per key. Limits are stored in PostgreSQL at first (a small counter table), moved to Redis only if measured load needs it.
 
+**General limits as built** (`platform/rate-limit/api-rate-limit.guard.ts`), per minute, on top of the stricter limits of single routes (cart, checkout, sign-in):
+
+| What | Counted per | Default | Setting |
+| --- | --- | --- | --- |
+| `/admin/*` | signed-in staff member (a request without a session is refused first and not counted) | 600 | `RATE_LIMIT_ADMIN_PER_MINUTE` |
+| `/store/*` | client address | 600 | `RATE_LIMIT_STORE_PER_MINUTE` |
+| `/store/media/*`, `/store/logo/*` | client address, counted apart | 5 times the store limit | follows it |
+
+Over the limit: 429 `RATE_LIMITED` with `Retry-After`. The web server passes the visitor's address on in `X-Forwarded-For` for server-rendered pages. Request bodies are limited to 1 MiB at Caddy and in the api; only `POST /admin/products/{id}/images` and `POST /admin/settings/theme/logo` take up to 11 MB.
+
 
 ### As built (Phase 1b, roadmap task 11)
 
@@ -306,14 +316,90 @@ Public, read-only, on a store host only (the host names the store). Published ca
 | --- | --- |
 | `GET /api/v1/store/home` | Published top-level categories with a picture, the 8 newest products, and one "collection" (the first category with products) |
 | `GET /api/v1/store/categories/{slug}` | The category (with parent and subcategories), `total`, filter facets (option values, price range) and a cursor page of products, subcategories included |
-| `GET /api/v1/store/search?q=` | Products whose title contains every word of `q` (first 8 words); empty `q` returns nothing |
+| `GET /api/v1/store/search?q=` | Published products matching every word of `q` (see Search below), best match first; empty `q` returns nothing |
+| `GET /api/v1/store/search/suggest?q=` | Popular searches, categories and products for the search field; with no `q`, popular searches only |
 | `GET /api/v1/store/products/{slug}` | Images, options, variants with availability, breadcrumb category, up to 4 related products (same category, in stock) and the active delivery zones |
 | `GET /api/v1/store/sitemap` | Slugs and update times of published categories and products |
 
 Listings take `limit` (default 24, at most 48), `cursor` and `sort` (`publishedAt`, `price`, `title`, `-` for descending; default `-publishedAt`). Categories also take `minPrice`, `maxPrice` (minor units, compared with the cheapest variant), `inStock=true` and repeatable `option=Name:Value` (values of one option are alternatives; one variant must satisfy all options and the stock filter).
 
-Responses never carry SKUs, stock counts (except "only N left" when N is 5 or less), tenant ids or internal state. `sitemap.xml` and `robots.txt` are served by the web app from the sitemap endpoint, per host. No `s-maxage` caching at Caddy and no storefront rate limit yet.
+Responses never carry SKUs, stock counts (except "only N left" when N is 5 or less), tenant ids or internal state. `sitemap.xml` and `robots.txt` are served by the web app from the sitemap endpoint, per host. No `s-maxage` caching at Caddy. The general storefront limit applies (above).
+
+### Search (as built)
+
+PostgreSQL only. A word of `q` matches a product when it is part of the title or brand, when full-text search (`english`) finds it in the title, brand, description or specifications, or when it names a category of the product. A price phrase ("under Rs 30k") becomes a price filter. `sort` defaults to `relevance` (title first, then brand, category, text rank); the other sorts of the category page work too.
+
+- **Typos.** Only when nothing matches the words as typed, words of 4 letters or more also match with two neighbouring letters swapped, or by `pg_trgm` word similarity to the title or brand. The answer then has `closeMatches: true`.
+- **Synonyms.** `GET` and `POST /api/v1/admin/search/synonyms`, `DELETE .../{id}` (read `products:read`, change `products:write`). A group is 2 to 10 words or short phrases; searching one finds all. At most 200 groups.
+- **What is counted.** One search of a first page without filters adds 1 to the count of its words for the day. No visitor, session or address is stored. Text with `@` or six or more digits, or over 60 characters, is not counted. Kept 90 days, at most 2,000 new words a day.
+- **Popular.** A search is offered to shoppers only after it was made 3 times in 30 days and found something.
+- **Report.** `GET /api/v1/admin/search/report?days=30` (`products:read`): the most frequent searches and those that found nothing.
+- **No search indexes.** Under row-level security PostgreSQL cannot use a GIN index for `ILIKE`, `@@` or trigram operators (they are not leakproof), so search reads the store's published products. Measure again above roughly 20,000 products.
+
+The comparison page (`/compare?p=slug&p=slug`, at most 4) reads the public product endpoint; the chosen list stays in the browser.
 
 ### Recommendations (as built)
 
 `/api/v1/store/activity`, `/api/v1/store/recommendations` and `/api/v1/admin/recommendations/performance` are described in [recommendations.md](../architecture/recommendations.md#endpoints). `sort=recommended` on the category and search endpoints uses the same scores; its cursor is a place in the order, so a product can move between pages if the shopper does something in between.
+
+### Text pages, product extras and analytics (as built)
+
+Code: `apps/api/src/modules/content`, contracts in `packages/contracts/src/content.ts`, table `store_page` (migration `0036`), dashboard `/admin/pages`, storefront `/pages/{slug}`.
+
+| Method and path | Permission | Notes |
+| --- | --- | --- |
+| `GET /admin/pages`, `GET /admin/pages/{slug}` | `settings:manage` | the five pages `privacy`, `terms`, `returns`, `about`, `contact`; one never saved is a starting template (`template: true`, ETag `"0"`) |
+| `PUT /admin/pages/{slug}` | `settings:manage` | `{ title, body, published }`, `If-Match` honoured; publishing a text that still holds the template's review marker is 422 `PAGE_NOT_REVIEWED` |
+| `GET /store/pages/{slug}` | public, store host | published pages only, else 404 |
+
+- A body is plain text (`## ` heading, `- ` list item); the web app never reads it as HTML.
+- `GET /store/storefront` adds `pages` (footer links) and `analytics`; `returnsUrl` falls back to a published returns page. `GET /store/sitemap` adds `pages`.
+- **Products** take `specifications` (up to 30 `{ name, value }`) and `videoUrl` (YouTube or Vimeo over https). The storefront gets only the player address built from the video id, and loads it after a click.
+- **Analytics ids** (`gaMeasurementId`, `metaPixelId` in `/admin/settings`). The storefront loads the scripts only after the shopper accepts, never when Global Privacy Control is on, and never in a document that showed an order page (its address holds the access token). The web server adds the providers' hosts to the Content-Security-Policy only for pages of a store that set an id (`apps/web/csp.mjs`).
+
+### Bulk work and reports (as built)
+
+Code: `apps/api/src/modules/bulk` (CSV, prices, stock), `modules/orders` (report, export, bulk order actions), `modules/inventory` (low stock). Contracts in `packages/contracts/src/{bulk,reports,inventory}.ts`. Migration `0037_bulk_and_reports`. Another store's id is a 404, or a `NOT_FOUND` result inside a bulk answer.
+
+| Endpoint | Permission | Behaviour |
+| --- | --- | --- |
+| `GET /admin/inventory/low-stock`, `GET .../alert-settings` | `inventory:adjust` | variants of published products at or below the threshold (default 5) |
+| `PUT /admin/inventory/alert-settings` | `settings:manage` | `{ threshold, emailEnabled }`; mails what is low and not yet told |
+| `GET /admin/bulk/products/export` | `products:read` | CSV, one row per variant, at most 10,000 |
+| `POST /admin/bulk/products/import` | `products:write`, `inventory:adjust` | `{ csv, dryRun }`, at most 2,000 rows and 700,000 characters |
+| `GET /admin/bulk/variants` | `products:read` | price, was price, cost price and stock, cursor pagination |
+| `POST /admin/bulk/prices` | `products:write` | `{ items }` or `{ variantIds, percent }`, at most 500; all or none |
+| `POST /admin/bulk/stock` | `inventory:adjust` | `{ items, reason, note? }`; through the ledger; all or none |
+| `POST /admin/bulk/orders/status`, `.../cancel` | `orders:fulfil`, `orders:refund` | at most 50; each order on its own, with its history, audit row and mail |
+| `GET /admin/reports/sales` | `orders:read`, `products:read` | `from`, `to` (store days, at most 366; default the last 30) |
+| `GET /admin/reports/orders/export` | `orders:read`, `customers:export` | CSV, at most 5,000 orders |
+
+- **Low stock mail:** checked in the transaction that changes stock. A `stock_alert` row marks a variant as told until its stock rises above the threshold. Without a store contact email nothing is sent or marked.
+- **Import:** rows with one `handle` are one product. A known handle updates it (empty cells keep the value; `stock` is the counted total; new variants of an existing product are refused). Anything else makes a draft. Any error means nothing is written; `dryRun` is the same work rolled back.
+- **CSV safety:** a cell starting with `=`, `+`, `-`, `@`, tab or line break gets a leading apostrophe; import removes it again.
+- **Cost price:** optional `costPrice` on a variant, never in storefront responses. A database trigger copies it to `order_line.unit_cost` when an order is placed, so later changes do not rewrite profit. Units without one are reported as `uncostedUnits` and left out of profit. Profit is goods only: line totals less their share of the order discount, less cost.
+
+
+### Online payments and refunds (as built)
+
+Code: `apps/api/src/modules/payments`, contracts in `packages/contracts/src/payments.ts`. Providers are written from their official documentation: [Khalti ePayment](https://docs.khalti.com/khalti-epayment/), [Khalti refund](https://docs.khalti.com/api/refund/) and [eSewa ePay](https://developer.esewa.com.np/pages/Epay). Fonepay publishes none, so it is not built.
+
+| Method and path | Permission | Notes |
+| --- | --- | --- |
+| `POST /store/orders/{id}/pay` | order token | `Idempotency-Key`. Returns a redirect, a form to post (eSewa) or `paid` |
+| `POST /store/me/orders/{id}/pay` | shopper | the same from the order history |
+| `GET /store/payments/{attemptId}/return` | public, store host | where the provider sends the browser; verifies, then 303 to the order page |
+| `GET /admin/payments`, `GET /admin/orders/{id}/payments` | `orders:read` | attempts and refunds |
+| `POST /admin/payments/{attemptId}/check` | `payments:confirm` | asks the provider now |
+| `POST /admin/orders/{id}/refunds` | `orders:refund` | records money owed, never more than was paid |
+| `POST /admin/orders/{id}/refunds/{refundId}/send` | `orders:refund` | through Khalti's refund API |
+| `POST /admin/orders/{id}/refund/paid` | `orders:refund` | records that everything owed was sent some other way |
+| `GET`, `PUT /admin/settings/payments` | `settings:manage` | which configured providers checkout offers |
+| `POST /internal/payments/reconcile` | internal network only | the worker's round for one store |
+
+- **No signed webhooks.** Neither provider sends one. Nothing in the returning browser's address is read; the api asks the provider's status check, compares the amount with the payment, and marks it paid under the order's row lock.
+- **Expiry.** An unpaid online order is cancelled `PAYMENT_HOLD_MINUTES` after it was placed, once no attempt can still take money. A provider that answers `Pending` or `AMBIGUOUS`, or does not answer, keeps the order and its stock until a person decides.
+- **Late and double payments.** Money that arrives for a cancelled order is recorded with a refund owed. A second payment for a paid order, a wrong amount and a refund made at the provider are marked "Needs a look".
+- **For other modules:** `RefundService` (`request(tx, ...)`, then `send(...)` or a manual record).
+
+With returns: a return's refund is written through the same `requestRefund` (one per return, `refund.return_id`), so it shares the order's ceiling. It is sent through the order's `POST .../refunds/{refundId}/send` or recorded on the return (`POST /admin/returns/{id}/refund/paid`); `POST /admin/orders/{id}/refund/paid` settles only the refunds that belong to no return. Sales reports subtract every refund of an order that is not cancelled. An attempt still `open` blocks account deletion.

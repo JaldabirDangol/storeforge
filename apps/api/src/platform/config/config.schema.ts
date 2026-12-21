@@ -1,3 +1,4 @@
+import { parseDsn } from '@storeforge/contracts/monitoring';
 import { z } from 'zod';
 
 /** Host name with an optional port, no scheme or path: `admin.example.com`, `app.localhost:8443`. */
@@ -27,6 +28,67 @@ const postgresUrl = z
     }
   }, 'must be a postgres:// or postgresql:// URL');
 
+const perMinute = z.preprocess(
+  emptyAsUnset,
+  z.coerce.number().int().min(10).max(1_000_000).default(600),
+);
+
+/** Optional error reporting to a Sentry-compatible service; off when SENTRY_DSN is unset. */
+const monitoringEnv = {
+  SENTRY_DSN: z.preprocess(
+    emptyAsUnset,
+    z
+      .string()
+      .trim()
+      .refine((v) => parseDsn(v) !== null, 'must look like https://<key>@<host>/<project>')
+      .optional(),
+  ),
+  SENTRY_ENVIRONMENT: z.preprocess(emptyAsUnset, z.string().trim().max(64).optional()),
+  /** The version shown with each event; compose passes IMAGE_TAG. */
+  SENTRY_RELEASE: z.preprocess(emptyAsUnset, z.string().trim().max(128).optional()),
+};
+
+const optionalSecret = z.preprocess(emptyAsUnset, z.string().trim().min(8).max(256).optional());
+const paymentMode = z.preprocess(emptyAsUnset, z.enum(['test', 'live']).optional());
+
+/**
+ * Online payments. A provider is off until all of its settings are given. `test` talks to the
+ * provider's sandbox; there is no default, so a shop never takes sandbox money by oversight.
+ */
+const paymentEnv = {
+  KHALTI_SECRET_KEY: optionalSecret,
+  KHALTI_MODE: paymentMode,
+  ESEWA_PRODUCT_CODE: z.preprocess(emptyAsUnset, z.string().trim().min(1).max(64).optional()),
+  ESEWA_SECRET_KEY: optionalSecret,
+  ESEWA_MODE: paymentMode,
+  /** How long an unpaid online order keeps its stock. */
+  PAYMENT_HOLD_MINUTES: z.preprocess(
+    emptyAsUnset,
+    z.coerce.number().int().min(15).max(1440).default(60),
+  ),
+};
+/**
+ * Optional text messages; off when SMS_DRIVER is unset. `sparrow` is Sparrow SMS (Nepal), `log`
+ * writes messages to the worker's log (development only). The api and the worker both read it.
+ */
+const smsDriver = z.preprocess(emptyAsUnset, z.enum(['sparrow', 'log']).optional());
+
+const smsLimit = (fallback: number) =>
+  z.preprocess(emptyAsUnset, z.coerce.number().int().min(1).max(1_000_000).default(fallback));
+
+function refuseLogDriverInProduction(
+  env: { NODE_ENV: string; SMS_DRIVER?: string | undefined },
+  ctx: z.core.$RefinementCtx,
+): void {
+  if (env.SMS_DRIVER === 'log' && env.NODE_ENV === 'production') {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['SMS_DRIVER'],
+      message: 'log is for development only: it writes sign-in codes to the log',
+    });
+  }
+}
+
 /** Environment variables read by the api and the worker (architecture section 11). */
 export const EnvSchema = z
   .object({
@@ -48,6 +110,16 @@ export const EnvSchema = z
     BETTER_AUTH_SECRET: z
       .string()
       .min(32, 'must be at least 32 characters (openssl rand -base64 32)'),
+    ...monitoringEnv,
+    ...paymentEnv,
+    SMS_DRIVER: smsDriver,
+    /** The most texts one store may queue in an hour and in a day: the cost ceiling. */
+    SMS_HOURLY_LIMIT: smsLimit(100),
+    SMS_DAILY_LIMIT: smsLimit(500),
+    /** Requests a minute one client address may make to `/store`. */
+    RATE_LIMIT_STORE_PER_MINUTE: perMinute,
+    /** Requests a minute one staff member may make to `/admin`. */
+    RATE_LIMIT_ADMIN_PER_MINUTE: perMinute,
     /** Where uploaded files go: this server's disk, or an S3-compatible bucket. */
     STORAGE_DRIVER: z.preprocess(emptyAsUnset, z.enum(['disk', 's3']).default('disk')),
     /** Directory of the `disk` driver (the `media` volume in production). */
@@ -74,7 +146,11 @@ export const EnvSchema = z
     if (env.STORAGE_DRIVER !== 's3') return;
     for (const name of ['S3_BUCKET', 'S3_ACCESS_KEY', 'S3_SECRET_KEY'] as const) {
       if (env[name] === undefined) {
-        ctx.addIssue({ code: 'custom', path: [name], message: 'is required with STORAGE_DRIVER=s3' });
+        ctx.addIssue({
+          code: 'custom',
+          path: [name],
+          message: 'is required with STORAGE_DRIVER=s3',
+        });
       }
     }
     // `auto` is what services such as Cloudflare R2 take; AWS needs the bucket's region.
@@ -85,6 +161,21 @@ export const EnvSchema = z
         message: "is required for AWS S3 (the bucket's region), or set S3_ENDPOINT",
       });
     }
+  })
+  .superRefine(refuseLogDriverInProduction)
+  .superRefine((env, ctx) => {
+    const together = (names: readonly (keyof typeof env)[]) => {
+      if (names.every((name) => env[name] === undefined)) return;
+      for (const name of names.filter((n) => env[n] === undefined)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [name],
+          message: `is required when ${names.filter((n) => n !== name).join(' or ')} is set`,
+        });
+      }
+    };
+    together(['KHALTI_SECRET_KEY', 'KHALTI_MODE']);
+    together(['ESEWA_PRODUCT_CODE', 'ESEWA_SECRET_KEY', 'ESEWA_MODE']);
   })
   .superRefine((env, ctx) => {
     if (env.PUBLIC_HTTPS_PORT === undefined) return;
@@ -124,6 +215,31 @@ export interface AppConfig {
   authSecret: string;
   /** Where uploaded files are kept (STORAGE_DRIVER, MEDIA_DIR or S3_*). */
   storage: StorageConfig;
+  /** RATE_LIMIT_*_PER_MINUTE: the general api limits. */
+  rateLimits: { storePerMinute: number; adminPerMinute: number };
+  /** SENTRY_*; absent when error reporting is off. */
+  monitoring?: MonitoringConfig;
+  /** KHALTI_*, ESEWA_* and PAYMENT_HOLD_MINUTES; absent means every provider is off. */
+  payments?: PaymentsConfig;
+  /** SMS_*; absent when text messages are off. The api queues them, the worker holds the keys. */
+  sms?: { driver: 'sparrow' | 'log'; hourlyLimit: number; dailyLimit: number };
+}
+
+export interface PaymentsConfig {
+  holdMinutes: number;
+  /** Secrets are never logged or sent to clients. */
+  khalti?: { secretKey: string; mode: 'test' | 'live' };
+  esewa?: { productCode: string; secretKey: string; mode: 'test' | 'live' };
+}
+
+/** How the worker sends a text. SPARROW_SMS_TOKEN is never logged. */
+export type SmsSenderConfig =
+  { driver: 'log' } | { driver: 'sparrow'; token: string; from: string; url: string };
+
+export interface MonitoringConfig {
+  dsn: string;
+  environment: string;
+  release: string | undefined;
 }
 
 /** Settings of the file storage platform service. */
@@ -178,6 +294,12 @@ export const WorkerEnvSchema = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     /** Worker connection, as `app_worker` (no BYPASSRLS). */
     DATABASE_URL: postgresUrl,
+    ...monitoringEnv,
+    /**
+     * Where the api answers on the internal network. The worker asks it to reconcile online
+     * payments; defaults to `http://127.0.0.1:3000` in development, otherwise off when unset.
+     */
+    API_INTERNAL_URL: z.preprocess(emptyAsUnset, z.url({ protocol: /^https?$/ }).optional()),
     SMTP_HOST: z.preprocess(emptyAsUnset, smtpHost.optional()),
     SMTP_PORT: z.preprocess(emptyAsUnset, z.coerce.number().int().min(1).max(65535).optional()),
     SMTP_USER: z.preprocess(emptyAsUnset, z.string().max(320).optional()),
@@ -188,6 +310,26 @@ export const WorkerEnvSchema = z
      * set `false` only for a relay on the same host or private network that cannot do TLS.
      */
     SMTP_REQUIRE_TLS: z.preprocess(emptyAsUnset, z.enum(['true', 'false']).optional()),
+    SMS_DRIVER: smsDriver,
+    /** From the Sparrow SMS dashboard, with SMS_DRIVER=sparrow. */
+    SPARROW_SMS_TOKEN: z.preprocess(emptyAsUnset, z.string().trim().max(512).optional()),
+    /** The sender identity Sparrow SMS gave the account. */
+    SPARROW_SMS_FROM: z.preprocess(emptyAsUnset, z.string().trim().max(32).optional()),
+    /** Only to point at another endpoint, for example in a test. */
+    SPARROW_SMS_URL: z.preprocess(emptyAsUnset, z.url({ protocol: /^https?$/ }).optional()),
+  })
+  .superRefine(refuseLogDriverInProduction)
+  .superRefine((env, ctx) => {
+    if (env.SMS_DRIVER !== 'sparrow') return;
+    for (const name of ['SPARROW_SMS_TOKEN', 'SPARROW_SMS_FROM'] as const) {
+      if (env[name] === undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [name],
+          message: 'is required with SMS_DRIVER=sparrow',
+        });
+      }
+    }
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'development') {
@@ -228,4 +370,9 @@ export interface WorkerConfig {
   nodeEnv: WorkerEnv['NODE_ENV'];
   databaseUrl: string;
   smtp: SmtpConfig;
+  monitoring?: MonitoringConfig;
+  /** Unset: the worker does not reconcile payments. */
+  apiInternalUrl?: string;
+  /** Absent when text messages are off. */
+  sms?: SmsSenderConfig;
 }

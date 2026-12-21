@@ -91,7 +91,16 @@ export const signIn = createServerFn({ method: 'POST' })
     const r = record(input);
     return { email: text(r.email, 'email'), password: text(r.password, 'password', 1024) };
   })
-  .handler(async ({ data }) => done(await callAuth(STAFF_AUTH_PATHS.signIn, data)));
+  .handler(async ({ data }): Promise<AuthResult<{ twoFactor: boolean }>> => {
+    const result = await callAuth<{ twoFactorRedirect?: boolean } | null>(
+      STAFF_AUTH_PATHS.signIn,
+      data,
+    );
+    // With two-factor on, the API sets a pending-sign-in cookie instead of a session.
+    return result.ok
+      ? { ok: true, data: { twoFactor: result.data?.twoFactorRedirect === true } }
+      : result;
+  });
 
 export const signUp = createServerFn({ method: 'POST' })
   .validator((input: unknown) => {
@@ -150,3 +159,47 @@ export const acceptInvitation = createServerFn({ method: 'POST' })
     invitationId: text(record(input).invitationId, 'invitation id', 200),
   }))
   .handler(async ({ data }) => done(await callAuth(STAFF_AUTH_PATHS.acceptInvitation, data)));
+
+const password = (input: unknown) => ({
+  password: text(record(input).password, 'password', 1024),
+});
+const code = (input: unknown) => ({ code: text(record(input).code, 'code', 64).trim() });
+
+/** Starts two-factor setup. The secret and recovery codes are shown to their owner once. */
+export const enableTwoFactor = createServerFn({ method: 'POST' })
+  .validator(password)
+  .handler(async ({ data }): Promise<AuthResult<{ totpURI: string; recoveryCodes: string[] }>> => {
+    const result = await callAuth<{ totpURI: string; backupCodes: string[] }>(
+      STAFF_AUTH_PATHS.enableTwoFactor,
+      data,
+    );
+    return result.ok
+      ? {
+          ok: true,
+          data: { totpURI: result.data.totpURI, recoveryCodes: result.data.backupCodes },
+        }
+      : result;
+  });
+
+/** Confirms setup when signed in; finishes a sign-in when not. */
+export const verifyTwoFactorCode = createServerFn({ method: 'POST' })
+  .validator(code)
+  .handler(async ({ data }) => done(await callAuth(STAFF_AUTH_PATHS.verifyTotp, data)));
+
+export const verifyRecoveryCode = createServerFn({ method: 'POST' })
+  .validator(code)
+  .handler(async ({ data }) => done(await callAuth(STAFF_AUTH_PATHS.verifyRecoveryCode, data)));
+
+export const disableTwoFactor = createServerFn({ method: 'POST' })
+  .validator(password)
+  .handler(async ({ data }) => done(await callAuth(STAFF_AUTH_PATHS.disableTwoFactor, data)));
+
+export const newRecoveryCodes = createServerFn({ method: 'POST' })
+  .validator(password)
+  .handler(async ({ data }): Promise<AuthResult<{ recoveryCodes: string[] }>> => {
+    const result = await callAuth<{ backupCodes: string[] }>(
+      STAFF_AUTH_PATHS.newRecoveryCodes,
+      data,
+    );
+    return result.ok ? { ok: true, data: { recoveryCodes: result.data.backupCodes } } : result;
+  });

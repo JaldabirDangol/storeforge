@@ -31,6 +31,7 @@ const quote: CheckoutQuote = {
   paymentMethods: ['cod'],
   bankTransferInstructions: null,
   accountEmail: 'sita@shop.test',
+  signedIn: true,
 };
 
 describe('checkout page', () => {
@@ -38,6 +39,7 @@ describe('checkout page', () => {
     const keys: string[] = [];
     vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
       if (url.endsWith('/quote')) return Promise.resolve(new Response(JSON.stringify(quote)));
+      if (url.endsWith('/me/addresses')) return Promise.resolve(new Response('{"data":[]}'));
       keys.push((init.headers as Record<string, string>)['idempotency-key']!);
       return Promise.reject(new TypeError('offline'));
     });
@@ -56,5 +58,37 @@ describe('checkout page', () => {
 
     expect(keys).toHaveLength(2);
     expect(keys[0]).toBe(keys[1]);
+  });
+});
+
+describe('checkout with saved addresses', () => {
+  it('fills in the default address, and another can be chosen', async () => {
+    const address = {
+      name: 'Sita Sharma',
+      phone: '9800000000',
+      province: 'Bagmati',
+      district: 'Kathmandu',
+      municipality: 'Kathmandu',
+      landmark: null,
+    };
+    const data = [
+      { ...address, id: 'a', street: 'Home lane', isDefault: true },
+      { ...address, id: 'b', street: 'Office road', isDefault: false },
+    ];
+    vi.stubGlobal('fetch', (url: string) =>
+      Promise.resolve(
+        new Response(JSON.stringify(url.endsWith('/me/addresses') ? { data } : quote)),
+      ),
+    );
+    render(<TestRouter ui={<CheckoutPage />} />);
+
+    const street = () => screen.getByLabelText<HTMLInputElement>(/Street/).value;
+    const picker = await screen.findByLabelText(/Saved addresses/);
+    expect(street()).toBe('Home lane');
+    await userEvent.selectOptions(picker, 'b');
+    expect(street()).toBe('Office road');
+    await userEvent.selectOptions(picker, '');
+    expect(street()).toBe('');
+    expect(screen.getByLabelText(/Save this address/)).toBeTruthy();
   });
 });

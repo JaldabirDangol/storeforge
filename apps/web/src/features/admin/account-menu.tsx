@@ -84,6 +84,9 @@ export function AccountMenu({
           options={themeOptions}
         />
         <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => void router.navigate({ to: '/admin/security' })}>
+          Sign-in security
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => void onSignOut()}>
           <SignOutIcon />
           Sign out

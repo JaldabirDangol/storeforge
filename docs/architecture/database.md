@@ -24,7 +24,7 @@ About 40 tables in eight groups; every business-owned table carries `tenant_id` 
 | Business settings | `tenant_settings`, `tenant_domain`, `tenant_module`, `storefront_theme`, `storefront_page`, `navigation_menu` | Currency, timezone, locale, branding tokens, enabled modules, homepage sections as typed JSON |
 | Catalog | `product`, `product_option`, `product_option_value`, `product_variant`, `variant_option_value`, `product_image`, `category`, `product_category`, `collection`, `collection_product`, `media_asset` | A simple product has exactly one default variant, so price, SKU and stock always live on the variant |
 | Inventory | `inventory_level`, `inventory_movement`, `stock_location` | One default location in MVP; `inventory_movement` is append-only |
-| Customers | `customer`, `customer_address`, `customer_session`, `customer_token` | Tenant-scoped shopper accounts, `unique (tenant_id, email)`. All but `customer_address` built (task 22, migration 0015); `customer_token` holds the sign-in codes |
+| Customers | `customer`, `customer_address`, `customer_session`, `customer_token` | Tenant-scoped shopper accounts, `unique (tenant_id, email)`. All but `customer_address` built (task 22, migration 0015); `customer_token` holds the sign-in codes. Since 0041 a customer has an email, a verified phone (`login_phone`, unique per tenant) or both |
 | Commerce | `cart`, `cart_item`, `discount`, `discount_redemption`, `shipping_zone`, `shipping_rate`, `order`, `order_line`, `order_event`, `fulfillment`, `payment`, `payment_event`, `refund`, `order_counter` | `order_event` is the status history and notes log |
 | Platform | `audit_log`, `notification`, `idempotency_key`, `outbox`, job queue tables | `payment_event` has `unique (provider, provider_event_id)` to make webhooks idempotent |
 
@@ -178,6 +178,15 @@ Migration `0016_discounts`, schema in `packages/db/src/schema/discounts.ts`. Two
 Redemption locks the `discount` row (`select ... for update`), evaluates again, raises `used_count` and inserts the redemption, all in the caller's order transaction, so concurrent orders cannot pass the limit and a rolled-back order gives its use back.
 
 Not built yet: `order_id` has no foreign key until task 21 creates `order`; a cancelled order gives its use back (task 23, the redemption row stays); no per-customer limit (not planned).
+
+#### Search (migration 0043)
+
+| Table | Holds |
+| --- | --- |
+| `search_synonym` | A group of words that mean the same (`terms`). |
+| `search_term` | `(day, term)` with `searches` and `zero_results`. Nothing about who searched. |
+
+Both are tenant tables with forced row-level security. The migration also installs `pg_trgm` (a trusted extension, so `app_owner` can) in schema `app`, and adds the generated column `product.search_vector`, which is not in the Drizzle schema.
 
 #### Recommendations (migration 0031)
 

@@ -27,6 +27,8 @@ describe('loadConfig', () => {
       adminOrigin: 'https://admin.example.com',
       authSecret: 'x'.repeat(32),
       storage: { driver: 'disk', mediaDir: resolve('.media') },
+      rateLimits: { storePerMinute: 600, adminPerMinute: 600 },
+      payments: { holdMinutes: 60 },
     });
   });
 
@@ -154,6 +156,7 @@ describe('loadWorkerConfig', () => {
     expect(loadWorkerConfig(worker)).toEqual({
       nodeEnv: 'development',
       databaseUrl: worker.DATABASE_URL,
+      apiInternalUrl: 'http://127.0.0.1:3000',
       smtp: {
         host: '127.0.0.1',
         port: 1025,

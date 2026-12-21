@@ -14,7 +14,9 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { ErrorMessage } from '../catalog/product-list';
 import { shortDate } from '../catalog/status';
 import { useResource } from '../catalog/use-resource';
+import { RETURN_STATUS } from '../returns/client';
 import { browserOrdersApi, type AdminOrder, type OrderAction, type OrdersApi } from './api';
+import { OrderPayments } from '../payments/order-payments';
 import { FulfillmentBadge, PaymentBadge } from './status';
 
 const EVENTS: Record<AdminOrder['events'][number]['type'], string> = {
@@ -54,6 +56,7 @@ export function OrderDetail({ orderId, api: injected }: { orderId: string; api?:
   const order = state.data;
   const { fulfillment, payment } = order;
   const open = order.status === 'pending' || order.status === 'confirmed';
+  const online = payment.method === 'khalti' || payment.method === 'esewa';
 
   async function act(action: OrderAction): Promise<boolean> {
     setBusy(true);
@@ -101,6 +104,12 @@ export function OrderDetail({ orderId, api: injected }: { orderId: string; api?:
             <Link to="/admin/orders/$orderId/invoice" params={{ orderId: order.id }}>
               Print invoice
             </Link>
+            <Link to="/admin/print/slips" search={{ ids: order.id }}>
+              Packing slip
+            </Link>
+            <Link to="/admin/print/labels" search={{ ids: order.id }}>
+              Shipping label
+            </Link>
             <Link to="/admin/orders">All orders</Link>
           </span>
         }
@@ -111,8 +120,7 @@ export function OrderDetail({ orderId, api: injected }: { orderId: string; api?:
       </p>
       {order.refund && !order.refund.paidAt ? (
         <Banner tone="warning" title="Refund due">
-          This paid order was cancelled. Send {formatMoney(order.refund.amount)} back to the
-          customer.
+          {formatMoney(order.refund.amount)} is owed back to the customer.
         </Banner>
       ) : null}
       {order.refund?.paidAt ? (
@@ -130,6 +138,24 @@ export function OrderDetail({ orderId, api: injected }: { orderId: string; api?:
             Mark refund as paid
           </Button>
         </form>
+      ) : null}
+
+      {order.returns.length > 0 ? (
+        <section aria-labelledby="returns">
+          <h2 id="returns" className="font-semibold">
+            Returns
+          </h2>
+          <ul>
+            {order.returns.map((r) => (
+              <li key={r.id}>
+                <Link to="/admin/returns/$returnId" params={{ returnId: r.id }}>
+                  Return asked {shortDate(r.createdAt)}
+                </Link>{' '}
+                <span className="text-text-muted">{RETURN_STATUS[r.status]}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       <section aria-labelledby="items">
@@ -205,6 +231,8 @@ export function OrderDetail({ orderId, api: injected }: { orderId: string; api?:
             Received{payment.confirmedAt ? ` ${shortDate(payment.confirmedAt)}` : ''}
             {payment.reference ? `, reference ${payment.reference}` : ''}.
           </p>
+        ) : online ? (
+          <p>Waiting for the payment. It is marked received once the provider confirms it.</p>
         ) : can('payments:confirm') && order.status !== 'cancelled' ? (
           <form
             className="flex flex-wrap items-end gap-2"
@@ -223,6 +251,16 @@ export function OrderDetail({ orderId, api: injected }: { orderId: string; api?:
         ) : (
           <p>Not received yet.</p>
         )}
+        {online || order.refund || payment.status === 'paid' ? (
+          <OrderPayments
+            // Reads again after anything that changed the order.
+            key={order.events.length}
+            orderId={order.id}
+            canCheck={can('payments:confirm')}
+            canRefund={can('orders:refund')}
+            onChanged={() => void reload()}
+          />
+        ) : null}
       </section>
 
       <section aria-labelledby="fulfilment" className="flex flex-col gap-2">

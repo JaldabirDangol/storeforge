@@ -13,6 +13,8 @@ import {
 export type AdminPath =
   | '/admin'
   | '/admin/orders'
+  | '/admin/payments'
+  | '/admin/returns'
   | '/admin/products'
   | '/admin/stock'
   | '/admin/collections'
@@ -20,8 +22,11 @@ export type AdminPath =
   | '/admin/discounts'
   | '/admin/reviews'
   | '/admin/recommendations'
+  | '/admin/reports'
+  | '/admin/search'
   | '/admin/homepage'
   | '/admin/menu'
+  | '/admin/pages'
   | '/admin/team'
   | '/admin/settings';
 
@@ -39,6 +44,18 @@ export interface AdminNavItem {
 export const adminNav: readonly AdminNavItem[] = [
   { label: 'Overview', to: '/admin', icon: HomeIcon, keywords: ['home', 'dashboard'], tab: true },
   { label: 'Orders', to: '/admin/orders', icon: OrdersIcon, keywords: ['sales'], tab: true },
+  {
+    label: 'Payments',
+    to: '/admin/payments',
+    icon: OrdersIcon,
+    keywords: ['khalti', 'esewa', 'transactions'],
+  },
+  {
+    label: 'Returns',
+    to: '/admin/returns',
+    icon: OrdersIcon,
+    keywords: ['refunds', 'exchange'],
+  },
   {
     label: 'Products',
     to: '/admin/products',
@@ -77,6 +94,18 @@ export const adminNav: readonly AdminNavItem[] = [
     icon: ProductsIcon,
     keywords: ['suggestions', 'trending', 'analytics'],
   },
+  {
+    label: 'Reports',
+    to: '/admin/reports',
+    icon: OrdersIcon,
+    keywords: ['profit', 'best sellers', 'revenue', 'export'],
+  },
+  {
+    label: 'Search',
+    to: '/admin/search',
+    icon: ProductsIcon,
+    keywords: ['synonyms', 'no results', 'popular searches'],
+  },
 ];
 
 export const adminSecondaryNav: readonly AdminNavItem[] = [
@@ -91,6 +120,12 @@ export const adminSecondaryNav: readonly AdminNavItem[] = [
     to: '/admin/menu',
     icon: MenuIcon,
     keywords: ['navigation', 'header', 'footer', 'links'],
+  },
+  {
+    label: 'Pages',
+    to: '/admin/pages',
+    icon: MenuIcon,
+    keywords: ['privacy', 'terms', 'returns', 'about', 'contact', 'policy'],
   },
   {
     label: 'Team',

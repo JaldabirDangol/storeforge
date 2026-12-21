@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { ShopperDevice } from '@storeforge/contracts';
 import { createTenantDb, customer, customerSession, type TenantDb } from '@storeforge/db';
-import { and, eq, gt, inArray, isNull } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, ne, type SQL } from 'drizzle-orm';
 import type { Request } from 'express';
 import type pg from 'pg';
 import { PG_POOL } from '../../platform/db/index.js';
@@ -14,7 +15,10 @@ import { tokenHash } from './secrets.js';
 export interface Shopper {
   tenantId: string;
   customerId: string;
-  email: string;
+  /** Null for an account made with a phone number that has not added an address. */
+  email: string | null;
+  /** The session making the request. */
+  sessionId: string;
 }
 
 /**
@@ -56,7 +60,7 @@ export class ShopperSessions {
             gt(customerSession.lastSeenAt, new Date(now - SESSION_IDLE_MS)),
           ),
         )
-        .returning({ customerId: customerSession.customerId });
+        .returning({ id: customerSession.id, customerId: customerSession.customerId });
       const session = sessions[0];
       if (!session) return null;
       const rows = await tx
@@ -64,7 +68,14 @@ export class ShopperSessions {
         .from(customer)
         .where(and(eq(customer.tenantId, tenantId), eq(customer.id, session.customerId)))
         .limit(1);
-      return rows[0] ? { tenantId, customerId: session.customerId, email: rows[0].email } : null;
+      return rows[0]
+        ? {
+            tenantId,
+            customerId: session.customerId,
+            email: rows[0].email,
+            sessionId: session.id,
+          }
+        : null;
     });
   }
 
@@ -87,6 +98,63 @@ export class ShopperSessions {
       for (const { customerId } of revoked) {
         await auditCustomer(tx, tenantId, 'customer.signed_out', customerId);
       }
+    });
+  }
+
+  /** The shopper's live sessions, the one used last first. */
+  async devices(shopper: Shopper): Promise<ShopperDevice[]> {
+    const now = this.clock.now();
+    const rows = await this.tenantDb.run({ tenantId: shopper.tenantId }, (tx) =>
+      tx
+        .select()
+        .from(customerSession)
+        .where(this.live(shopper, now))
+        .orderBy(desc(customerSession.lastSeenAt)),
+    );
+    return rows.map((row) => ({
+      id: row.id,
+      userAgent: row.userAgent,
+      signedInAt: row.createdAt.toISOString(),
+      lastSeenAt: row.lastSeenAt.toISOString(),
+      current: row.id === shopper.sessionId,
+    }));
+  }
+
+  /** Signs out one of the shopper's own sessions; false when there is no such live session. */
+  async signOut(shopper: Shopper, sessionId: string): Promise<boolean> {
+    return (await this.end(shopper, eq(customerSession.id, sessionId))) > 0;
+  }
+
+  /** Signs out every session but the one making the request. */
+  async signOutOthers(shopper: Shopper): Promise<void> {
+    await this.end(shopper, ne(customerSession.id, shopper.sessionId));
+  }
+
+  private live({ tenantId, customerId }: Shopper, now: number) {
+    return and(
+      eq(customerSession.tenantId, tenantId),
+      eq(customerSession.customerId, customerId),
+      isNull(customerSession.revokedAt),
+      gt(customerSession.expiresAt, new Date(now)),
+      gt(customerSession.lastSeenAt, new Date(now - SESSION_IDLE_MS)),
+    );
+  }
+
+  private end(shopper: Shopper, which: SQL): Promise<number> {
+    const now = this.clock.now();
+    const { tenantId, customerId } = shopper;
+    return this.tenantDb.run({ tenantId }, async (tx) => {
+      const ended = await tx
+        .update(customerSession)
+        .set({ revokedAt: new Date(now) })
+        .where(and(this.live(shopper, now), which))
+        .returning({ id: customerSession.id });
+      if (ended.length > 0) {
+        await auditCustomer(tx, tenantId, 'customer.sessions_revoked', customerId, {
+          count: ended.length,
+        });
+      }
+      return ended.length;
     });
   }
 }

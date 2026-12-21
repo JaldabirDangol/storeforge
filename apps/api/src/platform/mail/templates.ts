@@ -50,8 +50,35 @@ export function renderMail(kind: OutboxKind, payload: OutboxPayload): MailMessag
           'If you did not ask for this, ignore this email; your password stays the same.',
         ].join('\n'),
       };
+    case 'shopper-account-notice': {
+      const store = oneLine(payload.businessName ?? '') || 'the store';
+      const what = {
+        phone_added: 'A phone number was added for signing in to your account.',
+        phone_removed: 'The phone number for signing in to your account was removed.',
+        email_added: 'This address was added to your account.',
+      }[payload.change ?? 'phone_added'];
+      return {
+        to,
+        subject: `Your account at ${store} changed`,
+        text: [what, '', `If this was not you, contact ${store} now.`].join('\n'),
+      };
+    }
     case 'shopper-code': {
       const store = oneLine(payload.businessName ?? '') || 'the store';
+      if (payload.purpose === 'link_email') {
+        return {
+          to,
+          subject: `Your code to add this address at ${store}`,
+          text: [
+            `Enter this code to add this email address to your account at ${store}:`,
+            '',
+            payload.code ?? '',
+            '',
+            'The code works once and expires in 10 minutes.',
+            'If you did not ask for it, do not share the code, and ignore this email.',
+          ].join('\n'),
+        };
+      }
       return {
         to,
         subject: `Your sign-in code for ${store}`,
@@ -62,6 +89,21 @@ export function renderMail(kind: OutboxKind, payload: OutboxPayload): MailMessag
           '',
           'The code works once and expires in 10 minutes.',
           'If you did not ask for it, ignore this email.',
+        ].join('\n'),
+      };
+    }
+    case 'shopper-delete-code': {
+      const store = oneLine(payload.businessName ?? '') || 'the store';
+      return {
+        to,
+        subject: `Your code to delete your account at ${store}`,
+        text: [
+          `Enter this code to delete your account at ${store}:`,
+          '',
+          payload.code ?? '',
+          '',
+          'The code works once and expires in 10 minutes. Deleting cannot be undone.',
+          'If you did not ask for it, do not share the code, and ignore this email.',
         ].join('\n'),
       };
     }

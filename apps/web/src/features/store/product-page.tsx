@@ -13,6 +13,7 @@ import {
 import { track } from './activity';
 import { BagLink } from './bag-link';
 import { addCartItem } from './cart-client';
+import { CompareToggle } from './compare-bar';
 import { ListingCard, SWATCHES } from './listing-card';
 import { ProductImage } from './product-image';
 import { Recommended } from './recommendations';
@@ -327,6 +328,44 @@ function Fold({ title, open, children }: { title: string; open?: boolean; childr
   );
 }
 
+const PLAYERS = { youtube: 'YouTube', vimeo: 'Vimeo' };
+
+/** The player is fetched only when asked for, so looking at a product tells the host nothing. */
+function ProductVideo({
+  video,
+  title,
+}: {
+  video: NonNullable<StoreProduct['video']>;
+  title: string;
+}) {
+  const [playing, setPlaying] = useState(false);
+  return (
+    <div className="aspect-video w-full bg-light-surface-container-low">
+      {playing ? (
+        <iframe
+          src={`${video.embedUrl}?autoplay=1`}
+          title={`Video of ${title}`}
+          className="h-full w-full border-0"
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+          sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+          referrerPolicy="strict-origin-when-cross-origin"
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setPlaying(true)}
+          className="press h-full w-full flex flex-col items-center justify-center gap-xs border border-light-outline-variant cursor-pointer font-label text-label-lg text-light-on-surface"
+        >
+          Play video
+          <span className="font-mono text-mono-sm text-light-on-surface-variant">
+            Loads from {PLAYERS[video.provider]}
+          </span>
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** Adds to the bag and says what happened. */
 async function addToBag(
   variantId: string,
@@ -612,14 +651,35 @@ export function ProductView({
               </div>
             </div>
 
+            <CompareToggle slug={product.slug} />
+
             <Delivery zones={product.delivery} />
 
-            {product.description ? (
+            {product.description || product.specifications?.length || product.video ? (
               <div className="border-t border-light-outline-variant">
-                <Fold title="Description" open>
-                  {/* Plain text: React escapes it; line breaks are kept by CSS. */}
-                  <p className="whitespace-pre-line">{product.description}</p>
-                </Fold>
+                {product.description ? (
+                  <Fold title="Description" open>
+                    {/* Plain text: React escapes it; line breaks are kept by CSS. */}
+                    <p className="whitespace-pre-line">{product.description}</p>
+                  </Fold>
+                ) : null}
+                {product.specifications?.length ? (
+                  <Fold title="Specifications" open>
+                    <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-md gap-y-xs">
+                      {product.specifications.map((spec, i) => (
+                        <Fragment key={i}>
+                          <dt className="text-light-on-surface">{spec.name}</dt>
+                          <dd className="break-words">{spec.value}</dd>
+                        </Fragment>
+                      ))}
+                    </dl>
+                  </Fold>
+                ) : null}
+                {product.video ? (
+                  <Fold title="Video" open>
+                    <ProductVideo video={product.video} title={product.title} />
+                  </Fold>
+                ) : null}
               </div>
             ) : null}
           </div>

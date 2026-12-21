@@ -7,6 +7,11 @@
  * organization plugins. They are assumptions until the API module lands.
  */
 export const STAFF_AUTH_PATHS = {
+  enableTwoFactor: '/api/v1/auth/two-factor/enable',
+  verifyTotp: '/api/v1/auth/two-factor/verify-totp',
+  verifyRecoveryCode: '/api/v1/auth/two-factor/verify-backup-code',
+  disableTwoFactor: '/api/v1/auth/two-factor/disable',
+  newRecoveryCodes: '/api/v1/auth/two-factor/generate-backup-codes',
   session: '/api/v1/auth/get-session',
   signIn: '/api/v1/auth/sign-in/email',
   signUp: '/api/v1/auth/sign-up/email',
@@ -80,7 +85,13 @@ export function safeAdminRedirect(value: unknown): string {
 
 /** Minimal session shape the dashboard reads. */
 export interface StaffSession {
-  user: { id: string; name: string; email: string; image?: string | null };
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    image?: string | null;
+    twoFactorEnabled?: boolean | null;
+  };
   session: { activeOrganizationId?: string | null };
 }
 

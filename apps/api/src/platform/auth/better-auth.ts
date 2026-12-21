@@ -6,6 +6,7 @@ import {
   organization as organizationTable,
   rateLimit,
   session,
+  twoFactor as twoFactorTable,
   user,
   uuidv7,
   verification,
@@ -17,6 +18,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from 'better-auth/api';
 import { bearer } from 'better-auth/plugins/bearer';
 import { organization } from 'better-auth/plugins/organization';
+import { twoFactor } from 'better-auth/plugins/two-factor';
 import type { AppConfig } from '../config/index.js';
 import { containsNul } from '../http/nul.js';
 import { currentRequestContext } from '../http/request-context.js';
@@ -43,6 +45,8 @@ export const AUTH_BASE_PATH = '/api/v1/auth';
 
 /** The staff session cookie (authentication.md, browser sessions; Issue 3). */
 export const STAFF_SESSION_COOKIE = '__Host-staff_session';
+/** Names a sign-in waiting for its second step. Ten minutes, and not a session. */
+export const STAFF_TWO_FACTOR_COOKIE = '__Host-staff_two_factor';
 
 const DAY = 24 * 60 * 60;
 
@@ -58,7 +62,17 @@ export const AUTH_RATE_LIMITS = {
   '/reset-password': { window: 15 * 60, max: 10 },
   '/send-verification-email': { window: 15 * 60, max: 5 },
   '/change-password': { window: 15 * 60, max: 10 },
+  // Second step. On top of these, a sign-in challenge takes 5 wrong codes and the account's
+  // second step locks after TWO_FACTOR_LOCKOUT.maxFailedAttempts in a row.
+  '/two-factor/verify-totp': { window: 15 * 60, max: 20 },
+  '/two-factor/verify-backup-code': { window: 15 * 60, max: 10 },
+  // These take the account password, so they are guessing targets for a stolen session.
+  '/two-factor/enable': { window: 15 * 60, max: 10 },
+  '/two-factor/disable': { window: 15 * 60, max: 10 },
+  '/two-factor/generate-backup-codes': { window: 15 * 60, max: 10 },
 } as const;
+
+export const TWO_FACTOR_LOCKOUT = { maxFailedAttempts: 10, durationSeconds: 15 * 60 } as const;
 
 /** Body and query fields that name a row by id. Anything that is not a UUID is refused early. */
 const ID_FIELDS = ['organizationId', 'invitationId', 'memberId', 'userId', 'id', 'teamId'];
@@ -88,6 +102,8 @@ interface Noted {
   sfPrior?: { tenantId: string; actorUserId: string; ids: string[]; resend: boolean };
   /** The account whose password a reset-password request is about to change. */
   sfResetEmail?: string;
+  /** Who a two-factor request acts for, and whether it is turning two-factor on. */
+  sfTwoFactor?: { userId: string; enrolling: boolean };
 }
 
 /** May this role send invitations at all (access-control.ts)? */
@@ -190,6 +206,34 @@ export function createStaffAuth({ config, db, store, mailer }: StaffAuthDeps) {
     }
 
     switch (ctx.path) {
+      case '/two-factor/verify-totp':
+      case '/two-factor/verify-backup-code':
+      case '/two-factor/disable':
+      case '/two-factor/generate-backup-codes': {
+        const current = await getSessionFromCtx(ctx);
+        let userId = current?.user.id;
+        if (!userId) {
+          // The sign-in challenge: the signed cookie names a pending verification row.
+          const cookie = ctx.context.createAuthCookie('two_factor');
+          const identifier = await ctx.getSignedCookie(cookie.name, ctx.context.secret);
+          if (identifier) {
+            userId = (await ctx.context.internalAdapter.findVerificationValue(identifier))?.value;
+          }
+        }
+        const enrolling =
+          current !== null &&
+          (current?.user as { twoFactorEnabled?: boolean } | undefined)?.twoFactorEnabled !== true;
+        return {
+          context: {
+            // No "trust this device" (the code is asked at every sign-in), and a recovery code
+            // is never spent without finishing the sign-in.
+            body: { ...(ctx.body as object), trustDevice: false, disableSession: false },
+            context: {
+              ...(userId ? { sfTwoFactor: { userId, enrolling } } : {}),
+            } satisfies Noted,
+          },
+        };
+      }
       case '/organization/list-user-invitations':
         // The invitation id is the proof that someone holds the mail. This would hand it to
         // anyone who registered the invited address (hosted installs have open sign-up).
@@ -305,6 +349,21 @@ export function createStaffAuth({ config, db, store, mailer }: StaffAuthDeps) {
         maxAge: STAFF_DEVICE_SECONDS,
       });
 
+    const second = noted.sfTwoFactor;
+    if (second && ctx.path.startsWith('/two-factor/')) {
+      await auditTwoFactor(ctx.path, second, failed ? (returned.body?.code ?? 'FAILED') : null);
+      if (!failed && second.enrolling && ctx.path === '/two-factor/verify-totp') {
+        // Sessions opened with the password alone end here.
+        const keep = ctx.context.newSession?.session.token;
+        for (const other of await ctx.context.internalAdapter.listSessions(second.userId)) {
+          if (keep && other.token !== keep) {
+            await ctx.context.internalAdapter.deleteSession(other.token);
+          }
+        }
+      }
+      return;
+    }
+
     switch (ctx.path) {
       case '/sign-in/email': {
         const email = stringField(ctx.body, 'email');
@@ -361,6 +420,32 @@ export function createStaffAuth({ config, db, store, mailer }: StaffAuthDeps) {
     }
   });
 
+  /** One audit row per business for what happened to the account's second step. */
+  async function auditTwoFactor(
+    path: string,
+    { userId, enrolling }: { userId: string; enrolling: boolean },
+    errorCode: string | null,
+  ): Promise<void> {
+    let action: string | undefined;
+    if (errorCode !== null) {
+      action =
+        errorCode === 'ACCOUNT_TEMPORARILY_LOCKED'
+          ? 'staff.two_factor_locked'
+          : 'staff.two_factor_failed';
+    } else if (path === '/two-factor/verify-totp') {
+      // A correct code at sign-in is a normal sign-in; only turning it on is recorded.
+      if (enrolling) action = 'staff.two_factor_enabled';
+    } else if (path === '/two-factor/verify-backup-code') {
+      action = 'staff.two_factor_recovery_code_used';
+    } else if (path === '/two-factor/disable') {
+      action = 'staff.two_factor_disabled';
+    } else if (path === '/two-factor/generate-backup-codes') {
+      action = 'staff.two_factor_recovery_codes_regenerated';
+    }
+    if (!action) return;
+    await store.auditUser(userId, action, errorCode !== null ? { code: errorCode } : {});
+  }
+
   return betterAuth({
     appName: 'Storeforge',
     baseURL: adminOrigin,
@@ -379,8 +464,12 @@ export function createStaffAuth({ config, db, store, mailer }: StaffAuthDeps) {
         member,
         invitation,
         rateLimit,
+        twoFactor: twoFactorTable,
       },
     }),
+    // Parts of the two-factor plugin we do not offer: no codes by mail or SMS, and the secret
+    // is shown once, at setup.
+    disabledPaths: ['/two-factor/get-totp-uri', '/two-factor/send-otp', '/two-factor/verify-otp'],
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,
@@ -435,6 +524,8 @@ export function createStaffAuth({ config, db, store, mailer }: StaffAuthDeps) {
         session_token: { name: STAFF_SESSION_COOKIE, attributes: cookieAttributes },
         session_data: { name: '__Host-staff_session_data', attributes: cookieAttributes },
         dont_remember: { name: '__Host-staff_dont_remember', attributes: cookieAttributes },
+        two_factor: { name: STAFF_TWO_FACTOR_COOKIE, attributes: cookieAttributes },
+        trust_device: { name: '__Host-staff_trust_device', attributes: cookieAttributes },
       },
       database: { generateId: () => uuidv7() },
       // Caddy replaces X-Forwarded-For with the client address it saw.
@@ -567,6 +658,12 @@ export function createStaffAuth({ config, db, store, mailer }: StaffAuthDeps) {
             });
           },
         },
+      }),
+      // Optional authenticator-app codes with single-use recovery codes. Secrets and recovery
+      // codes are encrypted with BETTER_AUTH_SECRET.
+      twoFactor({
+        issuer: 'Storeforge',
+        accountLockout: { enabled: true, ...TWO_FACTOR_LOCKOUT },
       }),
       // Bearer tokens for the staff mobile app on the cookie-less api host; signed tokens only.
       bearer({ requireSignature: true }),

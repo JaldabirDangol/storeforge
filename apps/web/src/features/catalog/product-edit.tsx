@@ -21,7 +21,9 @@ import type { Product, ProductOption, ProductVariant } from './api';
 import { useCatalogAccess, useCatalogApi } from './catalog-context';
 import { loadAllCategories } from './categories-tree';
 import { fieldMessage } from './messages';
+import { cleanSpecifications, SpecificationFields, VideoField } from './product-extras';
 import { ProductImages } from './product-images';
+import { ReturnEligibility } from '../returns/return-eligibility';
 import { comboLabel } from './options-variants-editor';
 import {
   CategoryPicker,
@@ -154,6 +156,11 @@ function Editor({
   const initial = detailsOf(product);
   const [values, setValues] = useState<DetailsValues>(initial);
   const [categoryIds, setCategoryIds] = useState<string[]>(product.categoryIds);
+  const [specifications, setSpecifications] = useState(product.specifications);
+  const [videoUrl, setVideoUrl] = useState(product.videoUrl ?? '');
+  const [extraErrors, setExtraErrors] = useState<{ specifications?: string; videoUrl?: string }>(
+    {},
+  );
   const [errors, setErrors] = useState<DetailsErrors>({});
   const [failure, setFailure] = useState<{ message: string; stale: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -170,12 +177,17 @@ function Editor({
     resetNext.current = false;
     setValues(detailsOf(product));
     setCategoryIds(product.categoryIds);
+    setSpecifications(product.specifications);
+    setVideoUrl(product.videoUrl ?? '');
     setErrors({});
+    setExtraErrors({});
   }, [product]);
 
   const dirty =
     (Object.keys(initial) as (keyof DetailsValues)[]).some((k) => values[k] !== initial[k]) ||
-    !sameIds(categoryIds, product.categoryIds);
+    !sameIds(categoryIds, product.categoryIds) ||
+    videoUrl !== (product.videoUrl ?? '') ||
+    JSON.stringify(specifications) !== JSON.stringify(product.specifications);
   const currency = product.variants[0]?.price.currency ?? storeCurrency;
 
   function markStale(message: string) {
@@ -211,7 +223,10 @@ function Editor({
     }
     if (!values.slug.trim()) next.slug = 'Enter a URL name.';
     setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    const facts = cleanSpecifications(specifications);
+    const half = facts.some((f) => !f.name || !f.value);
+    setExtraErrors(half ? { specifications: 'Give each specification a name and a value.' } : {});
+    if (Object.keys(next).length > 0 || half) return;
     setSaving(true);
     const result = await api.updateProduct(
       product.id,
@@ -223,6 +238,8 @@ function Editor({
         seoTitle: values.seoTitle.trim() || null,
         seoDescription: values.seoDescription.trim() || null,
         categoryIds,
+        specifications: facts,
+        videoUrl: videoUrl.trim() || null,
       },
       etag,
     );
@@ -234,6 +251,7 @@ function Editor({
       }
       if (result.code === 'SLUG_TAKEN') fieldErrors.slug = result.message;
       setErrors(fieldErrors);
+      if (result.fields.videoUrl) setExtraErrors({ videoUrl: 'Use a YouTube or Vimeo link.' });
       setFailure({
         message: result.message + (result.requestId ? ` (reference ${result.requestId})` : ''),
         stale: result.status === 412,
@@ -243,6 +261,8 @@ function Editor({
     toast.show({ tone: 'success', title: 'Product saved' });
     setValues(detailsOf(result.data));
     setCategoryIds(result.data.categoryIds);
+    setSpecifications(result.data.specifications);
+    setVideoUrl(result.data.videoUrl ?? '');
     replace(result.data, result.etag);
   }
 
@@ -314,6 +334,18 @@ function Editor({
               slugHelper="Part of the product's web address. Changing it changes the link."
               onChange={patch}
             />
+            <SpecificationFields
+              rows={specifications}
+              disabled={!canWrite || saving}
+              error={extraErrors.specifications}
+              onChange={setSpecifications}
+            />
+            <VideoField
+              value={videoUrl}
+              disabled={!canWrite || saving}
+              error={extraErrors.videoUrl}
+              onChange={setVideoUrl}
+            />
             <ProductImages
               productId={product.id}
               images={product.images}
@@ -370,6 +402,7 @@ function Editor({
                 ) : null}
               </div>
             </Section>
+            <ReturnEligibility productId={product.id} canWrite={canWrite} />
             <CategoryPicker
               categories={categories.state.status === 'ready' ? categories.state.data : []}
               selected={categoryIds}
@@ -401,7 +434,10 @@ function Editor({
               onClick={() => {
                 setValues(initial);
                 setCategoryIds(product.categoryIds);
+                setSpecifications(product.specifications);
+                setVideoUrl(product.videoUrl ?? '');
                 setErrors({});
+                setExtraErrors({});
               }}
             >
               Discard

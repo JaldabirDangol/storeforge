@@ -54,6 +54,8 @@ Rules that keep it acyclic:
 
 
 
+**Built: `payments`** (`apps/api/src/modules/payments`): Khalti, eSewa and refunds. Unlike the diagram, payments depends on orders (to cancel an unpaid one), not the reverse; checkout and returns use it. The worker only schedules reconciliation by calling the api, which alone holds the provider secrets.
+
 **Built so far: `notifications`, order mail (Phase 2, task 26).** `apps/api/src/modules/notifications` holds the shopper's order mail. Checkout and orders call `queueOrderMail(tx, tenantId, orderId, kind)` inside the transaction that changes the order; it copies the order into an outbox row, which is the "outbox event" of the diagram above. The worker renders those rows with `renderOrderMail` (plain text, fixed templates) through `renderOutboxMail`, which hands every other kind to the platform's `renderMail`, so `platform/mail` still knows nothing about orders. Seven mails: order received (with the 30-day status link), confirmed, out for delivery (courier and tracking number), new delivery details (only when they changed), delivered, cancelled (never with the staff reason) and payment received. Staff notes send nothing. Later status mail has no status link, because only a hash of the link's token is stored; it points the shopper to the confirmation mail.
 
 **Built so far: `storage` (Phase 2, task 17).** `apps/api/src/platform/storage` is the file storage every module uses: `StorageService` (`put`, `open`, `remove` by key) over a driver, today the `disk` driver on the `media` volume (`STORAGE_DRIVER=disk`, `MEDIA_DIR`). Keys are validated (lower-case segments, no dots but the extension, no `..`) and made by the server, and the disk driver checks the resolved path stays inside the root and writes through a temporary file. An S3-compatible driver would implement the same three calls; it is not built (the RustFS container in `compose.dev.yml` is unused until then). `image-pipeline.ts` in the same folder turns an upload into re-encoded WebP and AVIF sizes (sharp); the settings logo (task 28) reuses both, with the shared upload handling in `upload.ts`.
@@ -83,4 +85,19 @@ Checkout computes `subtotal` from its own prices, never from the client. The car
 
 **Built so far: `customers` (Phase 2, task 22, API half).** `apps/api/src/modules/customers` holds shopper sign-in by emailed code, sessions and the profile under `/api/v1/store/auth` and `/api/v1/store/me` ([authentication.md](../security/authentication.md#phase-2-shopper-accounts-as-built-roadmap-task-22-api-half)). Its public facade is `ShopperSessions`, `@ShopperRoute()`/`@CurrentShopper()` and `ShopperSignInHooks`; it knows nothing about carts or orders, which register their sign-in work with it. Staff-facing customer lists (task 25) and saved addresses are not built.
 
+**Built so far: `search`.** `apps/api/src/modules/search` owns the synonyms and the search counts behind `/api/v1/admin/search`. Its facade is `SearchService`, which `storefront` uses to widen a query, count it and offer popular ones. The matching itself is part of `catalog` (`search-match.ts`).
+
 **Built so far: `recommendations`.** `apps/api/src/modules/recommendations` keeps shoppers' activity and picks products from it ([recommendations.md](recommendations.md)). It reads through the facades of `catalog` (`publishedIndex`, `variantOptions`, `productNames`), `inventory` (`available`), `orders` (`sales.ts`), `customers` (sign-in hook, sessions) and `settings`, and returns product ids; `storefront` makes the cards. Its facade is `RecommendationsService` and `ActivityService`. Checkout calls `ActivityService.purchased` after an order is placed, without waiting for it. The worker runs `SignalsWorker` beside the outbox.
+
+## Returns
+
+`modules/returns` owns return requests, their photos, the return policy and per-product eligibility. It uses inventory (restock), customers (shopper routes) and notifications (mail); checkout calls it for the guest order link and for account deletion.
+
+- A return is `requested`, then `approved` or `rejected`, then `received` (each item restocked or written off) and `completed` with a refund amount, which may be 0. The shopper can cancel before it is received.
+- Every step locks the order row, so steps on one order run one after the other.
+- A refund of a return is a row of `refund` with `return_id`, sent by hand like a cancellation refund. `modules/returns/refunds.ts` is where a payment provider's refund would plug in.
+- The most that can be refunded is what was paid for the returned units after their share of the discount, plus the delivery charge not yet given back, never more than is left of the payment.
+- Returns are off until the store turns them on. Whether a line can be returned is copied onto `order_line` when it is bought.
+- Return and review photos are re-encoded to one WebP file. Return photos are served to staff only; review photos are public while the review is shown.
+- The sales report and the overview subtract refunds (of returns, and parts staff gave back) from revenue, on the day the order was placed. Profit on goods also leaves out the cost of units put back into stock. Best and worst sellers still count returned units.
+

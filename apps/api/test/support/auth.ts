@@ -154,6 +154,8 @@ export type JsonBody = Record<string, any>;
 export interface CallResult {
   status: number;
   body: JsonBody;
+  /** The raw response body (CSV downloads). */
+  text?: string;
   headers: Record<string, string | string[] | undefined>;
   setCookies: string[];
 }
@@ -239,6 +241,7 @@ export class AuthTestEnv {
     const raw = res.headers['set-cookie'] as unknown;
     return {
       status: res.status,
+      text: res.text,
       body: (res.body ?? {}) as JsonBody,
       headers: res.headers as Record<string, string>,
       setCookies: Array.isArray(raw) ? (raw as string[]) : raw ? [String(raw)] : [],

@@ -112,7 +112,7 @@ The separate shopper sign-in holds up: a test build on real PostgreSQL passed al
 1. **Ask for a code.** The shopper types an email. The API always answers 202 with the same body. Within limits it emails a new 6-digit code, valid for 10 minutes, and replaces any code still live for that email. Limits: 3 codes per email per store per 15 minutes (extra requests are dropped silently), and 10 requests per IP per 10 minutes (answered 429).
 2. **Enter the code.** A code works once. Five wrong tries burn it, and an email gets at most 10 tries an hour across all its codes. Success creates the customer if new, so signing up and signing in are one flow. It marks the email verified, claims guest orders, revokes any session cookie the browser sent and issues a new session.
 3. **Session.** The token is 32 random bytes; the database keeps only its SHA-256. It expires after 7 days idle or 30 days in total. The browser gets `__Host-store_session` (host-only, `Secure`, `HttpOnly`, `SameSite=Lax`); a native app gets the token in the response body and sends it as a bearer header. Every lookup runs under the store’s RLS context and also compares `tenant_id`.
-4. **Guest checkout.** The cart is an opaque random token in a `__Host-store_cart` cookie, stored hashed. The order keeps the email with `customer_id` empty. The confirmation email carries a status link: order id plus a random token, stored hashed, valid 30 days.
+4. **Guest checkout.** The cart is an opaque random token in a `__Host-store_cart` cookie, stored hashed. The order keeps the email with `customer_id` empty. The confirmation email carries a status link: order id plus a random token, stored hashed, valid 30 days. Where the store takes returns, the link also works while the return window is open and for 30 days after a return of that order last changed.
 5. **Claiming.** Only a successful code check claims orders, and only those with no customer, in the same store, with the same email in any letter case. A signed-in checkout uses the account’s email and ignores any email typed into the form.
 6. **Email change** (designed, not tested): the shopper verifies the new address by code, then every session for that customer is revoked.
 
@@ -213,6 +213,18 @@ Staff auth is built in `apps/api/src/platform/auth/` on the versions pinned abov
 6. **Sign-in events are filed per business.** A failed sign-in or lockout writes a row in each business the account belongs to, after the response is sent so that timing reveals nothing. Attempts on addresses with no account have no business to go under and appear only in the access log; a platform-level security log is not built.
 7. **The api host is not wired for auth yet.** The handler answers on `ADMIN_HOST` only. Bearer sign-in on `API_HOST` comes with the mobile app.
 
+## Staff two-factor sign-in (as built)
+
+Optional, per staff account, with Better Auth's `twoFactor` plugin (TOTP: 6 digits, 30 s). Turned on under **Sign-in security** in the dashboard's account menu. It is not yet enforceable per business.
+
+- **Setup:** password, scan the QR code (or type the key), confirm one code. Only then is it on. Ten single-use recovery codes are shown once. Turning it on ends the account's other sessions. Turning it off, or replacing the recovery codes, asks for the password.
+- **Sign-in:** after a correct password no session exists; the `__Host-staff_two_factor` cookie names a pending sign-in for 10 minutes. A code or a recovery code finishes it. There is no "trust this device". A password reset does not turn two-factor off.
+- **Limits:** five wrong codes end a pending sign-in; ten in a row lock the second step for 15 minutes (only someone with the password can get that far). Per client address and 15 minutes: 20 code tries, 10 recovery-code tries, 10 password-confirmed changes.
+- **Storage:** `app.two_factor` (global, like `app.session`), secret and recovery codes encrypted with `BETTER_AUTH_SECRET`. Changing that secret makes them unreadable: reset each enrolled account afterwards.
+- **Audit:** `staff.two_factor_enabled`, `_disabled`, `_failed`, `_locked`, `_recovery_code_used`, `_recovery_codes_regenerated`, `_reset`, in each business the account belongs to.
+- **Locked out** (phone and recovery codes lost, the owner included): someone with access to the server runs, in the `compose/` folder, `docker compose run --rm --no-deps api node dist/cli.js reset-two-factor --email owner@example.com`. It turns two-factor off and signs the account out everywhere; the password is unchanged. Verify who is asking before running it.
+- **Known limits:** a code can be reused within its 90-second window for another sign-in by someone who also knows the password (the plugin does not remember used codes). The mobile api host strips cookies, so a future staff app cannot finish this step there yet.
+
 ## Phase 2: shopper accounts as built (roadmap task 22, API half)
 
 Code: `apps/api/src/modules/customers/`, order history and claiming in `apps/api/src/modules/checkout/` (`shopper-orders.controller.ts`, `order-claims.ts`), `packages/contracts/src/shopper.ts`, migrations `0015_shopper_accounts` and `0020_order_claim`. Tests: `apps/api/test/security/auth-shopper.test.ts` (the Issue 5 checks that need no cart or order, ported, plus more) and `apps/api/test/store/shopper-orders.test.ts` (claiming and order history). The storefront pages are in `apps/web/src/features/account`.
@@ -226,7 +238,7 @@ Code: `apps/api/src/modules/customers/`, order history and claiming in `apps/api
 | `GET /api/v1/store/me/orders` | the shopper's orders at this store, newest first, cursor pagination (`limit` up to 50); 401 without a session |
 | `GET /api/v1/store/me/orders/{id}` | one of the shopper's orders; 404 for another customer's order, as for an id that does not exist |
 
-- **Tables.** `customer` (unique address per store, stored lower-case), `customer_session` (SHA-256 of the token) and `customer_token` (one sign-in code per address and store, replaced by each new one). All have forced RLS; only `app_user` has grants, without DELETE.
+- **Tables.** `customer` (unique address per store, stored lower-case), `customer_session` (SHA-256 of the token) and `customer_token` (one sign-in code per address and store, replaced by each new one). All have forced RLS; only `app_user` has grants; DELETE on `customer` and `customer_token` is for account deletion.
 - **Code storage.** HMAC-SHA256 of store id, row id and code. The key is derived from `BETTER_AUTH_SECRET` with its own label, so there is no new setting; rotating the secret voids live codes.
 - **Mail.** The code goes through the outbox (kind `shopper-code`) in the transaction that stores its HMAC. Until the worker sends or gives up on the mail, the code is in the outbox payload, like a staff reset link: the api can insert but never read it.
 - **Limits** are counted in `app.rate_limit`, keyed by keyed digests of the address or IP. The per-IP limit is across stores. Verifying has no per-IP limit of its own, as in the design.
@@ -236,4 +248,42 @@ Code: `apps/api/src/modules/customers/`, order history and claiming in `apps/api
 - **Order history** shows only orders whose `customer_id` is the shopper's, so guest orders appear after the sign-in that claims them. Both routes answer `Cache-Control: no-store`. The 30-day limit applies only to the emailed token link.
 - **Calling it from the web app.** The browser must call these routes on the store host itself. A server-side call has to pass the shopper's `Cookie`, `X-Forwarded-Host` and `X-Forwarded-For` on, and `Set-Cookie` back, or every shopper shares one IP limit.
 
-**Not built:** saved addresses (`customer_address`), email change, shopper passwords, the api-host route with `X-Store-Id` for native apps, an audit of failed tries, and purging of old codes, sessions and counters.
+**Account self-service** (migration `0035_shopper_self_service`, `shopper-account.controller.ts`):
+
+| Method and path (store hosts, shopper session) | Answer |
+| --- | --- |
+| `GET`, `POST /api/v1/store/me/addresses`; `PATCH`, `DELETE .../{id}` | saved addresses, at most 10 (409 `ADDRESS_LIMIT`), one default; another shopper's id is 404 |
+| `GET`, `POST /api/v1/store/me/wishlist`; `DELETE .../{slug}` | at most 50 published products; `POST { slugs }` adds, and is how the browser list merges at sign-in |
+| `GET /api/v1/store/me/sessions`; `DELETE .../{id}`; `POST .../sign-out-others` | live sessions with the User-Agent sent at sign-in |
+| `POST /api/v1/store/me/orders/{id}/cancel` | only while `pending` (409 `ORDER_NOT_CANCELLABLE`) |
+| `POST /api/v1/store/me/orders/{id}/reorder` | adds to the cart what can be bought now, and lists what could not |
+| `POST /api/v1/store/me/deletion/code`, `POST .../deletion { code }` | 202, then 204; 409 `ACCOUNT_HAS_OPEN_ORDERS` while an order is undelivered or unpaid, or a refund is owed |
+
+- **Deletion codes** are stored like sign-in codes under their own `purpose`, so neither works for the other. At most 3 codes in 15 minutes and 10 tries an hour per account.
+- **Erasure.** The account row is deleted; sessions, addresses, wishlist, reviews and the activity profile cascade. Orders of the account, and guest orders with its address, keep numbers, dates, lines, amounts, payments, province and district; name, email, phone, municipality, street and landmark are blanked and the emailed status link stops working. Kept unchanged: staff order notes, the audit log, and the store's blocked phone and email list. No order mail is queued for an erased address. A module holding other personal data registers with `ShopperErasureHooks`.
+
+**Not built:** email change, shopper passwords, the api-host route with `X-Store-Id` for native apps, an audit of failed tries, and purging of old codes, sessions and counters.
+
+## Phone numbers and text messages (as built)
+
+Optional: everything here is off unless `SMS_DRIVER` is set. Only Nepali mobile numbers (`+9779[6-8]` and 8 more digits) are accepted or texted; other spellings (`98…`, `977 98…`, `00977-98…`) are normalised first.
+
+**Sign-in.** `POST /store/auth/phone/code` and `/phone/verify` work like the email pair: a 6-digit code, 10 minutes, 5 tries per code, 10 tries per number per hour, and the same answer whether or not an account exists. An account is found only by the identifier just proven: `customer.login_phone` or `customer.email`. The contact number on a profile, address or order is never used to sign in, and orders are never claimed by it.
+
+**One account with both** (a signed-in shopper):
+
+- The request must come from a session made in the last 10 minutes (`403 SIGN_IN_AGAIN`).
+- The new number or address proves itself with a code that only the asking account can use.
+- An identifier another account holds is never moved and accounts are never merged (`409 IDENTIFIER_IN_USE`, told only to someone who proved they hold it). That shopper signs in to the other account and deletes it first.
+- Every other session ends, and the earlier address or number is told.
+- A number can be removed only while an email address is left.
+
+**SMS pumping (cost abuse).** Per number: 1 text a minute, 3 in 15 minutes, 6 a day, dropped silently. Per client address: 5 in 10 minutes and 20 a day (429). Per account, for adding a number: 5 a day. Per store: `SMS_HOURLY_LIMIT` (100) and `SMS_DAILY_LIMIT` (500) across all texts; when used up, phone requests get 429 and email still works. Someone who uses up the budget can stop phone sign-in until the window passes: that is the price of the cost ceiling.
+
+**Order texts** are off until the store turns them on, and go only for staff actions (confirmed, shipped, delivered, cancelled), never for placing an order, which anyone can do with any number. A shopper with an account can turn them off.
+
+**Delivery.** The api writes the text to the outbox; the worker sends it through Sparrow SMS (at most 4 tries, and never after a code has expired). The number and code are cleared from the outbox row when it is sent or given up.
+
+**Deletion.** An account without an email confirms by text. Deleting removes the numbers with the account, its codes and addresses, and blanks the phone on its past orders. A guest order typed with the same number but not the account's email is not the account's and stays. A text still queued at that moment is sent or dropped within minutes and then cleared.
+
+**Known limit.** Mobile numbers are reassigned by operators: whoever holds a number can sign in to the account it is the sign-in number of. A shopper who gives up a number should remove it first.

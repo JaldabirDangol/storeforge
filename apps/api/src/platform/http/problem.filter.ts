@@ -9,7 +9,9 @@ import { PROBLEM_CONTENT_TYPE, type ProblemDetails } from '@storeforge/contracts
 import type { Request, Response } from 'express';
 import { STATUS_CODES } from 'node:http';
 import { redactText } from '../logging/redact.js';
+import { captureError } from '../monitoring/index.js';
 import { ProblemException } from './problem.exception.js';
+import { requestContextOf } from './request-context.js';
 import { requestIdOf } from './request-id.js';
 
 const CODE_BY_STATUS: Record<number, string> = {
@@ -77,6 +79,15 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         `${req.method} ${redactText(req.originalUrl)} -> ${body.status} requestId=${requestId}: ${err.message}`,
         err.stack,
       );
+      // Deliberate 5xx answers (a readiness probe's 503) are not errors to investigate.
+      if (body.status === 500 || !(exception instanceof HttpException)) {
+        if (!(exception instanceof ProblemException)) {
+          captureError(exception, {
+            tags: { requestId, method: req.method, tenantId: requestContextOf(req).tenantId },
+            transaction: (req.route as { path?: string } | undefined)?.path ?? req.originalUrl,
+          });
+        }
+      }
     }
 
     if (res.headersSent) {

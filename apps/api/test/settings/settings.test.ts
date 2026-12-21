@@ -100,9 +100,13 @@ describe('business settings', () => {
       'contactEmail',
       'contactPhone',
       'currency',
+      'gaMeasurementId',
       'locale',
+      'metaPixelId',
       'promoText',
       'returnsUrl',
+      'smsAvailable',
+      'smsOrderUpdates',
       'socialLinks',
       'storeName',
       'timezone',
@@ -352,6 +356,7 @@ describe('GET /api/v1/store/storefront with the theme', () => {
     expect(text).not.toContain('bankTransfer');
     expect(text).not.toContain(a.owner.businessId);
     expect(Object.keys(ra.body).sort()).toEqual([
+      'analytics',
       'appearance',
       'brandColor',
       'categories',
@@ -360,6 +365,7 @@ describe('GET /api/v1/store/storefront with the theme', () => {
       'headingFont',
       'logoUrl',
       'name',
+      'pages',
       'promo',
       'returnsUrl',
       'social',

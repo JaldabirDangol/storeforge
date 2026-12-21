@@ -99,6 +99,13 @@ export const product = tenantTable(
     brand: text('brand'),
     seoTitle: text('seo_title'),
     seoDescription: text('seo_description'),
+    /** Name and value pairs shown on the product page, in the merchant's order. */
+    specifications: jsonb('specifications')
+      .$type<{ name: string; value: string }[]>()
+      .notNull()
+      .default([]),
+    /** A YouTube or Vimeo link; the api checks the host. */
+    videoUrl: text('video_url'),
     version: integer('version').notNull().default(1),
     publishedAt: timestamp('published_at', { withTimezone: true, mode: 'date' }),
     archivedAt: timestamp('archived_at', { withTimezone: true, mode: 'date' }),
@@ -124,6 +131,14 @@ export const product = tenantTable(
       'product_seo_check',
       sql`(${t.seoTitle} IS NULL OR char_length(${t.seoTitle}) <= 70)
         AND (${t.seoDescription} IS NULL OR char_length(${t.seoDescription}) <= 320)`,
+    ),
+    check(
+      'product_specifications_check',
+      sql`jsonb_typeof(${t.specifications}) = 'array' AND jsonb_array_length(${t.specifications}) <= 30`,
+    ),
+    check(
+      'product_video_url_check',
+      sql`${t.videoUrl} IS NULL OR (char_length(${t.videoUrl}) <= 300 AND ${t.videoUrl} ~ '^https://')`,
     ),
     check(
       'product_brand_check',
@@ -199,6 +214,8 @@ export const productVariant = tenantTable(
     priceAmount: bigint('price_amount', { mode: 'number' }).notNull(),
     currency: char('currency', { length: 3 }).notNull(),
     compareAtAmount: bigint('compare_at_amount', { mode: 'number' }),
+    /** What one unit costs the business, for profit reports; optional and never shown to shoppers. */
+    costAmount: bigint('cost_amount', { mode: 'number' }),
     position: integer('position').notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -223,6 +240,10 @@ export const productVariant = tenantTable(
       sql`${t.priceAmount} BETWEEN 0 AND 9007199254740991
         AND (${t.compareAtAmount} IS NULL
              OR (${t.compareAtAmount} > ${t.priceAmount} AND ${t.compareAtAmount} <= 9007199254740991))`,
+    ),
+    check(
+      'product_variant_cost_check',
+      sql`${t.costAmount} IS NULL OR ${t.costAmount} BETWEEN 0 AND 9007199254740991`,
     ),
     check('product_variant_currency_check', sql`${t.currency} ~ '^[A-Z]{3}$'`),
   ],

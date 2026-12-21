@@ -9,6 +9,7 @@ import type {
   ShipmentDetails,
 } from '@storeforge/contracts';
 import {
+  ONLINE_PAYMENT_METHODS,
   auditLog,
   createTenantDb,
   fulfillment,
@@ -17,9 +18,11 @@ import {
   orderLine,
   payment,
   refund,
+  returnRequest,
   tenantSettings,
   type OrderEventType,
   type OrderMailKind,
+  type OrderSms,
   type TenantDb,
   type TenantTx,
 } from '@storeforge/db';
@@ -27,12 +30,12 @@ import { and, asc, desc, eq, ilike, inArray, isNull, lt, or, sql, type SQL } fro
 import type pg from 'pg';
 import { z } from 'zod';
 import type { TenantContextOf } from '../../platform/auth/index.js';
+import { APP_CONFIG, type AppConfig } from '../../platform/config/index.js';
 import { PG_POOL } from '../../platform/db/index.js';
 import { buildPage, cursorCodec } from '../../platform/http/index.js';
-import { DiscountsService } from '../discounts/index.js';
-import { InventoryService } from '../inventory/index.js';
-import { queueOrderMail } from '../notifications/index.js';
+import { queueOrderMail, queueOrderSms } from '../notifications/index.js';
 import { SettingsService, type LogoAsset } from '../settings/index.js';
+import { OrderCancellation } from './cancellation.js';
 import * as problems from './problems.js';
 
 // Numbers are unique per store and only grow, so they are the whole keyset.
@@ -53,15 +56,23 @@ interface Locked {
  * order run one after the other and the second sees what the first did; the change, its history
  * event, its audit row and the shopper's mail about it are one transaction.
  */
+/** The order changes that are also worth a text message. */
+const SMS_EVENTS: Partial<Record<OrderMailKind, OrderSms['event']>> = {
+  'order-confirmed': 'confirmed',
+  'order-shipped': 'shipped',
+  'order-delivered': 'delivered',
+  'order-cancelled': 'cancelled',
+};
+
 @Injectable()
 export class OrdersService {
   private readonly tenantDb: TenantDb;
 
   constructor(
     @Inject(PG_POOL) pool: pg.Pool,
-    private readonly inventory: InventoryService,
-    private readonly discounts: DiscountsService,
+    private readonly cancellation: OrderCancellation,
     private readonly settings: SettingsService,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {
     this.tenantDb = createTenantDb(pool);
   }
@@ -183,9 +194,12 @@ export class OrdersService {
   }
 
   confirm(ctx: TenantContextOf, id: string): Promise<AdminOrder> {
-    return this.change(ctx, id, async (tx, { row }) => {
+    return this.change(ctx, id, async (tx, { row, paid }) => {
       if (row.status !== 'pending') {
         throw problems.invalidState('Only a pending order can be confirmed.');
+      }
+      if (isOnline(paid.method) && paid.status !== 'paid') {
+        throw problems.invalidState('The online payment for this order has not arrived.');
       }
       await this.setStatus(tx, id, 'confirmed');
       await this.record(tx, ctx, id, 'order.confirm', 'confirmed');
@@ -255,32 +269,11 @@ export class OrdersService {
    * a paid order gets a refund record. The row lock and the status check make this happen once.
    */
   cancel(ctx: TenantContextOf, id: string, reason: string | undefined): Promise<AdminOrder> {
-    return this.change(ctx, id, async (tx, { row, paid }) => {
+    return this.change(ctx, id, async (tx, { row }) => {
       if (row.status !== 'pending' && row.status !== 'confirmed') {
         throw problems.invalidState('A delivered or cancelled order cannot be cancelled.');
       }
-      await this.setStatus(tx, id, 'cancelled');
-      const lines = await tx.select().from(orderLine).where(eq(orderLine.orderId, id));
-      await this.inventory.restock(
-        tx,
-        ctx.tenantId,
-        // A deleted variant has no stock to return to.
-        lines.flatMap((l) =>
-          l.variantId ? [{ variantId: l.variantId, quantity: l.quantity }] : [],
-        ),
-        { type: 'order', id },
-        ctx.userId,
-      );
-      await this.discounts.release(tx, id);
-      if (paid.status === 'paid') {
-        await tx.insert(refund).values({
-          tenantId: ctx.tenantId,
-          orderId: id,
-          amount: paid.amount,
-          currency: paid.currency,
-          createdByUserId: ctx.userId,
-        });
-      }
+      await this.cancellation.apply(tx, ctx.tenantId, id, ctx.userId);
       await this.record(tx, ctx, id, 'order.cancel', 'cancelled', { note: reason });
       // The reason is written for staff and stays out of the shopper's mail.
       await this.notify(tx, ctx, id, 'order-cancelled');
@@ -296,6 +289,9 @@ export class OrdersService {
     return this.change(ctx, id, async (tx, { row, paid }) => {
       if (row.status === 'cancelled' || paid.status === 'paid') {
         throw problems.invalidState('This order is cancelled or already paid.');
+      }
+      if (isOnline(paid.method)) {
+        throw problems.invalidState('An online payment is confirmed only by its provider.');
       }
       if (paid.method === 'bank_transfer' && !input.reference) throw problems.referenceRequired();
       const now = new Date();
@@ -316,17 +312,33 @@ export class OrdersService {
     });
   }
 
-  /** Records that the refund of a cancelled, paid order was sent back. Once only. */
+  /** Records that the refunds still owed on an order were sent back some other way. */
   payRefund(ctx: TenantContextOf, id: string, reference: string | undefined): Promise<AdminOrder> {
     return this.change(ctx, id, async (tx) => {
-      const [owed] = await tx.select().from(refund).where(eq(refund.orderId, id));
-      if (!owed || owed.paidAt) throw problems.invalidState('This order has no refund to pay.');
-      await tx
+      const settled = await tx
         .update(refund)
-        .set({ paidAt: new Date(), paidReference: reference ?? null, paidByUserId: ctx.userId })
-        .where(eq(refund.orderId, id));
+        .set({
+          paidAt: new Date(),
+          paidReference: reference ?? null,
+          paidByUserId: ctx.userId,
+          providerState: null,
+        })
+        .where(
+          and(
+            eq(refund.orderId, id),
+            // Refunds of returns are recorded on the return.
+            isNull(refund.returnId),
+            isNull(refund.paidAt),
+            // Not one the provider is being asked about this minute.
+            sql`(${refund.providerState} is distinct from 'sending'
+              or ${refund.providerSentAt} < now() - interval '5 minutes')`,
+          ),
+        )
+        .returning({ amount: refund.amount });
+      if (settled.length === 0) throw problems.invalidState('This order has no refund to pay.');
+      const amount = settled.reduce((sum, r) => sum + r.amount, 0);
       await this.record(tx, ctx, id, 'refund.paid', 'refunded', {
-        data: { amount: owed.amount, reference: reference ?? null },
+        data: { amount, reference: reference ?? null },
       });
     });
   }
@@ -395,6 +407,8 @@ export class OrdersService {
     kind: OrderMailKind,
   ): Promise<void> {
     await queueOrderMail(tx, ctx.tenantId, orderId, kind);
+    const event = SMS_EVENTS[kind];
+    if (event) await queueOrderSms(tx, ctx.tenantId, orderId, event, this.config.sms);
   }
 
   private async detail(tx: TenantTx, id: string): Promise<AdminOrder> {
@@ -407,7 +421,21 @@ export class OrdersService {
       .orderBy(asc(orderLine.position));
     const [paid] = await tx.select().from(payment).where(eq(payment.orderId, id));
     const [shipment] = await tx.select().from(fulfillment).where(eq(fulfillment.orderId, id));
-    const [owed] = await tx.select().from(refund).where(eq(refund.orderId, id));
+    const refunds = await tx
+      .select()
+      .from(refund)
+      .where(cancellationRefund(id))
+      .orderBy(asc(refund.createdAt), asc(refund.id));
+    const owed = summed(refunds);
+    const returns = await tx
+      .select({
+        id: returnRequest.id,
+        status: returnRequest.status,
+        createdAt: returnRequest.createdAt,
+      })
+      .from(returnRequest)
+      .where(eq(returnRequest.orderId, id))
+      .orderBy(asc(returnRequest.createdAt), asc(returnRequest.id));
     const events = await tx
       .select()
       .from(orderEvent)
@@ -467,9 +495,14 @@ export class OrdersService {
             amount: money(owed.amount),
             createdAt: owed.createdAt.toISOString(),
             paidAt: owed.paidAt?.toISOString() ?? null,
-            reference: owed.paidReference,
+            reference: owed.reference,
           }
         : null,
+      returns: returns.map((r) => ({
+        id: r.id,
+        status: r.status,
+        createdAt: r.createdAt.toISOString(),
+      })),
       events: events.map((e) => ({
         type: e.type,
         note: e.note,
@@ -478,6 +511,24 @@ export class OrdersService {
     };
   }
 }
+
+const isOnline = (method: string) => (ONLINE_PAYMENT_METHODS as readonly string[]).includes(method);
+
+/** An order's refunds as one: `paidAt` only when every one of them was sent. */
+function summed(rows: (typeof refund.$inferSelect)[]) {
+  const first = rows[0];
+  if (!first) return null;
+  const paid = rows.every((r) => r.paidAt);
+  return {
+    amount: rows.reduce((sum, r) => sum + r.amount, 0),
+    createdAt: first.createdAt,
+    paidAt: paid ? new Date(Math.max(...rows.map((r) => r.paidAt!.getTime()))) : null,
+    reference: rows.findLast((r) => r.paidReference)?.paidReference ?? null,
+  };
+}
+/** The refund of a cancelled order; refunds of returns belong to the return. */
+const cancellationRefund = (orderId: string) =>
+  and(eq(refund.orderId, orderId), isNull(refund.returnId));
 
 /** Where the invoice reads an uploaded logo: under orders, so `orders:read` is enough. */
 export const invoiceLogoPath = ({ assetKey, file }: LogoAsset) =>

@@ -69,14 +69,15 @@
 .store-search {
   width: min(24rem, 100%);
   visibility: hidden;
-  clip-path: inset(0 0 0 100%);
+  /* The bottom is left open for the suggestions under the field. */
+  clip-path: inset(0 0 -100dvh 100%);
   transition:
     clip-path var(--motion-duration-sheet-exit) var(--motion-ease-in),
     visibility 0s var(--motion-duration-sheet-exit);
 }
 .store-search[data-open] {
   visibility: visible;
-  clip-path: inset(0);
+  clip-path: inset(0 0 -100dvh 0);
   transition: clip-path var(--motion-duration-sheet) var(--motion-ease-out);
 }
 @media (prefers-reduced-motion: reduce) {

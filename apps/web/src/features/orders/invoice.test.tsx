@@ -182,12 +182,14 @@ describe('order detail', () => {
       },
       fulfillment: null,
       refund: null,
+      returns: [],
       events: [],
     } satisfies AdminOrder;
     const api = {
       me: vi.fn(async () => ok(me(['orders:read']))),
       list: vi.fn(async () => ok({ data: [], page: { nextCursor: null, hasMore: false } })),
       get: vi.fn(async () => ok(order)),
+      bulk: vi.fn(async () => ok({ succeeded: 1, failed: 0, results: [] })),
       act: vi.fn(async () => ok(order)),
     } satisfies OrdersApi;
     render(

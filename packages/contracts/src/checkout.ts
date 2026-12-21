@@ -17,17 +17,27 @@ export const NEPAL_PROVINCES = [
   'Sudurpashchim',
 ] as const;
 
-export const PaymentMethod = z.enum(['cod', 'bank_transfer']);
+/** Online providers a shopper can be sent to. */
+export const OnlinePaymentMethod = z.enum(['khalti', 'esewa']);
+export type OnlinePaymentMethod = z.infer<typeof OnlinePaymentMethod>;
+
+export const PaymentMethod = z.enum(['cod', 'bank_transfer', ...OnlinePaymentMethod.options]);
 export type PaymentMethod = z.infer<typeof PaymentMethod>;
 
 /** Trimmed, single-line text. */
-const text = (max: number) =>
+export const text = (max: number) =>
   z
     .string()
     .trim()
     .min(1)
     .max(max)
     .regex(/^[^\p{Cc}]*$/u, 'No control characters');
+
+/** A phone number as checkout takes it. */
+export const DeliveryPhone = z
+  .string()
+  .trim()
+  .regex(/^\+?[0-9][0-9 -]{5,18}[0-9]$/, 'Enter a phone number');
 
 const discountCode = z.string().trim().min(1).max(32);
 
@@ -65,6 +75,8 @@ export const CheckoutQuote = z
     bankTransferInstructions: z.string().nullable(),
     /** The signed-in shopper's address, which the order will use; null for a guest. */
     accountEmail: z.string().nullable(),
+    /** A shopper is signed in; one who signed up by phone has no `accountEmail`. */
+    signedIn: z.boolean(),
   })
   .meta({ id: 'CheckoutQuote' });
 export type CheckoutQuote = z.infer<typeof CheckoutQuote>;
@@ -74,10 +86,7 @@ export const CheckoutRequest = z
     /** Required for a guest; ignored for a signed-in shopper (the account's address is used). */
     email: z.string().trim().toLowerCase().max(254).pipe(z.email()).optional(),
     name: text(120),
-    phone: z
-      .string()
-      .trim()
-      .regex(/^\+?[0-9][0-9 -]{5,18}[0-9]$/, 'Enter a phone number'),
+    phone: DeliveryPhone,
     province: z.enum(NEPAL_PROVINCES),
     district: text(80),
     municipality: text(120),
@@ -154,6 +163,8 @@ export const StoreOrder = z
       method: PaymentMethod,
       status: z.enum(['pending', 'paid']),
       instructions: z.string().nullable(),
+      /** True while an online payment can be started or tried again. */
+      canPayOnline: z.boolean(),
     }),
   })
   .meta({ id: 'StoreOrder' });

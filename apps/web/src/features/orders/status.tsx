@@ -17,7 +17,12 @@ export function FulfillmentBadge({
   );
 }
 
-const METHODS = { cod: 'COD', bank_transfer: 'Bank transfer' } as const;
+const METHODS = {
+  cod: 'COD',
+  bank_transfer: 'Bank transfer',
+  khalti: 'Khalti',
+  esewa: 'eSewa',
+} as const;
 
 export function PaymentBadge({
   method,

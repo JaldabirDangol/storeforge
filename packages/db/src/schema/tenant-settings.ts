@@ -43,6 +43,16 @@ export const tenantSettings = tenantTable(
     bankTransferInstructions: text('bank_transfer_instructions'),
     /** False takes cash on delivery off the checkout; bank transfer must then be set up. */
     codEnabled: boolean('cod_enabled').notNull().default(true),
+    /**
+     * The online providers the merchant switched on. One is offered at checkout only while the
+     * server also has its credentials.
+     */
+    onlinePaymentMethods: text('online_payment_methods').array().notNull().default([]),
+    /** Third-party analytics, loaded by the storefront only after the shopper agrees. */
+    gaMeasurementId: text('ga_measurement_id'),
+    metaPixelId: text('meta_pixel_id'),
+    /** Text shoppers about their order (needs an SMS provider on the server). */
+    smsOrderUpdates: boolean('sms_order_updates').notNull().default(false),
     /** The ETag of the settings: raised by every change made through the settings endpoint. */
     version: integer('version').notNull().default(1),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })
@@ -77,7 +87,19 @@ export const tenantSettings = tenantTable(
     ),
     check(
       'tenant_settings_payment_method_check',
-      sql`${t.codEnabled} OR ${t.bankTransferInstructions} IS NOT NULL`,
+      sql`${t.codEnabled} OR ${t.bankTransferInstructions} IS NOT NULL OR cardinality(${t.onlinePaymentMethods}) > 0`,
+    ),
+    check(
+      'tenant_settings_online_methods_check',
+      sql`${t.onlinePaymentMethods} <@ ARRAY['khalti', 'esewa']::text[]`,
+    ),
+    check(
+      'tenant_settings_ga_id_check',
+      sql`${t.gaMeasurementId} IS NULL OR ${t.gaMeasurementId} ~ '^G-[A-Z0-9]{4,20}$'`,
+    ),
+    check(
+      'tenant_settings_meta_pixel_check',
+      sql`${t.metaPixelId} IS NULL OR ${t.metaPixelId} ~ '^[0-9]{5,20}$'`,
     ),
     check('tenant_settings_version_check', sql`${t.version} >= 1`),
     check(

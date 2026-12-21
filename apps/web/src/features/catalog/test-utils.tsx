@@ -128,6 +128,8 @@ export function product(over: Partial<Product> = {}): Product {
     status: 'draft',
     seoTitle: null,
     seoDescription: null,
+    specifications: [],
+    videoUrl: null,
     images: [],
     categoryIds: [],
     options: [
@@ -147,6 +149,7 @@ export function product(over: Partial<Product> = {}): Product {
         sku: 'BAG-S',
         price: { amount: 125000, currency: 'NPR' },
         compareAtPrice: null,
+        costPrice: null,
         position: 0,
         optionValues: [{ optionId, option: 'Size', valueId: mId, value: 'S' }],
         createdAt: '2026-12-01T10:00:00.000Z',
@@ -157,6 +160,7 @@ export function product(over: Partial<Product> = {}): Product {
         sku: null,
         price: { amount: 150000, currency: 'NPR' },
         compareAtPrice: null,
+        costPrice: null,
         position: 1,
         optionValues: [
           {

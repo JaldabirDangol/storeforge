@@ -47,9 +47,7 @@ export class S3Storage implements StorageDriver {
 
   async open(key: string): Promise<StoredFile | null> {
     try {
-      const found = await this.client.send(
-        new GetObjectCommand({ Bucket: this.bucket, Key: key }),
-      );
+      const found = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
       return { stream: found.Body as Readable, size: found.ContentLength! };
     } catch (err) {
       // A missing bucket or a wrong key is a fault to report, not a missing file.

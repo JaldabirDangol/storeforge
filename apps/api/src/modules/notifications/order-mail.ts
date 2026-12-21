@@ -11,16 +11,22 @@ import {
 } from '@storeforge/db';
 import { asc, eq } from 'drizzle-orm';
 
+/** What replaces the address on the orders of a deleted account. Nothing is mailed to it. */
+export const ERASED_EMAIL = 'deleted-account@invalid';
+
 export interface QueueOrderMailOptions {
   /** The order status link with its token (`order-placed` only: later mail cannot rebuild it). */
   statusUrl?: string;
+  /** `order-cancelled` only: the shopper asked for it. */
+  cancelledByShopper?: boolean;
   now?: Date;
 }
 
 /**
  * Writes one order mail to the outbox for the worker (roadmap task 26). Call it inside the
  * transaction that makes the change, after the change: the row copies the order as it now
- * stands, and exists exactly when the change commits. Returns the outbox row id.
+ * stands, and exists exactly when the change commits. Returns the outbox row id, or null for an
+ * order of a deleted account, which has nobody to tell.
  *
  * This is how orders and checkout tell notifications about an order event without importing a
  * mail service (docs/architecture/modules.md, "Side effects flow through events").
@@ -30,9 +36,11 @@ export async function queueOrderMail(
   tenantId: string,
   orderId: string,
   kind: OrderMailKind,
-  { statusUrl, now }: QueueOrderMailOptions = {},
-): Promise<string> {
+  { statusUrl, cancelledByShopper, now }: QueueOrderMailOptions = {},
+): Promise<string | null> {
   const { to, order: mail } = await snapshot(tx, orderId, kind);
+  if (to === ERASED_EMAIL) return null;
+  if (cancelledByShopper) mail.cancelledByShopper = true;
   return enqueueOutbox(
     tx,
     { kind, tenantId, payload: { to, ...(statusUrl ? { url: statusUrl } : {}), order: mail } },

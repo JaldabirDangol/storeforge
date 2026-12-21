@@ -22,6 +22,7 @@ import { AuthTestEnv, type Actor } from '../support/auth.js';
 
 const PATH = '/api/v1/store/storefront';
 const STOREFRONT_KEYS = [
+  'analytics',
   'appearance',
   'brandColor',
   'categories',
@@ -30,6 +31,7 @@ const STOREFRONT_KEYS = [
   'headingFont',
   'logoUrl',
   'name',
+  'pages',
   'promo',
   'returnsUrl',
   'social',
@@ -132,6 +134,8 @@ describe('single mode: STORE_HOST is the one store', () => {
       social: [],
       returnsUrl: null,
       footerLinks: [],
+      pages: [],
+      analytics: { gaMeasurementId: null, metaPixelId: null },
       appearance: { layout: 'standard', sections: 'plain', pageColor: null, highlightColor: null },
     });
   });

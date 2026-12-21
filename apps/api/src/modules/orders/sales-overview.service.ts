@@ -13,6 +13,7 @@ import type pg from 'pg';
 import type { TenantContextOf } from '../../platform/auth/index.js';
 import { PG_POOL } from '../../platform/db/index.js';
 import { ProblemException } from '../../platform/http/index.js';
+import { netTotal } from './return-refunds.js';
 
 /** Days in each period: today and the 29 before it. */
 export const PERIOD_DAYS = 30;
@@ -60,9 +61,9 @@ export class SalesOverviewService {
       const inCurrent = sql`${order.createdAt} >= ${currentStart}`;
       const [sums] = await tx
         .select({
-          currentRevenue: sql<string>`coalesce(sum(${order.total}) filter (where ${inCurrent}), 0)::text`,
+          currentRevenue: sql<string>`coalesce(sum(${netTotal}) filter (where ${inCurrent}), 0)::text`,
           currentOrders: sql<number>`(count(*) filter (where ${inCurrent}))::int`,
-          previousRevenue: sql<string>`coalesce(sum(${order.total}) filter (where not ${inCurrent}), 0)::text`,
+          previousRevenue: sql<string>`coalesce(sum(${netTotal}) filter (where not ${inCurrent}), 0)::text`,
           previousOrders: sql<number>`(count(*) filter (where not ${inCurrent}))::int`,
         })
         .from(order)

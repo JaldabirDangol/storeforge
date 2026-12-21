@@ -2,6 +2,7 @@ import { Banner, Button, PageHeader, Skeleton } from '@storeforge/ui';
 import type { ReactNode } from 'react';
 import type { ApiResult } from '../catalog/api';
 import { useResource } from '../catalog/use-resource';
+import { PaymentProvidersSection } from '../payments/settings-section';
 import { useSettingsApi, type SettingsApi } from './api';
 import { AppearanceSection } from './appearance-section';
 import { BrandingSection } from './branding-section';
@@ -102,6 +103,7 @@ function Sections() {
           <StoreDetailsForm settings={settings} etag={etag} onSaved={replace} onReload={reload} />
         )}
       </Loaded>
+      <PaymentProvidersSection />
       <Loaded load={() => loadLook(api)} name="branding and theme">
         {({ theme, appearance }, etag, { replace, reload }) => (
           <>

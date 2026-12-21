@@ -1,5 +1,6 @@
 import { HeadContent, Outlet, Scripts, createRootRoute, useLocation } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { errorReportingMeta } from '../server/monitoring';
 import { getPreferences } from '../server/preferences';
 import appCss from '../styles.css?url';
 
@@ -13,11 +14,10 @@ export const Route = createRootRoute({
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { name: 'color-scheme', content: 'light dark' },
       { title: 'StoreForge' },
+      ...errorReportingMeta(),
     ],
-    links: [
-      { rel: 'stylesheet', href: appCss },
-      { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
-    ],
+    // Without an icon link the browser asks for /favicon.ico; the storefront names its own.
+    links: [{ rel: 'stylesheet', href: appCss }],
   }),
   shellComponent: RootDocument,
   component: Outlet,

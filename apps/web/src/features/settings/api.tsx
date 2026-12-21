@@ -70,7 +70,10 @@ export function createSettingsApi(client: ApiClient): SettingsApi {
     getAppearance: () => toResult(() => client.GET('/api/v1/admin/settings/appearance')),
     saveAppearance: (body, etag) =>
       toResult(() =>
-        client.PUT('/api/v1/admin/settings/appearance', { params: { header: ifMatch(etag) }, body }),
+        client.PUT('/api/v1/admin/settings/appearance', {
+          params: { header: ifMatch(etag) },
+          body,
+        }),
       ),
     listZones: () => toResult(() => client.GET('/api/v1/admin/shipping-zones')),
     createZone: (body) => toResult(() => client.POST('/api/v1/admin/shipping-zones', { body })),

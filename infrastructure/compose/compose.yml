@@ -86,6 +86,9 @@ services:
       ADMIN_HOST: ${ADMIN_HOST}
       STORE_HOST: ${STORE_HOST:?set STORE_HOST in .env}
       DEPLOYMENT_MODE: ${DEPLOYMENT_MODE:-single}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
+      SENTRY_RELEASE: ${IMAGE_TAG}
     networks: [edge]
     depends_on:
       api:
@@ -103,6 +106,12 @@ services:
       API_HOST: ${API_HOST:-}
       DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
+      RATE_LIMIT_STORE_PER_MINUTE: ${RATE_LIMIT_STORE_PER_MINUTE:-}
+      RATE_LIMIT_ADMIN_PER_MINUTE: ${RATE_LIMIT_ADMIN_PER_MINUTE:-}
+      # Text messages; empty is off. The api queues them, only the worker holds the token.
+      SMS_DRIVER: ${SMS_DRIVER:-}
+      SMS_HOURLY_LIMIT: ${SMS_HOURLY_LIMIT:-}
+      SMS_DAILY_LIMIT: ${SMS_DAILY_LIMIT:-}
       # Where uploaded files go: `disk` (the media volume below) or `s3` (with S3_*).
       STORAGE_DRIVER: ${STORAGE_DRIVER:-disk}
       MEDIA_DIR: /var/lib/storeforge/media
@@ -112,6 +121,16 @@ services:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
       S3_SECRET_KEY: ${S3_SECRET_KEY:-}
       S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-false}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
+      SENTRY_RELEASE: ${IMAGE_TAG}
+      # Online payments: each provider is off until its settings are filled in.
+      KHALTI_SECRET_KEY: ${KHALTI_SECRET_KEY:-}
+      KHALTI_MODE: ${KHALTI_MODE:-}
+      ESEWA_PRODUCT_CODE: ${ESEWA_PRODUCT_CODE:-}
+      ESEWA_SECRET_KEY: ${ESEWA_SECRET_KEY:-}
+      ESEWA_MODE: ${ESEWA_MODE:-}
+      PAYMENT_HOLD_MINUTES: ${PAYMENT_HOLD_MINUTES:-}
     volumes:
       - media:/var/lib/storeforge/media
     networks: [edge, internal]
@@ -132,6 +151,8 @@ services:
       STORE_HOST: ${STORE_HOST}
       # The worker's own role (app_worker), under the name the app reads.
       DATABASE_URL: ${WORKER_DATABASE_URL:?set WORKER_DATABASE_URL in .env}
+      # Where the worker asks the api to reconcile online payments.
+      API_INTERNAL_URL: http://api:3000
       S3_ENDPOINT: ${S3_ENDPOINT:-}
       S3_REGION: ${S3_REGION:-auto}
       S3_BUCKET: ${S3_BUCKET:-}
@@ -144,6 +165,12 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
       SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS:-}
+      SMS_DRIVER: ${SMS_DRIVER:-}
+      SPARROW_SMS_TOKEN: ${SPARROW_SMS_TOKEN:-}
+      SPARROW_SMS_FROM: ${SPARROW_SMS_FROM:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
+      SENTRY_RELEASE: ${IMAGE_TAG}
     # The worker serves no HTTP, so the image's HTTP health check does not apply. A check
     # that always passes replaces it rather than `disable: true`: some Compose releases
     # fail `up --wait` on a container without one. A crashed worker exits and restarts.

@@ -6,8 +6,21 @@
 
 (common) {
 	encode zstd gzip
-	request_body {
+	# 1 MiB for every request (the api's own JSON limit). Only the image uploads may be
+	# larger: the api takes files of up to 10 MiB there.
+	@image_upload {
+		method POST
+		path_regexp ^/api/v1/(admin/(products/[^/]+/images|settings/theme/logo)|store/((me/)?orders/[^/]+/returns/[^/]+/photos|me/reviews/[^/]+/photos))/?$
+	}
+	request_body @image_upload {
 		max_size 11MB
+	}
+	@not_image_upload not {
+		method POST
+		path_regexp ^/api/v1/(admin/(products/[^/]+/images|settings/theme/logo)|store/((me/)?orders/[^/]+/returns/[^/]+/photos|me/reviews/[^/]+/photos))/?$
+	}
+	request_body @not_image_upload {
+		max_size 1MiB
 	}
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"

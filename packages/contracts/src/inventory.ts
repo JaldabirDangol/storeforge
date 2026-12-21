@@ -21,12 +21,17 @@ export const MANUAL_MOVEMENT_REASONS = [
   'other',
 ] as const;
 /** Reasons other modules record (orders, task 21 and 23). Staff cannot choose these. */
-export const SYSTEM_MOVEMENT_REASONS = ['order_placed', 'order_cancelled'] as const;
+export const SYSTEM_MOVEMENT_REASONS = [
+  'order_placed',
+  'order_cancelled',
+  'order_returned',
+] as const;
 export const MOVEMENT_REASONS = [...MANUAL_MOVEMENT_REASONS, ...SYSTEM_MOVEMENT_REASONS] as const;
 
 export const ManualMovementReason = z
   .enum(MANUAL_MOVEMENT_REASONS)
   .meta({ id: 'StockAdjustmentReason', description: 'Why staff changed the stock' });
+export type ManualMovementReason = z.infer<typeof ManualMovementReason>;
 export const MovementReason = z
   .enum(MOVEMENT_REASONS)
   .meta({ id: 'StockMovementReason', description: 'Why the stock moved' });
@@ -109,3 +114,37 @@ export const StockAdjustResult = z
   .object({ stock: StockItem, movement: StockMovement })
   .meta({ id: 'StockAdjustResult' });
 export type StockAdjustResult = z.infer<typeof StockAdjustResult>;
+
+/** Stock at or below `threshold` is low; `emailEnabled` mails the store's contact address once. */
+export const StockAlertSettings = z
+  .object({
+    threshold: z.number().int().min(0).max(100_000),
+    emailEnabled: z.boolean(),
+  })
+  .meta({ id: 'StockAlertSettings' });
+export type StockAlertSettings = z.infer<typeof StockAlertSettings>;
+
+export const LowStockQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+export type LowStockQuery = z.infer<typeof LowStockQuery>;
+
+/** Variants of published products that are low on stock, emptiest first. */
+export const LowStockList = z
+  .object({
+    threshold: z.number().int(),
+    /** All of them; `data` holds the first `limit`. */
+    total: z.number().int().min(0),
+    data: z.array(
+      z.object({
+        variantId: z.uuid(),
+        productId: z.uuid(),
+        productTitle: z.string(),
+        variantLabel: z.string().nullable(),
+        sku: z.string().nullable(),
+        available: z.number().int().min(0),
+      }),
+    ),
+  })
+  .meta({ id: 'LowStockList' });
+export type LowStockList = z.infer<typeof LowStockList>;

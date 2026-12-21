@@ -15,7 +15,7 @@ describe('search bar', () => {
   it('searches on Enter and not while typing', async () => {
     const onClose = vi.fn();
     render(<TestRouter ui={<SearchBar open onClose={onClose} />} />);
-    const field = await screen.findByRole('searchbox');
+    const field = await screen.findByRole('combobox');
     expect(document.activeElement).toBe(field);
 
     fireEvent.change(field, { target: { value: ' wool ' } });

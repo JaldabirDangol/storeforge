@@ -5,11 +5,13 @@ import type {
   CheckoutRequest,
   CheckoutResult,
   Page,
+  ReorderResult,
   ShopperOrderListQuery,
   ShopperOrderSummary,
   StoreOrder,
 } from '@storeforge/contracts';
 import {
+  ONLINE_PAYMENT_METHODS,
   auditLog,
   completeIdempotencyKey,
   createTenantDb,
@@ -25,7 +27,7 @@ import {
   type TenantDb,
   type TenantTx,
 } from '@storeforge/db';
-import { and, asc, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, lt, sql } from 'drizzle-orm';
 import { createHash, randomBytes } from 'node:crypto';
 import type pg from 'pg';
 import { z } from 'zod';
@@ -36,14 +38,15 @@ import { CatalogService } from '../catalog/index.js';
 import type { Shopper } from '../customers/index.js';
 import { DiscountsService } from '../discounts/index.js';
 import { InventoryService } from '../inventory/index.js';
-import { isBlocked } from '../orders/index.js';
+import { isBlocked, OrderCancellation } from '../orders/index.js';
 import { queueNewOrderMail, queueOrderMail } from '../notifications/index.js';
+import { PaymentProviders } from '../payments/index.js';
+import { ORDER_ACCESS_MS, orderByToken } from '../returns/index.js';
 import { SettingsService } from '../settings/index.js';
 import { subtotalOf, totalOf } from './amounts.js';
 import * as problems from './problems.js';
 
-/** How long the confirmation link works (authentication.md, guest checkout). */
-export const ORDER_ACCESS_MS = 30 * 24 * 60 * 60 * 1000;
+export { ORDER_ACCESS_MS };
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 
@@ -69,6 +72,8 @@ export class CheckoutService {
     private readonly inventory: InventoryService,
     private readonly discounts: DiscountsService,
     private readonly settings: SettingsService,
+    private readonly cancellation: OrderCancellation,
+    private readonly providers: PaymentProviders,
   ) {
     this.tenantDb = createTenantDb(pool);
   }
@@ -97,6 +102,8 @@ export class CheckoutService {
       const discount = found?.ok ? found : null;
       const bank = await this.settings.bankTransferInstructions(tx);
       const cod = await this.settings.codEnabled(tx);
+      const total = totalOf(subtotal, discount?.amount ?? 0, chosen?.amount ?? 0) ?? subtotal;
+      const online = await this.providers.offered(tx, total, currency);
       return {
         lines: cart.lines,
         readyForCheckout: cart.readyForCheckout,
@@ -110,13 +117,15 @@ export class CheckoutService {
         delivery: chosen ? money(chosen.amount) : null,
         discount: discount ? { code: discount.code, amount: money(discount.amount) } : null,
         discountError: found && !found.ok ? found.reason : null,
-        total: money(totalOf(subtotal, discount?.amount ?? 0, chosen?.amount ?? 0) ?? subtotal),
+        total: money(total),
         paymentMethods: [
+          ...online,
           ...(cod ? (['cod'] as const) : []),
           ...(bank ? (['bank_transfer'] as const) : []),
         ],
         bankTransferInstructions: bank,
         accountEmail: shopper?.email ?? null,
+        signedIn: shopper !== null,
       };
     });
   }
@@ -178,6 +187,14 @@ export class CheckoutService {
       const discountAmount = quoted?.ok ? quoted.amount : 0;
       const total = totalOf(subtotal, discountAmount, rate.amount);
       if (total === null) throw problems.amountTooLarge();
+
+      const online = (ONLINE_PAYMENT_METHODS as readonly string[]).includes(input.paymentMethod);
+      if (
+        online &&
+        !(await this.providers.offered(tx, total, currency)).some((m) => m === input.paymentMethod)
+      ) {
+        throw problems.paymentUnavailable();
+      }
 
       const orderId = uuidv7();
       await this.inventory.decrement(
@@ -262,7 +279,8 @@ export class CheckoutService {
       await queueOrderMail(tx, tenantId, orderId, 'order-placed', {
         statusUrl: orderStatusUrl(storeOrigin, orderId, accessToken),
       });
-      await queueNewOrderMail(tx, tenantId, orderId);
+      // An online order is news to the store once it is paid for.
+      if (!online) await queueNewOrderMail(tx, tenantId, orderId);
       // No name, phone or address in the audit log.
       await tx.insert(auditLog).values({
         tenantId,
@@ -289,16 +307,7 @@ export class CheckoutService {
   /** The confirmation page. A wrong or old token looks like an order that does not exist. */
   async view(tenantId: string, orderId: string, token: string): Promise<StoreOrder> {
     return this.tenantDb.run({ tenantId }, async (tx) => {
-      const [row] = await tx
-        .select()
-        .from(order)
-        .where(
-          and(
-            eq(order.id, orderId),
-            eq(order.accessTokenHash, sha256(token)),
-            gt(order.createdAt, new Date(Date.now() - ORDER_ACCESS_MS)),
-          ),
-        );
+      const row = await orderByToken(tx, orderId, token);
       if (!row) throw problems.orderNotFound();
       return this.storeOrder(tx, row);
     });
@@ -378,6 +387,86 @@ export class CheckoutService {
     });
   }
 
+  /**
+   * The shopper cancels their own order while the store has not confirmed it. The stock returns,
+   * a discount use is given back, a paid order gets a refund record and the shopper is mailed, as
+   * when staff cancel.
+   */
+  async cancelByShopper(shopper: Shopper, orderId: string): Promise<StoreOrder> {
+    const { tenantId, customerId } = shopper;
+    return this.tenantDb.run({ tenantId }, async (tx) => {
+      const mine = and(
+        eq(order.tenantId, tenantId),
+        eq(order.id, orderId),
+        eq(order.customerId, customerId),
+      );
+      const [row] = await tx.select().from(order).where(mine).for('update');
+      if (!row) throw problems.orderNotFound();
+      if (row.status !== 'pending') throw problems.notCancellable();
+      await this.cancellation.apply(tx, tenantId, orderId, null);
+      await tx.insert(orderEvent).values({
+        tenantId,
+        orderId,
+        type: 'cancelled',
+        note: 'Cancelled by the shopper',
+      });
+      await tx.insert(auditLog).values({
+        tenantId,
+        actorUserId: null,
+        action: 'order.cancel',
+        entityType: 'order',
+        entityId: orderId,
+        data: { by: 'shopper' },
+      });
+      await queueOrderMail(tx, tenantId, orderId, 'order-cancelled', { cancelledByShopper: true });
+      return this.storeOrder(tx, { ...row, status: 'cancelled' });
+    });
+  }
+
+  /**
+   * Puts what one of the shopper's orders held into the cart, at today's prices and as far as
+   * stock goes.
+   */
+  async reorder(
+    shopper: Shopper,
+    orderId: string,
+    cartToken: string | null,
+  ): Promise<{ result: ReorderResult; newToken: string | null }> {
+    const { tenantId, customerId } = shopper;
+    const lines = await this.tenantDb.run({ tenantId }, async (tx) => {
+      const [row] = await tx
+        .select({ id: order.id })
+        .from(order)
+        .where(
+          and(
+            eq(order.tenantId, tenantId),
+            eq(order.id, orderId),
+            eq(order.customerId, customerId),
+          ),
+        );
+      if (!row) throw problems.orderNotFound();
+      return tx
+        .select()
+        .from(orderLine)
+        .where(eq(orderLine.orderId, orderId))
+        .orderBy(asc(orderLine.position));
+    });
+    const { cart, newToken, added } = await this.carts.addAvailable(tenantId, cartToken, lines);
+    const missed = lines.flatMap((line, i) =>
+      added[i]! < line.quantity
+        ? [
+            {
+              productTitle: line.productTitle,
+              variantLabel: line.variantLabel,
+              requested: line.quantity,
+              added: added[i]!,
+            },
+          ]
+        : [],
+    );
+    return { result: { cart, missed }, newToken };
+  }
+
   /** An order as the shopper sees it, with its lines, payment and shipment. */
   private async storeOrder(tx: TenantTx, row: OrderRow): Promise<StoreOrder> {
     const lines = await tx
@@ -431,6 +520,7 @@ export class CheckoutService {
         method: paid!.method,
         status: paid!.status,
         instructions: paid!.instructions,
+        canPayOnline: this.providers.canPay(row, paid!),
       },
     };
   }

@@ -1,13 +1,18 @@
 import { Module, type DynamicModule } from '@nestjs/common';
+import { BulkModule } from './modules/bulk/index.js';
 import { CartModule } from './modules/cart/index.js';
 import { CheckoutModule } from './modules/checkout/index.js';
 import { CatalogModule } from './modules/catalog/index.js';
+import { ContentModule } from './modules/content/index.js';
 import { CustomersModule } from './modules/customers/index.js';
 import { DiscountsModule } from './modules/discounts/index.js';
 import { InventoryModule } from './modules/inventory/index.js';
 import { OrdersModule } from './modules/orders/index.js';
+import { PaymentsModule } from './modules/payments/index.js';
 import { RecommendationsModule } from './modules/recommendations/index.js';
+import { ReturnsModule } from './modules/returns/index.js';
 import { ReviewsModule } from './modules/reviews/index.js';
+import { SearchModule } from './modules/search/index.js';
 import { SettingsModule } from './modules/settings/index.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { StorefrontModule } from './modules/storefront/storefront.module.js';
@@ -16,6 +21,7 @@ import { ConfigModule, type AppConfig } from './platform/config/index.js';
 import { DbModule } from './platform/db/index.js';
 import { HttpPlatformModule } from './platform/http/index.js';
 import { IdempotencyModule } from './platform/idempotency/index.js';
+import { ApiRateLimitModule } from './platform/rate-limit/index.js';
 import { StorageModule } from './platform/storage/index.js';
 import { TenancyModule } from './platform/tenancy/index.js';
 
@@ -34,17 +40,23 @@ export class AppModule {
         StorageModule,
         HttpPlatformModule,
         StaffAuthModule,
+        ApiRateLimitModule,
         IdempotencyModule,
         TenancyModule,
         HealthModule,
+        BulkModule,
         CartModule,
         CheckoutModule,
         CatalogModule,
+        ContentModule,
         InventoryModule,
         DiscountsModule,
         OrdersModule,
+        PaymentsModule,
         RecommendationsModule,
+        ReturnsModule,
         ReviewsModule,
+        SearchModule,
         SettingsModule,
         StorefrontModule,
         CustomersModule,

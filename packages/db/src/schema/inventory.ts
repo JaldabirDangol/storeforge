@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   foreignKey,
   index,
@@ -33,7 +34,11 @@ export const MANUAL_MOVEMENT_REASONS = [
   'correction',
   'other',
 ] as const;
-export const SYSTEM_MOVEMENT_REASONS = ['order_placed', 'order_cancelled'] as const;
+export const SYSTEM_MOVEMENT_REASONS = [
+  'order_placed',
+  'order_cancelled',
+  'order_returned',
+] as const;
 export const MOVEMENT_REASONS = [...MANUAL_MOVEMENT_REASONS, ...SYSTEM_MOVEMENT_REASONS] as const;
 export type MovementReason = (typeof MOVEMENT_REASONS)[number];
 
@@ -63,6 +68,42 @@ export const inventoryLevel = tenantTable(
       .on(t.tenantId, t.available)
       .where(sql`${t.available} <= 10`),
     check('inventory_level_available_check', sql`${t.available} BETWEEN 0 AND ${STOCK_CAP}`),
+  ],
+);
+
+/** When to call stock low, one row per store; no row means the defaults. */
+export const stockAlertSetting = tenantTable(
+  'stock_alert_setting',
+  {
+    /** A variant with this many units or fewer is low on stock. */
+    threshold: integer('threshold').notNull(),
+    /** Whether the store's contact address is mailed about it. */
+    emailEnabled: boolean('email_enabled').notNull().default(true),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: 'stock_alert_setting_pkey', columns: [t.tenantId] }),
+    check('stock_alert_setting_threshold_check', sql`${t.threshold} BETWEEN 0 AND 100000`),
+  ],
+);
+
+/**
+ * The variants the store was already mailed about, so the mail is not repeated. A row is removed
+ * when the stock rises above the threshold again.
+ */
+export const stockAlert = tenantTable(
+  'stock_alert',
+  {
+    variantId: uuid('variant_id').notNull(),
+    alertedAt: timestamp('alerted_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: 'stock_alert_pkey', columns: [t.tenantId, t.variantId] }),
+    foreignKey({
+      name: 'stock_alert_variant_fk',
+      columns: [t.tenantId, t.variantId],
+      foreignColumns: [productVariant.tenantId, productVariant.id],
+    }).onDelete('cascade'),
   ],
 );
 

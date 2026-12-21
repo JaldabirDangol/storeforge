@@ -3,12 +3,16 @@ import {
   LOW_STOCK_THRESHOLD,
   STORE_HOME_LIMIT,
   STORE_RELATED_LIMIT,
+  STORE_SUGGEST_CATEGORIES,
+  STORE_SUGGEST_PRODUCTS,
   StoreCategoryPage,
   StoreCollectionPage,
   StoreHome,
   StoreProduct,
   StoreSearchPage,
+  StoreSearchSuggestions,
   StoreSitemap,
+  parseVideoUrl,
   type PageInfo,
   type StoreCategoryQuery,
   type StoreImage,
@@ -26,10 +30,13 @@ import {
   type PublishedCategory,
   type PublishedImage,
   type PublishedProductSummary,
+  type SearchWords,
 } from '../catalog/index.js';
+import { ContentService } from '../content/index.js';
 import { InventoryService } from '../inventory/index.js';
 import { NOBODY, RecommendationsService, type Visitor } from '../recommendations/index.js';
 import { ReviewsService } from '../reviews/index.js';
+import { SearchService } from '../search/index.js';
 import { SettingsService } from '../settings/index.js';
 import { parseShopperQuery } from './search-query.js';
 
@@ -44,6 +51,7 @@ const KEYS = {
   rating: z.tuple([z.number().min(0).max(5), z.uuid()]),
   /** The place in the order, which has no value of its own to continue from. */
   recommended: z.tuple([z.number().int().min(0), z.uuid()]),
+  relevance: z.tuple([z.number().min(0), z.uuid()]),
 };
 
 const codecFor = (sort: StoreSearchQuery['sort']) =>
@@ -61,6 +69,7 @@ const keyOf = (
     price: p.priceMin,
     title: p.title,
     rating: p.rating ?? 0,
+    relevance: p.relevance ?? 0,
   }[field],
   p.id,
 ];
@@ -95,6 +104,8 @@ export class StorePagesService {
     private readonly settings: SettingsService,
     private readonly reviews: ReviewsService,
     private readonly recommendations: RecommendationsService,
+    private readonly content: ContentService,
+    private readonly searches: SearchService,
   ) {
     this.tenantDb = createTenantDb(pool);
   }
@@ -271,31 +282,91 @@ export class StorePagesService {
       options: [],
       price: null,
     };
+    let closeMatches = false;
     if (query.q) {
       const categories = await this.catalog.publishedCategories(tenantId);
       const top = categories.filter((c) => c.parentId === null);
       const chosen = categories.filter((c) => query.category?.includes(c.slug));
       const typed = parseShopperQuery(query.q);
-      const match = { q: typed.text, searchCategories: categories };
+      const match = await this.matchFor(tenantId, typed.text, categories);
+      closeMatches = match.fuzzy === true;
       const filters = await this.filtersOf(tenantId, query);
-      listing = await this.page(tenantId, visitor, query, {
-        ...match,
-        ...filters,
-        offset: query.page && !query.cursor ? (query.page - 1) * query.limit : undefined,
-        categoryIds:
-          chosen.length > 0 ? chosen.flatMap((c) => withChildren(categories, c)) : undefined,
-        // A price filter wins over a price written in the search.
-        minPrice: query.minPrice ?? typed.minPrice,
-        maxPrice: query.maxPrice ?? typed.maxPrice,
-      });
+      // With only a price typed there is nothing to rank by, so the newest come first.
+      const sort =
+        query.sort.field === 'relevance' && !typed.text
+          ? ({ field: 'publishedAt', direction: 'desc' } as const)
+          : query.sort;
+      listing = await this.page(
+        tenantId,
+        visitor,
+        { ...query, sort },
+        {
+          ...match,
+          ...filters,
+          offset: query.page && !query.cursor ? (query.page - 1) * query.limit : undefined,
+          categoryIds:
+            chosen.length > 0 ? chosen.flatMap((c) => withChildren(categories, c)) : undefined,
+          // A price filter wins over a price written in the search.
+          minPrice: query.minPrice ?? typed.minPrice,
+          maxPrice: query.maxPrice ?? typed.maxPrice,
+        },
+      );
       facets = storeFacets(await this.catalog.publishedFacets(tenantId, match), top, categories);
+      if (asTyped(query)) await this.searches.record(tenantId, query.q, listing.total);
     }
     return StoreSearchPage.parse({
       q: query.q,
+      closeMatches: closeMatches && listing.total > 0,
       ...listing,
       facets,
       data: await this.listingCards(tenantId, listing, undefined, []),
     });
+  }
+
+  async suggest(tenantId: string, q: string): Promise<StoreSearchSuggestions> {
+    const typed = parseShopperQuery(q);
+    let products: PublishedProductSummary[] = [];
+    let named: PublishedCategory[] = [];
+    // One letter would suggest half the shop.
+    if (typed.text.length >= 2) {
+      const categories = await this.catalog.publishedCategories(tenantId);
+      const match = await this.matchFor(tenantId, typed.text, categories);
+      ({ items: products } = await this.catalog.publishedListing(tenantId, {
+        ...match,
+        minPrice: typed.minPrice,
+        maxPrice: typed.maxPrice,
+        sort: { field: 'relevance', direction: 'desc' },
+        limit: STORE_SUGGEST_PRODUCTS,
+        count: false,
+      }));
+      const text = typed.text.toLowerCase();
+      named = categories.filter((c) => c.name.toLowerCase().includes(text));
+    }
+    const queries = await this.searches.popular(tenantId, q);
+    return StoreSearchSuggestions.parse({
+      queries,
+      categories: named.slice(0, STORE_SUGGEST_CATEGORIES).map(ref),
+      products: products.map((p) => ({
+        slug: p.slug,
+        title: p.title,
+        priceFrom: { amount: p.priceMin, currency: p.currency },
+      })),
+    });
+  }
+
+  /** The words as the catalog searches for them; forgiving only when nothing matches as typed. */
+  private async matchFor(
+    tenantId: string,
+    q: string,
+    categories: readonly PublishedCategory[],
+  ): Promise<SearchWords> {
+    const words = {
+      q,
+      synonyms: await this.searches.synonymGroups(tenantId),
+      searchCategories: categories.map(({ id, name, parentId }) => ({ id, name, parentId })),
+    };
+    const found = !q || (await this.catalog.publishedHasMatch(tenantId, words));
+    return found ? words : { ...words, fuzzy: true };
   }
 
   async product(tenantId: string, slug: string): Promise<StoreProduct> {
@@ -322,6 +393,10 @@ export class StorePagesService {
       seoTitle: found.seoTitle,
       seoDescription: found.seoDescription,
       images: (images.get(found.id) ?? []).map(toStoreImage),
+      brand: found.brand,
+      specifications: found.specifications,
+      // Re-read on the way out: only an allow-listed player address ever reaches the page.
+      video: found.videoUrl ? parseVideoUrl(found.videoUrl) : null,
       options: found.options,
       variants: found.variants.map((v) => {
         const units = stock.get(v.id) ?? 0;
@@ -377,6 +452,7 @@ export class StorePagesService {
       categories: categories.map(entry),
       collections: (await this.catalog.publishedCollectionSlugs(tenantId)).map(entry),
       products: products.map(entry),
+      pages: (await this.content.published(tenantId)).map(entry),
     });
   }
 
@@ -410,7 +486,9 @@ export class StorePagesService {
     page: PageInfo;
   }> {
     const codec = codecFor(query.sort);
-    const { field, direction } = query.sort;
+    const { field } = query.sort;
+    // Best match has one direction.
+    const direction = field === 'relevance' ? 'desc' : query.sort.direction;
     if (field === 'recommended') {
       const matching = await this.catalog.publishedIds(tenantId, filter);
       const order = await this.orElse<readonly string[]>(matching, tenantId, () =>
@@ -519,6 +597,19 @@ export class StorePagesService {
     });
   }
 }
+
+/** A search typed as it is: not a further page, a filter or another order of an earlier one. */
+const asTyped = (query: StoreSearchQuery) =>
+  !query.cursor &&
+  (query.page ?? 1) === 1 &&
+  query.sort.field === 'relevance' &&
+  !query.inStock &&
+  !query.onSale &&
+  query.minPrice === undefined &&
+  query.maxPrice === undefined &&
+  !query.brand &&
+  !query.category &&
+  !query.option;
 
 /** The catalog's facets, with a count of products beside each of `offered`. */
 function storeFacets(

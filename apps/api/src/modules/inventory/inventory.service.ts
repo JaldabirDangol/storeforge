@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type {
+  ManualMovementReason,
   Page,
   StockAdjust,
   StockAdjustResult,
@@ -23,6 +24,7 @@ import { PG_POOL } from '../../platform/db/index.js';
 import { buildPage, cursorCodec } from '../../platform/http/index.js';
 import { CatalogService, type VariantInfo } from '../catalog/index.js';
 import { audit } from './audit.js';
+import { LowStockService } from './low-stock.service.js';
 import { insufficientStock, notFound, pgError, unprocessable } from './problems.js';
 import { applyDelta, type AppliedMovement } from './stock-ledger.js';
 
@@ -38,9 +40,16 @@ export interface StockLine {
   quantity: number;
 }
 
+/** One item of {@link InventoryService.adjustMany}: a change, or a counted quantity. */
+export interface StockChange {
+  variantId: string;
+  delta?: number | undefined;
+  quantity?: number | undefined;
+}
+
 /** What caused a stock change that no staff member made, for example the order being placed. */
 export interface StockReference {
-  type: 'order';
+  type: 'order' | 'return';
   id: string;
 }
 
@@ -105,6 +114,7 @@ export class InventoryService {
   constructor(
     @Inject(PG_POOL) pool: pg.Pool,
     private readonly catalog: CatalogService,
+    private readonly lowStock: LowStockService,
   ) {
     this.tenantDb = createTenantDb(pool);
   }
@@ -169,23 +179,100 @@ export class InventoryService {
         short.map((s) => ({ path: `lines[${s.index}].quantity`, code: 'too_big' })),
       );
     }
+    await this.lowStock.check(
+      tx,
+      tenantId,
+      merged.map((l) => l.variantId),
+    );
   }
 
-  /** Puts stock back (cancelled order): `order_cancelled` ledger rows, same transaction. */
+  /** Puts stock back (cancelled order or return): ledger rows with `reason`, same transaction. */
   async restock(
     tx: TenantTx,
     tenantId: string,
     lines: readonly StockLine[],
     reference: StockReference,
     actorUserId: string | null = null,
+    reason: 'order_cancelled' | 'order_returned' = 'order_cancelled',
   ): Promise<void> {
-    for (const line of mergeLines(lines)) {
+    const merged = mergeLines(lines);
+    for (const line of merged) {
       await applyDelta(tx, tenantId, line.variantId, line.quantity, {
-        reason: 'order_cancelled',
+        reason,
         actorUserId,
         reference,
       });
     }
+    await this.lowStock.check(
+      tx,
+      tenantId,
+      merged.map((l) => l.variantId),
+    );
+  }
+
+  /**
+   * Many staff changes in one transaction (bulk update and CSV import): each goes through the
+   * ledger with its own audit row. All or nothing: a variant that is not this store's is 404,
+   * a removal below zero is 409 with the path of the item.
+   */
+  async adjustMany(
+    tx: TenantTx,
+    ctx: TenantContextOf,
+    items: readonly StockChange[],
+    reason: ManualMovementReason,
+    note: string | null,
+  ): Promise<{ updated: number; unchanged: number }> {
+    let updated = 0;
+    const changed: string[] = [];
+    // Variant id order, like orders, so the two cannot deadlock.
+    const ordered = items
+      .map((item, index) => ({ ...item, index }))
+      .sort((a, b) => (a.variantId < b.variantId ? -1 : 1));
+    for (const item of ordered) {
+      let delta = item.delta;
+      try {
+        if (delta === undefined) {
+          delta = item.quantity! - (await this.lockLevel(tx, ctx.tenantId, item.variantId));
+          if (delta === 0) continue;
+        }
+        const done = await applyDelta(tx, ctx.tenantId, item.variantId, delta, {
+          reason,
+          note,
+          actorUserId: ctx.userId,
+        });
+        if (!done) {
+          throw insufficientStock(`Cannot remove ${-delta}: there is less in stock.`, [
+            { path: `items[${item.index}].delta`, code: 'too_small' },
+          ]);
+        }
+        await audit(tx, ctx, 'inventory.adjust', 'variant', item.variantId, {
+          delta,
+          balanceAfter: done.balanceAfter,
+          reason,
+        });
+      } catch (err) {
+        if (pgError(err)?.code === '23503') throw notFound('Variant');
+        throw err;
+      }
+      updated += 1;
+      changed.push(item.variantId);
+    }
+    await this.lowStock.check(tx, ctx.tenantId, changed);
+    return { updated, unchanged: items.length - updated };
+  }
+
+  /** Locks the level row (made when missing) and returns what it holds. */
+  private async lockLevel(tx: TenantTx, tenantId: string, variantId: string): Promise<number> {
+    await tx
+      .insert(inventoryLevel)
+      .values({ tenantId, variantId, available: 0 })
+      .onConflictDoNothing();
+    const [row] = await tx
+      .select({ available: inventoryLevel.available })
+      .from(inventoryLevel)
+      .where(eq(inventoryLevel.variantId, variantId))
+      .for('update');
+    return row!.available;
   }
 
   // ---- admin ---------------------------------------------------------------------------------
@@ -233,16 +320,7 @@ export class InventoryService {
         if (delta === undefined) {
           // A counted quantity: lock the level row so the delta is computed from the value that
           // will really be replaced.
-          await tx
-            .insert(inventoryLevel)
-            .values({ tenantId: ctx.tenantId, variantId, available: 0 })
-            .onConflictDoNothing();
-          const [row] = await tx
-            .select({ available: inventoryLevel.available })
-            .from(inventoryLevel)
-            .where(eq(inventoryLevel.variantId, variantId))
-            .for('update');
-          delta = input.quantity! - row!.available;
+          delta = input.quantity! - (await this.lockLevel(tx, ctx.tenantId, variantId));
           if (delta === 0) {
             throw unprocessable('NO_CHANGE', 'Stock already has that quantity', [
               { path: 'quantity', code: 'no_change' },
@@ -269,6 +347,7 @@ export class InventoryService {
           balanceAfter: done.balanceAfter,
           reason: input.reason,
         });
+        await this.lowStock.check(tx, ctx.tenantId, [variantId]);
         return {
           stock: toItem(info, { available: done.balanceAfter, updatedAt: done.createdAt }),
           movement: toMovement(done),
