@@ -4,6 +4,12 @@ One section per release, `## <version>`. The release workflow puts the section i
 
 ## Unreleased
 
+Shoppers can pay online with Khalti or eSewa. An order counts as paid only after the server has asked the provider and the amount matches. An unpaid online order keeps its stock for 60 minutes, then is cancelled and the stock returns; while the provider is undecided or not answering, it is kept. The dashboard has a Payments page, the attempts and refunds of each order, partial refunds, and refunds sent through Khalti (eSewa has no refund API: send the money and record it). Fonepay is not supported: it publishes no integration documentation. Neither provider has been tried against its real sandbox yet: do that with your test keys before going live.
+
+- **Migrations:** `0039_online_payments`.
+- **Settings:** optional `KHALTI_SECRET_KEY` and `KHALTI_MODE`; `ESEWA_PRODUCT_CODE`, `ESEWA_SECRET_KEY` and `ESEWA_MODE`; `PAYMENT_HOLD_MINUTES`. A provider is off until its values are set and it is switched on under Settings.
+- **Manual steps:** the worker now calls the api to reconcile payments. `compose.yml` sets `API_INTERNAL_URL` for it; a compose file of your own must set it too (and pass the payment settings to the api).
+
 Shopper accounts can do more: up to 10 saved delivery addresses with a default, chosen at checkout; a wishlist kept on the account and merged with the browser's at sign-in; "Order again" from an order; cancelling an order the store has not confirmed yet (stock returns, the shopper is mailed, a paid order gets a refund record); a list of signed-in devices with sign-out; and deleting the account with an emailed code. Deleting removes the account, its addresses, wishlist, reviews and activity, and blanks name, email, phone, municipality, street and landmark on past orders; order numbers, items, amounts, payments, province and district stay. It waits while an order is not yet delivered or paid for, or a refund is owed. Check with your accountant whether your invoices must keep the buyer's name.
 
 Running the shop in bulk: low stock alerts (a list on the overview and one email per item to the store's contact address), product import and export as CSV with a check before anything is written, bulk price and stock changes, order export and bulk order actions, packing slips and shipping labels, and a sales report with profit from an optional cost price per variant. CSV files are guarded against spreadsheet formulas.
