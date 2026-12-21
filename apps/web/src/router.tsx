@@ -1,4 +1,5 @@
 import { createRouter, type RouterOptions } from '@tanstack/react-router';
+import { captureBrowserError, initBrowserMonitoring } from './features/monitoring/browser';
 import { NotFound } from './features/not-found';
 import { getCspNonce } from './server/csp';
 import { routeTree } from './routeTree.gen';
@@ -20,6 +21,7 @@ function pageTransition(): RouterOptions<typeof routeTree, 'never'>['defaultView
 }
 
 export function getRouter() {
+  initBrowserMonitoring();
   return createRouter({
     routeTree,
     ssr: { nonce: getCspNonce() },
@@ -27,6 +29,8 @@ export function getRouter() {
     defaultPreload: 'intent',
     defaultViewTransition: pageTransition(),
     defaultNotFoundComponent: NotFound,
+    // Errors an error boundary catches never reach window.onerror.
+    defaultOnCatch: captureBrowserError,
   });
 }
 

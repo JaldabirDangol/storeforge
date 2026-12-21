@@ -1,6 +1,12 @@
 import { resolve } from 'node:path';
 import { z } from 'zod';
-import { EnvSchema, WorkerEnvSchema, type AppConfig, type WorkerConfig } from './config.schema.js';
+import {
+  EnvSchema,
+  WorkerEnvSchema,
+  type AppConfig,
+  type MonitoringConfig,
+  type WorkerConfig,
+} from './config.schema.js';
 
 /** Thrown when the environment is missing or has invalid settings. */
 export class ConfigError extends Error {
@@ -24,6 +30,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     publicHttpsPort: e.PUBLIC_HTTPS_PORT,
     adminOrigin: httpsOrigin(e.ADMIN_HOST, e.PUBLIC_HTTPS_PORT),
     authSecret: e.BETTER_AUTH_SECRET,
+    ...monitoringOf(e),
     storage: {
       driver: e.STORAGE_DRIVER,
       mediaDir: resolve(e.MEDIA_DIR),
@@ -40,6 +47,22 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
             },
           }
         : {}),
+    },
+  };
+}
+
+function monitoringOf(e: {
+  NODE_ENV: string;
+  SENTRY_DSN?: string | undefined;
+  SENTRY_ENVIRONMENT?: string | undefined;
+  SENTRY_RELEASE?: string | undefined;
+}): { monitoring?: MonitoringConfig } {
+  if (!e.SENTRY_DSN) return {};
+  return {
+    monitoring: {
+      dsn: e.SENTRY_DSN,
+      environment: e.SENTRY_ENVIRONMENT ?? e.NODE_ENV,
+      release: e.SENTRY_RELEASE,
     },
   };
 }
@@ -71,6 +94,7 @@ export function loadWorkerConfig(
   return {
     nodeEnv: e.NODE_ENV,
     databaseUrl: e.DATABASE_URL,
+    ...monitoringOf(e),
     smtp: {
       host,
       port: e.SMTP_PORT ?? (e.SMTP_HOST === undefined ? DEV_SMTP.port : 587),

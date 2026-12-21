@@ -168,20 +168,18 @@ const code = (input: unknown) => ({ code: text(record(input).code, 'code', 64).t
 /** Starts two-factor setup. The secret and recovery codes are shown to their owner once. */
 export const enableTwoFactor = createServerFn({ method: 'POST' })
   .validator(password)
-  .handler(
-    async ({ data }): Promise<AuthResult<{ totpURI: string; recoveryCodes: string[] }>> => {
-      const result = await callAuth<{ totpURI: string; backupCodes: string[] }>(
-        STAFF_AUTH_PATHS.enableTwoFactor,
-        data,
-      );
-      return result.ok
-        ? {
-            ok: true,
-            data: { totpURI: result.data.totpURI, recoveryCodes: result.data.backupCodes },
-          }
-        : result;
-    },
-  );
+  .handler(async ({ data }): Promise<AuthResult<{ totpURI: string; recoveryCodes: string[] }>> => {
+    const result = await callAuth<{ totpURI: string; backupCodes: string[] }>(
+      STAFF_AUTH_PATHS.enableTwoFactor,
+      data,
+    );
+    return result.ok
+      ? {
+          ok: true,
+          data: { totpURI: result.data.totpURI, recoveryCodes: result.data.backupCodes },
+        }
+      : result;
+  });
 
 /** Confirms setup when signed in; finishes a sign-in when not. */
 export const verifyTwoFactorCode = createServerFn({ method: 'POST' })

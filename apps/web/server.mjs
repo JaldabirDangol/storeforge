@@ -6,6 +6,7 @@
 // (the server library Start itself uses) instead.
 //
 // Env: PORT (default 3001), HOST (default 0.0.0.0), API_INTERNAL_URL.
+import { connectSources, createReporter } from '@storeforge/contracts/monitoring';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { serve } from 'srvx';
@@ -19,6 +20,22 @@ const assets = staticMiddleware({ dir: clientDir, maxAge: 31_536_000, immutable:
 // Anything else in public/ (favicon, robots.txt) is revalidated.
 const publicFiles = staticMiddleware({ dir: clientDir });
 
+// Optional error reporting (SENTRY_DSN); does nothing when unset.
+const reporter = createReporter({
+  dsn: process.env.SENTRY_DSN,
+  runtime: 'web',
+  environment: process.env.SENTRY_ENVIRONMENT || process.env.NODE_ENV,
+  release: process.env.SENTRY_RELEASE,
+});
+if (process.env.SENTRY_DSN && !reporter.enabled) {
+  console.warn('SENTRY_DSN is not a valid DSN: error reporting is off.');
+}
+process.on('uncaughtException', (error) => {
+  console.error('web server crashed:', error);
+  reporter.capture(error, { level: 'fatal' });
+  void reporter.flush(2_000).finally(() => process.exit(1));
+});
+
 // Scripts run only from this origin, or inline with the request's own nonce. Styles allow
 // inline because React sets `style` attributes (the store's brand colour among them).
 const policy = (nonce) =>
@@ -28,7 +45,8 @@ const policy = (nonce) =>
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    "connect-src 'self'",
+    // The browser posts its errors straight to the error service, when one is set.
+    `connect-src ${connectSources(process.env.SENTRY_DSN)}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -39,7 +57,20 @@ async function render(request) {
   const nonce = randomBytes(16).toString('base64');
   // Always overwritten: a nonce a client sent is never used.
   request.headers.set('x-csp-nonce', nonce);
-  const response = await app.fetch(request);
+  const transaction = new URL(request.url).pathname;
+  let response;
+  try {
+    response = await app.fetch(request);
+  } catch (error) {
+    reporter.capture(error, { transaction });
+    throw error;
+  }
+  if (response.status >= 500 && reporter.enabled) {
+    const failure = new Error(`server render answered ${response.status}`);
+    // No useful frames here: the failure was handled inside the render.
+    failure.stack = '';
+    reporter.capture(failure, { transaction });
+  }
   if (!response.headers.get('content-type')?.startsWith('text/html')) return response;
   const headers = new Headers(response.headers);
   headers.set('content-security-policy', policy(nonce));

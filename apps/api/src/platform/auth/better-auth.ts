@@ -74,7 +74,6 @@ export const AUTH_RATE_LIMITS = {
 
 export const TWO_FACTOR_LOCKOUT = { maxFailedAttempts: 10, durationSeconds: 15 * 60 } as const;
 
-
 /** Body and query fields that name a row by id. Anything that is not a UUID is refused early. */
 const ID_FIELDS = ['organizationId', 'invitationId', 'memberId', 'userId', 'id', 'teamId'];
 
