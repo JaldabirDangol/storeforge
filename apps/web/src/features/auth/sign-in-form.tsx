@@ -14,7 +14,7 @@ export interface SignInFormProps {
 
 export function SignInForm({ redirectTo, defaultEmail }: SignInFormProps) {
   const router = useRouter();
-  const form = useAuthForm<'email' | 'password', null>({
+  const form = useAuthForm<'email' | 'password', { twoFactor: boolean }>({
     validate: ({ email, password }) => {
       const errors: FieldErrors<'email' | 'password'> = {};
       const emailError = validateEmail(email);
@@ -23,7 +23,11 @@ export function SignInForm({ redirectTo, defaultEmail }: SignInFormProps) {
       return errors;
     },
     submit: (values) => signIn({ data: { email: values.email.trim(), password: values.password } }),
-    onSuccess: async () => {
+    onSuccess: async (data) => {
+      if (data?.twoFactor) {
+        await router.navigate({ to: '/admin/two-factor', search: { redirect: redirectTo } });
+        return;
+      }
       forgetStaffSession();
       await router.navigate({ href: redirectTo });
       await router.invalidate();

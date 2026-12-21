@@ -5,7 +5,16 @@ export { tenantSettings } from './tenant-settings.js';
 export { tenantDomain } from './tenant-domain.js';
 export { storePage } from './content.js';
 export { auditLog, setAuditIpSource } from './audit-log.js';
-export { account, invitation, member, rateLimit, session, user, verification } from './auth.js';
+export {
+  account,
+  invitation,
+  member,
+  rateLimit,
+  session,
+  twoFactor,
+  user,
+  verification,
+} from './auth.js';
 export { idempotencyKey } from './idempotency-key.js';
 export { collection, collectionProduct } from './collections.js';
 export {

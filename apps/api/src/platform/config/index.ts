@@ -4,6 +4,7 @@ export {
   WorkerEnvSchema,
   type AppConfig,
   type Env,
+  type MonitoringConfig,
   type SmtpConfig,
   type S3Settings,
   type StorageConfig,

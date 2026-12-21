@@ -27,8 +27,11 @@ const PROVIDERS = {
   },
 };
 
-/** `analytics` is the header's value, such as `ga meta`; unknown words are ignored. */
-export function contentSecurityPolicy(nonce, analytics = '') {
+/**
+ * `analytics` is the header's value, such as `ga meta`; unknown words are ignored. `connect` is
+ * what every page may connect to: this origin, plus the error service's when one is set.
+ */
+export function contentSecurityPolicy(nonce, analytics = '', connect = "'self'") {
   const wanted = analytics.split(' ').filter((name) => Object.hasOwn(PROVIDERS, name));
   const hosts = (kind) => wanted.flatMap((name) => PROVIDERS[name][kind]);
   return [
@@ -37,7 +40,7 @@ export function contentSecurityPolicy(nonce, analytics = '') {
     "style-src 'self' 'unsafe-inline'",
     ["img-src 'self' data: blob:", ...hosts('img')].join(' '),
     "font-src 'self' data:",
-    ["connect-src 'self'", ...hosts('connect')].join(' '),
+    [`connect-src ${connect}`, ...hosts('connect')].join(' '),
     'frame-src https://www.youtube-nocookie.com https://player.vimeo.com',
     "object-src 'none'",
     "base-uri 'self'",

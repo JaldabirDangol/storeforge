@@ -5,6 +5,12 @@ import { renderOutboxMail } from './modules/notifications/index.js';
 import { SignalsWorker } from './modules/recommendations/index.js';
 import { ConfigError, loadWorkerConfig, type WorkerConfig } from './platform/config/index.js';
 import { JsonLogger } from './platform/logging/index.js';
+import {
+  captureLogEntry,
+  flushMonitoring,
+  initMonitoring,
+  installCrashReporting,
+} from './platform/monitoring/index.js';
 import { OutboxWorker, createSmtpTransport, describeFailure } from './platform/mail/index.js';
 
 /**
@@ -15,7 +21,7 @@ import { OutboxWorker, createSmtpTransport, describeFailure } from './platform/m
  * SIGTERM or SIGINT lets the mail being sent finish, hands the rest of its batch back to the
  * queue, closes the SMTP and database connections and exits 0.
  */
-Logger.overrideLogger(new JsonLogger());
+Logger.overrideLogger(new JsonLogger({ report: captureLogEntry }));
 const logger = new Logger('Worker');
 
 /** Docker sends SIGKILL 10 s after SIGTERM; leave before that. Unfinished claims expire anyway. */
@@ -46,6 +52,10 @@ function main(): void {
     console.error(err instanceof ConfigError ? err.message : err);
     process.exit(1);
   }
+  initMonitoring(config.monitoring, 'worker');
+  installCrashReporting((err) =>
+    logger.log({ msg: 'worker crashed', error: describeFailure(err, []) }),
+  );
 
   const pool = createWorkerPool(config);
   const transport = createSmtpTransport(config.smtp);
@@ -76,11 +86,12 @@ function main(): void {
         transport.close();
         await pool.end();
         logger.log({ msg: 'worker stopped' });
+        await flushMonitoring();
         process.exit(0);
       })
       .catch((err: unknown) => {
         logger.error({ msg: 'worker stop failed', error: describeFailure(err, []) });
-        process.exit(1);
+        void flushMonitoring().finally(() => process.exit(1));
       });
   };
   process.on('SIGTERM', stop);

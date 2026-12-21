@@ -15,7 +15,7 @@ import {
 } from '@tanstack/react-start/server';
 import { ANALYTICS_HEADER } from '../../csp.mjs';
 import { HEADING_FACES } from '../features/store/heading-fonts';
-import { apiBaseUrl, buildApiRequest } from './api';
+import { apiBaseUrl, buildApiRequest, forwardClientAddress } from './api';
 
 /** Contract: `Storefront` in packages/contracts (apps/api/openapi.json). */
 export const STOREFRONT_PATH = '/api/v1/store/storefront';
@@ -163,6 +163,7 @@ export const getStorefront = createServerFn({ method: 'GET' }).handler(
     const headers = new Headers();
     const host = getRequestHost();
     if (host) headers.set('x-forwarded-host', host);
+    forwardClientAddress(headers);
     let res: Response;
     try {
       res = await fetch(

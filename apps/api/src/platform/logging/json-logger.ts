@@ -27,6 +27,13 @@ export interface JsonLoggerOptions {
   minLevel?: LogLevel;
   /** Where each line goes. Defaults to stdout; tests pass a collector. */
   write?: (line: string) => void;
+  /** Told about every `error` and `fatal` entry (error reporting). */
+  report?: (entry: {
+    context: string | undefined;
+    message: unknown;
+    detail: unknown;
+    stack: string | undefined;
+  }) => void;
   /** Clock for the `time` field. */
   now?: () => Date;
 }
@@ -45,11 +52,13 @@ export class JsonLogger implements LoggerService {
   private readonly enabled = new Set<LogLevel>();
   private readonly write: (line: string) => void;
   private readonly now: () => Date;
+  private readonly report: JsonLoggerOptions['report'];
 
   constructor(options: JsonLoggerOptions = {}) {
     this.minSeverity = SEVERITY[options.minLevel ?? 'log'];
     this.write = options.write ?? ((line) => process.stdout.write(line));
     this.now = options.now ?? (() => new Date());
+    this.report = options.report;
   }
 
   log(message: unknown, ...params: unknown[]): void {
@@ -115,6 +124,17 @@ export class JsonLogger implements LoggerService {
     if (rest.length > 0) entry.extra = rest.length === 1 ? rest[0] : rest;
 
     this.write(`${safeStringify(redact(entry))}\n`);
+
+    if (this.report && (level === 'error' || level === 'fatal')) {
+      const fields = typeof message === 'object' && message !== null ? message : undefined;
+      const { msg, error, err } = (fields ?? {}) as Record<string, unknown>;
+      this.report({
+        context: typeof context === 'string' ? context : undefined,
+        message: message instanceof Error || !fields ? message : msg,
+        detail: err ?? error,
+        stack: typeof stack === 'string' ? stack : undefined,
+      });
+    }
   }
 }
 

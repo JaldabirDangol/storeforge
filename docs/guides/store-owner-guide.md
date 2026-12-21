@@ -10,6 +10,10 @@ How to set up your shop and run it day to day. You need the dashboard and shop a
 
 The menu has **Overview**, **Orders**, **Products**, **Stock**, **Customers**, **Discounts**, **Team** and **Settings**. On a computer you can press `/` to search for a page. Your account menu, with your name on it, switches between light and dark themes.
 
+### A second step at sign-in (recommended for the owner)
+
+Open your account menu and choose **Sign-in security**. Enter your password, scan the QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, Aegis and others), and enter the code it shows. Save the ten recovery codes somewhere other than your phone: each one signs you in once. If you lose both, whoever runs your server can switch the second step off for you.
+
 ## Set up the shop
 
 Do these in order. The shop can take a real order when all of them are done.

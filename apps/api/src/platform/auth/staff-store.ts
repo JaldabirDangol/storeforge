@@ -231,6 +231,35 @@ export class StaffStore {
     }
   }
 
+  /** As {@link auditAccount}, for an account known by id. */
+  async auditUser(
+    userId: string,
+    action: string,
+    data: Record<string, unknown> = {},
+  ): Promise<void> {
+    if (!isUuid(userId)) return;
+    try {
+      const rows = await this.db
+        .select({ tenantId: member.organizationId })
+        .from(member)
+        .where(eq(member.userId, userId));
+      for (const { tenantId } of rows) {
+        await this.audit({
+          tenantId,
+          actorUserId: userId,
+          action,
+          entityType: 'user',
+          entityId: userId,
+          data,
+        });
+      }
+    } catch (err) {
+      logger.error(
+        `Audit write failed for ${action}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  }
+
   /**
    * One step of a fixed-window counter in the shared rate_limit table, atomic in one statement,
    * so a limit holds across api instances. `key` must not hold personal data.

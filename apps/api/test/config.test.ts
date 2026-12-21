@@ -27,6 +27,7 @@ describe('loadConfig', () => {
       adminOrigin: 'https://admin.example.com',
       authSecret: 'x'.repeat(32),
       storage: { driver: 'disk', mediaDir: resolve('.media') },
+      rateLimits: { storePerMinute: 600, adminPerMinute: 600 },
     });
   });
 

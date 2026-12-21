@@ -12,6 +12,7 @@ const AUTH_TABLES = [
   'member',
   'invitation',
   'rate_limit',
+  'two_factor',
 ];
 
 async function withClient<T>(url: string, fn: (c: pg.Client) => Promise<T>): Promise<T> {
@@ -65,6 +66,7 @@ describe('staff auth tables (migration 0004)', () => {
       verification: rwd,
       member: rwd,
       rate_limit: rwd,
+      two_factor: rwd,
     });
   });
 

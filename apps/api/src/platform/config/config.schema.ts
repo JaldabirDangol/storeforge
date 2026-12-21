@@ -1,3 +1,4 @@
+import { parseDsn } from '@storeforge/contracts/monitoring';
 import { z } from 'zod';
 
 /** Host name with an optional port, no scheme or path: `admin.example.com`, `app.localhost:8443`. */
@@ -27,6 +28,26 @@ const postgresUrl = z
     }
   }, 'must be a postgres:// or postgresql:// URL');
 
+const perMinute = z.preprocess(
+  emptyAsUnset,
+  z.coerce.number().int().min(10).max(1_000_000).default(600),
+);
+
+/** Optional error reporting to a Sentry-compatible service; off when SENTRY_DSN is unset. */
+const monitoringEnv = {
+  SENTRY_DSN: z.preprocess(
+    emptyAsUnset,
+    z
+      .string()
+      .trim()
+      .refine((v) => parseDsn(v) !== null, 'must look like https://<key>@<host>/<project>')
+      .optional(),
+  ),
+  SENTRY_ENVIRONMENT: z.preprocess(emptyAsUnset, z.string().trim().max(64).optional()),
+  /** The version shown with each event; compose passes IMAGE_TAG. */
+  SENTRY_RELEASE: z.preprocess(emptyAsUnset, z.string().trim().max(128).optional()),
+};
+
 /** Environment variables read by the api and the worker (architecture section 11). */
 export const EnvSchema = z
   .object({
@@ -48,6 +69,11 @@ export const EnvSchema = z
     BETTER_AUTH_SECRET: z
       .string()
       .min(32, 'must be at least 32 characters (openssl rand -base64 32)'),
+    ...monitoringEnv,
+    /** Requests a minute one client address may make to `/store`. */
+    RATE_LIMIT_STORE_PER_MINUTE: perMinute,
+    /** Requests a minute one staff member may make to `/admin`. */
+    RATE_LIMIT_ADMIN_PER_MINUTE: perMinute,
     /** Where uploaded files go: this server's disk, or an S3-compatible bucket. */
     STORAGE_DRIVER: z.preprocess(emptyAsUnset, z.enum(['disk', 's3']).default('disk')),
     /** Directory of the `disk` driver (the `media` volume in production). */
@@ -74,7 +100,11 @@ export const EnvSchema = z
     if (env.STORAGE_DRIVER !== 's3') return;
     for (const name of ['S3_BUCKET', 'S3_ACCESS_KEY', 'S3_SECRET_KEY'] as const) {
       if (env[name] === undefined) {
-        ctx.addIssue({ code: 'custom', path: [name], message: 'is required with STORAGE_DRIVER=s3' });
+        ctx.addIssue({
+          code: 'custom',
+          path: [name],
+          message: 'is required with STORAGE_DRIVER=s3',
+        });
       }
     }
     // `auto` is what services such as Cloudflare R2 take; AWS needs the bucket's region.
@@ -124,6 +154,16 @@ export interface AppConfig {
   authSecret: string;
   /** Where uploaded files are kept (STORAGE_DRIVER, MEDIA_DIR or S3_*). */
   storage: StorageConfig;
+  /** RATE_LIMIT_*_PER_MINUTE: the general api limits. */
+  rateLimits: { storePerMinute: number; adminPerMinute: number };
+  /** SENTRY_*; absent when error reporting is off. */
+  monitoring?: MonitoringConfig;
+}
+
+export interface MonitoringConfig {
+  dsn: string;
+  environment: string;
+  release: string | undefined;
 }
 
 /** Settings of the file storage platform service. */
@@ -178,6 +218,7 @@ export const WorkerEnvSchema = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     /** Worker connection, as `app_worker` (no BYPASSRLS). */
     DATABASE_URL: postgresUrl,
+    ...monitoringEnv,
     SMTP_HOST: z.preprocess(emptyAsUnset, smtpHost.optional()),
     SMTP_PORT: z.preprocess(emptyAsUnset, z.coerce.number().int().min(1).max(65535).optional()),
     SMTP_USER: z.preprocess(emptyAsUnset, z.string().max(320).optional()),
@@ -228,4 +269,5 @@ export interface WorkerConfig {
   nodeEnv: WorkerEnv['NODE_ENV'];
   databaseUrl: string;
   smtp: SmtpConfig;
+  monitoring?: MonitoringConfig;
 }
