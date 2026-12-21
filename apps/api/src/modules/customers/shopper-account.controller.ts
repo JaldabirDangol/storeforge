@@ -8,6 +8,7 @@ import {
   Param,
   Patch,
   Post,
+  Req,
   Res,
 } from '@nestjs/common';
 import {
@@ -29,7 +30,7 @@ import {
   Wishlist,
   WishlistAdd,
 } from '@storeforge/contracts';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { AccountDeletionService } from './account-deletion.service.js';
 import { AddressesService } from './addresses.service.js';
@@ -160,15 +161,16 @@ export class ShopperAccountController {
 
   @Post('deletion/code')
   @HttpCode(202)
-  @ApiOperation({ summary: 'Email the code that confirms deleting the account' })
+  @ApiOperation({ summary: 'Email (or text) the code that confirms deleting the account' })
   @ApiResponse({ status: 202, description: 'A code is on its way' })
   @ApiConflictResponse({ description: 'ACCOUNT_HAS_OPEN_ORDERS' })
   @ApiTooManyRequestsResponse({ description: 'Too many code requests' })
   async deletionCode(
     @CurrentShopper() shopper: Shopper,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
-    const budget = await this.deletion.requestCode(shopper);
+    const budget = await this.deletion.requestCode(shopper, req.ip ?? '');
     if (!budget.allowed) {
       res.setHeader('Retry-After', String(budget.retryAfterSeconds));
       throw problems.tooManyTries();
@@ -177,7 +179,7 @@ export class ShopperAccountController {
 
   @Post('deletion')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Delete the account, confirmed by the emailed code' })
+  @ApiOperation({ summary: 'Delete the account, confirmed by the code' })
   @ApiNoContentResponse({ description: 'Deleted; the session cookie is cleared' })
   @ApiResponse({ status: 400, description: 'The code is wrong, used, replaced or expired' })
   @ApiConflictResponse({ description: 'ACCOUNT_HAS_OPEN_ORDERS' })

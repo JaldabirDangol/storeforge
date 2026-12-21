@@ -108,6 +108,10 @@ services:
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
       RATE_LIMIT_STORE_PER_MINUTE: ${RATE_LIMIT_STORE_PER_MINUTE:-}
       RATE_LIMIT_ADMIN_PER_MINUTE: ${RATE_LIMIT_ADMIN_PER_MINUTE:-}
+      # Text messages; empty is off. The api queues them, only the worker holds the token.
+      SMS_DRIVER: ${SMS_DRIVER:-}
+      SMS_HOURLY_LIMIT: ${SMS_HOURLY_LIMIT:-}
+      SMS_DAILY_LIMIT: ${SMS_DAILY_LIMIT:-}
       # Where uploaded files go: `disk` (the media volume below) or `s3` (with S3_*).
       STORAGE_DRIVER: ${STORAGE_DRIVER:-disk}
       MEDIA_DIR: /var/lib/storeforge/media
@@ -152,6 +156,9 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
       SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS:-}
+      SMS_DRIVER: ${SMS_DRIVER:-}
+      SPARROW_SMS_TOKEN: ${SPARROW_SMS_TOKEN:-}
+      SPARROW_SMS_FROM: ${SPARROW_SMS_FROM:-}
       SENTRY_DSN: ${SENTRY_DSN:-}
       SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
       SENTRY_RELEASE: ${IMAGE_TAG}

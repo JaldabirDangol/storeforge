@@ -1,5 +1,6 @@
-import { Body, Controller, Header, HttpCode, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
 import {
+  ApiConflictResponse,
   ApiHeader,
   ApiOperation,
   ApiResponse,
@@ -9,16 +10,21 @@ import {
 import {
   ShopperCodeAccepted,
   ShopperCodeRequest,
+  ShopperPhoneCodeRequest,
+  ShopperPhoneVerifyRequest,
+  ShopperSignInMethods,
   ShopperSignInResult,
   ShopperVerifyRequest,
 } from '@storeforge/contracts';
 import type { Request, Response } from 'express';
 import { Public } from '../../platform/auth/index.js';
+import { APP_CONFIG, type AppConfig } from '../../platform/config/index.js';
 import { ProblemException } from '../../platform/http/index.js';
 import { CurrentStore, StoreRoute, type StoreContext } from '../../platform/tenancy/index.js';
 import { SESSION_ABSOLUTE_MS } from './limits.js';
+import * as problems from './problems.js';
 import { sessionCookie } from './request-tokens.js';
-import { ShopperAuthService } from './shopper-auth.service.js';
+import { ShopperAuthService, type VerifyOutcome } from './shopper-auth.service.js';
 import { ShopperSessions } from './shopper-sessions.service.js';
 
 function tooMany(res: Response, retryAfterSeconds: number): ProblemException {
@@ -39,6 +45,7 @@ export class ShopperAuthController {
   constructor(
     private readonly auth: ShopperAuthService,
     private readonly sessions: ShopperSessions,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   @Post('code')
@@ -80,7 +87,71 @@ export class ShopperAuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<ShopperSignInResult> {
-    const outcome = await this.auth.verify(store.tenantId, body, req);
+    return this.signedIn(
+      await this.auth.verify(store.tenantId, body.email, body.code, req),
+      req,
+      res,
+    );
+  }
+
+  @Get('methods')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'The ways to sign in that this store offers' })
+  @ApiResponse({ status: 200, description: 'The ways', standardSchema: ShopperSignInMethods })
+  methods(): ShopperSignInMethods {
+    return { email: true, phone: this.config.sms !== undefined };
+  }
+
+  @Post('phone/code')
+  @HttpCode(202)
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Text a 6-digit sign-in code to a Nepali mobile number' })
+  @ApiResponse({
+    status: 202,
+    description: 'A code is sent if allowed',
+    standardSchema: ShopperCodeAccepted,
+  })
+  @ApiConflictResponse({ description: 'SMS_NOT_AVAILABLE' })
+  @ApiTooManyRequestsResponse({ description: 'Too many requests, or no texts can be sent now' })
+  async phoneCode(
+    @CurrentStore() store: StoreContext,
+    @Body({ schema: ShopperPhoneCodeRequest }) body: ShopperPhoneCodeRequest,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<ShopperCodeAccepted> {
+    const result = await this.auth.requestPhoneCode(store.tenantId, body.phone, req.ip ?? '');
+    if (!result.allowed) throw tooMany(res, result.retryAfterSeconds);
+    if (!result.budget) throw problems.smsBusy();
+    return { status: 'if_valid_code_sent' };
+  }
+
+  @Post('phone/verify')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Sign in (or sign up) with the texted code' })
+  @ApiHeader({
+    name: 'X-Client',
+    required: false,
+    description: '`native`: the session token comes back in the body and no cookie is set',
+  })
+  @ApiResponse({ status: 200, description: 'Signed in', standardSchema: ShopperSignInResult })
+  @ApiResponse({ status: 400, description: 'The code is wrong, used, replaced or expired' })
+  @ApiConflictResponse({ description: 'SMS_NOT_AVAILABLE' })
+  @ApiTooManyRequestsResponse({ description: 'Too many tries for this number' })
+  async phoneVerify(
+    @CurrentStore() store: StoreContext,
+    @Body({ schema: ShopperPhoneVerifyRequest }) body: ShopperPhoneVerifyRequest,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<ShopperSignInResult> {
+    return this.signedIn(
+      await this.auth.verify(store.tenantId, body.phone, body.code, req),
+      req,
+      res,
+    );
+  }
+
+  private signedIn(outcome: VerifyOutcome, req: Request, res: Response): ShopperSignInResult {
     if (!outcome.ok) {
       if (outcome.reason === 'too_many_tries') throw tooMany(res, outcome.retryAfterSeconds);
       throw new ProblemException({

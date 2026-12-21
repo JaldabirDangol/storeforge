@@ -106,7 +106,15 @@ describe('sign-up and sign-in', () => {
     );
     const r = await me(cookie);
     expect(r.status).toBe(200);
-    expect(Object.keys(r.body).sort()).toEqual(['createdAt', 'email', 'id', 'name', 'phone']);
+    expect(Object.keys(r.body).sort()).toEqual([
+      'createdAt',
+      'email',
+      'id',
+      'name',
+      'phone',
+      'signInPhone',
+      'smsOrderUpdates',
+    ]);
     expect(r.body.email).toBe('first@shopper.test');
   });
 

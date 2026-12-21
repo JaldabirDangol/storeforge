@@ -24,11 +24,15 @@ export const ORDER_MAIL_KINDS = [
 ] as const;
 /** Mail to the store about its own stock. */
 export const STOCK_MAIL_KINDS = ['low-stock'] as const;
+/** Text messages (to a `+977` number); the worker sends these through the SMS provider. */
+export const SMS_KINDS = ['sms-code', 'sms-order', 'sms-notice'] as const;
 /** Mail written for one business, under its tenant. */
 export const TENANT_OUTBOX_KINDS = [
   'invitation',
   'shopper-code',
   'shopper-delete-code',
+  'shopper-account-notice',
+  ...SMS_KINDS,
   ...ORDER_MAIL_KINDS,
   ...STOCK_MAIL_KINDS,
 ] as const;
@@ -36,12 +40,29 @@ export const TENANT_OUTBOX_KINDS = [
 export type PlatformOutboxKind = (typeof PLATFORM_OUTBOX_KINDS)[number];
 export type TenantOutboxKind = (typeof TENANT_OUTBOX_KINDS)[number];
 export type OrderMailKind = (typeof ORDER_MAIL_KINDS)[number];
+export type SmsKind = (typeof SMS_KINDS)[number];
 export type OutboxKind = PlatformOutboxKind | TenantOutboxKind;
 export type OutboxStatus = 'pending' | 'sending' | 'sent' | 'dead';
 
 /** True for the order mail kinds. */
 export function isOrderMailKind(kind: string): kind is OrderMailKind {
   return (ORDER_MAIL_KINDS as readonly string[]).includes(kind);
+}
+
+/** True for the kinds that are text messages. */
+export function isSmsKind(kind: string): kind is SmsKind {
+  return (SMS_KINDS as readonly string[]).includes(kind);
+}
+
+/** A change to how a shopper signs in, told to the address or number the account already had. */
+export type AccountChange = 'phone_added' | 'phone_removed' | 'email_added';
+
+/** What an order status text says. */
+export interface OrderSms {
+  number: number;
+  event: 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
+  courier: string | null;
+  trackingNumber: string | null;
 }
 
 /** One line of an order, as it was bought. Amounts are minor units of the order's currency. */
@@ -101,8 +122,15 @@ export interface OutboxPayload {
   to: string;
   /** The one-time link (staff mail), or the order status link (`order-placed`). */
   url?: string;
-  /** The shopper's one-time code (`shopper-code`, `shopper-delete-code`). */
+  /** The shopper's one-time code (`shopper-code`, `shopper-delete-code`, `sms-code`). */
   code?: string;
+  /** `sms-code` (and a `shopper-code` for `link_email`): what the code does, and when it stops working (not worth sending after). */
+  purpose?: 'sign_in' | 'delete_account' | 'link_phone' | 'link_email';
+  expiresAt?: string;
+  /** `shopper-account-notice` and `sms-notice`. */
+  change?: AccountChange;
+  /** `sms-order`. */
+  orderSms?: OrderSms;
   businessName?: string;
   /** The order (order mail kinds). */
   order?: OrderMail;

@@ -9,6 +9,7 @@ import type {
   ShopperOrderPage,
   ShopperProfile,
   ShopperProfileUpdate,
+  ShopperSignInMethods,
   ShopperSignInResult,
   StoreOrder,
 } from '@storeforge/contracts';
@@ -59,6 +60,28 @@ export const requestCode = (email: string) =>
 
 export const verifyCode = (email: string, code: string) =>
   send<ShopperSignInResult>('auth/verify', json('POST', { email, code }));
+
+export const fetchSignInMethods = () => send<ShopperSignInMethods>('auth/methods');
+
+export const requestPhoneCode = (phone: string) =>
+  send<ShopperCodeAccepted>('auth/phone/code', json('POST', { phone }));
+
+export const verifyPhoneCode = (phone: string, code: string) =>
+  send<ShopperSignInResult>('auth/phone/verify', json('POST', { phone, code }));
+
+export const requestAddPhoneCode = (phone: string) =>
+  send<void>('me/phone/code', json('POST', { phone }));
+
+export const addPhone = (phone: string, code: string) =>
+  send<ShopperProfile>('me/phone', json('POST', { phone, code }));
+
+export const removePhone = () => send<ShopperProfile>('me/phone', { method: 'DELETE' });
+
+export const requestAddEmailCode = (email: string) =>
+  send<void>('me/email/code', json('POST', { email }));
+
+export const addEmail = (email: string, code: string) =>
+  send<ShopperProfile>('me/email', json('POST', { email, code }));
 
 export const signOut = () => send<void>('auth/logout', { method: 'POST' });
 

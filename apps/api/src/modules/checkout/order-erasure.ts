@@ -97,7 +97,7 @@ export class OrderErasure implements OnModuleInit {
       eq(order.tenantId, tenantId),
       or(
         eq(order.customerId, customerId),
-        and(isNull(order.customerId), eq(sql`lower(${order.email})`, email)),
+        email ? and(isNull(order.customerId), eq(sql`lower(${order.email})`, email)) : undefined,
       ),
     );
   }

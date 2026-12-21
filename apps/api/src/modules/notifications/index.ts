@@ -4,6 +4,7 @@ export {
   queueOrderMail,
   type QueueOrderMailOptions,
 } from './order-mail.js';
+export { queueOrderSms } from './order-sms.js';
 export { renderOrderMail } from './order-templates.js';
 export { renderOutboxMail } from './render.js';
 export { queueLowStockMail } from './stock-mail.js';

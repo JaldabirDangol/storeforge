@@ -20,6 +20,7 @@ import {
   tenantSettings,
   type OrderEventType,
   type OrderMailKind,
+  type OrderSms,
   type TenantDb,
   type TenantTx,
 } from '@storeforge/db';
@@ -27,9 +28,10 @@ import { and, asc, desc, eq, ilike, inArray, isNull, lt, or, sql, type SQL } fro
 import type pg from 'pg';
 import { z } from 'zod';
 import type { TenantContextOf } from '../../platform/auth/index.js';
+import { APP_CONFIG, type AppConfig } from '../../platform/config/index.js';
 import { PG_POOL } from '../../platform/db/index.js';
 import { buildPage, cursorCodec } from '../../platform/http/index.js';
-import { queueOrderMail } from '../notifications/index.js';
+import { queueOrderMail, queueOrderSms } from '../notifications/index.js';
 import { SettingsService, type LogoAsset } from '../settings/index.js';
 import { OrderCancellation } from './cancellation.js';
 import * as problems from './problems.js';
@@ -52,6 +54,14 @@ interface Locked {
  * order run one after the other and the second sees what the first did; the change, its history
  * event, its audit row and the shopper's mail about it are one transaction.
  */
+/** The order changes that are also worth a text message. */
+const SMS_EVENTS: Partial<Record<OrderMailKind, OrderSms['event']>> = {
+  'order-confirmed': 'confirmed',
+  'order-shipped': 'shipped',
+  'order-delivered': 'delivered',
+  'order-cancelled': 'cancelled',
+};
+
 @Injectable()
 export class OrdersService {
   private readonly tenantDb: TenantDb;
@@ -60,6 +70,7 @@ export class OrdersService {
     @Inject(PG_POOL) pool: pg.Pool,
     private readonly cancellation: OrderCancellation,
     private readonly settings: SettingsService,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {
     this.tenantDb = createTenantDb(pool);
   }
@@ -372,6 +383,8 @@ export class OrdersService {
     kind: OrderMailKind,
   ): Promise<void> {
     await queueOrderMail(tx, ctx.tenantId, orderId, kind);
+    const event = SMS_EVENTS[kind];
+    if (event) await queueOrderSms(tx, ctx.tenantId, orderId, event, this.config.sms);
   }
 
   private async detail(tx: TenantTx, id: string): Promise<AdminOrder> {
