@@ -31,6 +31,10 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     adminOrigin: httpsOrigin(e.ADMIN_HOST, e.PUBLIC_HTTPS_PORT),
     authSecret: e.BETTER_AUTH_SECRET,
     ...monitoringOf(e),
+    rateLimits: {
+      storePerMinute: e.RATE_LIMIT_STORE_PER_MINUTE,
+      adminPerMinute: e.RATE_LIMIT_ADMIN_PER_MINUTE,
+    },
     storage: {
       driver: e.STORAGE_DRIVER,
       mediaDir: resolve(e.MEDIA_DIR),

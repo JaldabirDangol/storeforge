@@ -19,7 +19,7 @@
  * storefront.ts and docs/architecture/multi-tenancy.md).
  */
 import { createServerOnlyFn } from '@tanstack/react-start';
-import { getRequestHeader } from '@tanstack/react-start/server';
+import { getRequestHeader, getRequestIP } from '@tanstack/react-start/server';
 
 export const DEFAULT_API_INTERNAL_URL = 'http://localhost:3000';
 
@@ -57,3 +57,13 @@ export function buildApiRequest(
 export const apiFetch = createServerOnlyFn((path: string, init?: RequestInit): Promise<Response> =>
   fetch(buildApiRequest(path, { baseUrl: apiBaseUrl(), cookie: getRequestHeader('cookie'), init })),
 );
+
+/**
+ * Server-only: names the visitor on an SSR call, as the proxy told this server, so the api's
+ * per-address limits count the visitor and not the web container. Caddy overwrites whatever
+ * X-Forwarded-For a client sends.
+ */
+export const forwardClientAddress = createServerOnlyFn((headers: Headers): void => {
+  const address = getRequestHeader('x-forwarded-for') ?? getRequestIP();
+  if (address) headers.set('x-forwarded-for', address);
+});

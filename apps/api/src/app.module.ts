@@ -16,6 +16,7 @@ import { ConfigModule, type AppConfig } from './platform/config/index.js';
 import { DbModule } from './platform/db/index.js';
 import { HttpPlatformModule } from './platform/http/index.js';
 import { IdempotencyModule } from './platform/idempotency/index.js';
+import { ApiRateLimitModule } from './platform/rate-limit/index.js';
 import { StorageModule } from './platform/storage/index.js';
 import { TenancyModule } from './platform/tenancy/index.js';
 
@@ -34,6 +35,7 @@ export class AppModule {
         StorageModule,
         HttpPlatformModule,
         StaffAuthModule,
+        ApiRateLimitModule,
         IdempotencyModule,
         TenancyModule,
         HealthModule,

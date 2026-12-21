@@ -106,6 +106,8 @@ services:
       API_HOST: ${API_HOST:-}
       DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
+      RATE_LIMIT_STORE_PER_MINUTE: ${RATE_LIMIT_STORE_PER_MINUTE:-}
+      RATE_LIMIT_ADMIN_PER_MINUTE: ${RATE_LIMIT_ADMIN_PER_MINUTE:-}
       # Where uploaded files go: `disk` (the media volume below) or `s3` (with S3_*).
       STORAGE_DRIVER: ${STORAGE_DRIVER:-disk}
       MEDIA_DIR: /var/lib/storeforge/media

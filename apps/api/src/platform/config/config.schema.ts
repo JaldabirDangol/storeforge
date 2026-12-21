@@ -28,6 +28,11 @@ const postgresUrl = z
     }
   }, 'must be a postgres:// or postgresql:// URL');
 
+const perMinute = z.preprocess(
+  emptyAsUnset,
+  z.coerce.number().int().min(10).max(1_000_000).default(600),
+);
+
 /** Optional error reporting to a Sentry-compatible service; off when SENTRY_DSN is unset. */
 const monitoringEnv = {
   SENTRY_DSN: z.preprocess(
@@ -65,6 +70,10 @@ export const EnvSchema = z
       .string()
       .min(32, 'must be at least 32 characters (openssl rand -base64 32)'),
     ...monitoringEnv,
+    /** Requests a minute one client address may make to `/store`. */
+    RATE_LIMIT_STORE_PER_MINUTE: perMinute,
+    /** Requests a minute one staff member may make to `/admin`. */
+    RATE_LIMIT_ADMIN_PER_MINUTE: perMinute,
     /** Where uploaded files go: this server's disk, or an S3-compatible bucket. */
     STORAGE_DRIVER: z.preprocess(emptyAsUnset, z.enum(['disk', 's3']).default('disk')),
     /** Directory of the `disk` driver (the `media` volume in production). */
@@ -145,6 +154,8 @@ export interface AppConfig {
   authSecret: string;
   /** Where uploaded files are kept (STORAGE_DRIVER, MEDIA_DIR or S3_*). */
   storage: StorageConfig;
+  /** RATE_LIMIT_*_PER_MINUTE: the general api limits. */
+  rateLimits: { storePerMinute: number; adminPerMinute: number };
   /** SENTRY_*; absent when error reporting is off. */
   monitoring?: MonitoringConfig;
 }
