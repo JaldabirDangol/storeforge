@@ -61,6 +61,7 @@ export function OrderPayments({
                 attempt={a}
                 busy={busy}
                 onCheck={canCheck ? () => void run(() => api.check(a.id)) : undefined}
+                onResolve={canCheck ? (note) => void run(() => api.resolve(a.id, note)) : undefined}
               />
             </li>
           ))}

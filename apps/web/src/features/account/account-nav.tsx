@@ -45,6 +45,9 @@ export function AccountNav() {
         <Link to="/account/addresses" className={tab}>
           Addresses
         </Link>
+        <Link to="/account/support" className={tab}>
+          Messages
+        </Link>
         <Link to="/account/profile" className={tab}>
           Profile
         </Link>
