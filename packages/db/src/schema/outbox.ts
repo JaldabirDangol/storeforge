@@ -95,6 +95,8 @@ export interface OrderMail {
   subtotal: number;
   discountCode: string | null;
   discountAmount: number;
+  /** Paid with loyalty points; absent on mail queued before points existed. */
+  pointsAmount?: number;
   deliveryRateName: string;
   deliveryAmount: number;
   total: number;

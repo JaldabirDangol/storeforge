@@ -96,6 +96,9 @@ export const order = tenantTable(
     subtotal: amount('subtotal'),
     discountAmount: amount('discount_amount'),
     discountCode: text('discount_code'),
+    /** Loyalty points spent on the order, and what they paid of the goods. */
+    pointsRedeemed: bigint('points_redeemed', { mode: 'number' }).notNull().default(0),
+    pointsAmount: bigint('points_amount', { mode: 'number' }).notNull().default(0),
     deliveryAmount: amount('delivery_amount'),
     total: amount('total'),
     /** SHA-256 (hex) of the token that opens the confirmation page. */
@@ -123,7 +126,7 @@ export const order = tenantTable(
     check('order_currency_check', sql`${t.currency} ~ '^[A-Z]{3}$'`),
     check(
       'order_amounts_check',
-      sql`${t.subtotal} BETWEEN 0 AND ${MAX_AMOUNT} AND ${t.discountAmount} BETWEEN 0 AND ${t.subtotal} AND ${t.deliveryAmount} BETWEEN 0 AND ${MAX_AMOUNT} AND ${t.total} BETWEEN 0 AND ${MAX_AMOUNT} AND ${t.total} = ${t.subtotal} - ${t.discountAmount} + ${t.deliveryAmount}`,
+      sql`${t.subtotal} BETWEEN 0 AND ${MAX_AMOUNT} AND ${t.discountAmount} BETWEEN 0 AND ${t.subtotal} AND ${t.deliveryAmount} BETWEEN 0 AND ${MAX_AMOUNT} AND ${t.total} BETWEEN 0 AND ${MAX_AMOUNT} AND ${t.total} = ${t.subtotal} - ${t.discountAmount} - ${t.pointsAmount} + ${t.deliveryAmount} AND ${t.pointsRedeemed} >= 0 AND ${t.pointsAmount} BETWEEN 0 AND ${t.subtotal} - ${t.discountAmount}`,
     ),
     check('order_access_token_hash_check', sql`${t.accessTokenHash} ~ '^[0-9a-f]{64}$'`),
   ],
