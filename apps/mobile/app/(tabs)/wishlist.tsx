@@ -1,6 +1,6 @@
-import { PlaceholderScreen } from '@/navigation/PlaceholderScreen';
+import { WishlistScreen } from '@/features/wishlist/WishlistScreen';
 
-/** Placeholder: replace this file with the real screen. */
-export default function WishlistScreen() {
-  return <PlaceholderScreen title="Wishlist" back={false} icon="heart-outline" />;
+/** Wishlist tab: saved products with price and stock as they are now. */
+export default function WishlistTab() {
+  return <WishlistScreen />;
 }

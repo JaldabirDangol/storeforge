@@ -1,6 +1,6 @@
-import { PlaceholderScreen } from '@/navigation/PlaceholderScreen';
+import { AddressesScreen } from '@/features/addresses/AddressesScreen';
 
-/** Placeholder: replace this file with the real screen. */
-export default function AddressesScreen() {
-  return <PlaceholderScreen title="Addresses" />;
+/** Saved addresses: list, add, edit, delete, choose the default. */
+export default function AddressesRoute() {
+  return <AddressesScreen />;
 }

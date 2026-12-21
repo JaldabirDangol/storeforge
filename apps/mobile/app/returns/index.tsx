@@ -1,6 +1,6 @@
-import { PlaceholderScreen } from '@/navigation/PlaceholderScreen';
+import { ReturnsScreen } from '@/features/returns/ReturnsScreen';
 
-/** Placeholder: replace this file with the real screen. */
-export default function ReturnsScreen() {
-  return <PlaceholderScreen title="Returns" />;
+/** Returns across the shopper's delivered orders (or the guest orders saved on this phone). */
+export default function ReturnsRoute() {
+  return <ReturnsScreen />;
 }

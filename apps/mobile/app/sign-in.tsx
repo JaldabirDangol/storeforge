@@ -1,6 +1,6 @@
-import { PlaceholderScreen } from '@/navigation/PlaceholderScreen';
+import { SignInScreen } from '@/features/account/SignInScreen';
 
-/** Placeholder: replace this file with the real screen. */
-export default function SignInScreen() {
-  return <PlaceholderScreen title="Sign in" />;
+/** Modal: sign in or create an account by email or phone code. Optional `next` route param. */
+export default function SignInRoute() {
+  return <SignInScreen />;
 }

@@ -54,7 +54,7 @@ Set them in the shell or in EAS. The app never reads a `.env` file of its own; E
 
 When the API, store id or store URL is missing, `isConfigured` (src/config/env.ts) is false.
 
-App links on Android and iOS also need files on the store host (`/.well-known/assetlinks.json`, `/.well-known/apple-app-site-association`); they are not served yet.
+App links on Android and iOS also need files on the store host (`/.well-known/assetlinks.json`, `/.well-known/apple-app-site-association`); they are not served yet; templates and what the store host must do are in [app-links/README.md](app-links/README.md).
 
 ## Folders
 

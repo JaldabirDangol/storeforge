@@ -1,6 +1,6 @@
-import { PlaceholderScreen } from '@/navigation/PlaceholderScreen';
+import { DeleteAccountScreen } from '@/features/account/DeleteAccountScreen';
 
-/** Placeholder: replace this file with the real screen. */
-export default function DeleteAccountScreen() {
-  return <PlaceholderScreen title="Delete account" />;
+/** Delete the account with a code; says what is deleted and kept, then goodbye. */
+export default function DeleteAccountRoute() {
+  return <DeleteAccountScreen />;
 }

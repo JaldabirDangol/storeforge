@@ -1,6 +1,6 @@
-import { PlaceholderScreen } from '@/navigation/PlaceholderScreen';
+import { AccountScreen } from '@/features/account/AccountScreen';
 
-/** Placeholder: replace this file with the real screen. */
-export default function AccountScreen() {
-  return <PlaceholderScreen title="Account" back={false} icon="person-outline" />;
+/** Account tab: sign in (or the account's menu), guest orders on this phone, store help. */
+export default function AccountTab() {
+  return <AccountScreen />;
 }

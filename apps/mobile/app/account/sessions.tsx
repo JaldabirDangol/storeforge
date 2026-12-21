@@ -1,6 +1,6 @@
-import { PlaceholderScreen } from '@/navigation/PlaceholderScreen';
+import { SessionsScreen } from '@/features/account/SessionsScreen';
 
-/** Placeholder: replace this file with the real screen. */
-export default function SessionsScreen() {
-  return <PlaceholderScreen title="Signed-in devices" />;
+/** The devices the account is signed in on; sign out one or all others. */
+export default function SessionsRoute() {
+  return <SessionsScreen />;
 }

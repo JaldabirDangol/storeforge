@@ -1,8 +1,6 @@
-import { useLocalSearchParams } from 'expo-router';
-import { PlaceholderScreen } from '@/navigation/PlaceholderScreen';
+import { OrderDetailScreen } from '@/features/orders/OrderDetailScreen';
 
-/** Placeholder: replace this file with the real screen. */
-export default function OrderScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  return <PlaceholderScreen title="Order" detail={id} />;
+/** One order: from the account, or as a guest with `?token=` or a token saved on this phone. */
+export default function OrderRoute() {
+  return <OrderDetailScreen />;
 }

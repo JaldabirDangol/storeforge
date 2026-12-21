@@ -1,6 +1,6 @@
-import { PlaceholderScreen } from '@/navigation/PlaceholderScreen';
+import { AddressFormScreen } from '@/features/addresses/AddressFormScreen';
 
-/** Placeholder: replace this file with the real screen. */
-export default function EditAddressScreen() {
-  return <PlaceholderScreen title="Address" />;
+/** Modal: add an address, or edit one with `?id=`. */
+export default function AddressEditRoute() {
+  return <AddressFormScreen />;
 }

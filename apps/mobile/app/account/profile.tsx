@@ -1,6 +1,6 @@
-import { PlaceholderScreen } from '@/navigation/PlaceholderScreen';
+import { ProfileScreen } from '@/features/account/ProfileScreen';
 
-/** Placeholder: replace this file with the real screen. */
-export default function ProfileScreen() {
-  return <PlaceholderScreen title="Profile" />;
+/** Name and contact phone, and the email and number the account signs in with. */
+export default function ProfileRoute() {
+  return <ProfileScreen />;
 }

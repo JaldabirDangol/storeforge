@@ -1,6 +1,6 @@
-import { PlaceholderScreen } from '@/navigation/PlaceholderScreen';
+import { NewReturnScreen } from '@/features/returns/NewReturnScreen';
 
-/** Placeholder: replace this file with the real screen. */
-export default function NewReturnScreen() {
-  return <PlaceholderScreen title="Start a return" />;
+/** Modal: request a return of an order (`?orderId=`, and `?token=` for a guest link). */
+export default function NewReturnRoute() {
+  return <NewReturnScreen />;
 }

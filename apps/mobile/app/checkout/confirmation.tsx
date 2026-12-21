@@ -1,6 +1,6 @@
-import { PlaceholderScreen } from '@/navigation/PlaceholderScreen';
+import { ConfirmationScreen } from '@/features/checkout/ConfirmationScreen';
 
-/** Placeholder: replace this file with the real screen. */
-export default function ConfirmationScreen() {
-  return <PlaceholderScreen title="Order placed" />;
+/** Order placed and payment result (src/features/checkout). No swipe back (app/_layout.tsx). */
+export default function ConfirmationRoute() {
+  return <ConfirmationScreen />;
 }

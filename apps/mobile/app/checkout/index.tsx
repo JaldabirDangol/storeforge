@@ -1,6 +1,6 @@
-import { PlaceholderScreen } from '@/navigation/PlaceholderScreen';
+import { CheckoutScreen } from '@/features/checkout/CheckoutScreen';
 
-/** Placeholder: replace this file with the real screen. */
-export default function CheckoutScreen() {
-  return <PlaceholderScreen title="Checkout" />;
+/** Checkout on one screen (src/features/checkout). */
+export default function CheckoutRoute() {
+  return <CheckoutScreen />;
 }

@@ -1,8 +1,6 @@
-import { useLocalSearchParams } from 'expo-router';
-import { PlaceholderScreen } from '@/navigation/PlaceholderScreen';
+import { ReturnDetailScreen } from '@/features/returns/ReturnDetailScreen';
 
-/** Placeholder: replace this file with the real screen. */
-export default function ReturnScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  return <PlaceholderScreen title="Return" detail={id} />;
+/** One return (`?orderId=`, and `?token=` for a guest link). */
+export default function ReturnRoute() {
+  return <ReturnDetailScreen />;
 }

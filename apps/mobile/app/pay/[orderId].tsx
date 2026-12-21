@@ -1,8 +1,6 @@
-import { useLocalSearchParams } from 'expo-router';
-import { PlaceholderScreen } from '@/navigation/PlaceholderScreen';
+import { PayScreen } from '@/features/payment/PayScreen';
 
-/** Placeholder: replace this file with the real screen. */
-export default function PayScreen() {
-  const { orderId } = useLocalSearchParams<{ orderId: string }>();
-  return <PlaceholderScreen title="Payment" detail={orderId} />;
+/** Online payment of an order in a WebView (src/features/payment). */
+export default function PayRoute() {
+  return <PayScreen />;
 }

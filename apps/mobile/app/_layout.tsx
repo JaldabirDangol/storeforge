@@ -5,6 +5,9 @@
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { OfflineBanner } from '@/features/offline';
+import { PushProvider } from '@/features/push';
+import { SecurityGate } from '@/features/security';
 import { AppProviders } from '@/state/providers';
 import { useSession } from '@/state/session';
 import { useTheme } from '@/ui';
@@ -53,7 +56,12 @@ export default function RootLayout() {
   return (
     <AppProviders>
       <SplashGate />
-      <RootStack />
+      <SecurityGate>
+        <PushProvider>
+          <RootStack />
+          <OfflineBanner />
+        </PushProvider>
+      </SecurityGate>
     </AppProviders>
   );
 }

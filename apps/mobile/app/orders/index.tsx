@@ -1,6 +1,6 @@
-import { PlaceholderScreen } from '@/navigation/PlaceholderScreen';
+import { OrdersScreen } from '@/features/orders/OrdersScreen';
 
-/** Placeholder: replace this file with the real screen. */
-export default function OrdersScreen() {
-  return <PlaceholderScreen title="Orders" />;
+/** Order history: the account's orders, or the guest orders saved on this phone. */
+export default function OrdersRoute() {
+  return <OrdersScreen />;
 }

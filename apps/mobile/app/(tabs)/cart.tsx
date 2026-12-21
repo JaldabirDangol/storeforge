@@ -1,6 +1,6 @@
-import { PlaceholderScreen } from '@/navigation/PlaceholderScreen';
+import { BagScreen } from '@/features/cart';
 
-/** Placeholder: replace this file with the real screen. */
+/** The Bag tab (src/features/cart). */
 export default function CartScreen() {
-  return <PlaceholderScreen title="Bag" back={false} icon="bag-handle-outline" />;
+  return <BagScreen />;
 }
