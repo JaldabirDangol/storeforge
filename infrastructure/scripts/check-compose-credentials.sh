@@ -26,6 +26,7 @@ declare -A allowed=(
   [APP_BACKUP_PASSWORD]="postgres backup"
   [BETTER_AUTH_SECRET]="api"
   [SMTP_PASSWORD]="worker"
+  [SPARROW_SMS_TOKEN]="worker"
   [BACKUP_PASSWORD]="restic restore-media"
   [BACKUP_S3_SECRET_KEY]="restic restore-media"
 )

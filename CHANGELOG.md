@@ -4,6 +4,12 @@ One section per release, `## <version>`. The release workflow puts the section i
 
 ## Unreleased
 
+Optional text messages through Sparrow SMS: shoppers can sign up and sign in with a Nepali mobile number, add a number to an email account (or an email address to a phone account), and the store can text order updates that shoppers may turn off. Texts are limited per number, per client address and per store.
+
+- **Migrations:** `0041_sms_and_phone_sign_in`. A customer's email is now optional.
+- **Settings:** optional `SMS_DRIVER`, `SPARROW_SMS_TOKEN`, `SPARROW_SMS_FROM`, `SMS_HOURLY_LIMIT`, `SMS_DAILY_LIMIT`.
+- **Manual steps:** none unless you turn texts on: see [self-hosting](docs/deployment/self-hosting.md#text-messages-optional).
+
 Shopper accounts can do more: up to 10 saved delivery addresses with a default, chosen at checkout; a wishlist kept on the account and merged with the browser's at sign-in; "Order again" from an order; cancelling an order the store has not confirmed yet (stock returns, the shopper is mailed, a paid order gets a refund record); a list of signed-in devices with sign-out; and deleting the account with an emailed code. Deleting removes the account, its addresses, wishlist, reviews and activity, and blanks name, email, phone, municipality, street and landmark on past orders; order numbers, items, amounts, payments, province and district stay. It waits while an order is not yet delivered or paid for, or a refund is owed. Check with your accountant whether your invoices must keep the buyer's name.
 
 Running the shop in bulk: low stock alerts (a list on the overview and one email per item to the store's contact address), product import and export as CSV with a check before anything is written, bulk price and stock changes, order export and bulk order actions, packing slips and shipping labels, and a sales report with profit from an optional cost price per variant. CSV files are guarded against spreadsheet formulas.
