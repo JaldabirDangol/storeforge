@@ -20,6 +20,8 @@ const discount = (over: Partial<Discount> = {}): Discount => ({
   endsAt: null,
   usageLimit: 5,
   usedCount: 2,
+  perCustomerLimit: null,
+  firstOrderOnly: false,
   active: true,
   status: 'active',
   createdAt: '2026-12-01T10:00:00.000Z',
@@ -78,6 +80,8 @@ describe('DiscountList', () => {
       endsAt: null,
       usageLimit: null,
       active: true,
+      perCustomerLimit: null,
+      firstOrderOnly: false,
     });
   });
 

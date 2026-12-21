@@ -95,6 +95,8 @@ export interface OrderMail {
   subtotal: number;
   discountCode: string | null;
   discountAmount: number;
+  /** Each offer and code used; absent on rows queued before offers existed. */
+  offers?: { kind: string; name: string; amount: number }[];
   deliveryRateName: string;
   deliveryAmount: number;
   total: number;

@@ -7,6 +7,7 @@ import type {
   StoreHomeSection,
   StoreListingCard,
 } from '@storeforge/contracts';
+import { Countdown } from './offers';
 import { Link } from '@tanstack/react-router';
 import { Fragment } from 'react';
 import { ListingCard } from './listing-card';
@@ -178,6 +179,24 @@ export function StoreHome({ storeName, home }: { storeName: string; home: HomeDa
               </Link>
             </div>
             <Cards products={section.products.slice(0, 4)} />
+          </section>
+        );
+      case 'sale':
+        return (
+          <section aria-labelledby={headingId} className={`${SECTION} flex flex-col gap-xl`}>
+            <Heading id={headingId} eyebrow="Limited time" title={section.title ?? 'Flash sale'} />
+            {section.sales.map((sale) => (
+              <div key={`${sale.name}-${sale.endsAt}`} className="flex flex-col gap-md">
+                <p className="flex flex-wrap items-baseline gap-md font-title text-title-md">
+                  <span>{sale.name}</span>
+                  <span className="font-mono text-mono-md text-light-secondary">
+                    <Countdown endsAt={sale.endsAt} />
+                    {sale.remaining === null ? null : ` · ${sale.remaining} left`}
+                  </span>
+                </p>
+                <Cards products={sale.products.slice(0, 4)} />
+              </div>
+            ))}
           </section>
         );
       case 'banner':

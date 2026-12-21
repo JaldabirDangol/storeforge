@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { CatalogModule } from '../catalog/index.js';
 import { ContentModule } from '../content/index.js';
 import { InventoryModule } from '../inventory/index.js';
+import { PromotionsModule } from '../promotions/index.js';
 import { RateLimitService } from '../../platform/rate-limit/index.js';
 import { RecommendationsModule } from '../recommendations/index.js';
 import { ReviewsModule } from '../reviews/index.js';
@@ -18,6 +19,7 @@ import { StorefrontService } from './storefront.service.js';
     CatalogModule,
     ContentModule,
     InventoryModule,
+    PromotionsModule,
     RecommendationsModule,
     ReviewsModule,
     SearchModule,

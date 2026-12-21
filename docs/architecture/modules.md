@@ -101,3 +101,11 @@ Checkout computes `subtotal` from its own prices, never from the client. The car
 - Return and review photos are re-encoded to one WebP file. Return photos are served to staff only; review photos are public while the review is shown.
 - The sales report and the overview subtract refunds (of returns, and parts staff gave back) from revenue, on the day the order was placed. Profit on goods also leaves out the cost of units put back into stock. Best and worst sellers still count returned units.
 
+
+## Promotions
+
+`modules/promotions` owns automatic offers and the price evaluation. `evaluate.ts` is the pure rules; `PricingService` loads what is running, applies the discount code through `discounts`, asks other `DiscountSources`, and at checkout counts what was used (`record`) and gives it back on cancel (`releaseOffers`, then `releaseDiscounts`). Cart, checkout, orders and storefront use it; it depends on `catalog` and `discounts` only, and reads the `order` table to count a customer's earlier orders.
+
+A new discount source (loyalty points, referral credit) implements `DiscountSource` and calls `DiscountSources.register` when its module starts.
+
+Checkout locks offers with a stock or customer limit first, then takes stock, then locks the discount code. Cancelling follows the same order.

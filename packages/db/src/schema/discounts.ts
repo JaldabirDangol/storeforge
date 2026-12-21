@@ -22,7 +22,7 @@ import { tenantTable } from './tenant-table.js';
  * Both tables follow the catalog's key rules: `tenant_id` leads every key.
  */
 
-export const DISCOUNT_TYPES = ['percent', 'fixed'] as const;
+export const DISCOUNT_TYPES = ['percent', 'fixed', 'free_shipping'] as const;
 export type DiscountType = (typeof DISCOUNT_TYPES)[number];
 
 const MAX_AMOUNT = sql.raw(String(Number.MAX_SAFE_INTEGER));
@@ -49,6 +49,9 @@ export const discount = tenantTable(
     usageLimit: integer('usage_limit'),
     usedCount: integer('used_count').notNull().default(0),
     active: boolean('active').notNull().default(true),
+    /** Most orders one customer (account, email or phone) may use the code on. */
+    perCustomerLimit: integer('per_customer_limit'),
+    firstOrderOnly: boolean('first_order_only').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
@@ -59,7 +62,11 @@ export const discount = tenantTable(
     check('discount_code_check', sql`${t.code} ~ '^[A-Z0-9][A-Z0-9_-]{2,31}$'`),
     check(
       'discount_value_check',
-      sql`(${t.type} = 'percent' AND ${t.percentOff} IS NOT NULL AND ${t.percentOff} BETWEEN 1 AND 100 AND ${t.amountOff} IS NULL) OR (${t.type} = 'fixed' AND ${t.amountOff} IS NOT NULL AND ${t.amountOff} BETWEEN 1 AND ${MAX_AMOUNT} AND ${t.percentOff} IS NULL)`,
+      sql`(${t.type} = 'percent' AND ${t.percentOff} IS NOT NULL AND ${t.percentOff} BETWEEN 1 AND 100 AND ${t.amountOff} IS NULL) OR (${t.type} = 'fixed' AND ${t.amountOff} IS NOT NULL AND ${t.amountOff} BETWEEN 1 AND ${MAX_AMOUNT} AND ${t.percentOff} IS NULL) OR (${t.type} = 'free_shipping' AND ${t.percentOff} IS NULL AND ${t.amountOff} IS NULL)`,
+    ),
+    check(
+      'discount_per_customer_check',
+      sql`${t.perCustomerLimit} IS NULL OR ${t.perCustomerLimit} >= 1`,
     ),
     check('discount_currency_check', sql`${t.currency} ~ '^[A-Z]{3}$'`),
     check(

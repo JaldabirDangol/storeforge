@@ -104,6 +104,7 @@ export {
   type PaymentAttemptStatus,
   type RefundProviderState,
   type OrderEventType,
+  type OrderDiscountSnapshot,
   type OrderStatus,
   type PaymentMethod,
   type PaymentStatus,
@@ -112,3 +113,4 @@ export * from './reviews.js';
 export * from './recommendations.js';
 export * from './returns.js';
 export { searchSynonym, searchTerm } from './search.js';
+export * from './promotions.js';

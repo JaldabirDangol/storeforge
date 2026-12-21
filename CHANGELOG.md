@@ -4,6 +4,12 @@ One section per release, `## <version>`. The release workflow puts the section i
 
 ## Unreleased
 
+Offers without a code, on a new Offers page: flash sales with a countdown and an optional sale stock, percent or fixed discounts by product, category or brand, spend-and-save, quantity tiers, buy X get Y, bundles and free delivery rules. Discount codes can now give free delivery, be limited per customer, or work on a first order only. The home page can show running flash sales. Stacking: each item gets the one item offer that saves most, then the best spend-and-save offer, then one code; free delivery adds to all of them. Each order keeps what was applied and each line's share, so a returned item refunds what was paid for it. Offers with a per-customer limit need a signed-in shopper. Listing price filters and sorting use the price before offers.
+
+- **Migrations:** `0045_promotions`.
+- **Settings:** none.
+- **Manual steps:** none. A home page you have arranged yourself does not get the flash sale section until you add it.
+
 Shoppers can pay online with Khalti or eSewa. An order counts as paid only after the server has asked the provider and the amount matches. An unpaid online order keeps its stock for 60 minutes, then is cancelled and the stock returns; while the provider is undecided or not answering, it is kept. The dashboard has a Payments page, the attempts and refunds of each order, partial refunds, and refunds sent through Khalti (eSewa has no refund API: send the money and record it). Fonepay is not supported: it publishes no integration documentation. Refunds of returns come out of the same total, so they and the other refunds of an order never exceed what was paid, and can be sent through Khalti too. An account cannot be deleted while a payment is under way. Neither provider has been tried against its real sandbox yet: do that with your test keys before going live.
 
 - **Migrations:** `0044_online_payments`.

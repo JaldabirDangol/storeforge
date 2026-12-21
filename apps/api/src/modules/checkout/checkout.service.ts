@@ -36,11 +36,12 @@ import { buildPage, cursorCodec } from '../../platform/http/index.js';
 import { CartService } from '../cart/index.js';
 import { CatalogService } from '../catalog/index.js';
 import type { Shopper } from '../customers/index.js';
-import { DiscountsService } from '../discounts/index.js';
+import { orderDiscounts } from '../discounts/index.js';
 import { InventoryService } from '../inventory/index.js';
 import { isBlocked, OrderCancellation } from '../orders/index.js';
 import { queueNewOrderMail, queueOrderMail } from '../notifications/index.js';
 import { PaymentProviders } from '../payments/index.js';
+import { PricingService } from '../promotions/index.js';
 import { ORDER_ACCESS_MS, orderByToken } from '../returns/index.js';
 import { SettingsService } from '../settings/index.js';
 import { subtotalOf, totalOf } from './amounts.js';
@@ -70,7 +71,7 @@ export class CheckoutService {
     private readonly carts: CartService,
     private readonly catalog: CatalogService,
     private readonly inventory: InventoryService,
-    private readonly discounts: DiscountsService,
+    private readonly pricing: PricingService,
     private readonly settings: SettingsService,
     private readonly cancellation: OrderCancellation,
     private readonly providers: PaymentProviders,
@@ -95,17 +96,53 @@ export class CheckoutService {
           ? await this.settings.deliveryOptions(tx, input.province, input.district)
           : [];
       const chosen = options.find((o) => o.rateId === input.rateId);
-      const found =
-        input.discountCode === undefined
-          ? null
-          : await this.discounts.quote(tx, input.discountCode, { subtotal, currency });
-      const discount = found?.ok ? found : null;
+      const variants = await this.catalog.sellableVariants(
+        tx,
+        cart.lines.flatMap((l) => (l.variantId ? [l.variantId] : [])),
+      );
+      // The lines that count towards the subtotal, as the cart has them.
+      const priced = cart.lines.flatMap((line) => {
+        const variant = line.lineTotal && line.variantId ? variants.get(line.variantId) : undefined;
+        return variant && line.status !== 'out_of_stock'
+          ? [
+              {
+                id: line.id,
+                productId: variant.productId,
+                unitPrice: variant.priceAmount,
+                quantity: line.quantity,
+              },
+            ]
+          : [];
+      });
+      const price = await this.pricing.price(tx, {
+        tenantId,
+        currency,
+        items: priced,
+        delivery: chosen?.amount ?? null,
+        code: input.discountCode,
+        customer: {
+          customerId: shopper?.customerId,
+          email: shopper?.email ?? input.email,
+          phone: input.phone,
+        },
+        request: input,
+      });
+      const applied = price.applied.map((a) => ({
+        kind: a.kind,
+        name: a.name,
+        amount: money(a.amount),
+      }));
+      const found = price.code;
       const bank = await this.settings.bankTransferInstructions(tx);
       const cod = await this.settings.codEnabled(tx);
-      const total = totalOf(subtotal, discount?.amount ?? 0, chosen?.amount ?? 0) ?? subtotal;
+      const total = totalOf(price.subtotal, price.discount, price.delivery ?? 0) ?? subtotal;
       const online = await this.providers.offered(tx, total, currency);
       return {
-        lines: cart.lines,
+        lines: cart.lines.map((line) => {
+          const at = priced.findIndex((p) => p.id === line.id);
+          const off = at < 0 ? 0 : price.lines[at]!.discount;
+          return { ...line, discount: off > 0 ? money(off) : null };
+        }),
         readyForCheckout: cart.readyForCheckout,
         subtotal: cart.subtotal,
         deliveryOptions: options.map((o) => ({
@@ -114,9 +151,11 @@ export class CheckoutService {
           rateName: o.rateName,
           price: money(o.amount),
         })),
-        delivery: chosen ? money(chosen.amount) : null,
-        discount: discount ? { code: discount.code, amount: money(discount.amount) } : null,
+        delivery: price.delivery === null ? null : money(price.delivery),
+        discount: found?.ok ? { code: found.code, amount: money(found.amount) } : null,
         discountError: found && !found.ok ? found.reason : null,
+        discounts: applied,
+        freeShipping: price.freeShipping,
         total: money(total),
         paymentMethods: [
           ...online,
@@ -179,13 +218,24 @@ export class CheckoutService {
         throw problems.paymentUnavailable();
       }
 
-      // A quote first, for the amount the order row needs; `redeem` below decides under a lock.
-      const code = input.discountCode;
-      const quoted = code
-        ? await this.discounts.quote(tx, code, { subtotal, currency })
-        : undefined;
-      const discountAmount = quoted?.ok ? quoted.amount : 0;
-      const total = totalOf(subtotal, discountAmount, rate.amount);
+      // Offers with limits stay locked until commit; `record` below counts what was used.
+      const price = await this.pricing.price(tx, {
+        tenantId,
+        currency,
+        items: lines.map((l) => ({
+          productId: l.variant.productId,
+          unitPrice: l.unitPrice,
+          quantity: l.quantity,
+        })),
+        delivery: rate.amount,
+        code: input.discountCode,
+        customer: { customerId: shopper?.customerId, email, phone: input.phone },
+        lock: true,
+        request: input,
+      });
+      const discountAmount = price.discount;
+      const deliveryAmount = price.delivery!;
+      const total = totalOf(subtotal, discountAmount, deliveryAmount);
       if (total === null) throw problems.amountTooLarge();
 
       const online = (ONLINE_PAYMENT_METHODS as readonly string[]).includes(input.paymentMethod);
@@ -233,22 +283,15 @@ export class CheckoutService {
         currency,
         subtotal,
         discountAmount,
-        discountCode: quoted?.ok ? quoted.code : null,
-        deliveryAmount: rate.amount,
+        discountCode: price.code?.ok ? price.code.code : null,
+        appliedDiscounts: price.applied,
+        deliveryAmount,
         total,
         accessTokenHash: sha256(accessToken),
       });
-      if (code) {
-        // Throws 422 when the code cannot be used, which undoes everything above.
-        const applied = await this.discounts.redeem(tx, tenantId, {
-          code,
-          orderId,
-          subtotal,
-          currency,
-        });
-        if (applied.amount !== discountAmount) throw problems.priceChanged();
-      }
-      // After redeem, so a refused code is reported as such and not as a changed total.
+      // Throws 422 when the code cannot be used, which undoes everything above.
+      await this.pricing.record(tx, tenantId, orderId, price);
+      // After record, so a refused code is reported as such and not as a changed total.
       if (input.expectedTotal !== undefined && input.expectedTotal !== total) {
         throw problems.priceChanged();
       }
@@ -263,6 +306,7 @@ export class CheckoutService {
           unitPrice: l.unitPrice,
           quantity: l.quantity,
           lineTotal: l.unitPrice * l.quantity,
+          discountAmount: price.lines[l.position]!.discount,
           position: l.position,
         })),
       );
@@ -389,7 +433,7 @@ export class CheckoutService {
 
   /**
    * The shopper cancels their own order while the store has not confirmed it. The stock returns,
-   * a discount use is given back, a paid order gets a refund record and the shopper is mailed, as
+   * offers and a discount code are given back, a paid order gets a refund record and the shopper is mailed, as
    * when staff cancel.
    */
   async cancelByShopper(shopper: Shopper, orderId: string): Promise<StoreOrder> {
@@ -498,9 +542,7 @@ export class CheckoutService {
         lineTotal: money(l.lineTotal),
       })),
       subtotal: money(row.subtotal),
-      discount: row.discountCode
-        ? { code: row.discountCode, amount: money(row.discountAmount) }
-        : null,
+      ...orderDiscounts(row),
       delivery: {
         zoneName: row.deliveryZoneName,
         rateName: row.deliveryRateName,
