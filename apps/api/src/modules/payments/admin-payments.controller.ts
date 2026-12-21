@@ -11,6 +11,7 @@ import {
   AdminPaymentAttempt,
   AdminPaymentListQuery,
   AdminPaymentPage,
+  PaymentResolveRequest,
   PaymentSettings,
   PaymentSettingsUpdate,
   RefundCreateRequest,
@@ -58,6 +59,21 @@ export class AdminPaymentsController {
     @Param('attemptId', { schema: Id }) attemptId: string,
   ) {
     return this.payments.checkForStaff(tenant, attemptId);
+  }
+
+  @Post('payments/:attemptId/resolve')
+  @HttpCode(200)
+  @RequirePermission('payments:confirm')
+  @ApiOperation({ summary: 'Closes a payment that needed a person, with a note of what was done' })
+  @ApiResponse({ status: 200, description: 'The attempt', standardSchema: AdminPaymentAttempt })
+  @ApiNotFoundResponse({ description: 'No such payment in this store' })
+  @ApiConflictResponse({ description: 'PAYMENT_NOT_IN_REVIEW' })
+  resolve(
+    @CurrentTenant() tenant: TenantContextOf,
+    @Param('attemptId', { schema: Id }) attemptId: string,
+    @Body({ schema: PaymentResolveRequest }) body: PaymentResolveRequest,
+  ) {
+    return this.payments.resolve(tenant, attemptId, body.note);
   }
 
   @Get('orders/:id/payments')

@@ -31,6 +31,7 @@ export const PERMISSIONS = [
   'customers:read',
   'customers:export',
   'discounts:manage',
+  'support:handle',
   'team:manage',
   'settings:manage',
   'billing:manage',
@@ -58,8 +59,9 @@ export const ROLE_PERMISSIONS: Readonly<Record<StaffRole, readonly Permission[]>
     'customers:read',
     'customers:export',
     'discounts:manage',
+    'support:handle',
   ],
-  staff: ['orders:read', 'orders:fulfil', 'inventory:adjust'],
+  staff: ['orders:read', 'orders:fulfil', 'inventory:adjust', 'support:handle'],
 };
 
 /** Staff passwords: at least 10 characters (authentication.md, passwords). */

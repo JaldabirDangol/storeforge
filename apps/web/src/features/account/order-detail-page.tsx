@@ -77,6 +77,11 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
       <OrderActions order={order} onChanged={setOrder} />
       <OrderSummary order={order} />
       <OrderReturns orderId={order.id} />
+      <p>
+        <Link to="/support" search={{ order: order.number }}>
+          Ask about this order
+        </Link>
+      </p>
     </div>
   );
 }

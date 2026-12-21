@@ -25,6 +25,8 @@ describe('AdminSidebar', () => {
       'Orders',
       'Payments',
       'Returns',
+      'Support',
+      'Product questions',
       'Products',
       'Collections',
       'Stock',
@@ -40,6 +42,7 @@ describe('AdminSidebar', () => {
       'Home page',
       'Menu',
       'Pages',
+      'FAQ',
       'Team',
       'Settings',
     ]);

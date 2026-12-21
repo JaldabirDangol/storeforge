@@ -21,6 +21,7 @@ import { Route as storeStoreIndexRouteImport } from './routes/(store)/_store/ind
 import { Route as storeStoreCartRouteImport } from './routes/(store)/_store/cart'
 import { Route as storeStoreCheckoutRouteImport } from './routes/(store)/_store/checkout'
 import { Route as storeStoreCompareRouteImport } from './routes/(store)/_store/compare'
+import { Route as storeStoreFaqRouteImport } from './routes/(store)/_store/faq'
 import { Route as storeStoreSearchRouteImport } from './routes/(store)/_store/search'
 import { Route as storeStoreWishlistRouteImport } from './routes/(store)/_store/wishlist'
 import { Route as AdminAuthForgotPasswordRouteImport } from './routes/admin/_auth/forgot-password'
@@ -32,6 +33,7 @@ import { Route as AdminDashboardBulkEditRouteImport } from './routes/admin/_dash
 import { Route as AdminDashboardCategoriesRouteImport } from './routes/admin/_dashboard/categories'
 import { Route as AdminDashboardCollectionsRouteImport } from './routes/admin/_dashboard/collections'
 import { Route as AdminDashboardDiscountsRouteImport } from './routes/admin/_dashboard/discounts'
+import { Route as AdminDashboardFaqRouteImport } from './routes/admin/_dashboard/faq'
 import { Route as AdminDashboardHomepageRouteImport } from './routes/admin/_dashboard/homepage'
 import { Route as AdminDashboardImportRouteImport } from './routes/admin/_dashboard/import'
 import { Route as AdminDashboardLoyaltyRouteImport } from './routes/admin/_dashboard/loyalty'
@@ -39,6 +41,7 @@ import { Route as AdminDashboardMenuRouteImport } from './routes/admin/_dashboar
 import { Route as AdminDashboardOffersRouteImport } from './routes/admin/_dashboard/offers'
 import { Route as AdminDashboardPagesRouteImport } from './routes/admin/_dashboard/pages'
 import { Route as AdminDashboardPaymentsRouteImport } from './routes/admin/_dashboard/payments'
+import { Route as AdminDashboardQuestionsRouteImport } from './routes/admin/_dashboard/questions'
 import { Route as AdminDashboardRecommendationsRouteImport } from './routes/admin/_dashboard/recommendations'
 import { Route as AdminDashboardReportsRouteImport } from './routes/admin/_dashboard/reports'
 import { Route as AdminDashboardReviewsRouteImport } from './routes/admin/_dashboard/reviews'
@@ -52,11 +55,13 @@ import { Route as storeStoreAccountAddressesRouteImport } from './routes/(store)
 import { Route as storeStoreAccountPointsRouteImport } from './routes/(store)/_store/account/points'
 import { Route as storeStoreAccountProfileRouteImport } from './routes/(store)/_store/account/profile'
 import { Route as storeStoreAccountSignInRouteImport } from './routes/(store)/_store/account/sign-in'
+import { Route as storeStoreAccountSupportRouteImport } from './routes/(store)/_store/account/support'
 import { Route as storeStoreCSlugRouteImport } from './routes/(store)/_store/c.$slug'
 import { Route as storeStoreCollectionsSlugRouteImport } from './routes/(store)/_store/collections.$slug'
 import { Route as storeStoreOrdersOrderIdRouteImport } from './routes/(store)/_store/orders.$orderId'
 import { Route as storeStorePSlugRouteImport } from './routes/(store)/_store/p.$slug'
 import { Route as storeStorePagesSlugRouteImport } from './routes/(store)/_store/pages.$slug'
+import { Route as storeStoreSupportIndexRouteImport } from './routes/(store)/_store/support.index'
 import { Route as AdminAuthAcceptInvitationInvitationIdRouteImport } from './routes/admin/_auth/accept-invitation.$invitationId'
 import { Route as AdminDashboardCustomersIndexRouteImport } from './routes/admin/_dashboard/customers/index'
 import { Route as AdminDashboardCustomersCustomerIdRouteImport } from './routes/admin/_dashboard/customers/$customerId'
@@ -67,9 +72,12 @@ import { Route as AdminDashboardProductsProductIdRouteImport } from './routes/ad
 import { Route as AdminDashboardProductsNewRouteImport } from './routes/admin/_dashboard/products/new'
 import { Route as AdminDashboardReturnsIndexRouteImport } from './routes/admin/_dashboard/returns/index'
 import { Route as AdminDashboardReturnsReturnIdRouteImport } from './routes/admin/_dashboard/returns/$returnId'
+import { Route as AdminDashboardSupportIndexRouteImport } from './routes/admin/_dashboard/support/index'
+import { Route as AdminDashboardSupportTicketIdRouteImport } from './routes/admin/_dashboard/support/$ticketId'
 import { Route as AdminPrintPrintLabelsRouteImport } from './routes/admin/_print/print.labels'
 import { Route as AdminPrintPrintSlipsRouteImport } from './routes/admin/_print/print.slips'
 import { Route as storeStoreAccountOrdersOrderIdRouteImport } from './routes/(store)/_store/account/orders.$orderId'
+import { Route as storeStoreSupportTicketsTicketIdRouteImport } from './routes/(store)/_store/support.tickets.$ticketId'
 import { Route as AdminPrintOrdersOrderIdInvoiceRouteImport } from './routes/admin/_print/orders.$orderId.invoice'
 
 const AdminRouteRoute = AdminRouteRouteImport.update({
@@ -126,6 +134,11 @@ const storeStoreCheckoutRoute = storeStoreCheckoutRouteImport.update({
 const storeStoreCompareRoute = storeStoreCompareRouteImport.update({
   id: '/compare',
   path: '/compare',
+  getParentRoute: () => storeStoreRoute,
+} as any)
+const storeStoreFaqRoute = storeStoreFaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
   getParentRoute: () => storeStoreRoute,
 } as any)
 const storeStoreSearchRoute = storeStoreSearchRouteImport.update({
@@ -185,6 +198,11 @@ const AdminDashboardDiscountsRoute = AdminDashboardDiscountsRouteImport.update({
   path: '/discounts',
   getParentRoute: () => AdminDashboardRoute,
 } as any)
+const AdminDashboardFaqRoute = AdminDashboardFaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
+  getParentRoute: () => AdminDashboardRoute,
+} as any)
 const AdminDashboardHomepageRoute = AdminDashboardHomepageRouteImport.update({
   id: '/homepage',
   path: '/homepage',
@@ -218,6 +236,11 @@ const AdminDashboardPagesRoute = AdminDashboardPagesRouteImport.update({
 const AdminDashboardPaymentsRoute = AdminDashboardPaymentsRouteImport.update({
   id: '/payments',
   path: '/payments',
+  getParentRoute: () => AdminDashboardRoute,
+} as any)
+const AdminDashboardQuestionsRoute = AdminDashboardQuestionsRouteImport.update({
+  id: '/questions',
+  path: '/questions',
   getParentRoute: () => AdminDashboardRoute,
 } as any)
 const AdminDashboardRecommendationsRoute =
@@ -288,6 +311,12 @@ const storeStoreAccountSignInRoute = storeStoreAccountSignInRouteImport.update({
   path: '/account/sign-in',
   getParentRoute: () => storeStoreRoute,
 } as any)
+const storeStoreAccountSupportRoute =
+  storeStoreAccountSupportRouteImport.update({
+    id: '/account/support',
+    path: '/account/support',
+    getParentRoute: () => storeStoreRoute,
+  } as any)
 const storeStoreCSlugRoute = storeStoreCSlugRouteImport.update({
   id: '/c/$slug',
   path: '/c/$slug',
@@ -312,6 +341,11 @@ const storeStorePSlugRoute = storeStorePSlugRouteImport.update({
 const storeStorePagesSlugRoute = storeStorePagesSlugRouteImport.update({
   id: '/pages/$slug',
   path: '/pages/$slug',
+  getParentRoute: () => storeStoreRoute,
+} as any)
+const storeStoreSupportIndexRoute = storeStoreSupportIndexRouteImport.update({
+  id: '/support/',
+  path: '/support/',
   getParentRoute: () => storeStoreRoute,
 } as any)
 const AdminAuthAcceptInvitationInvitationIdRoute =
@@ -374,6 +408,18 @@ const AdminDashboardReturnsReturnIdRoute =
     path: '/returns/$returnId',
     getParentRoute: () => AdminDashboardRoute,
   } as any)
+const AdminDashboardSupportIndexRoute =
+  AdminDashboardSupportIndexRouteImport.update({
+    id: '/support/',
+    path: '/support/',
+    getParentRoute: () => AdminDashboardRoute,
+  } as any)
+const AdminDashboardSupportTicketIdRoute =
+  AdminDashboardSupportTicketIdRouteImport.update({
+    id: '/support/$ticketId',
+    path: '/support/$ticketId',
+    getParentRoute: () => AdminDashboardRoute,
+  } as any)
 const AdminPrintPrintLabelsRoute = AdminPrintPrintLabelsRouteImport.update({
   id: '/print/labels',
   path: '/print/labels',
@@ -388,6 +434,12 @@ const storeStoreAccountOrdersOrderIdRoute =
   storeStoreAccountOrdersOrderIdRouteImport.update({
     id: '/account/orders/$orderId',
     path: '/account/orders/$orderId',
+    getParentRoute: () => storeStoreRoute,
+  } as any)
+const storeStoreSupportTicketsTicketIdRoute =
+  storeStoreSupportTicketsTicketIdRouteImport.update({
+    id: '/support/tickets/$ticketId',
+    path: '/support/tickets/$ticketId',
     getParentRoute: () => storeStoreRoute,
   } as any)
 const AdminPrintOrdersOrderIdInvoiceRoute =
@@ -406,6 +458,7 @@ export interface FileRoutesByFullPath {
   '/cart': typeof storeStoreCartRoute
   '/checkout': typeof storeStoreCheckoutRoute
   '/compare': typeof storeStoreCompareRoute
+  '/faq': typeof storeStoreFaqRoute
   '/search': typeof storeStoreSearchRoute
   '/wishlist': typeof storeStoreWishlistRoute
   '/admin/forgot-password': typeof AdminAuthForgotPasswordRoute
@@ -416,6 +469,7 @@ export interface FileRoutesByFullPath {
   '/admin/categories': typeof AdminDashboardCategoriesRoute
   '/admin/collections': typeof AdminDashboardCollectionsRoute
   '/admin/discounts': typeof AdminDashboardDiscountsRoute
+  '/admin/faq': typeof AdminDashboardFaqRoute
   '/admin/homepage': typeof AdminDashboardHomepageRoute
   '/admin/import': typeof AdminDashboardImportRoute
   '/admin/loyalty': typeof AdminDashboardLoyaltyRoute
@@ -423,6 +477,7 @@ export interface FileRoutesByFullPath {
   '/admin/offers': typeof AdminDashboardOffersRoute
   '/admin/pages': typeof AdminDashboardPagesRoute
   '/admin/payments': typeof AdminDashboardPaymentsRoute
+  '/admin/questions': typeof AdminDashboardQuestionsRoute
   '/admin/recommendations': typeof AdminDashboardRecommendationsRoute
   '/admin/reports': typeof AdminDashboardReportsRoute
   '/admin/reviews': typeof AdminDashboardReviewsRoute
@@ -436,6 +491,7 @@ export interface FileRoutesByFullPath {
   '/account/points': typeof storeStoreAccountPointsRoute
   '/account/profile': typeof storeStoreAccountProfileRoute
   '/account/sign-in': typeof storeStoreAccountSignInRoute
+  '/account/support': typeof storeStoreAccountSupportRoute
   '/c/$slug': typeof storeStoreCSlugRoute
   '/collections/$slug': typeof storeStoreCollectionsSlugRoute
   '/orders/$orderId': typeof storeStoreOrdersOrderIdRoute
@@ -447,14 +503,18 @@ export interface FileRoutesByFullPath {
   '/admin/products/$productId': typeof AdminDashboardProductsProductIdRoute
   '/admin/products/new': typeof AdminDashboardProductsNewRoute
   '/admin/returns/$returnId': typeof AdminDashboardReturnsReturnIdRoute
+  '/admin/support/$ticketId': typeof AdminDashboardSupportTicketIdRoute
   '/admin/print/labels': typeof AdminPrintPrintLabelsRoute
   '/admin/print/slips': typeof AdminPrintPrintSlipsRoute
   '/account/': typeof storeStoreAccountIndexRoute
+  '/support/': typeof storeStoreSupportIndexRoute
   '/admin/customers/': typeof AdminDashboardCustomersIndexRoute
   '/admin/orders/': typeof AdminDashboardOrdersIndexRoute
   '/admin/products/': typeof AdminDashboardProductsIndexRoute
   '/admin/returns/': typeof AdminDashboardReturnsIndexRoute
+  '/admin/support/': typeof AdminDashboardSupportIndexRoute
   '/account/orders/$orderId': typeof storeStoreAccountOrdersOrderIdRoute
+  '/support/tickets/$ticketId': typeof storeStoreSupportTicketsTicketIdRoute
   '/admin/orders/$orderId/invoice': typeof AdminPrintOrdersOrderIdInvoiceRoute
 }
 export interface FileRoutesByTo {
@@ -465,6 +525,7 @@ export interface FileRoutesByTo {
   '/cart': typeof storeStoreCartRoute
   '/checkout': typeof storeStoreCheckoutRoute
   '/compare': typeof storeStoreCompareRoute
+  '/faq': typeof storeStoreFaqRoute
   '/search': typeof storeStoreSearchRoute
   '/wishlist': typeof storeStoreWishlistRoute
   '/admin/forgot-password': typeof AdminAuthForgotPasswordRoute
@@ -475,6 +536,7 @@ export interface FileRoutesByTo {
   '/admin/categories': typeof AdminDashboardCategoriesRoute
   '/admin/collections': typeof AdminDashboardCollectionsRoute
   '/admin/discounts': typeof AdminDashboardDiscountsRoute
+  '/admin/faq': typeof AdminDashboardFaqRoute
   '/admin/homepage': typeof AdminDashboardHomepageRoute
   '/admin/import': typeof AdminDashboardImportRoute
   '/admin/loyalty': typeof AdminDashboardLoyaltyRoute
@@ -482,6 +544,7 @@ export interface FileRoutesByTo {
   '/admin/offers': typeof AdminDashboardOffersRoute
   '/admin/pages': typeof AdminDashboardPagesRoute
   '/admin/payments': typeof AdminDashboardPaymentsRoute
+  '/admin/questions': typeof AdminDashboardQuestionsRoute
   '/admin/recommendations': typeof AdminDashboardRecommendationsRoute
   '/admin/reports': typeof AdminDashboardReportsRoute
   '/admin/reviews': typeof AdminDashboardReviewsRoute
@@ -495,6 +558,7 @@ export interface FileRoutesByTo {
   '/account/points': typeof storeStoreAccountPointsRoute
   '/account/profile': typeof storeStoreAccountProfileRoute
   '/account/sign-in': typeof storeStoreAccountSignInRoute
+  '/account/support': typeof storeStoreAccountSupportRoute
   '/c/$slug': typeof storeStoreCSlugRoute
   '/collections/$slug': typeof storeStoreCollectionsSlugRoute
   '/orders/$orderId': typeof storeStoreOrdersOrderIdRoute
@@ -506,14 +570,18 @@ export interface FileRoutesByTo {
   '/admin/products/$productId': typeof AdminDashboardProductsProductIdRoute
   '/admin/products/new': typeof AdminDashboardProductsNewRoute
   '/admin/returns/$returnId': typeof AdminDashboardReturnsReturnIdRoute
+  '/admin/support/$ticketId': typeof AdminDashboardSupportTicketIdRoute
   '/admin/print/labels': typeof AdminPrintPrintLabelsRoute
   '/admin/print/slips': typeof AdminPrintPrintSlipsRoute
   '/account': typeof storeStoreAccountIndexRoute
+  '/support': typeof storeStoreSupportIndexRoute
   '/admin/customers': typeof AdminDashboardCustomersIndexRoute
   '/admin/orders': typeof AdminDashboardOrdersIndexRoute
   '/admin/products': typeof AdminDashboardProductsIndexRoute
   '/admin/returns': typeof AdminDashboardReturnsIndexRoute
+  '/admin/support': typeof AdminDashboardSupportIndexRoute
   '/account/orders/$orderId': typeof storeStoreAccountOrdersOrderIdRoute
+  '/support/tickets/$ticketId': typeof storeStoreSupportTicketsTicketIdRoute
   '/admin/orders/$orderId/invoice': typeof AdminPrintOrdersOrderIdInvoiceRoute
 }
 export interface FileRoutesById {
@@ -529,6 +597,7 @@ export interface FileRoutesById {
   '/(store)/_store/cart': typeof storeStoreCartRoute
   '/(store)/_store/checkout': typeof storeStoreCheckoutRoute
   '/(store)/_store/compare': typeof storeStoreCompareRoute
+  '/(store)/_store/faq': typeof storeStoreFaqRoute
   '/(store)/_store/search': typeof storeStoreSearchRoute
   '/(store)/_store/wishlist': typeof storeStoreWishlistRoute
   '/admin/_auth/forgot-password': typeof AdminAuthForgotPasswordRoute
@@ -539,6 +608,7 @@ export interface FileRoutesById {
   '/admin/_dashboard/categories': typeof AdminDashboardCategoriesRoute
   '/admin/_dashboard/collections': typeof AdminDashboardCollectionsRoute
   '/admin/_dashboard/discounts': typeof AdminDashboardDiscountsRoute
+  '/admin/_dashboard/faq': typeof AdminDashboardFaqRoute
   '/admin/_dashboard/homepage': typeof AdminDashboardHomepageRoute
   '/admin/_dashboard/import': typeof AdminDashboardImportRoute
   '/admin/_dashboard/loyalty': typeof AdminDashboardLoyaltyRoute
@@ -546,6 +616,7 @@ export interface FileRoutesById {
   '/admin/_dashboard/offers': typeof AdminDashboardOffersRoute
   '/admin/_dashboard/pages': typeof AdminDashboardPagesRoute
   '/admin/_dashboard/payments': typeof AdminDashboardPaymentsRoute
+  '/admin/_dashboard/questions': typeof AdminDashboardQuestionsRoute
   '/admin/_dashboard/recommendations': typeof AdminDashboardRecommendationsRoute
   '/admin/_dashboard/reports': typeof AdminDashboardReportsRoute
   '/admin/_dashboard/reviews': typeof AdminDashboardReviewsRoute
@@ -560,6 +631,7 @@ export interface FileRoutesById {
   '/(store)/_store/account/points': typeof storeStoreAccountPointsRoute
   '/(store)/_store/account/profile': typeof storeStoreAccountProfileRoute
   '/(store)/_store/account/sign-in': typeof storeStoreAccountSignInRoute
+  '/(store)/_store/account/support': typeof storeStoreAccountSupportRoute
   '/(store)/_store/c/$slug': typeof storeStoreCSlugRoute
   '/(store)/_store/collections/$slug': typeof storeStoreCollectionsSlugRoute
   '/(store)/_store/orders/$orderId': typeof storeStoreOrdersOrderIdRoute
@@ -571,14 +643,18 @@ export interface FileRoutesById {
   '/admin/_dashboard/products/$productId': typeof AdminDashboardProductsProductIdRoute
   '/admin/_dashboard/products/new': typeof AdminDashboardProductsNewRoute
   '/admin/_dashboard/returns/$returnId': typeof AdminDashboardReturnsReturnIdRoute
+  '/admin/_dashboard/support/$ticketId': typeof AdminDashboardSupportTicketIdRoute
   '/admin/_print/print/labels': typeof AdminPrintPrintLabelsRoute
   '/admin/_print/print/slips': typeof AdminPrintPrintSlipsRoute
   '/(store)/_store/account/': typeof storeStoreAccountIndexRoute
+  '/(store)/_store/support/': typeof storeStoreSupportIndexRoute
   '/admin/_dashboard/customers/': typeof AdminDashboardCustomersIndexRoute
   '/admin/_dashboard/orders/': typeof AdminDashboardOrdersIndexRoute
   '/admin/_dashboard/products/': typeof AdminDashboardProductsIndexRoute
   '/admin/_dashboard/returns/': typeof AdminDashboardReturnsIndexRoute
+  '/admin/_dashboard/support/': typeof AdminDashboardSupportIndexRoute
   '/(store)/_store/account/orders/$orderId': typeof storeStoreAccountOrdersOrderIdRoute
+  '/(store)/_store/support/tickets/$ticketId': typeof storeStoreSupportTicketsTicketIdRoute
   '/admin/_print/orders/$orderId/invoice': typeof AdminPrintOrdersOrderIdInvoiceRoute
 }
 export interface FileRouteTypes {
@@ -592,6 +668,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/compare'
+    | '/faq'
     | '/search'
     | '/wishlist'
     | '/admin/forgot-password'
@@ -602,6 +679,7 @@ export interface FileRouteTypes {
     | '/admin/categories'
     | '/admin/collections'
     | '/admin/discounts'
+    | '/admin/faq'
     | '/admin/homepage'
     | '/admin/import'
     | '/admin/loyalty'
@@ -609,6 +687,7 @@ export interface FileRouteTypes {
     | '/admin/offers'
     | '/admin/pages'
     | '/admin/payments'
+    | '/admin/questions'
     | '/admin/recommendations'
     | '/admin/reports'
     | '/admin/reviews'
@@ -622,6 +701,7 @@ export interface FileRouteTypes {
     | '/account/points'
     | '/account/profile'
     | '/account/sign-in'
+    | '/account/support'
     | '/c/$slug'
     | '/collections/$slug'
     | '/orders/$orderId'
@@ -633,14 +713,18 @@ export interface FileRouteTypes {
     | '/admin/products/$productId'
     | '/admin/products/new'
     | '/admin/returns/$returnId'
+    | '/admin/support/$ticketId'
     | '/admin/print/labels'
     | '/admin/print/slips'
     | '/account/'
+    | '/support/'
     | '/admin/customers/'
     | '/admin/orders/'
     | '/admin/products/'
     | '/admin/returns/'
+    | '/admin/support/'
     | '/account/orders/$orderId'
+    | '/support/tickets/$ticketId'
     | '/admin/orders/$orderId/invoice'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -651,6 +735,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/compare'
+    | '/faq'
     | '/search'
     | '/wishlist'
     | '/admin/forgot-password'
@@ -661,6 +746,7 @@ export interface FileRouteTypes {
     | '/admin/categories'
     | '/admin/collections'
     | '/admin/discounts'
+    | '/admin/faq'
     | '/admin/homepage'
     | '/admin/import'
     | '/admin/loyalty'
@@ -668,6 +754,7 @@ export interface FileRouteTypes {
     | '/admin/offers'
     | '/admin/pages'
     | '/admin/payments'
+    | '/admin/questions'
     | '/admin/recommendations'
     | '/admin/reports'
     | '/admin/reviews'
@@ -681,6 +768,7 @@ export interface FileRouteTypes {
     | '/account/points'
     | '/account/profile'
     | '/account/sign-in'
+    | '/account/support'
     | '/c/$slug'
     | '/collections/$slug'
     | '/orders/$orderId'
@@ -692,14 +780,18 @@ export interface FileRouteTypes {
     | '/admin/products/$productId'
     | '/admin/products/new'
     | '/admin/returns/$returnId'
+    | '/admin/support/$ticketId'
     | '/admin/print/labels'
     | '/admin/print/slips'
     | '/account'
+    | '/support'
     | '/admin/customers'
     | '/admin/orders'
     | '/admin/products'
     | '/admin/returns'
+    | '/admin/support'
     | '/account/orders/$orderId'
+    | '/support/tickets/$ticketId'
     | '/admin/orders/$orderId/invoice'
   id:
     | '__root__'
@@ -714,6 +806,7 @@ export interface FileRouteTypes {
     | '/(store)/_store/cart'
     | '/(store)/_store/checkout'
     | '/(store)/_store/compare'
+    | '/(store)/_store/faq'
     | '/(store)/_store/search'
     | '/(store)/_store/wishlist'
     | '/admin/_auth/forgot-password'
@@ -724,6 +817,7 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/categories'
     | '/admin/_dashboard/collections'
     | '/admin/_dashboard/discounts'
+    | '/admin/_dashboard/faq'
     | '/admin/_dashboard/homepage'
     | '/admin/_dashboard/import'
     | '/admin/_dashboard/loyalty'
@@ -731,6 +825,7 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/offers'
     | '/admin/_dashboard/pages'
     | '/admin/_dashboard/payments'
+    | '/admin/_dashboard/questions'
     | '/admin/_dashboard/recommendations'
     | '/admin/_dashboard/reports'
     | '/admin/_dashboard/reviews'
@@ -745,6 +840,7 @@ export interface FileRouteTypes {
     | '/(store)/_store/account/points'
     | '/(store)/_store/account/profile'
     | '/(store)/_store/account/sign-in'
+    | '/(store)/_store/account/support'
     | '/(store)/_store/c/$slug'
     | '/(store)/_store/collections/$slug'
     | '/(store)/_store/orders/$orderId'
@@ -756,14 +852,18 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/products/$productId'
     | '/admin/_dashboard/products/new'
     | '/admin/_dashboard/returns/$returnId'
+    | '/admin/_dashboard/support/$ticketId'
     | '/admin/_print/print/labels'
     | '/admin/_print/print/slips'
     | '/(store)/_store/account/'
+    | '/(store)/_store/support/'
     | '/admin/_dashboard/customers/'
     | '/admin/_dashboard/orders/'
     | '/admin/_dashboard/products/'
     | '/admin/_dashboard/returns/'
+    | '/admin/_dashboard/support/'
     | '/(store)/_store/account/orders/$orderId'
+    | '/(store)/_store/support/tickets/$ticketId'
     | '/admin/_print/orders/$orderId/invoice'
   fileRoutesById: FileRoutesById
 }
@@ -861,6 +961,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof storeStoreCompareRouteImport
       parentRoute: typeof storeStoreRoute
     }
+    '/(store)/_store/faq': {
+      id: '/(store)/_store/faq'
+      path: '/faq'
+      fullPath: '/faq'
+      preLoaderRoute: typeof storeStoreFaqRouteImport
+      parentRoute: typeof storeStoreRoute
+    }
     '/(store)/_store/search': {
       id: '/(store)/_store/search'
       path: '/search'
@@ -938,6 +1045,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardDiscountsRouteImport
       parentRoute: typeof AdminDashboardRoute
     }
+    '/admin/_dashboard/faq': {
+      id: '/admin/_dashboard/faq'
+      path: '/faq'
+      fullPath: '/admin/faq'
+      preLoaderRoute: typeof AdminDashboardFaqRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
     '/admin/_dashboard/homepage': {
       id: '/admin/_dashboard/homepage'
       path: '/homepage'
@@ -985,6 +1099,13 @@ declare module '@tanstack/react-router' {
       path: '/payments'
       fullPath: '/admin/payments'
       preLoaderRoute: typeof AdminDashboardPaymentsRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
+    '/admin/_dashboard/questions': {
+      id: '/admin/_dashboard/questions'
+      path: '/questions'
+      fullPath: '/admin/questions'
+      preLoaderRoute: typeof AdminDashboardQuestionsRouteImport
       parentRoute: typeof AdminDashboardRoute
     }
     '/admin/_dashboard/recommendations': {
@@ -1078,6 +1199,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof storeStoreAccountSignInRouteImport
       parentRoute: typeof storeStoreRoute
     }
+    '/(store)/_store/account/support': {
+      id: '/(store)/_store/account/support'
+      path: '/account/support'
+      fullPath: '/account/support'
+      preLoaderRoute: typeof storeStoreAccountSupportRouteImport
+      parentRoute: typeof storeStoreRoute
+    }
     '/(store)/_store/c/$slug': {
       id: '/(store)/_store/c/$slug'
       path: '/c/$slug'
@@ -1111,6 +1239,13 @@ declare module '@tanstack/react-router' {
       path: '/pages/$slug'
       fullPath: '/pages/$slug'
       preLoaderRoute: typeof storeStorePagesSlugRouteImport
+      parentRoute: typeof storeStoreRoute
+    }
+    '/(store)/_store/support/': {
+      id: '/(store)/_store/support/'
+      path: '/support'
+      fullPath: '/support/'
+      preLoaderRoute: typeof storeStoreSupportIndexRouteImport
       parentRoute: typeof storeStoreRoute
     }
     '/admin/_auth/accept-invitation/$invitationId': {
@@ -1183,6 +1318,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardReturnsReturnIdRouteImport
       parentRoute: typeof AdminDashboardRoute
     }
+    '/admin/_dashboard/support/': {
+      id: '/admin/_dashboard/support/'
+      path: '/support'
+      fullPath: '/admin/support/'
+      preLoaderRoute: typeof AdminDashboardSupportIndexRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
+    '/admin/_dashboard/support/$ticketId': {
+      id: '/admin/_dashboard/support/$ticketId'
+      path: '/support/$ticketId'
+      fullPath: '/admin/support/$ticketId'
+      preLoaderRoute: typeof AdminDashboardSupportTicketIdRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
     '/admin/_print/print/labels': {
       id: '/admin/_print/print/labels'
       path: '/print/labels'
@@ -1202,6 +1351,13 @@ declare module '@tanstack/react-router' {
       path: '/account/orders/$orderId'
       fullPath: '/account/orders/$orderId'
       preLoaderRoute: typeof storeStoreAccountOrdersOrderIdRouteImport
+      parentRoute: typeof storeStoreRoute
+    }
+    '/(store)/_store/support/tickets/$ticketId': {
+      id: '/(store)/_store/support/tickets/$ticketId'
+      path: '/support/tickets/$ticketId'
+      fullPath: '/support/tickets/$ticketId'
+      preLoaderRoute: typeof storeStoreSupportTicketsTicketIdRouteImport
       parentRoute: typeof storeStoreRoute
     }
     '/admin/_print/orders/$orderId/invoice': {
@@ -1240,6 +1396,7 @@ interface AdminDashboardRouteChildren {
   AdminDashboardCategoriesRoute: typeof AdminDashboardCategoriesRoute
   AdminDashboardCollectionsRoute: typeof AdminDashboardCollectionsRoute
   AdminDashboardDiscountsRoute: typeof AdminDashboardDiscountsRoute
+  AdminDashboardFaqRoute: typeof AdminDashboardFaqRoute
   AdminDashboardHomepageRoute: typeof AdminDashboardHomepageRoute
   AdminDashboardImportRoute: typeof AdminDashboardImportRoute
   AdminDashboardLoyaltyRoute: typeof AdminDashboardLoyaltyRoute
@@ -1247,6 +1404,7 @@ interface AdminDashboardRouteChildren {
   AdminDashboardOffersRoute: typeof AdminDashboardOffersRoute
   AdminDashboardPagesRoute: typeof AdminDashboardPagesRoute
   AdminDashboardPaymentsRoute: typeof AdminDashboardPaymentsRoute
+  AdminDashboardQuestionsRoute: typeof AdminDashboardQuestionsRoute
   AdminDashboardRecommendationsRoute: typeof AdminDashboardRecommendationsRoute
   AdminDashboardReportsRoute: typeof AdminDashboardReportsRoute
   AdminDashboardReviewsRoute: typeof AdminDashboardReviewsRoute
@@ -1261,10 +1419,12 @@ interface AdminDashboardRouteChildren {
   AdminDashboardProductsProductIdRoute: typeof AdminDashboardProductsProductIdRoute
   AdminDashboardProductsNewRoute: typeof AdminDashboardProductsNewRoute
   AdminDashboardReturnsReturnIdRoute: typeof AdminDashboardReturnsReturnIdRoute
+  AdminDashboardSupportTicketIdRoute: typeof AdminDashboardSupportTicketIdRoute
   AdminDashboardCustomersIndexRoute: typeof AdminDashboardCustomersIndexRoute
   AdminDashboardOrdersIndexRoute: typeof AdminDashboardOrdersIndexRoute
   AdminDashboardProductsIndexRoute: typeof AdminDashboardProductsIndexRoute
   AdminDashboardReturnsIndexRoute: typeof AdminDashboardReturnsIndexRoute
+  AdminDashboardSupportIndexRoute: typeof AdminDashboardSupportIndexRoute
 }
 
 const AdminDashboardRouteChildren: AdminDashboardRouteChildren = {
@@ -1272,6 +1432,7 @@ const AdminDashboardRouteChildren: AdminDashboardRouteChildren = {
   AdminDashboardCategoriesRoute: AdminDashboardCategoriesRoute,
   AdminDashboardCollectionsRoute: AdminDashboardCollectionsRoute,
   AdminDashboardDiscountsRoute: AdminDashboardDiscountsRoute,
+  AdminDashboardFaqRoute: AdminDashboardFaqRoute,
   AdminDashboardHomepageRoute: AdminDashboardHomepageRoute,
   AdminDashboardImportRoute: AdminDashboardImportRoute,
   AdminDashboardLoyaltyRoute: AdminDashboardLoyaltyRoute,
@@ -1279,6 +1440,7 @@ const AdminDashboardRouteChildren: AdminDashboardRouteChildren = {
   AdminDashboardOffersRoute: AdminDashboardOffersRoute,
   AdminDashboardPagesRoute: AdminDashboardPagesRoute,
   AdminDashboardPaymentsRoute: AdminDashboardPaymentsRoute,
+  AdminDashboardQuestionsRoute: AdminDashboardQuestionsRoute,
   AdminDashboardRecommendationsRoute: AdminDashboardRecommendationsRoute,
   AdminDashboardReportsRoute: AdminDashboardReportsRoute,
   AdminDashboardReviewsRoute: AdminDashboardReviewsRoute,
@@ -1294,10 +1456,12 @@ const AdminDashboardRouteChildren: AdminDashboardRouteChildren = {
   AdminDashboardProductsProductIdRoute: AdminDashboardProductsProductIdRoute,
   AdminDashboardProductsNewRoute: AdminDashboardProductsNewRoute,
   AdminDashboardReturnsReturnIdRoute: AdminDashboardReturnsReturnIdRoute,
+  AdminDashboardSupportTicketIdRoute: AdminDashboardSupportTicketIdRoute,
   AdminDashboardCustomersIndexRoute: AdminDashboardCustomersIndexRoute,
   AdminDashboardOrdersIndexRoute: AdminDashboardOrdersIndexRoute,
   AdminDashboardProductsIndexRoute: AdminDashboardProductsIndexRoute,
   AdminDashboardReturnsIndexRoute: AdminDashboardReturnsIndexRoute,
+  AdminDashboardSupportIndexRoute: AdminDashboardSupportIndexRoute,
 }
 
 const AdminDashboardRouteWithChildren = AdminDashboardRoute._addFileChildren(
@@ -1340,6 +1504,7 @@ interface storeStoreRouteChildren {
   storeStoreCartRoute: typeof storeStoreCartRoute
   storeStoreCheckoutRoute: typeof storeStoreCheckoutRoute
   storeStoreCompareRoute: typeof storeStoreCompareRoute
+  storeStoreFaqRoute: typeof storeStoreFaqRoute
   storeStoreSearchRoute: typeof storeStoreSearchRoute
   storeStoreWishlistRoute: typeof storeStoreWishlistRoute
   storeStoreIndexRoute: typeof storeStoreIndexRoute
@@ -1347,19 +1512,23 @@ interface storeStoreRouteChildren {
   storeStoreAccountPointsRoute: typeof storeStoreAccountPointsRoute
   storeStoreAccountProfileRoute: typeof storeStoreAccountProfileRoute
   storeStoreAccountSignInRoute: typeof storeStoreAccountSignInRoute
+  storeStoreAccountSupportRoute: typeof storeStoreAccountSupportRoute
   storeStoreCSlugRoute: typeof storeStoreCSlugRoute
   storeStoreCollectionsSlugRoute: typeof storeStoreCollectionsSlugRoute
   storeStoreOrdersOrderIdRoute: typeof storeStoreOrdersOrderIdRoute
   storeStorePSlugRoute: typeof storeStorePSlugRoute
   storeStorePagesSlugRoute: typeof storeStorePagesSlugRoute
   storeStoreAccountIndexRoute: typeof storeStoreAccountIndexRoute
+  storeStoreSupportIndexRoute: typeof storeStoreSupportIndexRoute
   storeStoreAccountOrdersOrderIdRoute: typeof storeStoreAccountOrdersOrderIdRoute
+  storeStoreSupportTicketsTicketIdRoute: typeof storeStoreSupportTicketsTicketIdRoute
 }
 
 const storeStoreRouteChildren: storeStoreRouteChildren = {
   storeStoreCartRoute: storeStoreCartRoute,
   storeStoreCheckoutRoute: storeStoreCheckoutRoute,
   storeStoreCompareRoute: storeStoreCompareRoute,
+  storeStoreFaqRoute: storeStoreFaqRoute,
   storeStoreSearchRoute: storeStoreSearchRoute,
   storeStoreWishlistRoute: storeStoreWishlistRoute,
   storeStoreIndexRoute: storeStoreIndexRoute,
@@ -1367,13 +1536,16 @@ const storeStoreRouteChildren: storeStoreRouteChildren = {
   storeStoreAccountPointsRoute: storeStoreAccountPointsRoute,
   storeStoreAccountProfileRoute: storeStoreAccountProfileRoute,
   storeStoreAccountSignInRoute: storeStoreAccountSignInRoute,
+  storeStoreAccountSupportRoute: storeStoreAccountSupportRoute,
   storeStoreCSlugRoute: storeStoreCSlugRoute,
   storeStoreCollectionsSlugRoute: storeStoreCollectionsSlugRoute,
   storeStoreOrdersOrderIdRoute: storeStoreOrdersOrderIdRoute,
   storeStorePSlugRoute: storeStorePSlugRoute,
   storeStorePagesSlugRoute: storeStorePagesSlugRoute,
   storeStoreAccountIndexRoute: storeStoreAccountIndexRoute,
+  storeStoreSupportIndexRoute: storeStoreSupportIndexRoute,
   storeStoreAccountOrdersOrderIdRoute: storeStoreAccountOrdersOrderIdRoute,
+  storeStoreSupportTicketsTicketIdRoute: storeStoreSupportTicketsTicketIdRoute,
 }
 
 const storeStoreRouteWithChildren = storeStoreRoute._addFileChildren(

@@ -33,7 +33,13 @@ export type OnlinePaymentMethod = (typeof ONLINE_PAYMENT_METHODS)[number];
 export const PAYMENT_METHODS = ['cod', 'bank_transfer', ...ONLINE_PAYMENT_METHODS] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 /** `open`: the provider may still take the money. `review`: a person has to look at it. */
-export const PAYMENT_ATTEMPT_STATUSES = ['open', 'completed', 'closed', 'review'] as const;
+export const PAYMENT_ATTEMPT_STATUSES = [
+  'open',
+  'completed',
+  'closed',
+  'review',
+  'resolved',
+] as const;
 export type PaymentAttemptStatus = (typeof PAYMENT_ATTEMPT_STATUSES)[number];
 export const REFUND_PROVIDER_STATES = ['sending', 'failed', 'unknown'] as const;
 export type RefundProviderState = (typeof REFUND_PROVIDER_STATES)[number];
@@ -330,7 +336,7 @@ export const paymentAttempt = tenantTable(
     check('payment_attempt_mode_check', sql`${t.mode} IN ('test', 'live')`),
     check(
       'payment_attempt_status_check',
-      sql`${t.status} IN ('open', 'completed', 'closed', 'review')`,
+      sql`${t.status} IN ('open', 'completed', 'closed', 'review', 'resolved')`,
     ),
     check('payment_attempt_amount_check', sql`${t.amount} BETWEEN 1 AND ${MAX_AMOUNT}`),
   ],

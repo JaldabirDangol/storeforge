@@ -281,6 +281,13 @@
       "when": 1797863948226,
       "tag": "0046_loyalty_referrals",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797863951226,
+      "tag": "0047_support",
+      "breakpoints": true
     }
   ]
 }

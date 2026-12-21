@@ -26,6 +26,8 @@ export const ORDER_MAIL_KINDS = [
 export const STOCK_MAIL_KINDS = ['low-stock'] as const;
 /** Mail about a return: to the shopper at each step, and to the store when one is asked for. */
 export const RETURN_MAIL_KINDS = ['return-update', 'return-new'] as const;
+/** Support: to the shopper about their ticket, and to staff about one. */
+export const SUPPORT_MAIL_KINDS = ['support-shopper', 'support-staff'] as const;
 /** Text messages (to a `+977` number); the worker sends these through the SMS provider. */
 export const SMS_KINDS = ['sms-code', 'sms-order', 'sms-notice'] as const;
 /** Mail written for one business, under its tenant. */
@@ -38,6 +40,7 @@ export const TENANT_OUTBOX_KINDS = [
   ...ORDER_MAIL_KINDS,
   ...STOCK_MAIL_KINDS,
   ...RETURN_MAIL_KINDS,
+  ...SUPPORT_MAIL_KINDS,
 ] as const;
 
 export type PlatformOutboxKind = (typeof PLATFORM_OUTBOX_KINDS)[number];
@@ -129,6 +132,17 @@ export interface ReturnMail {
   refundAmount: number | null;
 }
 
+/** What a support mail says. A shopper mail never repeats what the shopper typed. */
+export interface SupportMail {
+  storeName: string;
+  number: number;
+  step: 'received' | 'replied' | 'resolved' | 'new' | 'shopper_reply' | 'assigned';
+  /** `replied`: what staff wrote. Staff mail: what the shopper wrote. */
+  message?: string;
+  /** Staff mail only. */
+  subject?: string;
+}
+
 /** The variants that just became low on stock. */
 export interface LowStockMail {
   storeName: string;
@@ -160,6 +174,8 @@ export interface OutboxPayload {
   order?: OrderMail;
   /** The low stock mail. */
   stock?: LowStockMail;
+  /** The support mail kinds; `url` is the shopper's ticket link. */
+  support?: SupportMail;
   /** The return mail kinds. */
   returned?: ReturnMail;
 }

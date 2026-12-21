@@ -18,6 +18,7 @@ import { CompareToggle } from './compare-bar';
 import { ListingCard, SWATCHES } from './listing-card';
 import { ProductImage } from './product-image';
 import { Recommended } from './recommendations';
+import { Questions } from './questions';
 import { Reviews, Stars } from './reviews';
 
 const GALLERY_SIZES = '(min-width: 1024px) 660px, 100vw';
@@ -689,6 +690,7 @@ export function ProductView({
       </section>
 
       <Reviews slug={product.slug} reviews={product.reviews} />
+      <Questions slug={product.slug} />
 
       {product.related.length > 0 ? (
         <section aria-labelledby="related" className="max-w-[1360px] mx-auto px-md md:px-xl py-3xl">

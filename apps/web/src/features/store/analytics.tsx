@@ -1,7 +1,7 @@
 /**
  * Google Analytics and Meta Pixel, only for a store that set them up and only after the shopper
  * agrees. The snippets are the ones the providers document, as bundled code so no inline script
- * is needed. An order page's address holds the order's access token, so a document that has
+ * is needed. An order or ticket page's address holds its access token, so a document that has
  * shown one never loads them.
  */
 import { useLocation } from '@tanstack/react-router';
@@ -78,7 +78,7 @@ const optedOut = () =>
 
 export function Analytics({ analytics }: { analytics: Ids | undefined }) {
   const path = useLocation({ select: (l) => l.pathname });
-  const secret = path.startsWith('/orders/');
+  const secret = path.startsWith('/orders/') || path.startsWith('/support/tickets/');
   const configured = Boolean(analytics?.gaMeasurementId || analytics?.metaPixelId);
   // Unknown until the browser has been asked, so the server renders nothing.
   const [choice, setChoice] = useState<Choice | null | undefined>(undefined);

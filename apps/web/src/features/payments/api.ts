@@ -11,6 +11,7 @@ export type OnlineMethod = Attempt['provider'];
 export interface PaymentsApi {
   list(query: { status?: Attempt['status']; cursor?: string }): Promise<ApiResult<Page<Attempt>>>;
   check(attemptId: string): Promise<ApiResult<Attempt>>;
+  resolve(attemptId: string, note: string): Promise<ApiResult<Attempt>>;
   ofOrder(orderId: string): Promise<ApiResult<OrderPaymentsData>>;
   refund(orderId: string, amount: number, key: string): Promise<ApiResult<OrderPaymentsData>>;
   send(
@@ -30,6 +31,13 @@ export function createPaymentsApi(client: ApiClient): PaymentsApi {
       toResult(() =>
         client.POST('/api/v1/admin/payments/{attemptId}/check', {
           params: { path: { attemptId } },
+        }),
+      ),
+    resolve: (attemptId, note) =>
+      toResult(() =>
+        client.POST('/api/v1/admin/payments/{attemptId}/resolve', {
+          params: { path: { attemptId } },
+          body: { note },
         }),
       ),
     ofOrder: (id) =>

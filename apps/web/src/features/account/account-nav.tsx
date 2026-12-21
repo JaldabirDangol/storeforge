@@ -62,6 +62,9 @@ export function AccountNav() {
             Points
           </Link>
         ) : null}
+        <Link to="/account/support" className={tab}>
+          Messages
+        </Link>
         <Link to="/account/profile" className={tab}>
           Profile
         </Link>

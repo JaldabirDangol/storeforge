@@ -657,6 +657,38 @@ describe('refunds', () => {
   });
 });
 
+describe('a payment that needs a person', () => {
+  it('is closed by staff with a note, once, and only by their own store', async () => {
+    const o = await place('khalti');
+    must(await o.pay(), 200);
+    const [attempt] = await o.attempts();
+    lookup = { status: 'Completed', amount: TOTAL - 1 };
+    must(await back(attempt!.id), 303);
+    expect((await o.attempts())[0]).toMatchObject({ status: 'review' });
+
+    const resolve = (actor: Actor, body: unknown = { note: 'Sent back from Khalti' }) =>
+      api(env, actor, 'POST', `/payments/${attempt!.id}/resolve`, body);
+    must(await resolve(a.staff), 403);
+    must(await resolve(b), 404);
+    must(await resolve(a.manager, {}), 422);
+    const done = must(await resolve(a.manager), 200).body;
+    expect(done).toMatchObject({ status: 'resolved' });
+    expect(done.note).toContain('Sent back from Khalti');
+    must(await resolve(a.manager), 409);
+    expect(
+      await count(`app.audit_log where entity_id = $1 and action = 'payment.resolve'`, o.id),
+    ).toBe(1);
+
+    // A later callback does not reopen it, and the unpaid order no longer waits on it.
+    lookup = { status: 'Completed' };
+    must(await back(attempt!.id), 303);
+    expect((await o.attempts())[0]).toMatchObject({ status: 'resolved' });
+    await age(o.id);
+    await reconcile().expect(200);
+    expect((await o.seen()).status).toBe('cancelled');
+  });
+});
+
 describe('a shopper who signed in by phone', () => {
   const store = (method: string, path: string, o: Record<string, unknown> = {}) =>
     env.call(method, `/api/v1/store${path}`, {
@@ -710,6 +742,10 @@ describe('a shopper who signed in by phone', () => {
     must(await remove(), 409);
 
     const [attempt] = await o.attempts();
+    // Waiting for staff to look holds the account as well.
+    lookup = { status: 'Completed', amount: 1 };
+    must(await back(attempt!.id), 303);
+    must(await remove(), 409);
     lookup = { status: 'Completed' };
     must(await back(attempt!.id), 303);
     // Paid late: now a refund is owed, which holds the account too.

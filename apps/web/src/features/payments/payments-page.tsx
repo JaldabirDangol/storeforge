@@ -18,9 +18,9 @@ export function PaymentsPage({ api: injected }: { api?: PaymentsApi }) {
     `${status}|${cursor ?? ''}`,
   );
 
-  async function check(id: string) {
+  async function run(action: () => ReturnType<PaymentsApi['check']>) {
     setBusy(true);
-    const result = await api.check(id);
+    const result = await action();
     setBusy(false);
     if (!result.ok) {
       toast.show({ tone: 'error', title: 'That did not work', description: result.message });
@@ -44,6 +44,7 @@ export function PaymentsPage({ api: injected }: { api?: PaymentsApi }) {
           { value: 'open', label: 'Waiting' },
           { value: 'completed', label: 'Paid' },
           { value: 'closed', label: 'Not paid' },
+          { value: 'resolved', label: 'Resolved' },
         ]}
       />
       {state.status === 'loading' ? (
@@ -61,7 +62,12 @@ export function PaymentsPage({ api: injected }: { api?: PaymentsApi }) {
               <Link to="/admin/orders/$orderId" params={{ orderId: a.orderId }}>
                 Order #{a.orderNumber}
               </Link>
-              <AttemptLine attempt={a} busy={busy} onCheck={() => void check(a.id)} />
+              <AttemptLine
+                attempt={a}
+                busy={busy}
+                onCheck={() => void run(() => api.check(a.id))}
+                onResolve={(note) => void run(() => api.resolve(a.id, note))}
+              />
             </li>
           ))}
         </ul>

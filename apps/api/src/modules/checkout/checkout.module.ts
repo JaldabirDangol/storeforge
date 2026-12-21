@@ -14,6 +14,7 @@ import { CheckoutController } from './checkout.controller.js';
 import { CheckoutService } from './checkout.service.js';
 import { OrderClaims } from './order-claims.js';
 import { OrderErasure } from './order-erasure.js';
+import { SupportModule } from '../support/index.js';
 import { ShopperOrdersController } from './shopper-orders.controller.js';
 
 /**
@@ -22,6 +23,7 @@ import { ShopperOrdersController } from './shopper-orders.controller.js';
  */
 @Module({
   imports: [
+    SupportModule,
     CartModule,
     CatalogModule,
     CustomersModule,

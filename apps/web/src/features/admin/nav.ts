@@ -15,6 +15,9 @@ export type AdminPath =
   | '/admin/orders'
   | '/admin/payments'
   | '/admin/returns'
+  | '/admin/support'
+  | '/admin/questions'
+  | '/admin/faq'
   | '/admin/products'
   | '/admin/stock'
   | '/admin/collections'
@@ -57,6 +60,18 @@ export const adminNav: readonly AdminNavItem[] = [
     to: '/admin/returns',
     icon: OrdersIcon,
     keywords: ['refunds', 'exchange'],
+  },
+  {
+    label: 'Support',
+    to: '/admin/support',
+    icon: CustomersIcon,
+    keywords: ['tickets', 'chat', 'messages', 'help'],
+  },
+  {
+    label: 'Product questions',
+    to: '/admin/questions',
+    icon: CustomersIcon,
+    keywords: ['answers', 'ask'],
   },
   {
     label: 'Products',
@@ -140,6 +155,12 @@ export const adminSecondaryNav: readonly AdminNavItem[] = [
     to: '/admin/pages',
     icon: MenuIcon,
     keywords: ['privacy', 'terms', 'returns', 'about', 'contact', 'policy'],
+  },
+  {
+    label: 'FAQ',
+    to: '/admin/faq',
+    icon: MenuIcon,
+    keywords: ['frequently asked', 'help'],
   },
   {
     label: 'Team',

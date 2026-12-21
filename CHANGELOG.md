@@ -4,6 +4,12 @@ One section per release, `## <version>`. The release workflow puts the section i
 
 ## Unreleased
 
+Customer support: a Help page with a contact form that opens a ticket, linked to the shopper's order when it is theirs; a private ticket link by email and a Messages tab in the account; live chat (by polling) while staff are taking chats, with a ticket and email when they are not; a Support inbox with internal notes, assignment, priority and status; email notices to shoppers, assignees and the store; product questions answered and moderated by staff; and an FAQ page. Forms are rate limited, carry a hidden field against bots and refuse messages full of links. There is no chatbot. Deleting an account deletes its tickets, messages and questions. Staff can now mark an online payment that "needs a look" as resolved, with a note; until then it blocks account deletion. The worker removes expired rate limit counters.
+
+- **Migrations:** `0047_support`.
+- **Settings:** none in `.env`. Live chat is off until switched on on the Support page. The new permission `support:handle` belongs to every staff role; editing the FAQ and switching chat on need `settings:manage`.
+- **Manual steps:** none.
+
 Loyalty points and referrals, off until the store turns them on under Loyalty on the dashboard. Signed-in shoppers earn points on an order once it is delivered, paid for and past the return window, spend them on goods (never delivery) at checkout, and see their balance, history and expiry on a Points page. Cancelling gives spent points back; refunds take earned points back and give spent ones back in proportion, and the balance can go below zero when points already spent are taken back. Referral codes and links reward both people after the friend's first delivered order; the store sets the points, the smallest order that counts and the most referrals per shopper. Guests earn and spend nothing. Deleting an account deletes its points, code and history.
 
 - **Migrations:** `0046_loyalty_referrals`.

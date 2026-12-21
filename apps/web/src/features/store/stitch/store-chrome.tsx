@@ -237,7 +237,7 @@ export function StitchChrome({
 
   // Analytics never runs on an order page, so there is nothing to choose there.
   const onOrderPage = useRouterState({
-    select: (s) => s.location.pathname.startsWith('/orders/'),
+    select: (s) => /^\/(orders|support\/tickets)\//.test(s.location.pathname),
   });
   const { phone, email } = store.contact;
   const contact = [
@@ -341,6 +341,12 @@ export function StitchChrome({
               <h2 className={FOOT_HEAD}>Help</h2>
               <Link to="/account" className={FOOT_LINK}>
                 Your orders
+              </Link>
+              <Link to="/support" className={FOOT_LINK}>
+                Help and chat
+              </Link>
+              <Link to="/faq" className={FOOT_LINK}>
+                FAQ
               </Link>
               {store.pages
                 ?.filter((page) => page.href !== store.returnsUrl)
