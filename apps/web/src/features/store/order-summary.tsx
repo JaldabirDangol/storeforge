@@ -1,5 +1,6 @@
 import type { StoreOrder } from '@storeforge/contracts';
 import { Money } from '@storeforge/ui';
+import { PROVIDER_NAMES, isOnline } from './pay';
 
 /**
  * An order's state, items, totals, payment and delivery address. Shared by the guest status
@@ -58,6 +59,8 @@ export function OrderSummary({ order }: { order: StoreOrder }) {
         <p>Payment received.</p>
       ) : order.status === 'cancelled' ? null : order.payment.method === 'cod' ? (
         <p>Pay in cash when your order arrives.</p>
+      ) : isOnline(order.payment.method) ? (
+        <p>Payment through {PROVIDER_NAMES[order.payment.method]} is not confirmed yet.</p>
       ) : (
         <div>
           <p className="font-semibold">Pay by bank transfer</p>

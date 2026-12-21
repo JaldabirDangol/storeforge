@@ -2,8 +2,10 @@ import type { StoreOrder } from '@storeforge/contracts';
 import { Badge } from '@storeforge/ui';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
+import { payMyOrder } from '../store/checkout-client';
 import { RowsSkeleton } from '../store/loading';
 import { OrderSummary } from '../store/order-summary';
+import { PayButton, isOnline } from '../store/pay';
 import { fetchMyOrder } from './account-client';
 import { useSignInRedirect } from './account-nav';
 import { OrderActions } from './order-actions';
@@ -64,6 +66,13 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
         <Badge tone={shown.tone}>{shown.label}</Badge>
       </div>
       <p className="text-text-secondary">Placed {orderDate(order.createdAt)}</p>
+      {order.payment.canPayOnline && isOnline(order.payment.method) ? (
+        <PayButton
+          method={order.payment.method}
+          pay={(key) => payMyOrder(orderId, key)}
+          onPaid={() => window.location.reload()}
+        />
+      ) : null}
       <OrderActions order={order} onChanged={setOrder} />
       <OrderSummary order={order} />
     </div>

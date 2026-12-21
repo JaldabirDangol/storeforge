@@ -3,6 +3,7 @@ import type {
   CheckoutQuoteRequest,
   CheckoutRequest,
   CheckoutResult,
+  PaymentStart,
   StoreOrder,
 } from '@storeforge/contracts';
 import { ORDER_TOKEN_HEADER } from './checkout-constants';
@@ -11,7 +12,7 @@ import { ORDER_TOKEN_HEADER } from './checkout-constants';
 
 export type Reply<T> = { ok: true; data: T } | { ok: false; code: string; detail: string | null };
 
-async function send<T>(path: string, init: RequestInit): Promise<Reply<T>> {
+export async function send<T>(path: string, init: RequestInit): Promise<Reply<T>> {
   try {
     const res = await fetch(`/api/v1/store/${path}`, init);
     const body = (await res.json()) as unknown;
@@ -39,4 +40,16 @@ export const fetchOrder = (id: string, token: string) =>
   send<StoreOrder>(`orders/${encodeURIComponent(id)}`, {
     method: 'GET',
     headers: { [ORDER_TOKEN_HEADER]: token },
+  });
+
+export const payOrder = (id: string, token: string, key: string) =>
+  send<PaymentStart>(`orders/${encodeURIComponent(id)}/pay`, {
+    method: 'POST',
+    headers: { [ORDER_TOKEN_HEADER]: token, 'idempotency-key': key },
+  });
+
+export const payMyOrder = (id: string, key: string) =>
+  send<PaymentStart>(`me/orders/${encodeURIComponent(id)}/pay`, {
+    method: 'POST',
+    headers: { 'idempotency-key': key },
   });
