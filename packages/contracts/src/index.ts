@@ -4,6 +4,7 @@ export * from './catalog.js';
 export * from './appearance.js';
 export * from './checkout.js';
 export * from './collections.js';
+export * from './content.js';
 export * from './customers.js';
 export * from './discounts.js';
 export * from './health.js';

@@ -3384,6 +3384,256 @@
         "tags": ["store"]
       }
     },
+    "/api/v1/admin/pages": {
+      "get": {
+        "operationId": "PagesAdmin_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "All pages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStorePageList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No staff session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing permission or no active business",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The text pages: saved, or the starting template",
+        "tags": ["pages"]
+      }
+    },
+    "/api/v1/admin/pages/{slug}": {
+      "get": {
+        "operationId": "PagesAdmin_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/StorePageSlug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page; a never-saved one has ETag \"0\"",
+            "headers": {
+              "ETag": {
+                "description": "Version of the page",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStorePage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No staff session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing permission or no active business",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One text page",
+        "tags": ["pages"]
+      },
+      "put": {
+        "operationId": "PagesAdmin_save",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/StorePageSlug"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The ETag you last saw",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorePageUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "headers": {
+              "ETag": {
+                "description": "Version of the page",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStorePage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No staff session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing permission or no active business",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Save a text page and choose whether shoppers see it",
+        "tags": ["pages"]
+      }
+    },
+    "/api/v1/store/pages/{slug}": {
+      "get": {
+        "operationId": "StoreContent_page",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/StorePageSlug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicStorePage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The host is not a store of this install",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A published text page",
+        "tags": ["store"]
+      }
+    },
     "/api/v1/admin/inventory": {
       "get": {
         "operationId": "Inventory_list",
@@ -9773,6 +10023,24 @@
               }
             ]
           },
+          "specifications": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductSpecification"
+            }
+          },
+          "videoUrl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "categoryIds": {
             "maxItems": 20,
             "type": "array",
@@ -9799,6 +10067,23 @@
           }
         },
         "required": ["title", "variants"]
+      },
+      "ProductSpecification": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": ["name", "value"],
+        "additionalProperties": false
       },
       "ProductOptionInput": {
         "type": "object",
@@ -9893,6 +10178,15 @@
           "seoDescription": {
             "type": ["string", "null"]
           },
+          "specifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductSpecification"
+            }
+          },
+          "videoUrl": {
+            "type": ["string", "null"]
+          },
           "categoryIds": {
             "type": "array",
             "items": {
@@ -9968,6 +10262,8 @@
           "status",
           "seoTitle",
           "seoDescription",
+          "specifications",
+          "videoUrl",
           "categoryIds",
           "options",
           "variants",
@@ -10251,6 +10547,24 @@
               }
             ]
           },
+          "specifications": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductSpecification"
+            }
+          },
+          "videoUrl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "categoryIds": {
             "maxItems": 20,
             "type": "array",
@@ -10382,6 +10696,97 @@
           }
         },
         "required": ["altText"]
+      },
+      "AdminStorePageList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminStorePage"
+            }
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false
+      },
+      "AdminStorePage": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "$ref": "#/components/schemas/StorePageSlug"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "published": {
+            "type": "boolean"
+          },
+          "template": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["slug", "title", "body", "published", "template", "updatedAt"],
+        "additionalProperties": false
+      },
+      "StorePageSlug": {
+        "type": "string",
+        "enum": ["privacy", "terms", "returns", "about", "contact"]
+      },
+      "StorePageUpdate": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20000
+          },
+          "published": {
+            "type": "boolean"
+          }
+        },
+        "required": ["title", "body", "published"]
+      },
+      "PublicStorePage": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "$ref": "#/components/schemas/StorePageSlug"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": ["slug", "title", "body", "updatedAt"],
+        "additionalProperties": false
       },
       "StockPage": {
         "type": "object",
@@ -12465,6 +12870,12 @@
           "codEnabled": {
             "type": "boolean"
           },
+          "gaMeasurementId": {
+            "type": ["string", "null"]
+          },
+          "metaPixelId": {
+            "type": ["string", "null"]
+          },
           "currency": {
             "type": "string",
             "pattern": "^[A-Z]{3}$"
@@ -12490,6 +12901,8 @@
           "socialLinks",
           "bankTransferInstructions",
           "codEnabled",
+          "gaMeasurementId",
+          "metaPixelId",
           "currency",
           "timezone",
           "locale",
@@ -12502,6 +12915,28 @@
         "properties": {
           "codEnabled": {
             "type": "boolean"
+          },
+          "gaMeasurementId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^G-[A-Z0-9]{4,20}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "metaPixelId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{5,20}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "storeName": {
             "type": "string",
@@ -13402,6 +13837,42 @@
               "$ref": "#/components/schemas/StoreLink"
             }
           },
+          "pages": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreLink"
+            }
+          },
+          "analytics": {
+            "type": "object",
+            "properties": {
+              "gaMeasurementId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^G-[A-Z0-9]{4,20}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "metaPixelId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9]{5,20}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": ["gaMeasurementId", "metaPixelId"],
+            "additionalProperties": false
+          },
           "appearance": {
             "$ref": "#/components/schemas/Appearance"
           },
@@ -13462,6 +13933,8 @@
           "promo",
           "categories",
           "footerLinks",
+          "pages",
+          "analytics",
           "appearance",
           "contact",
           "social",
@@ -14057,6 +14530,37 @@
               "$ref": "#/components/schemas/StoreImage"
             }
           },
+          "brand": {
+            "type": ["string", "null"]
+          },
+          "specifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductSpecification"
+            }
+          },
+          "video": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "enum": ["youtube", "vimeo"]
+                  },
+                  "embedUrl": {
+                    "type": "string",
+                    "format": "uri"
+                  }
+                },
+                "required": ["provider", "embedUrl"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "options": {
             "type": "array",
             "items": {
@@ -14137,6 +14641,9 @@
           "seoTitle",
           "seoDescription",
           "images",
+          "brand",
+          "specifications",
+          "video",
           "options",
           "variants",
           "category",
@@ -14444,9 +14951,27 @@
               "required": ["slug", "updatedAt"],
               "additionalProperties": false
             }
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "$ref": "#/components/schemas/Slug"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                }
+              },
+              "required": ["slug", "updatedAt"],
+              "additionalProperties": false
+            }
           }
         },
-        "required": ["categories", "collections", "products"],
+        "required": ["categories", "collections", "products", "pages"],
         "additionalProperties": false
       },
       "Recommendations": {

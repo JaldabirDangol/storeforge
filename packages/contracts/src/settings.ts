@@ -47,6 +47,9 @@ const StoreHref = z
 /** Same shape the database check enforces on `tenant_settings.contact_phone`. */
 const PHONE_PATTERN = /^[+]?[0-9][0-9 -]{4,28}[0-9]$/;
 
+export const GA_ID_PATTERN = /^G-[A-Z0-9]{4,20}$/;
+export const META_PIXEL_PATTERN = /^[0-9]{5,20}$/;
+
 export const StoreSettings = z
   .object({
     /** The store's display name. */
@@ -66,6 +69,10 @@ export const StoreSettings = z
     bankTransferInstructions: z.string().max(2000).nullable(),
     /** Whether checkout offers cash on delivery. */
     codEnabled: z.boolean(),
+    /** Google Analytics 4 measurement id; loaded only after the shopper agrees. */
+    gaMeasurementId: z.string().nullable(),
+    /** Meta (Facebook) Pixel id; loaded only after the shopper agrees. */
+    metaPixelId: z.string().nullable(),
     /** Read only for now: set when the store is created. */
     currency: z.string().regex(/^[A-Z]{3}$/),
     timezone: z.string(),
@@ -78,6 +85,18 @@ export type StoreSettings = z.infer<typeof StoreSettings>;
 export const StoreSettingsUpdate = atLeastOneKey(
   z.object({
     codEnabled: z.boolean().optional(),
+    gaMeasurementId: z
+      .string()
+      .trim()
+      .regex(GA_ID_PATTERN, 'Use a measurement id such as G-ABC123DEF4')
+      .nullable()
+      .optional(),
+    metaPixelId: z
+      .string()
+      .trim()
+      .regex(META_PIXEL_PATTERN, 'Use the pixel id, digits only')
+      .nullable()
+      .optional(),
     storeName: text(120).optional(),
     contactEmail: z.email().max(254).nullable().optional(),
     contactPhone: z

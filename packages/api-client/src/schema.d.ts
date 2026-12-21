@@ -529,6 +529,58 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/pages': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The text pages: saved, or the starting template */
+    get: operations['PagesAdmin_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/pages/{slug}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One text page */
+    get: operations['PagesAdmin_get'];
+    /** Save a text page and choose whether shoppers see it */
+    put: operations['PagesAdmin_save'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/pages/{slug}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A published text page */
+    get: operations['StoreContent_page'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/inventory': {
     parameters: {
       query?: never;
@@ -1748,9 +1800,15 @@ export interface components {
       brand?: string | null;
       seoTitle?: string | null;
       seoDescription?: string | null;
+      specifications?: components['schemas']['ProductSpecification'][];
+      videoUrl?: string | null;
       categoryIds?: string[];
       options?: components['schemas']['ProductOptionInput'][];
       variants: components['schemas']['VariantCreate'][];
+    };
+    ProductSpecification: {
+      name: string;
+      value: string;
     };
     ProductOptionInput: {
       name: string;
@@ -1774,6 +1832,8 @@ export interface components {
       status: components['schemas']['ProductStatus'];
       seoTitle: string | null;
       seoDescription: string | null;
+      specifications: components['schemas']['ProductSpecification'][];
+      videoUrl: string | null;
       categoryIds: string[];
       options: components['schemas']['ProductOption'][];
       variants: components['schemas']['ProductVariant'][];
@@ -1849,6 +1909,8 @@ export interface components {
       brand?: string | null;
       seoTitle?: string | null;
       seoDescription?: string | null;
+      specifications?: components['schemas']['ProductSpecification'][];
+      videoUrl?: string | null;
       categoryIds?: string[];
     };
     ProductVariantList: {
@@ -1874,6 +1936,31 @@ export interface components {
     };
     ProductImageUpdate: {
       altText: string | null;
+    };
+    AdminStorePageList: {
+      items: components['schemas']['AdminStorePage'][];
+    };
+    AdminStorePage: {
+      slug: components['schemas']['StorePageSlug'];
+      title: string;
+      body: string;
+      published: boolean;
+      template: boolean;
+      updatedAt: string | null;
+    };
+    /** @enum {string} */
+    StorePageSlug: 'privacy' | 'terms' | 'returns' | 'about' | 'contact';
+    StorePageUpdate: {
+      title: string;
+      body: string;
+      published: boolean;
+    };
+    PublicStorePage: {
+      slug: components['schemas']['StorePageSlug'];
+      title: string;
+      body: string;
+      /** Format: date-time */
+      updatedAt: string;
     };
     StockPage: {
       data: components['schemas']['StockItem'][];
@@ -2428,6 +2515,8 @@ export interface components {
       }[];
       bankTransferInstructions: string | null;
       codEnabled: boolean;
+      gaMeasurementId: string | null;
+      metaPixelId: string | null;
       currency: string;
       timezone: string;
       locale: string;
@@ -2436,6 +2525,8 @@ export interface components {
     };
     StoreSettingsUpdate: {
       codEnabled?: boolean;
+      gaMeasurementId?: string | null;
+      metaPixelId?: string | null;
       storeName?: string;
       contactEmail?: string | null;
       contactPhone?: string | null;
@@ -2613,6 +2704,11 @@ export interface components {
       promo: string | null;
       categories: components['schemas']['StoreLink'][];
       footerLinks: components['schemas']['StoreLink'][];
+      pages: components['schemas']['StoreLink'][];
+      analytics: {
+        gaMeasurementId: string | null;
+        metaPixelId: string | null;
+      };
       appearance: components['schemas']['Appearance'];
       contact: {
         phone: string | null;
@@ -2770,6 +2866,14 @@ export interface components {
       seoTitle: string | null;
       seoDescription: string | null;
       images: components['schemas']['StoreImage'][];
+      brand: string | null;
+      specifications: components['schemas']['ProductSpecification'][];
+      video: {
+        /** @enum {string} */
+        provider: 'youtube' | 'vimeo';
+        /** Format: uri */
+        embedUrl: string;
+      } | null;
       options: {
         name: string;
         values: string[];
@@ -2850,6 +2954,11 @@ export interface components {
         updatedAt: string;
       }[];
       products: {
+        slug: components['schemas']['Slug'];
+        /** Format: date-time */
+        updatedAt: string;
+      }[];
+      pages: {
         slug: components['schemas']['Slug'];
         /** Format: date-time */
         updatedAt: string;
@@ -5517,6 +5626,202 @@ export interface operations {
         };
       };
       /** @description No such image, or its product is not published */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  PagesAdmin_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description All pages */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminStorePageList'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  PagesAdmin_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: components['schemas']['StorePageSlug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The page; a never-saved one has ETag "0" */
+      200: {
+        headers: {
+          /** @description Version of the page */
+          ETag?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminStorePage'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  PagesAdmin_save: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description The ETag you last saw */
+        'If-Match'?: string;
+      };
+      path: {
+        slug: components['schemas']['StorePageSlug'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StorePageUpdate'];
+      };
+    };
+    responses: {
+      /** @description Saved */
+      200: {
+        headers: {
+          /** @description Version of the page */
+          ETag?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminStorePage'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StoreContent_page: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: components['schemas']['StorePageSlug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PublicStorePage'];
+        };
+      };
+      /** @description The host is not a store of this install */
       404: {
         headers: {
           [name: string]: unknown;
