@@ -199,6 +199,8 @@ export const productVariant = tenantTable(
     priceAmount: bigint('price_amount', { mode: 'number' }).notNull(),
     currency: char('currency', { length: 3 }).notNull(),
     compareAtAmount: bigint('compare_at_amount', { mode: 'number' }),
+    /** What one unit costs the business, for profit reports; optional and never shown to shoppers. */
+    costAmount: bigint('cost_amount', { mode: 'number' }),
     position: integer('position').notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -223,6 +225,10 @@ export const productVariant = tenantTable(
       sql`${t.priceAmount} BETWEEN 0 AND 9007199254740991
         AND (${t.compareAtAmount} IS NULL
              OR (${t.compareAtAmount} > ${t.priceAmount} AND ${t.compareAtAmount} <= 9007199254740991))`,
+    ),
+    check(
+      'product_variant_cost_check',
+      sql`${t.costAmount} IS NULL OR ${t.costAmount} BETWEEN 0 AND 9007199254740991`,
     ),
     check('product_variant_currency_check', sql`${t.currency} ~ '^[A-Z]{3}$'`),
   ],

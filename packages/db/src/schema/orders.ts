@@ -133,6 +133,11 @@ export const orderLine = tenantTable(
     unitPrice: amount('unit_price'),
     quantity: integer('quantity').notNull(),
     lineTotal: amount('line_total'),
+    /**
+     * The variant's cost price when the order was placed, filled by a database trigger
+     * (migration 0035) so every way of placing an order records it; NULL when none was set.
+     */
+    unitCost: bigint('unit_cost', { mode: 'number' }),
     position: integer('position').notNull(),
   },
   (t) => [

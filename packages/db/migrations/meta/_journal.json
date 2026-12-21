@@ -211,6 +211,13 @@
       "when": 1797749122337,
       "tag": "0034_menu_appearance",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797840527667,
+      "tag": "0035_bulk_and_reports",
+      "breakpoints": true
     }
   ]
 }

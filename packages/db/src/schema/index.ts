@@ -11,6 +11,8 @@ export {
   PLATFORM_OUTBOX_KINDS,
   TENANT_OUTBOX_KINDS,
   ORDER_MAIL_KINDS,
+  STOCK_MAIL_KINDS,
+  type LowStockMail,
   isOrderMailKind,
   outbox,
   type OrderMail,
@@ -45,6 +47,8 @@ export {
   SYSTEM_MOVEMENT_REASONS,
   inventoryLevel,
   inventoryMovement,
+  stockAlert,
+  stockAlertSetting,
   type MovementReason,
 } from './inventory.js';
 export { shippingRate, shippingZone, storefrontTheme } from './store-settings.js';
