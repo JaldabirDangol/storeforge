@@ -15,7 +15,7 @@ Product recommendations on the home, product, bag, wishlist and empty search pag
 
 Also editable text pages (privacy, terms, returns, about, contact) with footer and sitemap links, the store logo as the favicon, product structured data and sharing tags, product specifications and video, and optional Google Analytics and Meta Pixel behind a consent banner.
 
-- **Migrations:** `0035_store_content`.
+- **Migrations:** `0036_store_content`.
 - **Settings:** no `.env` changes. The analytics ids are set in the dashboard (Settings).
 - **Manual steps:** review the page templates (dashboard, Pages) before publishing them. A store that adds analytics should describe it in its privacy page. An install built from its own Dockerfile must ship `apps/web/csp.mjs` beside `server.mjs`.
 

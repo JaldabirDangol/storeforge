@@ -320,7 +320,7 @@ Responses never carry SKUs, stock counts (except "only N left" when N is 5 or le
 
 ### Text pages, product extras and analytics (as built)
 
-Code: `apps/api/src/modules/content`, contracts in `packages/contracts/src/content.ts`, table `store_page` (migration `0035`), dashboard `/admin/pages`, storefront `/pages/{slug}`.
+Code: `apps/api/src/modules/content`, contracts in `packages/contracts/src/content.ts`, table `store_page` (migration `0036`), dashboard `/admin/pages`, storefront `/pages/{slug}`.
 
 | Method and path | Permission | Notes |
 | --- | --- | --- |
