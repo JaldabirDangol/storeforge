@@ -31,6 +31,7 @@ import { Route as AdminDashboardCollectionsRouteImport } from './routes/admin/_d
 import { Route as AdminDashboardDiscountsRouteImport } from './routes/admin/_dashboard/discounts'
 import { Route as AdminDashboardHomepageRouteImport } from './routes/admin/_dashboard/homepage'
 import { Route as AdminDashboardMenuRouteImport } from './routes/admin/_dashboard/menu'
+import { Route as AdminDashboardPagesRouteImport } from './routes/admin/_dashboard/pages'
 import { Route as AdminDashboardRecommendationsRouteImport } from './routes/admin/_dashboard/recommendations'
 import { Route as AdminDashboardReviewsRouteImport } from './routes/admin/_dashboard/reviews'
 import { Route as AdminDashboardSettingsRouteImport } from './routes/admin/_dashboard/settings'
@@ -43,6 +44,7 @@ import { Route as storeStoreCSlugRouteImport } from './routes/(store)/_store/c.$
 import { Route as storeStoreCollectionsSlugRouteImport } from './routes/(store)/_store/collections.$slug'
 import { Route as storeStoreOrdersOrderIdRouteImport } from './routes/(store)/_store/orders.$orderId'
 import { Route as storeStorePSlugRouteImport } from './routes/(store)/_store/p.$slug'
+import { Route as storeStorePagesSlugRouteImport } from './routes/(store)/_store/pages.$slug'
 import { Route as AdminAuthAcceptInvitationInvitationIdRouteImport } from './routes/admin/_auth/accept-invitation.$invitationId'
 import { Route as AdminDashboardCustomersIndexRouteImport } from './routes/admin/_dashboard/customers/index'
 import { Route as AdminDashboardCustomersCustomerIdRouteImport } from './routes/admin/_dashboard/customers/$customerId'
@@ -162,6 +164,11 @@ const AdminDashboardMenuRoute = AdminDashboardMenuRouteImport.update({
   path: '/menu',
   getParentRoute: () => AdminDashboardRoute,
 } as any)
+const AdminDashboardPagesRoute = AdminDashboardPagesRouteImport.update({
+  id: '/pages',
+  path: '/pages',
+  getParentRoute: () => AdminDashboardRoute,
+} as any)
 const AdminDashboardRecommendationsRoute =
   AdminDashboardRecommendationsRouteImport.update({
     id: '/recommendations',
@@ -223,6 +230,11 @@ const storeStoreOrdersOrderIdRoute = storeStoreOrdersOrderIdRouteImport.update({
 const storeStorePSlugRoute = storeStorePSlugRouteImport.update({
   id: '/p/$slug',
   path: '/p/$slug',
+  getParentRoute: () => storeStoreRoute,
+} as any)
+const storeStorePagesSlugRoute = storeStorePagesSlugRouteImport.update({
+  id: '/pages/$slug',
+  path: '/pages/$slug',
   getParentRoute: () => storeStoreRoute,
 } as any)
 const AdminAuthAcceptInvitationInvitationIdRoute =
@@ -304,6 +316,7 @@ export interface FileRoutesByFullPath {
   '/admin/discounts': typeof AdminDashboardDiscountsRoute
   '/admin/homepage': typeof AdminDashboardHomepageRoute
   '/admin/menu': typeof AdminDashboardMenuRoute
+  '/admin/pages': typeof AdminDashboardPagesRoute
   '/admin/recommendations': typeof AdminDashboardRecommendationsRoute
   '/admin/reviews': typeof AdminDashboardReviewsRoute
   '/admin/settings': typeof AdminDashboardSettingsRoute
@@ -316,6 +329,7 @@ export interface FileRoutesByFullPath {
   '/collections/$slug': typeof storeStoreCollectionsSlugRoute
   '/orders/$orderId': typeof storeStoreOrdersOrderIdRoute
   '/p/$slug': typeof storeStorePSlugRoute
+  '/pages/$slug': typeof storeStorePagesSlugRoute
   '/admin/accept-invitation/$invitationId': typeof AdminAuthAcceptInvitationInvitationIdRoute
   '/admin/customers/$customerId': typeof AdminDashboardCustomersCustomerIdRoute
   '/admin/orders/$orderId': typeof AdminDashboardOrdersOrderIdRoute
@@ -345,6 +359,7 @@ export interface FileRoutesByTo {
   '/admin/discounts': typeof AdminDashboardDiscountsRoute
   '/admin/homepage': typeof AdminDashboardHomepageRoute
   '/admin/menu': typeof AdminDashboardMenuRoute
+  '/admin/pages': typeof AdminDashboardPagesRoute
   '/admin/recommendations': typeof AdminDashboardRecommendationsRoute
   '/admin/reviews': typeof AdminDashboardReviewsRoute
   '/admin/settings': typeof AdminDashboardSettingsRoute
@@ -357,6 +372,7 @@ export interface FileRoutesByTo {
   '/collections/$slug': typeof storeStoreCollectionsSlugRoute
   '/orders/$orderId': typeof storeStoreOrdersOrderIdRoute
   '/p/$slug': typeof storeStorePSlugRoute
+  '/pages/$slug': typeof storeStorePagesSlugRoute
   '/admin/accept-invitation/$invitationId': typeof AdminAuthAcceptInvitationInvitationIdRoute
   '/admin/customers/$customerId': typeof AdminDashboardCustomersCustomerIdRoute
   '/admin/orders/$orderId': typeof AdminDashboardOrdersOrderIdRoute
@@ -391,6 +407,7 @@ export interface FileRoutesById {
   '/admin/_dashboard/discounts': typeof AdminDashboardDiscountsRoute
   '/admin/_dashboard/homepage': typeof AdminDashboardHomepageRoute
   '/admin/_dashboard/menu': typeof AdminDashboardMenuRoute
+  '/admin/_dashboard/pages': typeof AdminDashboardPagesRoute
   '/admin/_dashboard/recommendations': typeof AdminDashboardRecommendationsRoute
   '/admin/_dashboard/reviews': typeof AdminDashboardReviewsRoute
   '/admin/_dashboard/settings': typeof AdminDashboardSettingsRoute
@@ -404,6 +421,7 @@ export interface FileRoutesById {
   '/(store)/_store/collections/$slug': typeof storeStoreCollectionsSlugRoute
   '/(store)/_store/orders/$orderId': typeof storeStoreOrdersOrderIdRoute
   '/(store)/_store/p/$slug': typeof storeStorePSlugRoute
+  '/(store)/_store/pages/$slug': typeof storeStorePagesSlugRoute
   '/admin/_auth/accept-invitation/$invitationId': typeof AdminAuthAcceptInvitationInvitationIdRoute
   '/admin/_dashboard/customers/$customerId': typeof AdminDashboardCustomersCustomerIdRoute
   '/admin/_dashboard/orders/$orderId': typeof AdminDashboardOrdersOrderIdRoute
@@ -436,6 +454,7 @@ export interface FileRouteTypes {
     | '/admin/discounts'
     | '/admin/homepage'
     | '/admin/menu'
+    | '/admin/pages'
     | '/admin/recommendations'
     | '/admin/reviews'
     | '/admin/settings'
@@ -448,6 +467,7 @@ export interface FileRouteTypes {
     | '/collections/$slug'
     | '/orders/$orderId'
     | '/p/$slug'
+    | '/pages/$slug'
     | '/admin/accept-invitation/$invitationId'
     | '/admin/customers/$customerId'
     | '/admin/orders/$orderId'
@@ -477,6 +497,7 @@ export interface FileRouteTypes {
     | '/admin/discounts'
     | '/admin/homepage'
     | '/admin/menu'
+    | '/admin/pages'
     | '/admin/recommendations'
     | '/admin/reviews'
     | '/admin/settings'
@@ -489,6 +510,7 @@ export interface FileRouteTypes {
     | '/collections/$slug'
     | '/orders/$orderId'
     | '/p/$slug'
+    | '/pages/$slug'
     | '/admin/accept-invitation/$invitationId'
     | '/admin/customers/$customerId'
     | '/admin/orders/$orderId'
@@ -522,6 +544,7 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/discounts'
     | '/admin/_dashboard/homepage'
     | '/admin/_dashboard/menu'
+    | '/admin/_dashboard/pages'
     | '/admin/_dashboard/recommendations'
     | '/admin/_dashboard/reviews'
     | '/admin/_dashboard/settings'
@@ -535,6 +558,7 @@ export interface FileRouteTypes {
     | '/(store)/_store/collections/$slug'
     | '/(store)/_store/orders/$orderId'
     | '/(store)/_store/p/$slug'
+    | '/(store)/_store/pages/$slug'
     | '/admin/_auth/accept-invitation/$invitationId'
     | '/admin/_dashboard/customers/$customerId'
     | '/admin/_dashboard/orders/$orderId'
@@ -712,6 +736,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardMenuRouteImport
       parentRoute: typeof AdminDashboardRoute
     }
+    '/admin/_dashboard/pages': {
+      id: '/admin/_dashboard/pages'
+      path: '/pages'
+      fullPath: '/admin/pages'
+      preLoaderRoute: typeof AdminDashboardPagesRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
     '/admin/_dashboard/recommendations': {
       id: '/admin/_dashboard/recommendations'
       path: '/recommendations'
@@ -794,6 +825,13 @@ declare module '@tanstack/react-router' {
       path: '/p/$slug'
       fullPath: '/p/$slug'
       preLoaderRoute: typeof storeStorePSlugRouteImport
+      parentRoute: typeof storeStoreRoute
+    }
+    '/(store)/_store/pages/$slug': {
+      id: '/(store)/_store/pages/$slug'
+      path: '/pages/$slug'
+      fullPath: '/pages/$slug'
+      preLoaderRoute: typeof storeStorePagesSlugRouteImport
       parentRoute: typeof storeStoreRoute
     }
     '/admin/_auth/accept-invitation/$invitationId': {
@@ -894,6 +932,7 @@ interface AdminDashboardRouteChildren {
   AdminDashboardDiscountsRoute: typeof AdminDashboardDiscountsRoute
   AdminDashboardHomepageRoute: typeof AdminDashboardHomepageRoute
   AdminDashboardMenuRoute: typeof AdminDashboardMenuRoute
+  AdminDashboardPagesRoute: typeof AdminDashboardPagesRoute
   AdminDashboardRecommendationsRoute: typeof AdminDashboardRecommendationsRoute
   AdminDashboardReviewsRoute: typeof AdminDashboardReviewsRoute
   AdminDashboardSettingsRoute: typeof AdminDashboardSettingsRoute
@@ -915,6 +954,7 @@ const AdminDashboardRouteChildren: AdminDashboardRouteChildren = {
   AdminDashboardDiscountsRoute: AdminDashboardDiscountsRoute,
   AdminDashboardHomepageRoute: AdminDashboardHomepageRoute,
   AdminDashboardMenuRoute: AdminDashboardMenuRoute,
+  AdminDashboardPagesRoute: AdminDashboardPagesRoute,
   AdminDashboardRecommendationsRoute: AdminDashboardRecommendationsRoute,
   AdminDashboardReviewsRoute: AdminDashboardReviewsRoute,
   AdminDashboardSettingsRoute: AdminDashboardSettingsRoute,
@@ -975,6 +1015,7 @@ interface storeStoreRouteChildren {
   storeStoreCollectionsSlugRoute: typeof storeStoreCollectionsSlugRoute
   storeStoreOrdersOrderIdRoute: typeof storeStoreOrdersOrderIdRoute
   storeStorePSlugRoute: typeof storeStorePSlugRoute
+  storeStorePagesSlugRoute: typeof storeStorePagesSlugRoute
   storeStoreAccountIndexRoute: typeof storeStoreAccountIndexRoute
   storeStoreAccountOrdersOrderIdRoute: typeof storeStoreAccountOrdersOrderIdRoute
 }
@@ -991,6 +1032,7 @@ const storeStoreRouteChildren: storeStoreRouteChildren = {
   storeStoreCollectionsSlugRoute: storeStoreCollectionsSlugRoute,
   storeStoreOrdersOrderIdRoute: storeStoreOrdersOrderIdRoute,
   storeStorePSlugRoute: storeStorePSlugRoute,
+  storeStorePagesSlugRoute: storeStorePagesSlugRoute,
   storeStoreAccountIndexRoute: storeStoreAccountIndexRoute,
   storeStoreAccountOrdersOrderIdRoute: storeStoreAccountOrdersOrderIdRoute,
 }

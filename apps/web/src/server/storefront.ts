@@ -7,7 +7,13 @@
  */
 import type { Appearance, HeadingFont } from '@storeforge/contracts';
 import { createServerFn } from '@tanstack/react-start';
-import { getRequestHeader, getRequestHost } from '@tanstack/react-start/server';
+import {
+  getRequestHeader,
+  getRequestHost,
+  getRequestUrl,
+  setResponseHeader,
+} from '@tanstack/react-start/server';
+import { ANALYTICS_HEADER } from '../../csp.mjs';
 import { HEADING_FACES } from '../features/store/heading-fonts';
 import { apiBaseUrl, buildApiRequest } from './api';
 
@@ -33,12 +39,31 @@ export interface Storefront {
   footerLinks?: StoreLink[];
   appearance?: Appearance;
   contact: { phone: string | null; email: string | null };
+  /** The published text pages, for the footer. */
+  pages?: StoreLink[];
+  /** Third-party analytics the merchant set up; loaded only after consent. */
+  analytics?: Analytics;
   social: StoreLink[];
   returnsUrl: string | null;
   /** This store's own `https://host`, for absolute canonical links. */
   origin?: string;
   /** True only for the development fallback when the API is not running. */
   sample?: boolean;
+}
+
+export interface Analytics {
+  gaMeasurementId: string | null;
+  metaPixelId: string | null;
+}
+
+/** The ids end up in third-party script addresses, so their shape is checked again here. */
+function analyticsOf(v: unknown): Analytics {
+  const r = (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
+  const match = (x: unknown, shape: RegExp) => (typeof x === 'string' && shape.test(x) ? x : null);
+  return {
+    gaMeasurementId: match(r.gaMeasurementId, /^G-[A-Z0-9]{4,20}$/),
+    metaPixelId: match(r.metaPixelId, /^[0-9]{5,20}$/),
+  };
 }
 
 const str = (v: unknown, max = 500): string | null =>
@@ -110,6 +135,8 @@ export function parseStorefront(body: unknown): Storefront | null {
     footerLinks: links(r.footerLinks),
     appearance: appearanceOf(r.appearance),
     contact: { phone: str(contact.phone, 30), email: str(contact.email, 254) },
+    pages: links(r.pages, 5),
+    analytics: analyticsOf(r.analytics),
     social: links(r.social, 6),
     returnsUrl: safeUrl(r.returnsUrl),
   };
@@ -154,6 +181,15 @@ export const getStorefront = createServerFn({ method: 'GET' }).handler(
     if (res.status === 404) return { status: 'not-found' };
     if (!res.ok) return { status: 'unavailable' };
     const store = parseStorefront(await res.json().catch(() => null));
+    // During a server render this is the page's own request, so server.mjs can widen its CSP.
+    // Never for an order page: its address holds the access token.
+    const wanted = [
+      store?.analytics?.gaMeasurementId && 'ga',
+      store?.analytics?.metaPixelId && 'meta',
+    ].filter(Boolean);
+    if (wanted.length > 0 && !getRequestUrl().pathname.startsWith('/orders/')) {
+      setResponseHeader(ANALYTICS_HEADER, wanted.join(' '));
+    }
     return store
       ? { status: 'ok', store: { ...store, origin: `https://${host}` } }
       : { status: 'unavailable' };

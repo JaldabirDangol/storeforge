@@ -15,6 +15,8 @@ interface Values {
   returnsUrl: string;
   bankTransferInstructions: string;
   codEnabled: boolean;
+  gaMeasurementId: string;
+  metaPixelId: string;
   socialLinks: { label: string; href: string }[];
 }
 
@@ -27,6 +29,8 @@ function valuesOf(s: StoreSettings): Values {
     returnsUrl: s.returnsUrl ?? '',
     bankTransferInstructions: s.bankTransferInstructions ?? '',
     codEnabled: s.codEnabled,
+    gaMeasurementId: s.gaMeasurementId ?? '',
+    metaPixelId: s.metaPixelId ?? '',
     socialLinks: s.socialLinks.map((l) => ({ ...l })),
   };
 }
@@ -42,6 +46,8 @@ export function changesOf(saved: StoreSettings, values: Values): StoreSettingsUp
     'promoText',
     'returnsUrl',
     'bankTransferInstructions',
+    'gaMeasurementId',
+    'metaPixelId',
   ] as const) {
     if (values[key].trim() !== before[key]) out[key] = values[key].trim() || null;
   }
@@ -225,6 +231,27 @@ export function StoreDetailsForm({
             value={values.bankTransferInstructions}
             error={errors.bankTransferInstructions}
             onChange={(e) => set({ bankTransferInstructions: e.target.value })}
+          />
+        </Section>
+        <Section
+          title="Analytics"
+          description="Optional. Shoppers are asked first; nothing loads until they accept. Mention these in your privacy page."
+        >
+          <Input
+            label="Google Analytics measurement ID"
+            placeholder="G-XXXXXXXXXX"
+            maxLength={22}
+            value={values.gaMeasurementId}
+            error={errors.gaMeasurementId}
+            onChange={(e) => set({ gaMeasurementId: e.target.value })}
+          />
+          <Input
+            label="Meta Pixel ID"
+            inputMode="numeric"
+            maxLength={20}
+            value={values.metaPixelId}
+            error={errors.metaPixelId}
+            onChange={(e) => set({ metaPixelId: e.target.value })}
           />
         </Section>
         <div className="flex items-center justify-end gap-2">

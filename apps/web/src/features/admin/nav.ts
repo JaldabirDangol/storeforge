@@ -22,6 +22,7 @@ export type AdminPath =
   | '/admin/recommendations'
   | '/admin/homepage'
   | '/admin/menu'
+  | '/admin/pages'
   | '/admin/team'
   | '/admin/settings';
 
@@ -91,6 +92,12 @@ export const adminSecondaryNav: readonly AdminNavItem[] = [
     to: '/admin/menu',
     icon: MenuIcon,
     keywords: ['navigation', 'header', 'footer', 'links'],
+  },
+  {
+    label: 'Pages',
+    to: '/admin/pages',
+    icon: MenuIcon,
+    keywords: ['privacy', 'terms', 'returns', 'about', 'contact', 'policy'],
   },
   {
     label: 'Team',

@@ -12,6 +12,7 @@ import {
 } from '@storeforge/ui';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { analyticsLoaded } from './analytics';
 import { fetchCart } from './cart-client';
 import { NEPAL_PROVINCES } from './checkout-constants';
 import { fetchQuote, placeOrder } from './checkout-client';
@@ -130,6 +131,14 @@ export function CheckoutPage() {
     const reply = await placeOrder(request, attempt.current.key);
     if (reply.ok) {
       void fetchCart();
+      // The order's address holds its access token. A fresh document keeps it from any
+      // analytics script already running in this one.
+      if (analyticsLoaded()) {
+        window.location.assign(
+          `/orders/${encodeURIComponent(reply.data.orderId)}#${reply.data.accessToken}`,
+        );
+        return;
+      }
       await navigate({
         to: '/orders/$orderId',
         params: { orderId: reply.data.orderId },

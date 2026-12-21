@@ -10,6 +10,7 @@ import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { serve } from 'srvx';
 import { staticMiddleware } from 'srvx/static';
+import { ANALYTICS_HEADER, contentSecurityPolicy } from './csp.mjs';
 import app from './dist/server/server.js';
 
 const clientDir = fileURLToPath(new URL('./dist/client', import.meta.url));
@@ -19,30 +20,18 @@ const assets = staticMiddleware({ dir: clientDir, maxAge: 31_536_000, immutable:
 // Anything else in public/ (favicon, robots.txt) is revalidated.
 const publicFiles = staticMiddleware({ dir: clientDir });
 
-// Scripts run only from this origin, or inline with the request's own nonce. Styles allow
-// inline because React sets `style` attributes (the store's brand colour among them).
-const policy = (nonce) =>
-  [
-    "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}'`,
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
-    "font-src 'self' data:",
-    "connect-src 'self'",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "frame-ancestors 'none'",
-  ].join('; ');
-
 async function render(request) {
   const nonce = randomBytes(16).toString('base64');
   // Always overwritten: a nonce a client sent is never used.
   request.headers.set('x-csp-nonce', nonce);
   const response = await app.fetch(request);
-  if (!response.headers.get('content-type')?.startsWith('text/html')) return response;
+  const html = response.headers.get('content-type')?.startsWith('text/html');
+  if (!html && !response.headers.has(ANALYTICS_HEADER)) return response;
   const headers = new Headers(response.headers);
-  headers.set('content-security-policy', policy(nonce));
+  // For this file only; the browser does not need it.
+  const analytics = headers.get(ANALYTICS_HEADER) ?? '';
+  headers.delete(ANALYTICS_HEADER);
+  if (html) headers.set('content-security-policy', contentSecurityPolicy(nonce, analytics));
   return new Response(response.body, { status: response.status, headers });
 }
 

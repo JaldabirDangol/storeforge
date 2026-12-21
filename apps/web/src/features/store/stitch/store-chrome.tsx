@@ -10,6 +10,7 @@ import { SkipLink, Swap } from '@storeforge/ui';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import type { Storefront } from '../../../server/storefront';
+import { openCookieSettings } from '../analytics';
 import { BagDrawerSlot, BagLink } from '../bag-link';
 import { fetchCart, useBagCount } from '../cart-client';
 import { SearchBar } from '../search-bar';
@@ -233,6 +234,10 @@ export function StitchChrome({
     searchLink.current?.focus({ preventScroll: true });
   }
 
+  // Analytics never runs on an order page, so there is nothing to choose there.
+  const onOrderPage = useRouterState({
+    select: (s) => s.location.pathname.startsWith('/orders/'),
+  });
   const { phone, email } = store.contact;
   const contact = [
     phone ? { label: `Call ${phone}`, href: `tel:${phone.replace(/[^\d+]/g, '')}` } : null,
@@ -336,6 +341,13 @@ export function StitchChrome({
               <Link to="/account" className={FOOT_LINK}>
                 Your orders
               </Link>
+              {store.pages
+                ?.filter((page) => page.href !== store.returnsUrl)
+                .map((page) => (
+                  <StoreAnchor key={page.href} href={page.href} className={FOOT_LINK}>
+                    {page.label}
+                  </StoreAnchor>
+                ))}
               {store.returnsUrl ? (
                 <a href={store.returnsUrl} className={FOOT_LINK}>
                   Returns
@@ -351,6 +363,16 @@ export function StitchChrome({
                   {link.label}
                 </a>
               ))}
+              {(store.analytics?.gaMeasurementId || store.analytics?.metaPixelId) &&
+              !onOrderPage ? (
+                <button
+                  type="button"
+                  onClick={openCookieSettings}
+                  className={`${FOOT_LINK} self-start cursor-pointer`}
+                >
+                  Cookie settings
+                </button>
+              ) : null}
             </nav>
           </div>
         </footer>

@@ -6,6 +6,7 @@
  * reaches the browser.
  */
 import type {
+  PublicStorePage,
   StoreCategoryPage,
   StoreCollectionPage,
   StoreHome,
@@ -80,3 +81,7 @@ export const getSearchPage = createServerFn({ method: 'GET' })
 export const getProduct = createServerFn({ method: 'GET' })
   .validator((input: { slug: string }) => input)
   .handler(({ data }) => get<StoreProduct>(`/products/${encodeURIComponent(data.slug)}`));
+
+export const getContentPage = createServerFn({ method: 'GET' })
+  .validator((input: { slug: string }) => input)
+  .handler(({ data }) => get<PublicStorePage>(`/pages/${encodeURIComponent(data.slug)}`));
