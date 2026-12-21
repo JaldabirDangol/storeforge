@@ -475,6 +475,66 @@ describe('expiry and reconciliation', () => {
     expect(await stockOf(o.variantId)).toBe(3);
   });
 
+  it('gives an attempt nobody can be asked about to staff once it expires', async () => {
+    const o = await place('khalti');
+    must(await o.pay(), 200);
+    // As if the server had been switched between test and live since.
+    await env.sql(`update app.payment_attempt set mode = 'live' where order_id = $1`, [o.id]);
+    await reconcile().expect(200);
+    expect((await o.attempts())[0]).toMatchObject({ status: 'open' });
+    await age(o.id);
+    await reconcile().expect(200);
+    const [attempt] = await o.attempts();
+    expect(attempt).toMatchObject({ status: 'review' });
+    must(
+      await api(env, a.owner, 'POST', `/payments/${attempt!.id}/resolve`, { note: 'Not taken' }),
+      200,
+    );
+    await reconcile().expect(200);
+    expect((await o.seen()).status).toBe('cancelled');
+  });
+
+  it('asks about a closed attempt once more before giving up its order', async () => {
+    const o = await place('esewa');
+    must(await o.pay(), 200);
+    await env.sql(
+      `update app.payment_attempt set expires_at = now() - interval '1 minute' where order_id = $1`,
+      [o.id],
+    );
+    await reconcile().expect(200);
+    expect((await o.attempts())[0]).toMatchObject({ status: 'closed' });
+    // The money arrives after eSewa first knew nothing of it.
+    await age(o.id);
+    esewaStatus = { status: 'COMPLETE' };
+    await reconcile().expect(200);
+    expect((await o.attempts())[0]).toMatchObject({ status: 'completed' });
+    expect(await o.seen()).toMatchObject({ status: 'pending', payment: { status: 'paid' } });
+  });
+
+  it('goes on to the other orders when one cannot be cancelled', async () => {
+    const stuck = await place('khalti');
+    const fine = await place('khalti');
+    await age(stuck.id);
+    await age(fine.id);
+    await env.sql(
+      `create function app.refuse_cancel() returns trigger language plpgsql as
+         $$ begin raise exception 'refused'; end $$`,
+    );
+    await env.sql(
+      `create trigger refuse_cancel before update on app."order" for each row
+         when (new.id = '${stuck.id}' and new.status = 'cancelled')
+         execute function app.refuse_cancel()`,
+    );
+    try {
+      await reconcile().expect(200);
+      expect((await stuck.seen()).status).toBe('pending');
+      expect((await fine.seen()).status).toBe('cancelled');
+    } finally {
+      await env.sql('drop trigger refuse_cancel on app."order"');
+      await env.sql('drop function app.refuse_cancel()');
+    }
+  });
+
   it('is run by the worker, store by store', async () => {
     const o = await place('khalti');
     must(await o.pay(), 200);

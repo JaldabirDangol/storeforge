@@ -105,6 +105,7 @@ export function InboxPage({ api: injected }: { api?: SupportApi }) {
                 ) : null}
                 {t.channel === 'chat' ? <Badge tone="neutral">Chat</Badge> : null}
                 <span>{t.name}</span>
+                {t.senderVerified ? null : <Badge tone="warning">Unverified sender</Badge>}
                 <span className="text-text-muted">{shortDate(t.lastMessageAt)}</span>
                 <span className="text-text-muted">{t.assigneeName ?? 'Unassigned'}</span>
               </span>

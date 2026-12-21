@@ -60,8 +60,11 @@ export const TicketCreated = z
   .object({
     id: z.uuid(),
     number: z.number().int(),
-    /** For the ticket link: whoever has it can read and reply. */
-    token: z.string(),
+    /**
+     * For the ticket link: whoever has it can read and reply. Absent for a guest's form message,
+     * whose link is only mailed to the address given.
+     */
+    token: z.string().optional(),
   })
   .meta({ id: 'TicketCreated' });
 export type TicketCreated = z.infer<typeof TicketCreated>;
@@ -132,6 +135,8 @@ export const AdminTicketSummary = StoreTicketSummary.extend({
   priority: TicketPriority,
   name: z.string(),
   email: z.string().nullable(),
+  /** False for a guest, or an address that is not the account's: anybody may have typed it. */
+  senderVerified: z.boolean(),
   orderId: z.uuid().nullable(),
   assigneeUserId: z.uuid().nullable(),
   assigneeName: z.string().nullable(),

@@ -106,7 +106,8 @@ export class StoreSupportController {
       return {
         id: uuidv7(),
         number: randomInt(1, 1000),
-        token: randomBytes(32).toString('base64url'),
+        // As a real guest is answered.
+        ...(body.channel === 'chat' ? { token: randomBytes(32).toString('base64url') } : {}),
       };
     }
     const shopper = await this.sessions.identify(tenantId, req);

@@ -71,6 +71,12 @@ export function TicketDetail({ ticketId, api: injected }: { ticketId: string; ap
         title={`#${ticket.number} ${ticket.subject}`}
         description={`${ticket.name}${ticket.email ? `, ${ticket.email}` : ''}`}
       />
+      {ticket.senderVerified ? null : (
+        <p className="flex flex-wrap items-center gap-2 text-sm">
+          <Badge tone="warning">Unverified sender</Badge>
+          Anybody may have typed this address. Check who they are before sharing order details.
+        </p>
+      )}
       <div className="flex flex-wrap items-end gap-3">
         <Select
           label="Status"
