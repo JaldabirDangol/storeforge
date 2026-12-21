@@ -130,10 +130,12 @@ export function CustomerList({ api: injected }: { api?: CustomersApi }) {
                     params={{ customerId: c.id }}
                     className="underline-offset-2 hover:underline"
                   >
-                    {c.name ?? c.email}
+                    {c.name ?? c.email ?? c.phone}
                   </Link>
                 </TableCell>
-                <TableCell>{c.email}</TableCell>
+                <TableCell>
+                  {c.email ?? <span className="text-text-secondary">None</span>}
+                </TableCell>
                 <TableCell>{c.phone ?? <Missing />}</TableCell>
                 <TableCell>{c.district ?? <Missing />}</TableCell>
                 <TableCell align="right">{c.orderCount}</TableCell>

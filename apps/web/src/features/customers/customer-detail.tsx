@@ -96,12 +96,12 @@ export function CustomerDetail({
   return (
     <>
       <PageHeader
-        title={customer.name ?? customer.email}
+        title={customer.name ?? customer.email ?? customer.phone ?? 'Customer'}
         description={`Customer since ${shortDate(customer.createdAt)}`}
         actions={back}
       />
       <dl className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Item label="Email">{customer.email}</Item>
+        <Item label="Email">{customer.email ?? <Missing />}</Item>
         <Item label="Phone">{customer.phone ?? <Missing />}</Item>
         <Item label="Last delivery address">
           {address ? (
