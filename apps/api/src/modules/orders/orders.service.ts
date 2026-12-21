@@ -175,6 +175,7 @@ export class OrdersService {
         lines: o.lines,
         subtotal: o.subtotal,
         discount: o.discount,
+        points: o.points,
         delivery: o.delivery,
         total: o.total,
         payment: {
@@ -467,6 +468,9 @@ export class OrdersService {
       subtotal: money(row.subtotal),
       discount: row.discountCode
         ? { code: row.discountCode, amount: money(row.discountAmount) }
+        : null,
+      points: row.pointsRedeemed
+        ? { used: row.pointsRedeemed, amount: money(row.pointsAmount) }
         : null,
       delivery: {
         zoneName: row.deliveryZoneName,

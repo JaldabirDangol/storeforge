@@ -38,6 +38,7 @@ import { CatalogService } from '../catalog/index.js';
 import type { Shopper } from '../customers/index.js';
 import { DiscountsService } from '../discounts/index.js';
 import { InventoryService } from '../inventory/index.js';
+import { planRedemption, quoteLoyalty, recordLoyalty } from '../loyalty/index.js';
 import { isBlocked, OrderCancellation } from '../orders/index.js';
 import { queueNewOrderMail, queueOrderMail } from '../notifications/index.js';
 import { PaymentProviders } from '../payments/index.js';
@@ -102,7 +103,21 @@ export class CheckoutService {
       const discount = found?.ok ? found : null;
       const bank = await this.settings.bankTransferInstructions(tx);
       const cod = await this.settings.codEnabled(tx);
-      const total = totalOf(subtotal, discount?.amount ?? 0, chosen?.amount ?? 0) ?? subtotal;
+      const points = await quoteLoyalty(tx, {
+        tenantId,
+        shopper,
+        goods: subtotal - (discount?.amount ?? 0),
+        subtotal,
+        currency,
+        redeemPoints: input.redeemPoints,
+        referralCode: input.referralCode,
+      });
+      const total =
+        totalOf(
+          subtotal,
+          (discount?.amount ?? 0) + points.redemption.amount,
+          chosen?.amount ?? 0,
+        ) ?? subtotal;
       const online = await this.providers.offered(tx, total, currency);
       return {
         lines: cart.lines,
@@ -126,6 +141,8 @@ export class CheckoutService {
         bankTransferInstructions: bank,
         accountEmail: shopper?.email ?? null,
         signedIn: shopper !== null,
+        loyalty: points.loyalty,
+        referral: points.referral,
       };
     });
   }
@@ -185,7 +202,13 @@ export class CheckoutService {
         ? await this.discounts.quote(tx, code, { subtotal, currency })
         : undefined;
       const discountAmount = quoted?.ok ? quoted.amount : 0;
-      const total = totalOf(subtotal, discountAmount, rate.amount);
+      const redemption = await planRedemption(
+        tx,
+        shopper?.customerId ?? null,
+        input.redeemPoints,
+        subtotal - discountAmount,
+      );
+      const total = totalOf(subtotal, discountAmount + redemption.amount, rate.amount);
       if (total === null) throw problems.amountTooLarge();
 
       const online = (ONLINE_PAYMENT_METHODS as readonly string[]).includes(input.paymentMethod);
@@ -234,6 +257,8 @@ export class CheckoutService {
         subtotal,
         discountAmount,
         discountCode: quoted?.ok ? quoted.code : null,
+        pointsRedeemed: redemption.points,
+        pointsAmount: redemption.amount,
         deliveryAmount: rate.amount,
         total,
         accessTokenHash: sha256(accessToken),
@@ -248,6 +273,17 @@ export class CheckoutService {
         });
         if (applied.amount !== discountAmount) throw problems.priceChanged();
       }
+      // Its own step: spends the points under the account's lock and notes what the order earns.
+      await recordLoyalty(tx, {
+        tenantId,
+        orderId,
+        customerId: shopper?.customerId ?? null,
+        subtotal,
+        goods: subtotal - discountAmount - redemption.amount,
+        redemption,
+        referralCode: input.referralCode,
+        contact: { ...input, email },
+      });
       // After redeem, so a refused code is reported as such and not as a changed total.
       if (input.expectedTotal !== undefined && input.expectedTotal !== total) {
         throw problems.priceChanged();
@@ -500,6 +536,9 @@ export class CheckoutService {
       subtotal: money(row.subtotal),
       discount: row.discountCode
         ? { code: row.discountCode, amount: money(row.discountAmount) }
+        : null,
+      points: row.pointsRedeemed
+        ? { used: row.pointsRedeemed, amount: money(row.pointsAmount) }
         : null,
       delivery: {
         zoneName: row.deliveryZoneName,

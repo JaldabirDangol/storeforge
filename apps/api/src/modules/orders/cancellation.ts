@@ -3,11 +3,12 @@ import { order, orderLine, type TenantTx } from '@storeforge/db';
 import { eq } from 'drizzle-orm';
 import { DiscountsService } from '../discounts/index.js';
 import { InventoryService } from '../inventory/index.js';
+import { syncLoyalty } from '../loyalty/index.js';
 import { refundableAmount, requestRefund } from './refunds.js';
 
 /**
- * What cancelling an order does, whoever asked: the stock returns, the discount use is given back
- * and a paid order gets a refund record. The caller holds the order's row lock, has checked that
+ * What cancelling an order does, whoever asked: the stock returns, the discount use and any loyalty
+ * points are given back and a paid order gets a refund record. The caller holds the order's row lock, has checked that
  * the order may be cancelled, and writes the history, audit row and mail.
  */
 @Injectable()
@@ -48,5 +49,6 @@ export class OrderCancellation {
         reason: 'Order cancelled',
       });
     }
+    await syncLoyalty(tx, orderId);
   }
 }

@@ -1,6 +1,7 @@
 import { order, payment, refund, type TenantTx } from '@storeforge/db';
 import { eq, sql } from 'drizzle-orm';
 import { ProblemException } from '../../platform/http/index.js';
+import { syncLoyalty } from '../loyalty/index.js';
 
 export interface RefundInput {
   tenantId: string;
@@ -64,5 +65,6 @@ export async function requestRefund(
       returnId: returnId ?? null,
     })
     .returning({ id: refund.id });
+  await syncLoyalty(tx, orderId);
   return made!.id;
 }

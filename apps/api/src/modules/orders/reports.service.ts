@@ -80,7 +80,7 @@ export class ReportsService {
 
       // Each line's share of its order's discount is in proportion to its total.
       const share = sql`${orderLine.lineTotal}::numeric - case when ${order.subtotal} = 0 then 0
-        else ${order.discountAmount}::numeric * ${orderLine.lineTotal} / ${order.subtotal} end`;
+        else (${order.discountAmount} + ${order.pointsAmount})::numeric * ${orderLine.lineTotal} / ${order.subtotal} end`;
       const costed = sql`${orderLine.unitCost} is not null`;
       const [goods] = await tx
         .select({
@@ -202,6 +202,7 @@ export class ReportsService {
           'subtotal',
           'discount_code',
           'discount',
+          'points_discount',
           'delivery',
           'total',
           'courier',
@@ -230,6 +231,7 @@ export class ReportsService {
             amount(o.subtotal),
             o.discountCode,
             amount(o.discountAmount),
+            amount(o.pointsAmount),
             amount(o.deliveryAmount),
             amount(o.total),
             shipment?.courier,
@@ -268,7 +270,7 @@ export class ReportsService {
       select round(coalesce(sum(
                least(f.amount, rr.items_amount)::numeric / nullif(rr.items_amount, 0)
                * (${orderLine.lineTotal}::numeric - case when ${order.subtotal} = 0 then 0
-                    else ${order.discountAmount}::numeric * ${orderLine.lineTotal} / ${order.subtotal} end)
+                    else (${order.discountAmount} + ${order.pointsAmount})::numeric * ${orderLine.lineTotal} / ${order.subtotal} end)
                * ri.quantity / ${orderLine.quantity}), 0))::text as sales,
              coalesce(sum(${orderLine.unitCost}::numeric * ri.quantity)
                filter (where ri.disposition = 'restock'), 0)::text as cost

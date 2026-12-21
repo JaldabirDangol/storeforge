@@ -127,6 +127,7 @@ function summary(order: OrderMail, money: (amount: number) => string): string[] 
     const code = order.discountCode ? ` (${oneLine(order.discountCode)})` : '';
     out.push(`Discount${code}: -${money(order.discountAmount)}`);
   }
+  if (order.pointsAmount) out.push(`Points: -${money(order.pointsAmount)}`);
   out.push(
     `Delivery (${oneLine(order.deliveryRateName)}): ${money(order.deliveryAmount)}`,
     `Total: ${money(order.total)}`,

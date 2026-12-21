@@ -101,6 +101,7 @@ async function snapshot(
     subtotal: row.subtotal,
     discountCode: row.discountCode,
     discountAmount: row.discountAmount,
+    pointsAmount: row.pointsAmount,
     deliveryRateName: row.deliveryRateName,
     deliveryAmount: row.deliveryAmount,
     total: row.total,
