@@ -27,12 +27,16 @@ export type OrderAction =
   | { type: 'block'; phone: string; email: string }
   | { type: 'note'; note: string };
 
+export type BulkOrderAction = 'confirm' | 'ship' | 'deliver' | 'cancel';
+export type BulkOrderResult = components['schemas']['BulkOrderResult'];
+
 /** What the screens use. Tests pass a fake with the same shape. */
 export interface OrdersApi {
   me(): Promise<ApiResult<StaffMe>>;
   list(params: OrderListParams): Promise<ApiResult<Page<AdminOrderSummary>>>;
   get(id: string): Promise<ApiResult<AdminOrder>>;
   act(id: string, action: OrderAction): Promise<ApiResult<AdminOrder>>;
+  bulk(orderIds: string[], action: BulkOrderAction): Promise<ApiResult<BulkOrderResult>>;
 }
 
 /** What the printable invoice page uses. Tests pass a fake with the same shape. */
@@ -58,6 +62,12 @@ export function createOrdersApi(client: ApiClient): OrdersApi {
     list: (query) => result(() => client.GET('/api/v1/admin/orders', { params: { query } })),
     get: (id) =>
       result(() => client.GET('/api/v1/admin/orders/{id}', { params: { path: { id } } })),
+    bulk: (orderIds, action) =>
+      action === 'cancel'
+        ? result(() => client.POST('/api/v1/admin/bulk/orders/cancel', { body: { orderIds } }))
+        : result(() =>
+            client.POST('/api/v1/admin/bulk/orders/status', { body: { orderIds, action } }),
+          ),
     act: (id, action) => {
       const params = { path: { id } };
       switch (action.type) {

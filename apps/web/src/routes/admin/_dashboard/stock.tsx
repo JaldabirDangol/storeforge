@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useCallback } from 'react';
+import { StockAlertForm } from '../../../features/bulk/low-stock';
 import { StockList, type StockFilters } from '../../../features/stock/stock-list';
 
 /** Filters live in the URL: `?q=bag&productId=…`. Unknown values are dropped. */
@@ -30,5 +31,10 @@ function StockPage() {
     },
     [navigate],
   );
-  return <StockList filters={filters} onFiltersChange={onFiltersChange} />;
+  return (
+    <>
+      <StockList filters={filters} onFiltersChange={onFiltersChange} />
+      <StockAlertForm />
+    </>
+  );
 }
