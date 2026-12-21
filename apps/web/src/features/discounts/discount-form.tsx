@@ -5,7 +5,10 @@ import { DEFAULT_CURRENCY, formatPriceInput, parsePrice } from '../catalog/money
 import type { Discount, DiscountsApi } from './api';
 
 type Errors = Partial<
-  Record<'code' | 'value' | 'minimum' | 'startsAt' | 'endsAt' | 'usageLimit', string>
+  Record<
+    'code' | 'value' | 'minimum' | 'startsAt' | 'endsAt' | 'usageLimit' | 'perCustomer',
+    string
+  >
 >;
 
 /** An ISO instant as the value of a `datetime-local` input, in the browser's time zone. */
@@ -32,7 +35,9 @@ export function DiscountDialog({
   const currency =
     discount?.amountOff?.currency ?? discount?.minimumOrder?.currency ?? DEFAULT_CURRENCY;
   const [code, setCode] = useState(discount?.code ?? '');
-  const [type, setType] = useState<'percent' | 'fixed'>(discount?.type ?? 'percent');
+  const [type, setType] = useState<'percent' | 'fixed' | 'free_shipping'>(
+    discount?.type ?? 'percent',
+  );
   const [percent, setPercent] = useState(discount?.percentOff?.toString() ?? '');
   const [amount, setAmount] = useState(
     discount?.amountOff ? formatPriceInput(discount.amountOff.amount, currency) : '',
@@ -43,6 +48,8 @@ export function DiscountDialog({
   const [startsAt, setStartsAt] = useState(toLocalInput(discount?.startsAt));
   const [endsAt, setEndsAt] = useState(toLocalInput(discount?.endsAt));
   const [usageLimit, setUsageLimit] = useState(discount?.usageLimit?.toString() ?? '');
+  const [perCustomer, setPerCustomer] = useState(discount?.perCustomerLimit?.toString() ?? '');
+  const [firstOrderOnly, setFirstOrderOnly] = useState(discount?.firstOrderOnly ?? false);
   const [active, setActive] = useState(discount?.active ?? true);
   const [errors, setErrors] = useState<Errors>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -71,13 +78,19 @@ export function DiscountDialog({
     if (limit && !/^[1-9]\d{0,8}$/.test(limit)) {
       next.usageLimit = 'Enter a whole number above zero, or leave empty.';
     }
+    if (perCustomer.trim() && !/^[1-9]\d{0,2}$/.test(perCustomer.trim())) {
+      next.perCustomer = 'Enter a whole number up to 999, or leave empty.';
+    }
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
     const body = {
       code: code.trim().toUpperCase(),
       type,
-      ...(type === 'percent' ? { percentOff } : { amountOff: { amount: amountOff!, currency } }),
+      ...(type === 'percent' ? { percentOff } : {}),
+      ...(type === 'fixed' ? { amountOff: { amount: amountOff!, currency } } : {}),
+      perCustomerLimit: perCustomer.trim() ? Number(perCustomer) : null,
+      firstOrderOnly,
       minimumOrder: minimumOrder ? { amount: minimumOrder, currency } : null,
       startsAt: fromLocalInput(startsAt),
       endsAt: fromLocalInput(endsAt),
@@ -156,19 +169,22 @@ export function DiscountDialog({
           options={[
             { value: 'percent', label: 'Percentage off' },
             { value: 'fixed', label: 'Fixed amount off' },
+            { value: 'free_shipping', label: 'Free delivery' },
           ]}
-          onChange={(e) => setType(e.target.value as 'percent' | 'fixed')}
+          onChange={(e) => setType(e.target.value as typeof type)}
         />
-        <Input
-          label={type === 'percent' ? 'Percent off' : `Amount off (${currency})`}
-          required
-          inputMode="decimal"
-          value={type === 'percent' ? percent : amount}
-          disabled={saving}
-          error={errors.value}
-          helper="Taken off the items, not the delivery charge."
-          onChange={(e) => (type === 'percent' ? setPercent : setAmount)(e.target.value)}
-        />
+        {type === 'free_shipping' ? null : (
+          <Input
+            label={type === 'percent' ? 'Percent off' : `Amount off (${currency})`}
+            required
+            inputMode="decimal"
+            value={type === 'percent' ? percent : amount}
+            disabled={saving}
+            error={errors.value}
+            helper="Taken off the items, not the delivery charge."
+            onChange={(e) => (type === 'percent' ? setPercent : setAmount)(e.target.value)}
+          />
+        )}
         <Input
           label={`Minimum order (${currency})`}
           inputMode="decimal"
@@ -201,6 +217,21 @@ export function DiscountDialog({
           error={errors.usageLimit}
           helper="How many orders may use the code. Empty means no limit."
           onChange={(e) => setUsageLimit(e.target.value)}
+        />
+        <Input
+          label="Uses per customer"
+          inputMode="numeric"
+          value={perCustomer}
+          disabled={saving}
+          error={errors.perCustomer}
+          helper="Counted by account, email or phone. Empty means no limit."
+          onChange={(e) => setPerCustomer(e.target.value)}
+        />
+        <Checkbox
+          label="Only for a customer’s first order"
+          checked={firstOrderOnly}
+          disabled={saving}
+          onChange={(e) => setFirstOrderOnly(e.target.checked)}
         />
         <Checkbox
           label="Shoppers can use this code"

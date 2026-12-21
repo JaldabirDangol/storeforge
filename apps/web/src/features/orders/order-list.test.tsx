@@ -28,6 +28,7 @@ const order: AdminOrder = {
   lines: [],
   subtotal: npr(100),
   discount: null,
+  discounts: [],
   delivery: { zoneName: 'Valley', rateName: 'Standard', price: npr(0) },
   total: npr(100),
   payment: {

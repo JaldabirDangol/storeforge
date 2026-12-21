@@ -52,6 +52,7 @@ function invoice(over: Partial<OrderInvoice> = {}): OrderInvoice {
     ],
     subtotal: npr(250000),
     discount: { code: 'DASHAIN', amount: npr(25000) },
+    discounts: [{ kind: 'code', name: 'DASHAIN', amount: npr(25000) }],
     delivery: { zoneName: 'Valley', rateName: 'Standard', price: npr(10000) },
     total: npr(235000),
     payment: { method: 'cod', status: 'pending', reference: null, confirmedAt: null },
@@ -171,6 +172,7 @@ describe('order detail', () => {
       lines: [],
       subtotal: npr(100),
       discount: null,
+      discounts: [],
       delivery: { zoneName: 'Valley', rateName: 'Standard', price: npr(0) },
       total: npr(100),
       payment: {
