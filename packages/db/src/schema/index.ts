@@ -23,6 +23,8 @@ export {
   ORDER_MAIL_KINDS,
   STOCK_MAIL_KINDS,
   RETURN_MAIL_KINDS,
+  SUPPORT_MAIL_KINDS,
+  type SupportMail,
   type ReturnMail,
   type ReturnMailStep,
   type LowStockMail,
@@ -104,6 +106,7 @@ export {
   type PaymentAttemptStatus,
   type RefundProviderState,
   type OrderEventType,
+  type OrderDiscountSnapshot,
   type OrderStatus,
   type PaymentMethod,
   type PaymentStatus,
@@ -111,4 +114,15 @@ export {
 export * from './reviews.js';
 export * from './recommendations.js';
 export * from './returns.js';
+export * from './support.js';
 export { searchSynonym, searchTerm } from './search.js';
+export * from './promotions.js';
+export {
+  LOYALTY_ENTRY_TYPES,
+  loyaltyAccount,
+  loyaltyEntry,
+  loyaltyOrder,
+  loyaltyProgram,
+  referral,
+  type LoyaltyEntryType,
+} from './loyalty.js';

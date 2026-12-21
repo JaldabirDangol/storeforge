@@ -15,11 +15,16 @@ export type AdminPath =
   | '/admin/orders'
   | '/admin/payments'
   | '/admin/returns'
+  | '/admin/support'
+  | '/admin/questions'
+  | '/admin/faq'
   | '/admin/products'
   | '/admin/stock'
   | '/admin/collections'
   | '/admin/customers'
   | '/admin/discounts'
+  | '/admin/offers'
+  | '/admin/loyalty'
   | '/admin/reviews'
   | '/admin/recommendations'
   | '/admin/reports'
@@ -57,6 +62,18 @@ export const adminNav: readonly AdminNavItem[] = [
     keywords: ['refunds', 'exchange'],
   },
   {
+    label: 'Support',
+    to: '/admin/support',
+    icon: CustomersIcon,
+    keywords: ['tickets', 'chat', 'messages', 'help'],
+  },
+  {
+    label: 'Product questions',
+    to: '/admin/questions',
+    icon: CustomersIcon,
+    keywords: ['answers', 'ask'],
+  },
+  {
     label: 'Products',
     to: '/admin/products',
     icon: ProductsIcon,
@@ -77,10 +94,22 @@ export const adminNav: readonly AdminNavItem[] = [
   },
   { label: 'Customers', to: '/admin/customers', icon: CustomersIcon, tab: true },
   {
+    label: 'Offers',
+    to: '/admin/offers',
+    icon: DiscountsIcon,
+    keywords: ['flash sale', 'promotions', 'bundle', 'free delivery'],
+  },
+  {
     label: 'Discounts',
     to: '/admin/discounts',
     icon: DiscountsIcon,
     keywords: ['coupons', 'codes'],
+  },
+  {
+    label: 'Loyalty',
+    to: '/admin/loyalty',
+    icon: DiscountsIcon,
+    keywords: ['points', 'rewards', 'referrals'],
   },
   {
     label: 'Reviews',
@@ -126,6 +155,12 @@ export const adminSecondaryNav: readonly AdminNavItem[] = [
     to: '/admin/pages',
     icon: MenuIcon,
     keywords: ['privacy', 'terms', 'returns', 'about', 'contact', 'policy'],
+  },
+  {
+    label: 'FAQ',
+    to: '/admin/faq',
+    icon: MenuIcon,
+    keywords: ['frequently asked', 'help'],
   },
   {
     label: 'Team',

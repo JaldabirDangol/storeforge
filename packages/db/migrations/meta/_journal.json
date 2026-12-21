@@ -267,6 +267,27 @@
       "when": 1797861825485,
       "tag": "0044_online_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797862370546,
+      "tag": "0045_promotions",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797863948226,
+      "tag": "0046_loyalty_referrals",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797863951226,
+      "tag": "0047_support",
+      "breakpoints": true
     }
   ]
 }

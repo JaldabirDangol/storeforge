@@ -6,6 +6,7 @@
  * reaches the browser.
  */
 import type {
+  FaqList,
   PublicStorePage,
   StoreCategoryPage,
   StoreCollectionPage,
@@ -86,3 +87,5 @@ export const getProduct = createServerFn({ method: 'GET' })
 export const getContentPage = createServerFn({ method: 'GET' })
   .validator((input: { slug: string }) => input)
   .handler(({ data }) => get<PublicStorePage>(`/pages/${encodeURIComponent(data.slug)}`));
+
+export const getFaq = createServerFn({ method: 'GET' }).handler(() => get<FaqList>('/support/faq'));

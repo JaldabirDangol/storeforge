@@ -235,3 +235,12 @@ Use stable Drizzle: pin `drizzle-orm` 0.45.4 and `drizzle-kit` 0.31.11 exactly, 
 - One finding for the RLS policy in section 7: once a transaction that set `app.tenant_id` ends, the setting reads as an empty string on that connection, not as NULL. The original policy, `current_setting('app.tenant_id', true)::uuid`, then failed with “invalid input syntax for type uuid” instead of returning no rows. `nullif(current_setting('app.tenant_id', true), '')::uuid` fixed it and still returns no rows.
 - Pages read on 17 Dec 2026: [upgrading to v1](https://orm.drizzle.team/docs/upgrade-v1), [v0 to v1 changes](https://orm.drizzle.team/docs/v0-v1-changes), [rc.6 release notes](https://orm.drizzle.team/docs/latest-releases/drizzle-orm-v1rc6), [roadmap](https://orm.drizzle.team/roadmap), [row-level security](https://orm.drizzle.team/docs/rls).
 
+### Customer support (migration 0047)
+
+`support_ticket`, `support_message`, `support_setting`, `support_presence`, `product_question` and `faq_entry`, all tenant tables under forced RLS.
+
+- A live chat is a ticket of channel `chat`, so an unanswered chat is already in the inbox. Messages carry a per-ticket `seq`, handed out with the ticket row locked; the storefront polls with `?after=<seq>` (every 4 s for a chat). No new service.
+- Chat is offered only while `support_setting.chat_enabled` and a `support_presence` heartbeat of a current staff member is younger than 60 s.
+- A ticket link's token is an HMAC (with `BETTER_AUTH_SECRET`) of the ticket's random salt: it can be mailed again, and the database alone does not open a ticket.
+- Mail to a shopper never repeats what they typed, so the contact form cannot be used to mail text to a stranger.
+- The worker deletes `rate_limit` rows older than two days (grant: `SELECT`, `DELETE`).

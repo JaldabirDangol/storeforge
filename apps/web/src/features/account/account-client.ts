@@ -11,6 +11,7 @@ import type {
   ShopperProfileUpdate,
   ShopperSignInMethods,
   ShopperSignInResult,
+  StoreLoyalty,
   StoreOrder,
 } from '@storeforge/contracts';
 
@@ -111,6 +112,8 @@ export const cancelMyOrder = (id: string) =>
 
 export const reorder = (id: string) =>
   send<ReorderResult>(`me/orders/${encodeURIComponent(id)}/reorder`, { method: 'POST' });
+
+export const fetchMyPoints = () => send<StoreLoyalty>('me/loyalty');
 
 export const fetchDevices = () => send<ShopperDeviceList>('me/sessions');
 

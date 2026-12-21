@@ -31,6 +31,12 @@ import { CheckoutService } from './checkout.service.js';
 export const QUOTE_LIMIT: RateLimitRule = { name: 'store-quote', max: 120, windowSeconds: 60 };
 /** Quotes that try a discount code: what stops codes being guessed. */
 export const CODE_LIMIT: RateLimitRule = { name: 'store-code', max: 20, windowSeconds: 600 };
+/** Quotes that try a referral code. Looser: a followed link is sent with every quote. */
+export const REFERRAL_LIMIT: RateLimitRule = {
+  name: 'store-referral',
+  max: 60,
+  windowSeconds: 600,
+};
 export const CHECKOUT_LIMIT: RateLimitRule = {
   name: 'store-checkout',
   max: 20,
@@ -83,6 +89,7 @@ export class CheckoutController {
     res.setHeader('Cache-Control', 'no-store');
     await this.limit(QUOTE_LIMIT, store, req.ip, res);
     if (body.discountCode !== undefined) await this.limit(CODE_LIMIT, store, req.ip, res);
+    if (body.referralCode !== undefined) await this.limit(REFERRAL_LIMIT, store, req.ip, res);
     const shopper = await this.shoppers.identify(store.tenantId, req);
     return this.checkout.quote(store.tenantId, cartTokenFrom(req.headers.cookie), shopper, body);
   }

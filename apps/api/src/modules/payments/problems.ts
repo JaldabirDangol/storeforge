@@ -13,6 +13,8 @@ export const notPayable = () =>
     'This order cannot be paid online',
     'It is cancelled, or the time to pay it has passed, or online payment is off.',
   );
+export const notInReview = () =>
+  problem(409, 'PAYMENT_NOT_IN_REVIEW', 'This payment needs no decision', 'Reload the page.');
 export const paymentPending = () =>
   problem(
     409,

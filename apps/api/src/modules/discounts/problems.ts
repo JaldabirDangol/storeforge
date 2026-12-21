@@ -25,6 +25,8 @@ const REFUSALS: Record<DiscountRefusal | 'unknown_code', string> = {
   currency_mismatch: 'This discount code does not apply to this currency.',
   below_minimum: 'The order is below the minimum for this discount code.',
   nothing_to_discount: 'This discount code takes nothing off this order.',
+  already_used: 'You have already used this discount code.',
+  not_first_order: 'This discount code is only for a first order.',
 };
 
 /** 422 an order cannot use the code; `errors[0].code` is the machine reason. */

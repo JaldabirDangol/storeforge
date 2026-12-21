@@ -9,3 +9,4 @@ export { renderOrderMail } from './order-templates.js';
 export { renderOutboxMail } from './render.js';
 export { queueReturnMail } from './return-mail.js';
 export { queueLowStockMail } from './stock-mail.js';
+export { queueSupportMail, supportStore } from './support-mail.js';

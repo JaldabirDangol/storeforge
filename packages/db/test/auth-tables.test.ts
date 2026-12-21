@@ -43,7 +43,7 @@ describe('staff auth tables (migration 0004)', () => {
     }
   });
 
-  it('grant app_user only what Better Auth needs, and app_worker nothing', async () => {
+  it('grant app_user only what Better Auth needs, and app_worker only the pruning of rate_limit', async () => {
     const privileges = await withClient(urls.superuser, (c) =>
       c.query<{ table_name: string; grantee: string; privilege_type: string }>(
         `select table_name, grantee, privilege_type from information_schema.role_table_grants
@@ -52,7 +52,12 @@ describe('staff auth tables (migration 0004)', () => {
       ),
     );
     const byTable = new Map<string, string[]>();
-    for (const r of privileges.rows) {
+    const worker = privileges.rows.filter((r) => r.grantee === 'app_worker');
+    expect(worker.map((r) => `${r.table_name}:${r.privilege_type}`).sort()).toEqual([
+      'rate_limit:DELETE',
+      'rate_limit:SELECT',
+    ]);
+    for (const r of privileges.rows.filter((x) => x.grantee !== 'app_worker')) {
       expect(r.grantee).toBe('app_user');
       byTable.set(r.table_name, [...(byTable.get(r.table_name) ?? []), r.privilege_type].sort());
     }

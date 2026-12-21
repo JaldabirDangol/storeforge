@@ -35,6 +35,7 @@ import { PG_POOL } from '../../platform/db/index.js';
 import { buildPage, cursorCodec } from '../../platform/http/index.js';
 import { StorageService, photoKey, type StoredFile } from '../../platform/storage/index.js';
 import { InventoryService } from '../inventory/index.js';
+import { syncLoyalty } from '../loyalty/index.js';
 import { queueReturnMail } from '../notifications/index.js';
 import { refundCap } from './amounts.js';
 import { policyOf } from './eligibility.js';
@@ -207,6 +208,8 @@ export class AdminReturnsService {
         completedAt: new Date(),
         ...(input.note ? { decisionNote: input.note } : {}),
       });
+      // Again now it is completed: an order paid by points alone has no refund to go by.
+      await syncLoyalty(tx, placed.id);
       await this.step(
         tx,
         ctx,

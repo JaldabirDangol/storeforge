@@ -31,7 +31,7 @@ Two identity populations, two auth paths: staff use Better Auth with the organiz
 **Authorization model**
 
 1. Permissions are strings `resource:action`, declared by each module in code: `products:read`, `products:write`, `orders:read`, `orders:fulfil`, `orders:refund`, `payments:confirm`, `inventory:adjust`, `customers:read`, `customers:export`, `team:manage`, `settings:manage`, `billing:manage`.
-2. Built-in roles map to permission sets: **Owner** (all, cannot be removed, ownership transfer only), **Admin** (all but billing and ownership), **Manager** (catalog, orders, inventory, customers, discounts), **Staff** (orders read and fulfil, inventory adjust).
+2. Built-in roles map to permission sets: **Owner** (all, cannot be removed, ownership transfer only), **Admin** (all but billing and ownership), **Manager** (catalog, orders, inventory, customers, discounts), **Staff** (orders read and fulfil, inventory adjust, support).
 3. Custom roles (Phase 3) use Better Auth dynamic access control; a user can never grant a permission they do not hold.
 4. Each controller method carries `@RequirePermission('orders:refund')`. The guard resolves the member’s role in the current tenant and checks it before the handler runs.
 5. Object-level checks (IDOR): every lookup is `where tenant_id = $current and id = $id`, enforced by RLS even if a query forgets the filter. A row from another tenant returns 404, never 403, so ids do not leak existence.
@@ -260,7 +260,7 @@ Code: `apps/api/src/modules/customers/`, order history and claiming in `apps/api
 | `POST /api/v1/store/me/deletion/code`, `POST .../deletion { code }` | 202, then 204; 409 `ACCOUNT_HAS_OPEN_ORDERS` while an order is undelivered or unpaid, or a refund is owed |
 
 - **Deletion codes** are stored like sign-in codes under their own `purpose`, so neither works for the other. At most 3 codes in 15 minutes and 10 tries an hour per account.
-- **Erasure.** The account row is deleted; sessions, addresses, wishlist, reviews and the activity profile cascade. Orders of the account, and guest orders with its address, keep numbers, dates, lines, amounts, payments, province and district; name, email, phone, municipality, street and landmark are blanked and the emailed status link stops working. Kept unchanged: staff order notes, the audit log, and the store's blocked phone and email list. No order mail is queued for an erased address. A module holding other personal data registers with `ShopperErasureHooks`.
+- **Erasure.** The account row is deleted; sessions, addresses, wishlist, reviews, product questions and the activity profile cascade, and support tickets with their messages are deleted (by account, and guest tickets by its address, or linked by staff to one of its orders). Orders of the account, and guest orders with its address, keep numbers, dates, lines, amounts, payments, province and district; name, email, phone, municipality, street and landmark are blanked and the emailed status link stops working. Kept unchanged: staff order notes, the audit log, and the store's blocked phone and email list. No order mail is queued for an erased address. A module holding other personal data registers with `ShopperErasureHooks`.
 
 **Not built:** email change, shopper passwords, the api-host route with `X-Store-Id` for native apps, an audit of failed tries, and purging of old codes, sessions and counters.
 
