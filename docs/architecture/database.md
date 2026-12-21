@@ -179,6 +179,15 @@ Redemption locks the `discount` row (`select ... for update`), evaluates again, 
 
 Not built yet: `order_id` has no foreign key until task 21 creates `order`; a cancelled order gives its use back (task 23, the redemption row stays); no per-customer limit (not planned).
 
+#### Search (migration 0042)
+
+| Table | Holds |
+| --- | --- |
+| `search_synonym` | A group of words that mean the same (`terms`). |
+| `search_term` | `(day, term)` with `searches` and `zero_results`. Nothing about who searched. |
+
+Both are tenant tables with forced row-level security. The migration also installs `pg_trgm` (a trusted extension, so `app_owner` can) in schema `app`, and adds the generated column `product.search_vector`, which is not in the Drizzle schema.
+
 #### Recommendations (migration 0031)
 
 | Table | Holds |
