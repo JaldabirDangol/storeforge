@@ -5,8 +5,10 @@ import {
   useLocation,
   useRouterState,
 } from '@tanstack/react-router';
+import { useEffect } from 'react';
 import { Analytics } from '../../features/store/analytics';
 import { CompareBar } from '../../features/store/compare-bar';
+import { keepReferralCode } from '../../features/loyalty/referral-code';
 import { appearanceProps } from '../../features/store/appearance';
 import { StoreNotFound, StoreUnavailable } from '../../features/store/store-errors';
 import { headingFontLinks } from '../../features/store/heading-fonts';
@@ -64,6 +66,7 @@ function StoreLayout() {
         ?.slug,
   });
   const product = path.startsWith('/p/');
+  useEffect(() => keepReferralCode(window.location.search), []);
   return (
     // Carries the merchant's look for appearance.css; `contents` adds no box of its own.
     <div className="contents" {...appearanceProps(store.appearance)}>

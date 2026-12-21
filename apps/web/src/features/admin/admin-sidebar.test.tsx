@@ -30,6 +30,7 @@ describe('AdminSidebar', () => {
       'Stock',
       'Customers',
       'Discounts',
+      'Loyalty',
       'Reviews',
       'Recommendations',
       'Reports',

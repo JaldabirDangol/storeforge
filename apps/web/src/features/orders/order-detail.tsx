@@ -186,6 +186,14 @@ export function OrderDetail({ orderId, api: injected }: { orderId: string; api?:
             </span>
           </p>
         ) : null}
+        {order.points ? (
+          <p className="flex justify-between">
+            <span>Points ({order.points.used})</span>
+            <span>
+              −<Money value={order.points.amount} />
+            </span>
+          </p>
+        ) : null}
         <p className="flex justify-between">
           <span>
             Delivery ({order.delivery.zoneName}, {order.delivery.rateName})

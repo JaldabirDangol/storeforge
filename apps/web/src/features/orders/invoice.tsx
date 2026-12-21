@@ -196,6 +196,14 @@ export function InvoiceSheet({ invoice }: { invoice: OrderInvoice }) {
             </dd>
           </>
         ) : null}
+        {invoice.points ? (
+          <>
+            <dt>Points ({invoice.points.used})</dt>
+            <dd className="text-right">
+              −<Money value={invoice.points.amount} />
+            </dd>
+          </>
+        ) : null}
         <dt>
           Delivery ({invoice.delivery.zoneName}, {invoice.delivery.rateName})
         </dt>

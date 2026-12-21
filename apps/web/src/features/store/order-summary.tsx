@@ -46,6 +46,14 @@ export function OrderSummary({ order }: { order: StoreOrder }) {
             </span>
           </p>
         ) : null}
+        {order.points ? (
+          <p className="flex justify-between">
+            <span>Points ({order.points.used})</span>
+            <span>
+              −<Money value={order.points.amount} />
+            </span>
+          </p>
+        ) : null}
         <p className="flex justify-between">
           <span>Delivery ({order.delivery.rateName})</span>
           <Money value={order.delivery.price} />
