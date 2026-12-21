@@ -291,6 +291,12 @@ function Actions({
   if (found.refund && !found.refund.paidAt && refunds) {
     return (
       <div className="flex flex-col gap-3">
+        {found.paymentMethod === 'khalti' ? (
+          <p>
+            This order was paid with Khalti. You can send the refund from the order’s payments, or
+            send it yourself and record it here.
+          </p>
+        ) : null}
         <Input
           label="Transfer or voucher number (optional)"
           value={reference}

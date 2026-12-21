@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest';
 
 const root = join(import.meta.dirname, '../../../..');
 
-const gateways = 'No payment gateway or webhook route exists; gateways come after launch.';
+const signed =
+  'No provider sends a signed webhook: the browser comes back and the api asks the provider.';
 const apiKeys = 'Business API keys are not part of the MVP (staff-auth.test.ts 5b checks that).';
 
 /** IDs with no tagged test. Remove an entry when its test is written. */
@@ -22,13 +23,10 @@ const WITHOUT_TEST: Record<string, string> = {
   'SEC-XSS-02':
     'Not written: the browser case with a script planted in the database. SEC-HDR-01 and ' +
     'SEC-XSS-03 cover the CSP header and escaped output.',
-  'SEC-WH-01': gateways,
-  'SEC-WH-02': gateways,
-  'SEC-WH-03': gateways,
-  'SEC-WH-04': gateways,
-  'SEC-WH-05': gateways,
-  'SEC-WH-06': gateways,
-  'SEC-WH-08': 'Not written. There are no provider secrets until gateways exist.',
+  'SEC-WH-01': signed,
+  'SEC-WH-02': signed,
+  'SEC-WH-03': signed,
+  'SEC-WH-08': 'Not written as one search; payments.test.ts checks settings hide provider keys.',
   'SEC-OPS-04':
     'Run by infrastructure/scripts/smoke-test-production.sh (backup, restore, compare every ' +
     'table) in the release workflow. The monthly drill on a real VPS is manual.',

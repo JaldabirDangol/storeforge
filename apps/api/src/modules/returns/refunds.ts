@@ -1,13 +1,12 @@
-import { refund, type TenantTx } from '@storeforge/db';
+import type { TenantTx } from '@storeforge/db';
+import { requestRefund } from '../orders/index.js';
 
 /**
- * The one place a refund of a return is written, in the manual refund flow: the row says what is
- * owed, staff send the money outside the platform and then record it
+ * The one place a refund of a return is written. It goes through `requestRefund`, so the refunds
+ * of an order, its returns included, never add up to more than was paid. The row says what is
+ * owed. Staff then either send it through the payment provider
+ * (`POST /admin/orders/{id}/refunds/{refundId}/send`) or send the money themselves and record it
  * (`POST /admin/returns/{id}/refund/paid`).
- *
- * A payment provider's refund plugs in after this row is committed, never inside the transaction:
- * call the provider with the row's amount, keyed by the return id so a retry cannot pay twice,
- * and on success set `paid_at` and `paid_reference` as `ReturnsService.payRefund` does.
  */
 export async function recordReturnRefund(
   tx: TenantTx,
@@ -16,9 +15,9 @@ export async function recordReturnRefund(
     orderId: string;
     returnId: string;
     amount: number;
-    currency: string;
     createdByUserId: string;
   },
 ): Promise<void> {
-  await tx.insert(refund).values(input);
+  const { createdByUserId: actorUserId, ...refundOf } = input;
+  await requestRefund(tx, { ...refundOf, actorUserId, reason: 'Return' });
 }

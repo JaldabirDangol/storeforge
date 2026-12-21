@@ -48,6 +48,7 @@ describe('migrations', () => {
       { relname: 'organization', owner: 'app_owner', enabled: false, forced: false },
       { relname: 'outbox', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'payment', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'payment_attempt', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'product', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'product_category', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'product_image', owner: 'app_owner', enabled: true, forced: true },

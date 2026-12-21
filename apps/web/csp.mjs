@@ -44,7 +44,8 @@ export function contentSecurityPolicy(nonce, analytics = '', connect = "'self'")
     'frame-src https://www.youtube-nocookie.com https://player.vimeo.com',
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self'",
+    // eSewa's checkout is a form posted to its host, which may move on within its domain.
+    "form-action 'self' https://*.esewa.com.np",
     "frame-ancestors 'none'",
   ].join('; ');
 }

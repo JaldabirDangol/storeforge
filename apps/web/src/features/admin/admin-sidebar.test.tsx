@@ -23,6 +23,7 @@ describe('AdminSidebar', () => {
     expect(labels).toEqual([
       'Overview',
       'Orders',
+      'Payments',
       'Returns',
       'Products',
       'Collections',
@@ -71,8 +72,8 @@ describe('AdminSidebar', () => {
       within(nav)
         .getAllByRole('link')
         .map((l) => l.textContent),
-    ).toEqual(['Settings']);
-    expect(screen.getByText('1 page matches')).toBeTruthy();
+    ).toEqual(['Payments', 'Settings']);
+    expect(screen.getByText('2 pages match')).toBeTruthy();
     await userEvent.clear(search);
     await userEvent.type(search, 'invoce');
     expect(screen.getByText(/No page matches “invoce”/)).toBeTruthy();

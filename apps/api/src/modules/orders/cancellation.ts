@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { order, orderLine, payment, refund, type TenantTx } from '@storeforge/db';
+import { order, orderLine, type TenantTx } from '@storeforge/db';
 import { eq } from 'drizzle-orm';
 import { DiscountsService } from '../discounts/index.js';
 import { InventoryService } from '../inventory/index.js';
+import { refundableAmount, requestRefund } from './refunds.js';
 
 /**
  * What cancelling an order does, whoever asked: the stock returns, the discount use is given back
@@ -37,14 +38,14 @@ export class OrderCancellation {
       actorUserId,
     );
     await this.discounts.release(tx, orderId);
-    const [paid] = await tx.select().from(payment).where(eq(payment.orderId, orderId));
-    if (paid?.status === 'paid') {
-      await tx.insert(refund).values({
+    const owed = await refundableAmount(tx, orderId);
+    if (owed > 0) {
+      await requestRefund(tx, {
         tenantId,
         orderId,
-        amount: paid.amount,
-        currency: paid.currency,
-        createdByUserId: actorUserId,
+        amount: owed,
+        actorUserId,
+        reason: 'Order cancelled',
       });
     }
   }

@@ -43,6 +43,11 @@ export const tenantSettings = tenantTable(
     bankTransferInstructions: text('bank_transfer_instructions'),
     /** False takes cash on delivery off the checkout; bank transfer must then be set up. */
     codEnabled: boolean('cod_enabled').notNull().default(true),
+    /**
+     * The online providers the merchant switched on. One is offered at checkout only while the
+     * server also has its credentials.
+     */
+    onlinePaymentMethods: text('online_payment_methods').array().notNull().default([]),
     /** Third-party analytics, loaded by the storefront only after the shopper agrees. */
     gaMeasurementId: text('ga_measurement_id'),
     metaPixelId: text('meta_pixel_id'),
@@ -82,7 +87,11 @@ export const tenantSettings = tenantTable(
     ),
     check(
       'tenant_settings_payment_method_check',
-      sql`${t.codEnabled} OR ${t.bankTransferInstructions} IS NOT NULL`,
+      sql`${t.codEnabled} OR ${t.bankTransferInstructions} IS NOT NULL OR cardinality(${t.onlinePaymentMethods}) > 0`,
+    ),
+    check(
+      'tenant_settings_online_methods_check',
+      sql`${t.onlinePaymentMethods} <@ ARRAY['khalti', 'esewa']::text[]`,
     ),
     check(
       'tenant_settings_ga_id_check',

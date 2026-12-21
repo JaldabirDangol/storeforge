@@ -151,7 +151,11 @@ export class SettingsService {
       const current = await this.lockSettings(tx);
       assertIfMatch(current.version, ifMatch, 'settings');
       const next = { ...current, ...input };
-      if (!next.codEnabled && !next.bankTransferInstructions?.trim()) {
+      if (
+        !next.codEnabled &&
+        !next.bankTransferInstructions?.trim() &&
+        next.onlinePaymentMethods.length === 0
+      ) {
         throw unprocessable('NO_PAYMENT_METHOD', 'Shoppers need a way to pay', [
           { path: 'codEnabled', code: 'no_payment_method' },
         ]);

@@ -32,6 +32,22 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     adminOrigin: httpsOrigin(e.ADMIN_HOST, e.PUBLIC_HTTPS_PORT),
     authSecret: e.BETTER_AUTH_SECRET,
     ...monitoringOf(e),
+    payments: {
+      holdMinutes: e.PAYMENT_HOLD_MINUTES,
+      // The schema requires each provider's settings together.
+      ...(e.KHALTI_SECRET_KEY
+        ? { khalti: { secretKey: e.KHALTI_SECRET_KEY, mode: e.KHALTI_MODE! } }
+        : {}),
+      ...(e.ESEWA_SECRET_KEY
+        ? {
+            esewa: {
+              productCode: e.ESEWA_PRODUCT_CODE!,
+              secretKey: e.ESEWA_SECRET_KEY,
+              mode: e.ESEWA_MODE!,
+            },
+          }
+        : {}),
+    },
     ...(e.SMS_DRIVER
       ? {
           sms: {
@@ -105,10 +121,13 @@ export function loadWorkerConfig(
 ): WorkerConfig {
   const e = parseEnv(WorkerEnvSchema, env);
   const host = e.SMTP_HOST ?? DEV_SMTP.host;
+  const apiInternalUrl =
+    e.API_INTERNAL_URL ?? (e.NODE_ENV === 'development' ? 'http://127.0.0.1:3000' : undefined);
   return {
     nodeEnv: e.NODE_ENV,
     databaseUrl: e.DATABASE_URL,
     ...monitoringOf(e),
+    ...(apiInternalUrl ? { apiInternalUrl } : {}),
     ...(e.SMS_DRIVER === 'log' ? { sms: { driver: e.SMS_DRIVER } } : {}),
     ...(e.SMS_DRIVER === 'sparrow'
       ? {

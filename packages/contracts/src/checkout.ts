@@ -17,7 +17,11 @@ export const NEPAL_PROVINCES = [
   'Sudurpashchim',
 ] as const;
 
-export const PaymentMethod = z.enum(['cod', 'bank_transfer']);
+/** Online providers a shopper can be sent to. */
+export const OnlinePaymentMethod = z.enum(['khalti', 'esewa']);
+export type OnlinePaymentMethod = z.infer<typeof OnlinePaymentMethod>;
+
+export const PaymentMethod = z.enum(['cod', 'bank_transfer', ...OnlinePaymentMethod.options]);
 export type PaymentMethod = z.infer<typeof PaymentMethod>;
 
 /** Trimmed, single-line text. */
@@ -159,6 +163,8 @@ export const StoreOrder = z
       method: PaymentMethod,
       status: z.enum(['pending', 'paid']),
       instructions: z.string().nullable(),
+      /** True while an online payment can be started or tried again. */
+      canPayOnline: z.boolean(),
     }),
   })
   .meta({ id: 'StoreOrder' });

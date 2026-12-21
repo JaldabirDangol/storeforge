@@ -378,3 +378,28 @@ Code: `apps/api/src/modules/bulk` (CSV, prices, stock), `modules/orders` (report
 - **Import:** rows with one `handle` are one product. A known handle updates it (empty cells keep the value; `stock` is the counted total; new variants of an existing product are refused). Anything else makes a draft. Any error means nothing is written; `dryRun` is the same work rolled back.
 - **CSV safety:** a cell starting with `=`, `+`, `-`, `@`, tab or line break gets a leading apostrophe; import removes it again.
 - **Cost price:** optional `costPrice` on a variant, never in storefront responses. A database trigger copies it to `order_line.unit_cost` when an order is placed, so later changes do not rewrite profit. Units without one are reported as `uncostedUnits` and left out of profit. Profit is goods only: line totals less their share of the order discount, less cost.
+
+
+### Online payments and refunds (as built)
+
+Code: `apps/api/src/modules/payments`, contracts in `packages/contracts/src/payments.ts`. Providers are written from their official documentation: [Khalti ePayment](https://docs.khalti.com/khalti-epayment/), [Khalti refund](https://docs.khalti.com/api/refund/) and [eSewa ePay](https://developer.esewa.com.np/pages/Epay). Fonepay publishes none, so it is not built.
+
+| Method and path | Permission | Notes |
+| --- | --- | --- |
+| `POST /store/orders/{id}/pay` | order token | `Idempotency-Key`. Returns a redirect, a form to post (eSewa) or `paid` |
+| `POST /store/me/orders/{id}/pay` | shopper | the same from the order history |
+| `GET /store/payments/{attemptId}/return` | public, store host | where the provider sends the browser; verifies, then 303 to the order page |
+| `GET /admin/payments`, `GET /admin/orders/{id}/payments` | `orders:read` | attempts and refunds |
+| `POST /admin/payments/{attemptId}/check` | `payments:confirm` | asks the provider now |
+| `POST /admin/orders/{id}/refunds` | `orders:refund` | records money owed, never more than was paid |
+| `POST /admin/orders/{id}/refunds/{refundId}/send` | `orders:refund` | through Khalti's refund API |
+| `POST /admin/orders/{id}/refund/paid` | `orders:refund` | records that everything owed was sent some other way |
+| `GET`, `PUT /admin/settings/payments` | `settings:manage` | which configured providers checkout offers |
+| `POST /internal/payments/reconcile` | internal network only | the worker's round for one store |
+
+- **No signed webhooks.** Neither provider sends one. Nothing in the returning browser's address is read; the api asks the provider's status check, compares the amount with the payment, and marks it paid under the order's row lock.
+- **Expiry.** An unpaid online order is cancelled `PAYMENT_HOLD_MINUTES` after it was placed, once no attempt can still take money. A provider that answers `Pending` or `AMBIGUOUS`, or does not answer, keeps the order and its stock until a person decides.
+- **Late and double payments.** Money that arrives for a cancelled order is recorded with a refund owed. A second payment for a paid order, a wrong amount and a refund made at the provider are marked "Needs a look".
+- **For other modules:** `RefundService` (`request(tx, ...)`, then `send(...)` or a manual record).
+
+With returns: a return's refund is written through the same `requestRefund` (one per return, `refund.return_id`), so it shares the order's ceiling. It is sent through the order's `POST .../refunds/{refundId}/send` or recorded on the return (`POST /admin/returns/{id}/refund/paid`); `POST /admin/orders/{id}/refund/paid` settles only the refunds that belong to no return. Sales reports subtract every refund of an order that is not cancelled. An attempt still `open` blocks account deletion.

@@ -42,6 +42,12 @@ export const COD_PHONE_LIMIT: RateLimitRule = {
   max: 5,
   windowSeconds: 86_400,
 };
+/** Online orders of one phone number at one store: each holds stock until paid or expired. */
+export const ONLINE_PHONE_LIMIT: RateLimitRule = {
+  name: 'store-online-phone',
+  max: 10,
+  windowSeconds: 86_400,
+};
 export const ORDER_VIEW_LIMIT: RateLimitRule = {
   name: 'store-order-view',
   max: 60,
@@ -98,8 +104,9 @@ export class CheckoutController {
     res.setHeader('Cache-Control', 'no-store');
     await this.limit(CHECKOUT_LIMIT, store, req.ip, res);
     if (body.discountCode !== undefined) await this.limit(CODE_LIMIT, store, req.ip, res);
-    if (body.paymentMethod === 'cod') {
-      await this.limit(COD_PHONE_LIMIT, store, body.phone.replace(/\D/g, '').slice(-10), res);
+    if (body.paymentMethod !== 'bank_transfer') {
+      const rule = body.paymentMethod === 'cod' ? COD_PHONE_LIMIT : ONLINE_PHONE_LIMIT;
+      await this.limit(rule, store, body.phone.replace(/\D/g, '').slice(-10), res);
     }
     const shopper = await this.shoppers.identify(store.tenantId, req);
     const placed = await this.checkout.place(

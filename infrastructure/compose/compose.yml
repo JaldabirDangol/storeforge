@@ -124,6 +124,13 @@ services:
       SENTRY_DSN: ${SENTRY_DSN:-}
       SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
       SENTRY_RELEASE: ${IMAGE_TAG}
+      # Online payments: each provider is off until its settings are filled in.
+      KHALTI_SECRET_KEY: ${KHALTI_SECRET_KEY:-}
+      KHALTI_MODE: ${KHALTI_MODE:-}
+      ESEWA_PRODUCT_CODE: ${ESEWA_PRODUCT_CODE:-}
+      ESEWA_SECRET_KEY: ${ESEWA_SECRET_KEY:-}
+      ESEWA_MODE: ${ESEWA_MODE:-}
+      PAYMENT_HOLD_MINUTES: ${PAYMENT_HOLD_MINUTES:-}
     volumes:
       - media:/var/lib/storeforge/media
     networks: [edge, internal]
@@ -144,6 +151,8 @@ services:
       STORE_HOST: ${STORE_HOST}
       # The worker's own role (app_worker), under the name the app reads.
       DATABASE_URL: ${WORKER_DATABASE_URL:?set WORKER_DATABASE_URL in .env}
+      # Where the worker asks the api to reconcile online payments.
+      API_INTERNAL_URL: http://api:3000
       S3_ENDPOINT: ${S3_ENDPOINT:-}
       S3_REGION: ${S3_REGION:-auto}
       S3_BUCKET: ${S3_BUCKET:-}

@@ -5,6 +5,7 @@ export {
   type AppConfig,
   type Env,
   type MonitoringConfig,
+  type PaymentsConfig,
   type SmsSenderConfig,
   type SmtpConfig,
   type S3Settings,

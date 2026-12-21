@@ -199,7 +199,6 @@ export class AdminReturnsService {
           orderId: placed.id,
           returnId: id,
           amount,
-          currency,
           createdByUserId: ctx.userId,
         });
       }
@@ -225,9 +224,22 @@ export class AdminReturnsService {
     return this.change(ctx, id, async (tx, { found }) => {
       const [owed] = await tx.select().from(refund).where(eq(refund.returnId, id));
       if (!owed || owed.paidAt) throw problems.invalidState('This return has no refund to pay.');
+      // The provider may be sending it this minute: recording it now could pay it twice.
+      if (
+        owed.providerState === 'sending' &&
+        owed.providerSentAt &&
+        Date.now() - owed.providerSentAt.getTime() < 5 * 60_000
+      ) {
+        throw problems.invalidState('This refund is being sent. Try again in a few minutes.');
+      }
       await tx
         .update(refund)
-        .set({ paidAt: new Date(), paidReference: reference ?? null, paidByUserId: ctx.userId })
+        .set({
+          paidAt: new Date(),
+          paidReference: reference ?? null,
+          paidByUserId: ctx.userId,
+          providerState: null,
+        })
         .where(eq(refund.returnId, id));
       await this.set(tx, id, {});
       await this.step(tx, ctx, found, 'return.refund_paid', 'refund_sent', null, owed.amount);

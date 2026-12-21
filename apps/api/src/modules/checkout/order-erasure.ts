@@ -1,5 +1,5 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common';
-import { order, payment, refund, type TenantTx } from '@storeforge/db';
+import { order, payment, paymentAttempt, refund, type TenantTx } from '@storeforge/db';
 import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import { ShopperErasureHooks, type Shopper } from '../customers/index.js';
@@ -17,7 +17,8 @@ export const ERASED = {
 /**
  * Orders on account deletion. They are the shop's accounting record, so numbers, dates, lines,
  * amounts, payments, province and district stay; who ordered and where to is removed. An order
- * not yet delivered or not yet paid for, an open return, or a refund still owed, needs those details, so deletion
+ * not yet delivered or not yet paid for, an open return,
+ * a payment under way, or a refund still owed, needs those details, so deletion
  * waits for it.
  */
 @Injectable()
@@ -75,6 +76,22 @@ export class OrderErasure implements OnModuleInit {
       )
       .limit(1);
     if (owed.length > 0) throw problems.openOrders();
+    // A payment still under way may take money that would then be owed back, even on a
+    // cancelled order.
+    const paying = await tx
+      .select({ id: paymentAttempt.id })
+      .from(paymentAttempt)
+      .where(
+        and(
+          inArray(
+            paymentAttempt.orderId,
+            orders.map((o) => o.id),
+          ),
+          eq(paymentAttempt.status, 'open'),
+        ),
+      )
+      .limit(1);
+    if (paying.length > 0) throw problems.openOrders();
     if (
       await this.returns.hasOpen(
         tx,

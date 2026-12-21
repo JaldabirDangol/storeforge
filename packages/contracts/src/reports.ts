@@ -36,7 +36,7 @@ export const SalesReport = z
     to: z.iso.date(),
     /** Orders placed in the range and not cancelled. */
     orders: count,
-    /** Their totals: after discounts, with delivery, paid or not, less refunds of returns. */
+    /** Their totals: after discounts, with delivery, paid or not, less refunds (of returns, or parts given back). */
     revenue: Price,
     averageOrder: Price.nullable(),
     cancelledOrders: count,

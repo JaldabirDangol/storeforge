@@ -48,6 +48,25 @@ const monitoringEnv = {
   SENTRY_RELEASE: z.preprocess(emptyAsUnset, z.string().trim().max(128).optional()),
 };
 
+const optionalSecret = z.preprocess(emptyAsUnset, z.string().trim().min(8).max(256).optional());
+const paymentMode = z.preprocess(emptyAsUnset, z.enum(['test', 'live']).optional());
+
+/**
+ * Online payments. A provider is off until all of its settings are given. `test` talks to the
+ * provider's sandbox; there is no default, so a shop never takes sandbox money by oversight.
+ */
+const paymentEnv = {
+  KHALTI_SECRET_KEY: optionalSecret,
+  KHALTI_MODE: paymentMode,
+  ESEWA_PRODUCT_CODE: z.preprocess(emptyAsUnset, z.string().trim().min(1).max(64).optional()),
+  ESEWA_SECRET_KEY: optionalSecret,
+  ESEWA_MODE: paymentMode,
+  /** How long an unpaid online order keeps its stock. */
+  PAYMENT_HOLD_MINUTES: z.preprocess(
+    emptyAsUnset,
+    z.coerce.number().int().min(15).max(1440).default(60),
+  ),
+};
 /**
  * Optional text messages; off when SMS_DRIVER is unset. `sparrow` is Sparrow SMS (Nepal), `log`
  * writes messages to the worker's log (development only). The api and the worker both read it.
@@ -92,6 +111,7 @@ export const EnvSchema = z
       .string()
       .min(32, 'must be at least 32 characters (openssl rand -base64 32)'),
     ...monitoringEnv,
+    ...paymentEnv,
     SMS_DRIVER: smsDriver,
     /** The most texts one store may queue in an hour and in a day: the cost ceiling. */
     SMS_HOURLY_LIMIT: smsLimit(100),
@@ -144,6 +164,20 @@ export const EnvSchema = z
   })
   .superRefine(refuseLogDriverInProduction)
   .superRefine((env, ctx) => {
+    const together = (names: readonly (keyof typeof env)[]) => {
+      if (names.every((name) => env[name] === undefined)) return;
+      for (const name of names.filter((n) => env[n] === undefined)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [name],
+          message: `is required when ${names.filter((n) => n !== name).join(' or ')} is set`,
+        });
+      }
+    };
+    together(['KHALTI_SECRET_KEY', 'KHALTI_MODE']);
+    together(['ESEWA_PRODUCT_CODE', 'ESEWA_SECRET_KEY', 'ESEWA_MODE']);
+  })
+  .superRefine((env, ctx) => {
     if (env.PUBLIC_HTTPS_PORT === undefined) return;
     const issue = (message: string) =>
       ctx.addIssue({ code: 'custom', path: ['PUBLIC_HTTPS_PORT'], message });
@@ -185,8 +219,17 @@ export interface AppConfig {
   rateLimits: { storePerMinute: number; adminPerMinute: number };
   /** SENTRY_*; absent when error reporting is off. */
   monitoring?: MonitoringConfig;
+  /** KHALTI_*, ESEWA_* and PAYMENT_HOLD_MINUTES; absent means every provider is off. */
+  payments?: PaymentsConfig;
   /** SMS_*; absent when text messages are off. The api queues them, the worker holds the keys. */
   sms?: { driver: 'sparrow' | 'log'; hourlyLimit: number; dailyLimit: number };
+}
+
+export interface PaymentsConfig {
+  holdMinutes: number;
+  /** Secrets are never logged or sent to clients. */
+  khalti?: { secretKey: string; mode: 'test' | 'live' };
+  esewa?: { productCode: string; secretKey: string; mode: 'test' | 'live' };
 }
 
 /** How the worker sends a text. SPARROW_SMS_TOKEN is never logged. */
@@ -252,6 +295,11 @@ export const WorkerEnvSchema = z
     /** Worker connection, as `app_worker` (no BYPASSRLS). */
     DATABASE_URL: postgresUrl,
     ...monitoringEnv,
+    /**
+     * Where the api answers on the internal network. The worker asks it to reconcile online
+     * payments; defaults to `http://127.0.0.1:3000` in development, otherwise off when unset.
+     */
+    API_INTERNAL_URL: z.preprocess(emptyAsUnset, z.url({ protocol: /^https?$/ }).optional()),
     SMTP_HOST: z.preprocess(emptyAsUnset, smtpHost.optional()),
     SMTP_PORT: z.preprocess(emptyAsUnset, z.coerce.number().int().min(1).max(65535).optional()),
     SMTP_USER: z.preprocess(emptyAsUnset, z.string().max(320).optional()),
@@ -323,6 +371,8 @@ export interface WorkerConfig {
   databaseUrl: string;
   smtp: SmtpConfig;
   monitoring?: MonitoringConfig;
+  /** Unset: the worker does not reconcile payments. */
+  apiInternalUrl?: string;
   /** Absent when text messages are off. */
   sms?: SmsSenderConfig;
 }

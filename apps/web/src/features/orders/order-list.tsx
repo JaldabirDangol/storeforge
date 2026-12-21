@@ -70,6 +70,8 @@ const FILTERS: {
     options: [
       ['cod', 'Cash on delivery'],
       ['bank_transfer', 'Bank transfer'],
+      ['khalti', 'Khalti'],
+      ['esewa', 'eSewa'],
     ],
   },
   {

@@ -252,6 +252,20 @@ describe('order history', () => {
     expect(list.body.data.map((o: { id: string }) => o.id)).toEqual([placed.id]);
   });
 
+  it('starts a payment only for the shopper’s own, online-payable order', async () => {
+    const mine = await signIn('payer@history.test', A);
+    const theirs = await signIn('not-payer@history.test', A);
+    const placed = await order(A, 'ignored@history.test', 1, mine.cookie);
+    const pay = (cookie: string) =>
+      store('POST', `/me/orders/${placed.id}/pay`, A, {
+        cookie,
+        headers: { 'idempotency-key': randomUUID() },
+      });
+    must(await pay(theirs.cookie), 404);
+    // Cash on delivery: there is nothing to pay online.
+    expect(must(await pay(mine.cookie), 409).body.code).toBe('PAYMENT_NOT_POSSIBLE');
+  });
+
   it('pages newest first with a cursor', async () => {
     const email = 'pages@history.test';
     const older = await order(A, email);

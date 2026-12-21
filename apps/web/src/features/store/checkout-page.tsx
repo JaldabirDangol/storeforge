@@ -18,8 +18,9 @@ import { addressInput } from '../account/address-fields';
 import { analyticsLoaded } from './analytics';
 import { fetchCart } from './cart-client';
 import { NEPAL_PROVINCES } from './checkout-constants';
-import { fetchQuote, placeOrder } from './checkout-client';
+import { fetchQuote, payOrder, placeOrder } from './checkout-client';
 import { FormSkeleton } from './loading';
+import { PROVIDER_NAMES, goToProvider, isOnline, keepOrderToken } from './pay';
 
 const EMPTY = {
   email: '',
@@ -176,6 +177,13 @@ export function CheckoutPage() {
       // The order is placed either way; a failure here only means the address is not kept.
       if (save && !savedId && signedIn) await createAddress(addressInput(form));
       void fetchCart();
+      if (isOnline(method)) {
+        const { orderId, accessToken } = reply.data;
+        keepOrderToken(orderId, accessToken);
+        const start = await payOrder(orderId, accessToken, crypto.randomUUID());
+        // When it cannot be started, the order page below says so and offers to try again.
+        if (start.ok && goToProvider(start.data)) return;
+      }
       // The order's address holds its access token. A fresh document keeps it from any
       // analytics script already running in this one.
       if (analyticsLoaded()) {
@@ -333,13 +341,19 @@ export function CheckoutPage() {
         value={method}
         onValueChange={(v) => setMethod(v as CheckoutRequest['paymentMethod'])}
         options={quote.paymentMethods.map((m) =>
-          m === 'cod'
-            ? { value: m, label: 'Cash on delivery' }
-            : {
+          isOnline(m)
+            ? {
                 value: m,
-                label: 'Bank transfer',
-                description: quote.bankTransferInstructions,
-              },
+                label: PROVIDER_NAMES[m],
+                description: `You go to ${PROVIDER_NAMES[m]} to pay, then come back here.`,
+              }
+            : m === 'cod'
+              ? { value: m, label: 'Cash on delivery' }
+              : {
+                  value: m,
+                  label: 'Bank transfer',
+                  description: quote.bankTransferInstructions,
+                },
         )}
       />
 
@@ -419,7 +433,7 @@ export function CheckoutPage() {
         ) : null}
       </p>
       <Button type="submit" variant="primary" size="lg" loading={busy || quoting}>
-        Place order
+        {isOnline(method) ? 'Place order and pay' : 'Place order'}
       </Button>
     </form>
   );
