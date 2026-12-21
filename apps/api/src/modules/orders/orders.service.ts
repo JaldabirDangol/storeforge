@@ -296,12 +296,12 @@ export class OrdersService {
   /** Records that the refund of a cancelled, paid order was sent back. Once only. */
   payRefund(ctx: TenantContextOf, id: string, reference: string | undefined): Promise<AdminOrder> {
     return this.change(ctx, id, async (tx) => {
-      const [owed] = await tx.select().from(refund).where(eq(refund.orderId, id));
+      const [owed] = await tx.select().from(refund).where(cancellationRefund(id));
       if (!owed || owed.paidAt) throw problems.invalidState('This order has no refund to pay.');
       await tx
         .update(refund)
         .set({ paidAt: new Date(), paidReference: reference ?? null, paidByUserId: ctx.userId })
-        .where(eq(refund.orderId, id));
+        .where(cancellationRefund(id));
       await this.record(tx, ctx, id, 'refund.paid', 'refunded', {
         data: { amount: owed.amount, reference: reference ?? null },
       });
@@ -384,7 +384,7 @@ export class OrdersService {
       .orderBy(asc(orderLine.position));
     const [paid] = await tx.select().from(payment).where(eq(payment.orderId, id));
     const [shipment] = await tx.select().from(fulfillment).where(eq(fulfillment.orderId, id));
-    const [owed] = await tx.select().from(refund).where(eq(refund.orderId, id));
+    const [owed] = await tx.select().from(refund).where(cancellationRefund(id));
     const events = await tx
       .select()
       .from(orderEvent)
@@ -455,6 +455,10 @@ export class OrdersService {
     };
   }
 }
+
+/** The refund of a cancelled order; refunds of returns belong to the return. */
+const cancellationRefund = (orderId: string) =>
+  and(eq(refund.orderId, orderId), isNull(refund.returnId));
 
 /** Where the invoice reads an uploaded logo: under orders, so `orders:read` is enough. */
 export const invoiceLogoPath = ({ assetKey, file }: LogoAsset) =>

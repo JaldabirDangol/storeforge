@@ -11,5 +11,12 @@ export {
   type ProcessedImageFile,
   type ImageRejection,
 } from './image-pipeline.js';
-export { ImageUpload, UploadSizeGuard, decodeImageUpload, sendImage } from './upload.js';
+export {
+  ImageUpload,
+  PHOTO_UPLOAD_BODY,
+  UploadSizeGuard,
+  decodeImageUpload,
+  sendImage,
+} from './upload.js';
+export { discardFiles, photoKey, storePhoto, type StoredPhoto } from './photos.js';
 export type { StorageDriver, StoredFile } from './storage.types.js';

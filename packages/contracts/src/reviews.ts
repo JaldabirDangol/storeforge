@@ -10,6 +10,8 @@ export const STORE_REVIEW_LIMIT = 20;
 const text = (max: number) => z.string().trim().min(1).max(max);
 const rating = z.number().int().min(1).max(5);
 
+export const MAX_REVIEW_PHOTOS = 4;
+
 export const ReviewSummary = z
   .object({ average: z.number().min(1).max(5), count: z.number().int().min(1) })
   .meta({ id: 'ReviewSummary' });
@@ -23,6 +25,8 @@ export const StoreReview = z
     authorName: z.string(),
     variantLabel: z.string().nullable(),
     createdAt: z.iso.datetime(),
+    /** Image paths the reader may open, oldest first. */
+    photos: z.array(z.string()),
   })
   .meta({ id: 'StoreReview' });
 export type StoreReview = z.infer<typeof StoreReview>;
@@ -46,7 +50,10 @@ export type ReviewWrite = z.infer<typeof ReviewWrite>;
 export const MyReview = z
   .object({
     canReview: z.boolean(),
-    review: ReviewWrite.extend({ hidden: z.boolean() }).nullable(),
+    review: ReviewWrite.extend({
+      hidden: z.boolean(),
+      photos: z.array(z.object({ id: z.uuid(), url: z.string() })),
+    }).nullable(),
   })
   .meta({ id: 'MyReview' });
 export type MyReview = z.infer<typeof MyReview>;

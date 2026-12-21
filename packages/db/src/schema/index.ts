@@ -22,6 +22,9 @@ export {
   TENANT_OUTBOX_KINDS,
   ORDER_MAIL_KINDS,
   STOCK_MAIL_KINDS,
+  RETURN_MAIL_KINDS,
+  type ReturnMail,
+  type ReturnMailStep,
   type LowStockMail,
   isOrderMailKind,
   outbox,
@@ -95,3 +98,4 @@ export {
 } from './orders.js';
 export * from './reviews.js';
 export * from './recommendations.js';
+export * from './returns.js';

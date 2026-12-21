@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   bigint,
+  boolean,
   char,
   check,
   foreignKey,
@@ -10,6 +11,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { uuidv7 } from '../uuidv7.js';
@@ -138,6 +140,8 @@ export const orderLine = tenantTable(
      * (migration 0035) so every way of placing an order records it; NULL when none was set.
      */
     unitCost: bigint('unit_cost', { mode: 'number' }),
+    /** Whether the product could be returned when it was bought (trigger, migration 0040). */
+    returnable: boolean('returnable').notNull().default(true),
     position: integer('position').notNull(),
   },
   (t) => [
@@ -247,7 +251,7 @@ export const orderEvent = tenantTable(
 );
 
 /**
- * Money owed back after a paid order was cancelled. The money is sent outside the platform;
+ * Money owed back after a paid order was cancelled, or for a return. The money is sent outside the platform;
  * staff record when it was (`paid_at`), the only columns that may change.
  */
 export const refund = tenantTable(
@@ -255,6 +259,8 @@ export const refund = tenantTable(
   {
     id: id(),
     orderId: uuid('order_id').notNull(),
+    /** The return this pays back (foreign key in migration 0040); NULL for a cancelled order. */
+    returnId: uuid('return_id'),
     amount: amount('amount'),
     currency: char('currency', { length: 3 }).notNull(),
     /** NULL when the shopper cancelled their own order. */
@@ -266,7 +272,11 @@ export const refund = tenantTable(
   },
   (t) => [
     primaryKey({ name: 'refund_pkey', columns: [t.tenantId, t.id] }),
-    unique('refund_order_key').on(t.tenantId, t.orderId),
+    // One for the cancellation of an order, one for each return of it.
+    uniqueIndex('refund_order_key')
+      .on(t.tenantId, t.orderId)
+      .where(sql`${t.returnId} IS NULL`),
+    unique('refund_return_key').on(t.tenantId, t.returnId),
     foreignKey({
       name: 'refund_order_fk',
       columns: [t.tenantId, t.orderId],

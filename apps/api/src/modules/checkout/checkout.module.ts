@@ -6,6 +6,7 @@ import { CustomersModule } from '../customers/index.js';
 import { DiscountsModule } from '../discounts/index.js';
 import { InventoryModule } from '../inventory/index.js';
 import { OrdersModule } from '../orders/index.js';
+import { ReturnsModule } from '../returns/index.js';
 import { RecommendationsModule } from '../recommendations/index.js';
 import { SettingsModule } from '../settings/index.js';
 import { CheckoutController } from './checkout.controller.js';
@@ -27,6 +28,7 @@ import { ShopperOrdersController } from './shopper-orders.controller.js';
     InventoryModule,
     OrdersModule,
     RecommendationsModule,
+    ReturnsModule,
     SettingsModule,
   ],
   controllers: [CheckoutController, ShopperOrdersController],

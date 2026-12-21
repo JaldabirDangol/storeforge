@@ -52,16 +52,16 @@ export class AccountDeletionService {
       TRIES_PER_EMAIL,
     );
     if (!budget.allowed) throw problems.tooManyTries();
-    const right = await this.tenantDb.run({ tenantId }, async (tx) => {
+    const after = await this.tenantDb.run({ tenantId }, async (tx) => {
       const rows = await tx
         .select({ id: customer.id })
         .from(customer)
         .where(and(eq(customer.tenantId, tenantId), eq(customer.id, customerId)))
         .for('update');
       if (!rows[0]) throw problems.accountNotFound();
-      if (!(await this.codes.use(tx, tenantId, email, code, 'delete_account'))) return false;
+      if (!(await this.codes.use(tx, tenantId, email, code, 'delete_account'))) return null;
       await this.erasure.check(tx, shopper);
-      await this.erasure.erase(tx, shopper);
+      const cleanUp = await this.erasure.erase(tx, shopper);
       await tx
         .delete(customerToken)
         .where(and(eq(customerToken.tenantId, tenantId), eq(customerToken.email, email)));
@@ -69,8 +69,9 @@ export class AccountDeletionService {
         .delete(customer)
         .where(and(eq(customer.tenantId, tenantId), eq(customer.id, customerId)));
       await auditCustomer(tx, tenantId, 'customer.deleted', customerId);
-      return true;
+      return cleanUp;
     });
-    if (!right) throw problems.invalidCode();
+    if (!after) throw problems.invalidCode();
+    for (const run of after) await run();
   }
 }
