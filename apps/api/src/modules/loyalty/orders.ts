@@ -43,14 +43,24 @@ async function givenBack(tx: TenantTx, row: OrderRow): Promise<Fraction> {
   if (row.status === 'cancelled') return ALL;
   const goods = goodsPaid(row);
   if (goods > 0) {
-    // A return's refund counts up to the value of its items: the rest of it is delivery.
+    // A return's refund counts up to the value of its items: the rest of it is delivery. A refund
+    // staff made on their own counts as goods only beyond what is left of the delivery fee.
     const refunds = await tx
       .select({ amount: refund.amount, items: returnRequest.itemsAmount })
       .from(refund)
       .leftJoin(returnRequest, eq(returnRequest.id, refund.returnId))
       .where(eq(refund.orderId, row.id));
-    const back = refunds.reduce((sum, r) => sum + Math.min(r.amount, r.items ?? r.amount), 0);
-    return fraction(back, goods);
+    let returned = 0;
+    let other = 0;
+    let delivery = row.deliveryAmount;
+    for (const { amount, items } of refunds) {
+      if (items === null) other += amount;
+      else {
+        returned += Math.min(amount, items);
+        delivery -= Math.max(0, amount - items);
+      }
+    }
+    return fraction(returned + Math.max(0, other - Math.max(0, delivery)), goods);
   }
   // Paid wholly by points or a discount: no money to compare, so the returned units decide.
   const [returned] = await tx

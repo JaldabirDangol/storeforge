@@ -282,6 +282,30 @@ describe('earning', () => {
     expect((await mine(A, who)).balance).toBe(12);
   });
 
+  it('keeps the points when staff refund no more than the delivery fee', async () => {
+    const who = await signIn(A);
+    const id = await buy(A, who);
+    await deliver(A, id);
+    expect((await mine(A, who)).balance).toBe(12);
+    const refund = async (amount: number) =>
+      must(
+        await api(
+          env,
+          A.team.owner,
+          'POST',
+          `/orders/${id}/refunds`,
+          { amount },
+          { 'idempotency-key': randomUUID() },
+        ),
+        201,
+      );
+    await refund(DELIVERY);
+    expect((await mine(A, who)).balance).toBe(12);
+    // Beyond the fee it is money for the goods.
+    await refund(PRICE / 2);
+    expect((await mine(A, who)).balance).toBe(6);
+  });
+
   it('expires points after the store’s time', async () => {
     const who = await withPoints(A);
     await env.sql(
