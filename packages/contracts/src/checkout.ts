@@ -71,6 +71,8 @@ export const CheckoutQuote = z
     bankTransferInstructions: z.string().nullable(),
     /** The signed-in shopper's address, which the order will use; null for a guest. */
     accountEmail: z.string().nullable(),
+    /** A shopper is signed in; one who signed up by phone has no `accountEmail`. */
+    signedIn: z.boolean(),
   })
   .meta({ id: 'CheckoutQuote' });
 export type CheckoutQuote = z.infer<typeof CheckoutQuote>;

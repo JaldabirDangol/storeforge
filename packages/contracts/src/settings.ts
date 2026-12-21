@@ -69,6 +69,10 @@ export const StoreSettings = z
     bankTransferInstructions: z.string().max(2000).nullable(),
     /** Whether checkout offers cash on delivery. */
     codEnabled: z.boolean(),
+    /** Text shoppers when staff confirm, ship, deliver or cancel their order. */
+    smsOrderUpdates: z.boolean(),
+    /** Read only: whether the server has an SMS provider. Without one nothing is texted. */
+    smsAvailable: z.boolean(),
     /** Google Analytics 4 measurement id; loaded only after the shopper agrees. */
     gaMeasurementId: z.string().nullable(),
     /** Meta (Facebook) Pixel id; loaded only after the shopper agrees. */
@@ -85,6 +89,7 @@ export type StoreSettings = z.infer<typeof StoreSettings>;
 export const StoreSettingsUpdate = atLeastOneKey(
   z.object({
     codEnabled: z.boolean().optional(),
+    smsOrderUpdates: z.boolean().optional(),
     gaMeasurementId: z
       .string()
       .trim()
