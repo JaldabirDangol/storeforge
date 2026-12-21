@@ -100,7 +100,7 @@ export function WishlistView() {
       <div className="flex flex-col gap-xs">
         <h1 className="font-headline text-display-lg text-light-on-surface">Wishlist</h1>
         <p className="font-body text-body-md text-light-on-surface-variant">
-          Saved in this browser only.
+          Saved in this browser. Sign in to keep it on your account.
         </p>
       </div>
       {removed ? (

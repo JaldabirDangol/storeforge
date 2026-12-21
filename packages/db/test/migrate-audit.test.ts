@@ -30,6 +30,7 @@ describe('migrations', () => {
       { relname: 'collection', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'collection_product', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'customer', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'customer_address', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'customer_session', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'customer_token', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'discount', owner: 'app_owner', enabled: true, forced: true },
@@ -65,12 +66,14 @@ describe('migrations', () => {
       { relname: 'shopper_profile', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'stock_alert', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'stock_alert_setting', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'store_page', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'storefront_theme', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'tenant_domain', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'tenant_settings', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'user', owner: 'app_owner', enabled: false, forced: false },
       { relname: 'variant_option_value', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'verification', owner: 'app_owner', enabled: false, forced: false },
+      { relname: 'wishlist_item', owner: 'app_owner', enabled: true, forced: true },
     ]);
   });
 

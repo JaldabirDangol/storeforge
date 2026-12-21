@@ -28,6 +28,20 @@ export const paymentUnavailable = () =>
   problem(422, 'PAYMENT_UNAVAILABLE', 'Payment method not offered', undefined, 'paymentMethod');
 export const emailRequired = () =>
   problem(422, 'EMAIL_REQUIRED', 'Email is required', undefined, 'email');
+export const notCancellable = () =>
+  problem(
+    409,
+    'ORDER_NOT_CANCELLABLE',
+    'This order cannot be cancelled',
+    'Only an order the store has not confirmed yet can be cancelled. Contact the store.',
+  );
+export const openOrders = () =>
+  problem(
+    409,
+    'ACCOUNT_HAS_OPEN_ORDERS',
+    'Orders are still open',
+    'Wait until your orders are delivered or cancelled and any refund is paid, or cancel them first.',
+  );
 export const orderNotFound = () => problem(404, 'NOT_FOUND', 'Not Found', 'Order not found');
 /** Says nothing about why, so a blocked sender cannot tell which detail to change. */
 export const orderNotAccepted = () =>

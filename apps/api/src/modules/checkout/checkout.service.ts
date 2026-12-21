@@ -5,6 +5,7 @@ import type {
   CheckoutRequest,
   CheckoutResult,
   Page,
+  ReorderResult,
   ShopperOrderListQuery,
   ShopperOrderSummary,
   StoreOrder,
@@ -36,7 +37,7 @@ import { CatalogService } from '../catalog/index.js';
 import type { Shopper } from '../customers/index.js';
 import { DiscountsService } from '../discounts/index.js';
 import { InventoryService } from '../inventory/index.js';
-import { isBlocked } from '../orders/index.js';
+import { isBlocked, OrderCancellation } from '../orders/index.js';
 import { queueNewOrderMail, queueOrderMail } from '../notifications/index.js';
 import { SettingsService } from '../settings/index.js';
 import { subtotalOf, totalOf } from './amounts.js';
@@ -69,6 +70,7 @@ export class CheckoutService {
     private readonly inventory: InventoryService,
     private readonly discounts: DiscountsService,
     private readonly settings: SettingsService,
+    private readonly cancellation: OrderCancellation,
   ) {
     this.tenantDb = createTenantDb(pool);
   }
@@ -376,6 +378,86 @@ export class CheckoutService {
       if (!row) throw problems.orderNotFound();
       return this.storeOrder(tx, row);
     });
+  }
+
+  /**
+   * The shopper cancels their own order while the store has not confirmed it. The stock returns,
+   * a discount use is given back, a paid order gets a refund record and the shopper is mailed, as
+   * when staff cancel.
+   */
+  async cancelByShopper(shopper: Shopper, orderId: string): Promise<StoreOrder> {
+    const { tenantId, customerId } = shopper;
+    return this.tenantDb.run({ tenantId }, async (tx) => {
+      const mine = and(
+        eq(order.tenantId, tenantId),
+        eq(order.id, orderId),
+        eq(order.customerId, customerId),
+      );
+      const [row] = await tx.select().from(order).where(mine).for('update');
+      if (!row) throw problems.orderNotFound();
+      if (row.status !== 'pending') throw problems.notCancellable();
+      await this.cancellation.apply(tx, tenantId, orderId, null);
+      await tx.insert(orderEvent).values({
+        tenantId,
+        orderId,
+        type: 'cancelled',
+        note: 'Cancelled by the shopper',
+      });
+      await tx.insert(auditLog).values({
+        tenantId,
+        actorUserId: null,
+        action: 'order.cancel',
+        entityType: 'order',
+        entityId: orderId,
+        data: { by: 'shopper' },
+      });
+      await queueOrderMail(tx, tenantId, orderId, 'order-cancelled', { cancelledByShopper: true });
+      return this.storeOrder(tx, { ...row, status: 'cancelled' });
+    });
+  }
+
+  /**
+   * Puts what one of the shopper's orders held into the cart, at today's prices and as far as
+   * stock goes.
+   */
+  async reorder(
+    shopper: Shopper,
+    orderId: string,
+    cartToken: string | null,
+  ): Promise<{ result: ReorderResult; newToken: string | null }> {
+    const { tenantId, customerId } = shopper;
+    const lines = await this.tenantDb.run({ tenantId }, async (tx) => {
+      const [row] = await tx
+        .select({ id: order.id })
+        .from(order)
+        .where(
+          and(
+            eq(order.tenantId, tenantId),
+            eq(order.id, orderId),
+            eq(order.customerId, customerId),
+          ),
+        );
+      if (!row) throw problems.orderNotFound();
+      return tx
+        .select()
+        .from(orderLine)
+        .where(eq(orderLine.orderId, orderId))
+        .orderBy(asc(orderLine.position));
+    });
+    const { cart, newToken, added } = await this.carts.addAvailable(tenantId, cartToken, lines);
+    const missed = lines.flatMap((line, i) =>
+      added[i]! < line.quantity
+        ? [
+            {
+              productTitle: line.productTitle,
+              variantLabel: line.variantLabel,
+              requested: line.quantity,
+              added: added[i]!,
+            },
+          ]
+        : [],
+    );
+    return { result: { cart, missed }, newToken };
   }
 
   /** An order as the shopper sees it, with its lines, payment and shipment. */

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { Appearance, MAX_FOOTER_LINKS, MAX_HEADER_LINKS } from './appearance.js';
-import { HeadingFont, ThemeTokens } from './settings.js';
+import { GA_ID_PATTERN, HeadingFont, META_PIXEL_PATTERN, ThemeTokens } from './settings.js';
 
 /**
  * A link the storefront shows: a same-host path (`/c/shawls`) or an https URL. The web app
@@ -45,6 +45,13 @@ export const Storefront = z
     categories: z.array(StoreLink).max(MAX_HEADER_LINKS),
     /** Extra links the merchant put in the footer. */
     footerLinks: z.array(StoreLink).max(MAX_FOOTER_LINKS),
+    /** The merchant's published text pages, for the footer. */
+    pages: z.array(StoreLink).max(5),
+    /** Third-party analytics the merchant set up; each is loaded only after consent. */
+    analytics: z.object({
+      gaMeasurementId: z.string().regex(GA_ID_PATTERN).nullable(),
+      metaPixelId: z.string().regex(META_PIXEL_PATTERN).nullable(),
+    }),
     /** Layout and colours the merchant chose. */
     appearance: Appearance,
     /** The business's public contact details (footer). */

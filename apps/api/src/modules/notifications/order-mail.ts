@@ -14,6 +14,8 @@ import { asc, eq } from 'drizzle-orm';
 export interface QueueOrderMailOptions {
   /** The order status link with its token (`order-placed` only: later mail cannot rebuild it). */
   statusUrl?: string;
+  /** `order-cancelled` only: the shopper asked for it. */
+  cancelledByShopper?: boolean;
   now?: Date;
 }
 
@@ -30,9 +32,10 @@ export async function queueOrderMail(
   tenantId: string,
   orderId: string,
   kind: OrderMailKind,
-  { statusUrl, now }: QueueOrderMailOptions = {},
+  { statusUrl, cancelledByShopper, now }: QueueOrderMailOptions = {},
 ): Promise<string> {
   const { to, order: mail } = await snapshot(tx, orderId, kind);
+  if (cancelledByShopper) mail.cancelledByShopper = true;
   return enqueueOutbox(
     tx,
     { kind, tenantId, payload: { to, ...(statusUrl ? { url: statusUrl } : {}), order: mail } },

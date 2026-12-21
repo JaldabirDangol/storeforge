@@ -99,6 +99,13 @@ export const product = tenantTable(
     brand: text('brand'),
     seoTitle: text('seo_title'),
     seoDescription: text('seo_description'),
+    /** Name and value pairs shown on the product page, in the merchant's order. */
+    specifications: jsonb('specifications')
+      .$type<{ name: string; value: string }[]>()
+      .notNull()
+      .default([]),
+    /** A YouTube or Vimeo link; the api checks the host. */
+    videoUrl: text('video_url'),
     version: integer('version').notNull().default(1),
     publishedAt: timestamp('published_at', { withTimezone: true, mode: 'date' }),
     archivedAt: timestamp('archived_at', { withTimezone: true, mode: 'date' }),
@@ -124,6 +131,14 @@ export const product = tenantTable(
       'product_seo_check',
       sql`(${t.seoTitle} IS NULL OR char_length(${t.seoTitle}) <= 70)
         AND (${t.seoDescription} IS NULL OR char_length(${t.seoDescription}) <= 320)`,
+    ),
+    check(
+      'product_specifications_check',
+      sql`jsonb_typeof(${t.specifications}) = 'array' AND jsonb_array_length(${t.specifications}) <= 30`,
+    ),
+    check(
+      'product_video_url_check',
+      sql`${t.videoUrl} IS NULL OR (char_length(${t.videoUrl}) <= 300 AND ${t.videoUrl} ~ '^https://')`,
     ),
     check(
       'product_brand_check',

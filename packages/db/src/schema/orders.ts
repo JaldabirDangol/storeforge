@@ -257,7 +257,8 @@ export const refund = tenantTable(
     orderId: uuid('order_id').notNull(),
     amount: amount('amount'),
     currency: char('currency', { length: 3 }).notNull(),
-    createdByUserId: uuid('created_by_user_id').notNull(),
+    /** NULL when the shopper cancelled their own order. */
+    createdByUserId: uuid('created_by_user_id'),
     createdAt: createdAt(),
     paidAt: timestamp('paid_at', { withTimezone: true, mode: 'date' }),
     paidReference: text('paid_reference'),

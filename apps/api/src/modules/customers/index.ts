@@ -1,5 +1,6 @@
 export { ShopperClock } from './clock.js';
 export { CustomersModule } from './customers.module.js';
+export { ShopperErasureHooks, type ShopperErasureHook } from './erasure-hooks.js';
 export { SHOPPER_SESSION_COOKIE } from './request-tokens.js';
 export {
   CurrentShopper,

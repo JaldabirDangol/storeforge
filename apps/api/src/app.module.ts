@@ -3,6 +3,7 @@ import { BulkModule } from './modules/bulk/index.js';
 import { CartModule } from './modules/cart/index.js';
 import { CheckoutModule } from './modules/checkout/index.js';
 import { CatalogModule } from './modules/catalog/index.js';
+import { ContentModule } from './modules/content/index.js';
 import { CustomersModule } from './modules/customers/index.js';
 import { DiscountsModule } from './modules/discounts/index.js';
 import { InventoryModule } from './modules/inventory/index.js';
@@ -42,6 +43,7 @@ export class AppModule {
         CartModule,
         CheckoutModule,
         CatalogModule,
+        ContentModule,
         InventoryModule,
         DiscountsModule,
         OrdersModule,

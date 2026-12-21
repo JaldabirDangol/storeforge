@@ -294,7 +294,48 @@ export const PRODUCT_STATUS_VALUES = ['draft', 'published', 'archived'] as const
 export const ProductStatus = z.enum(PRODUCT_STATUS_VALUES).meta({ id: 'ProductStatus' });
 export type ProductStatus = z.infer<typeof ProductStatus>;
 
+export const MAX_SPECIFICATIONS = 30;
+
+export const ProductSpecification = z
+  .object({ name: text(60), value: text(500) })
+  .meta({ id: 'ProductSpecification' });
+export type ProductSpecification = z.infer<typeof ProductSpecification>;
+
+export type VideoProvider = 'youtube' | 'vimeo';
+export interface ProductVideoRef {
+  provider: VideoProvider;
+  /** The player address on the allow-listed host, ready for an iframe. */
+  embedUrl: string;
+}
+
+/**
+ * Reads a video link. Only YouTube and Vimeo over https are accepted; the player address is built
+ * from the id alone, so nothing else of the link reaches the page. Returns null for anything else.
+ */
+export function parseVideoUrl(value: string): ProductVideoRef | null {
+  if (value.length > 300 || /\s/.test(value)) return null;
+  const youtube = YOUTUBE_LINK.exec(value)?.[1];
+  if (youtube) {
+    return { provider: 'youtube', embedUrl: `https://www.youtube-nocookie.com/embed/${youtube}` };
+  }
+  const vimeo = VIMEO_LINK.exec(value)?.[1];
+  return vimeo ? { provider: 'vimeo', embedUrl: `https://player.vimeo.com/video/${vimeo}` } : null;
+}
+
+const YOUTUBE_LINK =
+  /^https:\/\/(?:youtu\.be\/|(?:www\.|m\.)?youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/))([A-Za-z0-9_-]{11})(?:[?&#/]|$)/;
+const VIMEO_LINK =
+  /^https:\/\/(?:(?:www\.)?vimeo\.com\/|player\.vimeo\.com\/video\/)([0-9]{6,12})\/?(?:[?#]|$)/;
+
+const VideoUrl = z
+  .string()
+  .trim()
+  .max(300)
+  .refine((v) => parseVideoUrl(v) !== null, 'Use a YouTube or Vimeo link');
+
 const productFields = {
+  specifications: z.array(ProductSpecification).max(MAX_SPECIFICATIONS),
+  videoUrl: VideoUrl.nullable(),
   title: text(200),
   slug: Slug,
   description: optionalText(10_000),
@@ -314,6 +355,8 @@ export const ProductCreate = z
     brand: productFields.brand.optional(),
     seoTitle: productFields.seoTitle.optional(),
     seoDescription: productFields.seoDescription.optional(),
+    specifications: productFields.specifications.optional(),
+    videoUrl: productFields.videoUrl.optional(),
     categoryIds: productFields.categoryIds.optional(),
     /** Up to three options such as Size and Colour. None for a simple product. */
     options: z.array(OptionInput).max(MAX_PRODUCT_OPTIONS).optional(),
@@ -365,6 +408,10 @@ export const ProductUpdate = atLeastOneKey(
     brand: productFields.brand.optional(),
     seoTitle: productFields.seoTitle.optional(),
     seoDescription: productFields.seoDescription.optional(),
+    /** The complete list, in order. */
+    specifications: productFields.specifications.optional(),
+    /** A YouTube or Vimeo link; null removes it. */
+    videoUrl: productFields.videoUrl.optional(),
     /** The complete list of categories the product is in. */
     categoryIds: productFields.categoryIds.optional(),
   }),
@@ -475,6 +522,8 @@ export const Product = z
     status: ProductStatus,
     seoTitle: z.string().nullable(),
     seoDescription: z.string().nullable(),
+    specifications: z.array(ProductSpecification),
+    videoUrl: z.string().nullable(),
     categoryIds: z.array(z.uuid()),
     options: z.array(ProductOption),
     variants: z.array(ProductVariant),

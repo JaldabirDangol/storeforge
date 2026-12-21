@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   foreignKey,
   index,
@@ -11,6 +12,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { uuidv7 } from '../uuidv7.js';
+import { product } from './catalog.js';
 import { tenantTable } from './tenant-table.js';
 
 /**
@@ -72,6 +74,8 @@ export const customerSession = tenantTable(
     /** The absolute cap; never moved. */
     expiresAt: at('expires_at').notNull(),
     revokedAt: at('revoked_at'),
+    /** What the browser called itself at sign-in, for the shopper's device list. */
+    userAgent: text('user_agent'),
   },
   (t) => [
     primaryKey({ name: 'customer_session_pkey', columns: [t.tenantId, t.id] }),
@@ -86,9 +90,13 @@ export const customerSession = tenantTable(
   ],
 );
 
+/** What a mailed code is for; a code of one purpose does nothing for another. */
+export const CUSTOMER_CODE_PURPOSES = ['sign_in', 'delete_account'] as const;
+export type CustomerCodePurpose = (typeof CUSTOMER_CODE_PURPOSES)[number];
+
 /**
- * The sign-in code of one email address: at most one row per address, replaced by every new code.
- * Only an HMAC of the code, keyed with a server secret, is stored.
+ * The mailed codes of one email address: at most one row per address and purpose, replaced by
+ * every new code. Only an HMAC of the code, keyed with a server secret, is stored.
  */
 export const customerToken = tenantTable(
   'customer_token',
@@ -102,11 +110,75 @@ export const customerToken = tenantTable(
     /** Set when the code was used or burned. */
     consumedAt: at('consumed_at'),
     createdAt: at('created_at').notNull(),
+    purpose: text('purpose').$type<CustomerCodePurpose>().notNull().default('sign_in'),
   },
   (t) => [
     primaryKey({ name: 'customer_token_pkey', columns: [t.tenantId, t.id] }),
-    uniqueIndex('customer_token_email_key').on(t.tenantId, t.email),
+    uniqueIndex('customer_token_email_key').on(t.tenantId, t.email, t.purpose),
+    check('customer_token_purpose_check', sql`${t.purpose} IN ('sign_in', 'delete_account')`),
     check('customer_token_mac_check', sql`${t.codeMac} ~ '^[0-9a-f]{64}$'`),
     check('customer_token_attempts_check', sql`${t.attempts} >= 0`),
+  ],
+);
+
+/** A delivery address a shopper saved to their account. At most one per shopper is the default. */
+export const customerAddress = tenantTable(
+  'customer_address',
+  {
+    id: id(),
+    customerId: uuid('customer_id').notNull(),
+    name: text('name').notNull(),
+    phone: text('phone').notNull(),
+    province: text('province').notNull(),
+    district: text('district').notNull(),
+    municipality: text('municipality').notNull(),
+    street: text('street').notNull(),
+    landmark: text('landmark'),
+    isDefault: boolean('is_default').notNull().default(false),
+    createdAt: at('created_at').notNull().defaultNow(),
+    updatedAt: at('updated_at')
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    primaryKey({ name: 'customer_address_pkey', columns: [t.tenantId, t.id] }),
+    index('customer_address_customer_idx').on(t.tenantId, t.customerId),
+    uniqueIndex('customer_address_default_key')
+      .on(t.tenantId, t.customerId)
+      .where(sql`${t.isDefault}`),
+    foreignKey({
+      name: 'customer_address_customer_fk',
+      columns: [t.tenantId, t.customerId],
+      foreignColumns: [customer.tenantId, customer.id],
+    }).onDelete('cascade'),
+    check(
+      'customer_address_length_check',
+      sql`char_length(${t.name}) BETWEEN 1 AND 120 AND char_length(${t.phone}) BETWEEN 1 AND 30 AND char_length(${t.province}) BETWEEN 1 AND 40 AND char_length(${t.district}) BETWEEN 1 AND 80 AND char_length(${t.municipality}) BETWEEN 1 AND 120 AND char_length(${t.street}) BETWEEN 1 AND 200 AND char_length(coalesce(${t.landmark}, '-')) BETWEEN 1 AND 200`,
+    ),
+  ],
+);
+
+/** A product a shopper saved to their account's wishlist. */
+export const wishlistItem = tenantTable(
+  'wishlist_item',
+  {
+    customerId: uuid('customer_id').notNull(),
+    productId: uuid('product_id').notNull(),
+    createdAt: at('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: 'wishlist_item_pkey', columns: [t.tenantId, t.customerId, t.productId] }),
+    index('wishlist_item_product_idx').on(t.tenantId, t.productId),
+    foreignKey({
+      name: 'wishlist_item_customer_fk',
+      columns: [t.tenantId, t.customerId],
+      foreignColumns: [customer.tenantId, customer.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'wishlist_item_product_fk',
+      columns: [t.tenantId, t.productId],
+      foreignColumns: [product.tenantId, product.id],
+    }).onDelete('cascade'),
   ],
 );

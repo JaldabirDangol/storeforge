@@ -81,6 +81,8 @@ export async function loadProduct(tx: TenantTx, id: string): Promise<Product | u
     brand: row.brand,
     seoTitle: row.seoTitle,
     seoDescription: row.seoDescription,
+    specifications: row.specifications,
+    videoUrl: row.videoUrl,
     categoryIds: categories.map((c) => c.categoryId),
     options: options.map((o) => ({
       id: o.id,
