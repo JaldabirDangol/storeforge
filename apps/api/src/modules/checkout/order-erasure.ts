@@ -76,7 +76,7 @@ export class OrderErasure implements OnModuleInit {
       )
       .limit(1);
     if (owed.length > 0) throw problems.openOrders();
-    // A payment still under way may take money that would then be owed back, even on a
+    // A payment still under way, or one waiting for staff, may mean money owed back, even on a
     // cancelled order.
     const paying = await tx
       .select({ id: paymentAttempt.id })
@@ -87,7 +87,7 @@ export class OrderErasure implements OnModuleInit {
             paymentAttempt.orderId,
             orders.map((o) => o.id),
           ),
-          eq(paymentAttempt.status, 'open'),
+          inArray(paymentAttempt.status, ['open', 'review']),
         ),
       )
       .limit(1);

@@ -160,6 +160,7 @@ export class PaymentsService {
     const attempt = await this.attempt(tenantId, attemptId);
     if (!attempt) return null;
     if (attempt.status === 'completed') return { orderId: attempt.orderId, state: 'paid' };
+    if (attempt.status === 'resolved') return this.settled(tenantId, attempt.orderId);
 
     if (!attempt.providerRef) {
       // Never reached the provider, or the answer was lost: after a while nothing will come.
@@ -240,6 +241,49 @@ export class PaymentsService {
       this.attempts(tx, eq(paymentAttempt.id, attemptId), 1),
     );
     return row!;
+  }
+
+  /**
+   * Staff have dealt with an attempt that needed a person (checked with the provider, sent the
+   * money back there, or found nothing to do). It is not asked about again, and no longer holds
+   * the order or blocks account deletion.
+   */
+  async resolve(
+    ctx: TenantContextOf,
+    attemptId: string,
+    note: string,
+  ): Promise<AdminPaymentAttempt> {
+    return this.tenantDb.run(ctx, async (tx) => {
+      const [ref] = await tx
+        .select({ orderId: paymentAttempt.orderId })
+        .from(paymentAttempt)
+        .where(eq(paymentAttempt.id, attemptId));
+      if (!ref) throw problems.paymentNotFound();
+      await this.lock(tx, ref.orderId);
+      const [attempt] = await tx
+        .select()
+        .from(paymentAttempt)
+        .where(eq(paymentAttempt.id, attemptId));
+      if (attempt!.status !== 'review') throw problems.notInReview();
+      await tx
+        .update(paymentAttempt)
+        .set({
+          status: 'resolved',
+          note: `${attempt!.note ?? ''} Resolved: ${note}`.trim(),
+          updatedAt: new Date(),
+        })
+        .where(eq(paymentAttempt.id, attemptId));
+      await tx.insert(auditLog).values({
+        tenantId: ctx.tenantId,
+        actorUserId: ctx.userId,
+        action: 'payment.resolve',
+        entityType: 'order',
+        entityId: ref.orderId,
+        data: { attemptId, note },
+      });
+      const [row] = await this.attempts(tx, eq(paymentAttempt.id, attemptId), 1);
+      return row!;
+    });
   }
 
   list(ctx: TenantContextOf, query: AdminPaymentListQuery): Promise<Page<AdminPaymentAttempt>> {
@@ -340,6 +384,10 @@ export class PaymentsService {
       .where(eq(paymentAttempt.id, attemptId));
     const orderId = attempt!.orderId;
     if (attempt!.status === 'completed') return { orderId, state: 'paid' };
+    // Resolved by staff while the provider was being asked.
+    if (attempt!.status === 'resolved') {
+      return { orderId, state: locked.payment.status === 'paid' ? 'paid' : 'failed' };
+    }
 
     const set = (values: Partial<Attempt>) =>
       tx
@@ -481,6 +529,13 @@ export class PaymentsService {
       await queueOrderMail(tx, tenantId, orderId, 'order-cancelled');
       return true;
     });
+  }
+
+  private async settled(tenantId: string, orderId: string): Promise<Checked> {
+    const [row] = await this.tenantDb.run({ tenantId }, (tx) =>
+      tx.select({ status: payment.status }).from(payment).where(eq(payment.orderId, orderId)),
+    );
+    return { orderId, state: row?.status === 'paid' ? 'paid' : 'failed' };
   }
 
   private async lock(tx: TenantTx, orderId: string) {
