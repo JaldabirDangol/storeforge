@@ -409,3 +409,38 @@ describe('deleting the account', () => {
     ).toEqual([]);
   });
 });
+
+describe('deleting the account while an order still needs the shopper', () => {
+  const askCode = (cookie: string) => store('POST', '/me/deletion/code', A, { cookie });
+  const staff = async (path: string, body: unknown = {}, method = 'POST') =>
+    must(await api(env, A.owner, method, `/orders/${path}`, body), 200);
+  const mailToErased = () =>
+    env.sql(`select kind from app.outbox where payload->>'to' = 'deleted-account@invalid'`);
+
+  it('waits for the parcel and the payment, and never mails an erased address', async () => {
+    const me = await signIn('parcel@account.test', A);
+    const { id } = await order(A, me.email, me.cookie);
+    await staff(`${id}/confirm`);
+    await staff(`${id}/ship`);
+    expect((await askCode(me.cookie)).body.code).toBe('ACCOUNT_HAS_OPEN_ORDERS');
+
+    // Delivered, but the cash has not been recorded.
+    must(
+      await api(env, A.owner, 'POST', '/bulk/orders/status', {
+        action: 'deliver',
+        orderIds: [id],
+      }),
+      200,
+    );
+    expect((await askCode(me.cookie)).body.code).toBe('ACCOUNT_HAS_OPEN_ORDERS');
+
+    await staff(`${id}/payment/confirm`);
+    must(await askCode(me.cookie), 202);
+    const code = (await mailed(me.email, 'shopper-delete-code'))!;
+    must(await store('POST', '/me/deletion', A, { cookie: me.cookie, body: { code } }), 204);
+
+    // Staff may still correct the tracking number of a delivered order.
+    await staff(`${id}/fulfillment`, { trackingNumber: 'LATE-1' }, 'PATCH');
+    expect(await mailToErased()).toEqual([]);
+  });
+});

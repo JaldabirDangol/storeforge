@@ -1,13 +1,14 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common';
-import { order, refund, type TenantTx } from '@storeforge/db';
+import { order, payment, refund, type TenantTx } from '@storeforge/db';
 import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import { ShopperErasureHooks, type Shopper } from '../customers/index.js';
+import { ERASED_EMAIL } from '../notifications/index.js';
 import * as problems from './problems.js';
 
 /** What stands where a contact detail was, on the orders of a deleted account. */
 export const ERASED = {
-  email: 'deleted-account@invalid',
+  email: ERASED_EMAIL,
   name: 'Deleted customer',
   removed: '-',
 } as const;
@@ -15,7 +16,8 @@ export const ERASED = {
 /**
  * Orders on account deletion. They are the shop's accounting record, so numbers, dates, lines,
  * amounts, payments, province and district stay; who ordered and where to is removed. An order
- * still under way, or a refund still owed, needs those details, so deletion waits for it.
+ * not yet delivered or not yet paid for, or a refund still owed, needs those details, so deletion
+ * waits for it.
  */
 @Injectable()
 export class OrderErasure implements OnModuleInit {
@@ -35,10 +37,26 @@ export class OrderErasure implements OnModuleInit {
       .from(order)
       .where(this.theirs(shopper))
       .for('update');
+    if (orders.length === 0) return;
+    // A shipped order stays `confirmed` until its parcel is delivered.
     if (orders.some((o) => o.status === 'pending' || o.status === 'confirmed')) {
       throw problems.openOrders();
     }
-    if (orders.length === 0) return;
+    // Delivered, with the money still to come in, for example cash not yet recorded.
+    const unpaid = await tx
+      .select({ id: payment.id })
+      .from(payment)
+      .where(
+        and(
+          inArray(
+            payment.orderId,
+            orders.filter((o) => o.status !== 'cancelled').map((o) => o.id),
+          ),
+          eq(payment.status, 'pending'),
+        ),
+      )
+      .limit(1);
+    if (unpaid.length > 0) throw problems.openOrders();
     const owed = await tx
       .select({ id: refund.id })
       .from(refund)

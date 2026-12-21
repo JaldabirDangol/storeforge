@@ -7,7 +7,7 @@ import { useSignInRedirect } from './account-nav';
 
 const ERRORS: Record<string, string> = {
   ACCOUNT_HAS_OPEN_ORDERS:
-    'You have an order on the way or a refund owed. Delete the account after it is delivered or cancelled and any refund is paid.',
+    'An order is not yet delivered or paid for, or a refund is owed. Delete the account after that is settled.',
   INVALID_OR_EXPIRED_CODE: 'That code is wrong, already used or expired.',
   RATE_LIMITED: 'Too many attempts. Wait a while and try again.',
   NETWORK: 'No connection. Check your internet and try again.',
