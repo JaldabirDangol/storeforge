@@ -4,6 +4,12 @@ One section per release, `## <version>`. The release workflow puts the section i
 
 ## Unreleased
 
+Customer support: a Help page with a contact form that opens a ticket, linked to the shopper's order when it is theirs; a private ticket link by email and a Messages tab in the account; live chat (by polling) while staff are taking chats, with a ticket and email when they are not; a Support inbox with internal notes, assignment, priority and status; email notices to shoppers, assignees and the store; product questions answered and moderated by staff; and an FAQ page. Forms are rate limited, carry a hidden field against bots and refuse messages full of links. There is no chatbot. Deleting an account deletes its tickets, messages and questions. Staff can now mark an online payment that "needs a look" as resolved, with a note; until then it blocks account deletion. The worker removes expired rate limit counters.
+
+- **Migrations:** `0047_support`.
+- **Settings:** none in `.env`. Live chat is off until switched on on the Support page. The new permission `support:handle` belongs to every staff role; editing the FAQ and switching chat on need `settings:manage`.
+- **Manual steps:** none.
+
 Shoppers can pay online with Khalti or eSewa. An order counts as paid only after the server has asked the provider and the amount matches. An unpaid online order keeps its stock for 60 minutes, then is cancelled and the stock returns; while the provider is undecided or not answering, it is kept. The dashboard has a Payments page, the attempts and refunds of each order, partial refunds, and refunds sent through Khalti (eSewa has no refund API: send the money and record it). Fonepay is not supported: it publishes no integration documentation. Refunds of returns come out of the same total, so they and the other refunds of an order never exceed what was paid, and can be sent through Khalti too. An account cannot be deleted while a payment is under way. Neither provider has been tried against its real sandbox yet: do that with your test keys before going live.
 
 - **Migrations:** `0044_online_payments`.
