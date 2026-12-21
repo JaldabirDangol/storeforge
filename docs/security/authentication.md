@@ -226,7 +226,7 @@ Code: `apps/api/src/modules/customers/`, order history and claiming in `apps/api
 | `GET /api/v1/store/me/orders` | the shopper's orders at this store, newest first, cursor pagination (`limit` up to 50); 401 without a session |
 | `GET /api/v1/store/me/orders/{id}` | one of the shopper's orders; 404 for another customer's order, as for an id that does not exist |
 
-- **Tables.** `customer` (unique address per store, stored lower-case), `customer_session` (SHA-256 of the token) and `customer_token` (one sign-in code per address and store, replaced by each new one). All have forced RLS; only `app_user` has grants, without DELETE.
+- **Tables.** `customer` (unique address per store, stored lower-case), `customer_session` (SHA-256 of the token) and `customer_token` (one sign-in code per address and store, replaced by each new one). All have forced RLS; only `app_user` has grants; DELETE on `customer` and `customer_token` is for account deletion.
 - **Code storage.** HMAC-SHA256 of store id, row id and code. The key is derived from `BETTER_AUTH_SECRET` with its own label, so there is no new setting; rotating the secret voids live codes.
 - **Mail.** The code goes through the outbox (kind `shopper-code`) in the transaction that stores its HMAC. Until the worker sends or gives up on the mail, the code is in the outbox payload, like a staff reset link: the api can insert but never read it.
 - **Limits** are counted in `app.rate_limit`, keyed by keyed digests of the address or IP. The per-IP limit is across stores. Verifying has no per-IP limit of its own, as in the design.
@@ -236,4 +236,18 @@ Code: `apps/api/src/modules/customers/`, order history and claiming in `apps/api
 - **Order history** shows only orders whose `customer_id` is the shopper's, so guest orders appear after the sign-in that claims them. Both routes answer `Cache-Control: no-store`. The 30-day limit applies only to the emailed token link.
 - **Calling it from the web app.** The browser must call these routes on the store host itself. A server-side call has to pass the shopper's `Cookie`, `X-Forwarded-Host` and `X-Forwarded-For` on, and `Set-Cookie` back, or every shopper shares one IP limit.
 
-**Not built:** saved addresses (`customer_address`), email change, shopper passwords, the api-host route with `X-Store-Id` for native apps, an audit of failed tries, and purging of old codes, sessions and counters.
+**Account self-service** (migration `0035_shopper_self_service`, `shopper-account.controller.ts`):
+
+| Method and path (store hosts, shopper session) | Answer |
+| --- | --- |
+| `GET`, `POST /api/v1/store/me/addresses`; `PATCH`, `DELETE .../{id}` | saved addresses, at most 10 (409 `ADDRESS_LIMIT`), one default; another shopper's id is 404 |
+| `GET`, `POST /api/v1/store/me/wishlist`; `DELETE .../{slug}` | at most 50 published products; `POST { slugs }` adds, and is how the browser list merges at sign-in |
+| `GET /api/v1/store/me/sessions`; `DELETE .../{id}`; `POST .../sign-out-others` | live sessions with the User-Agent sent at sign-in |
+| `POST /api/v1/store/me/orders/{id}/cancel` | only while `pending` (409 `ORDER_NOT_CANCELLABLE`) |
+| `POST /api/v1/store/me/orders/{id}/reorder` | adds to the cart what can be bought now, and lists what could not |
+| `POST /api/v1/store/me/deletion/code`, `POST .../deletion { code }` | 202, then 204; 409 `ACCOUNT_HAS_OPEN_ORDERS` |
+
+- **Deletion codes** are stored like sign-in codes under their own `purpose`, so neither works for the other. At most 3 codes in 15 minutes and 10 tries an hour per account.
+- **Erasure.** The account row is deleted; sessions, addresses, wishlist, reviews and the activity profile cascade. Orders of the account, and guest orders with its address, keep numbers, dates, lines, amounts, payments, province and district; name, email, phone, municipality, street and landmark are blanked and the emailed status link stops working. Kept unchanged: staff order notes, the audit log, and the store's blocked phone and email list. A module holding other personal data registers with `ShopperErasureHooks`.
+
+**Not built:** email change, shopper passwords, the api-host route with `X-Store-Id` for native apps, an audit of failed tries, and purging of old codes, sessions and counters.

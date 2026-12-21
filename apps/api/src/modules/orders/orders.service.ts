@@ -29,10 +29,9 @@ import { z } from 'zod';
 import type { TenantContextOf } from '../../platform/auth/index.js';
 import { PG_POOL } from '../../platform/db/index.js';
 import { buildPage, cursorCodec } from '../../platform/http/index.js';
-import { DiscountsService } from '../discounts/index.js';
-import { InventoryService } from '../inventory/index.js';
 import { queueOrderMail } from '../notifications/index.js';
 import { SettingsService, type LogoAsset } from '../settings/index.js';
+import { OrderCancellation } from './cancellation.js';
 import * as problems from './problems.js';
 
 // Numbers are unique per store and only grow, so they are the whole keyset.
@@ -59,8 +58,7 @@ export class OrdersService {
 
   constructor(
     @Inject(PG_POOL) pool: pg.Pool,
-    private readonly inventory: InventoryService,
-    private readonly discounts: DiscountsService,
+    private readonly cancellation: OrderCancellation,
     private readonly settings: SettingsService,
   ) {
     this.tenantDb = createTenantDb(pool);
@@ -255,32 +253,11 @@ export class OrdersService {
    * a paid order gets a refund record. The row lock and the status check make this happen once.
    */
   cancel(ctx: TenantContextOf, id: string, reason: string | undefined): Promise<AdminOrder> {
-    return this.change(ctx, id, async (tx, { row, paid }) => {
+    return this.change(ctx, id, async (tx, { row }) => {
       if (row.status !== 'pending' && row.status !== 'confirmed') {
         throw problems.invalidState('A delivered or cancelled order cannot be cancelled.');
       }
-      await this.setStatus(tx, id, 'cancelled');
-      const lines = await tx.select().from(orderLine).where(eq(orderLine.orderId, id));
-      await this.inventory.restock(
-        tx,
-        ctx.tenantId,
-        // A deleted variant has no stock to return to.
-        lines.flatMap((l) =>
-          l.variantId ? [{ variantId: l.variantId, quantity: l.quantity }] : [],
-        ),
-        { type: 'order', id },
-        ctx.userId,
-      );
-      await this.discounts.release(tx, id);
-      if (paid.status === 'paid') {
-        await tx.insert(refund).values({
-          tenantId: ctx.tenantId,
-          orderId: id,
-          amount: paid.amount,
-          currency: paid.currency,
-          createdByUserId: ctx.userId,
-        });
-      }
+      await this.cancellation.apply(tx, ctx.tenantId, id, ctx.userId);
       await this.record(tx, ctx, id, 'order.cancel', 'cancelled', { note: reason });
       // The reason is written for staff and stays out of the shopper's mail.
       await this.notify(tx, ctx, id, 'order-cancelled');

@@ -4,9 +4,11 @@ One section per release, `## <version>`. The release workflow puts the section i
 
 ## Unreleased
 
+Shopper accounts can do more: up to 10 saved delivery addresses with a default, chosen at checkout; a wishlist kept on the account and merged with the browser's at sign-in; "Order again" from an order; cancelling an order the store has not confirmed yet (stock returns, the shopper is mailed, a paid order gets a refund record); a list of signed-in devices with sign-out; and deleting the account with an emailed code. Deleting removes the account, its addresses, wishlist, reviews and activity, and blanks name, email, phone, municipality, street and landmark on past orders; order numbers, items, amounts, payments, province and district stay. It waits while an order is under way or a refund is owed. Check with your accountant whether your invoices must keep the buyer's name.
+
 Product recommendations on the home, product, bag, wishlist and empty search pages, a "Recommended for you" order, and a Recommendations page on the dashboard. Shoppers' activity in the store is now kept to make them: see [recommendations.md](docs/architecture/recommendations.md#privacy), and check whether your shoppers must be asked first.
 
-- **Migrations:** `0031_recommendations`.
+- **Migrations:** `0031_recommendations` to `0035_shopper_self_service`.
 - **Settings:** none.
 - **Manual steps:** none. The lists made from sales appear after the worker's first round, within minutes.
 - **Upgrade from:** 0.1.0.

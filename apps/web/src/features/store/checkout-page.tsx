@@ -1,6 +1,7 @@
-import type { CheckoutQuote, CheckoutRequest } from '@storeforge/contracts';
+import type { CheckoutQuote, CheckoutRequest, SavedAddress } from '@storeforge/contracts';
 import {
   Button,
+  Checkbox,
   Input,
   Money,
   RadioGroup,
@@ -12,6 +13,8 @@ import {
 } from '@storeforge/ui';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { createAddress, fetchAddresses } from '../account/account-client';
+import { addressInput } from '../account/address-fields';
 import { analyticsLoaded } from './analytics';
 import { fetchCart } from './cart-client';
 import { NEPAL_PROVINCES } from './checkout-constants';
@@ -28,6 +31,17 @@ const EMPTY = {
   street: '',
   landmark: '',
 };
+
+/** The form's fields as a saved address fills them. */
+const fieldsOf = (a: SavedAddress) => ({
+  name: a.name,
+  phone: a.phone,
+  province: a.province,
+  district: a.district,
+  municipality: a.municipality,
+  street: a.street,
+  landmark: a.landmark ?? '',
+});
 
 const DISCOUNT_REASONS: Record<string, string> = {
   unknown_code: 'That code does not exist.',
@@ -71,6 +85,35 @@ export function CheckoutPage() {
   /** The key of the last submit: the same order sent again reuses it. */
   const attempt = useRef({ body: '', key: '' });
   const latest = useRef(0);
+  const [saved, setSaved] = useState<SavedAddress[]>([]);
+  /** The saved address the form was filled from; empty for a new one. */
+  const [savedId, setSavedId] = useState('');
+  const [save, setSave] = useState(false);
+  const signedIn = Boolean(quote?.accountEmail);
+
+  function choose(address: SavedAddress | undefined) {
+    setSavedId(address?.id ?? '');
+    setForm((f) => ({ ...EMPTY, email: f.email, ...(address ? fieldsOf(address) : {}) }));
+    setDistrict(address?.district ?? '');
+  }
+
+  useEffect(() => {
+    if (!signedIn) return;
+    let stale = false;
+    void fetchAddresses().then((reply) => {
+      if (stale || !reply.ok) return;
+      setSaved(reply.data.data);
+      const first = reply.data.data.find((a) => a.isDefault);
+      if (!first) return;
+      // Nothing typed yet is overwritten.
+      setForm((f) => (f.street || f.district ? f : { ...f, ...fieldsOf(first) }));
+      setDistrict((d) => d || first.district);
+      setSavedId(first.id);
+    });
+    return () => {
+      stale = true;
+    };
+  }, [signedIn]);
 
   const refresh = useCallback(() => {
     const call = ++latest.current;
@@ -130,6 +173,8 @@ export function CheckoutPage() {
     if (attempt.current.body !== body) attempt.current = { body, key: crypto.randomUUID() };
     const reply = await placeOrder(request, attempt.current.key);
     if (reply.ok) {
+      // The order is placed either way; a failure here only means the address is not kept.
+      if (save && !savedId && signedIn) await createAddress(addressInput(form));
       void fetchCart();
       // The order's address holds its access token. A fresh document keeps it from any
       // analytics script already running in this one.
@@ -207,6 +252,20 @@ export function CheckoutPage() {
 
       <section className="flex flex-col gap-3">
         <h2>Delivery address</h2>
+        {saved.length > 0 ? (
+          <Select
+            label="Saved addresses"
+            value={savedId}
+            onChange={(e) => choose(saved.find((a) => a.id === e.target.value))}
+            options={[
+              ...saved.map((a) => ({
+                value: a.id,
+                label: `${a.name}, ${a.street}, ${a.district}`,
+              })),
+              { value: '', label: 'A new address' },
+            ]}
+          />
+        ) : null}
         <Select
           label="Province"
           required
@@ -230,6 +289,13 @@ export function CheckoutPage() {
           {...field('street')}
         />
         <Input label="Landmark (optional)" maxLength={200} {...field('landmark')} />
+        {signedIn && !savedId ? (
+          <Checkbox
+            label="Save this address to my account"
+            checked={save}
+            onChange={(e) => setSave(e.target.checked)}
+          />
+        ) : null}
       </section>
 
       {quote.deliveryOptions.length > 0 ? (

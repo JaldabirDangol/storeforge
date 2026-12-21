@@ -1,6 +1,7 @@
 import { Button } from '@storeforge/ui';
 import { Link, useRouter } from '@tanstack/react-router';
 import { useState } from 'react';
+import { forgetWishlist } from '../store/wishlist-client';
 import { signOut } from './account-client';
 
 const tab =
@@ -18,8 +19,10 @@ export function AccountNav() {
     const reply = await signOut();
     setBusy(false);
     // A session that already ended is signed out too.
-    if (reply.ok || reply.status === 401) router.history.push('/');
-    else setFailed(true);
+    if (reply.ok || reply.status === 401) {
+      forgetWishlist();
+      router.history.push('/');
+    } else setFailed(true);
   }
 
   return (
@@ -38,6 +41,9 @@ export function AccountNav() {
       <nav aria-label="Account" className="store-nav flex gap-6 border-b border-border">
         <Link to="/account" activeOptions={{ exact: true }} className={tab}>
           Orders
+        </Link>
+        <Link to="/account/addresses" className={tab}>
+          Addresses
         </Link>
         <Link to="/account/profile" className={tab}>
           Profile

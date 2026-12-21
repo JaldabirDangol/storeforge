@@ -1,5 +1,5 @@
 {
-  "id": "d9830ba4-287b-46de-a1c3-65b1c0268f28",
+  "id": "330915d9-9a85-4a3b-8bba-d52ed0d4aa1d",
   "prevId": "7c198ff3-de66-4678-9914-ef67c627a634",
   "version": "7",
   "dialect": "postgresql",
@@ -1345,6 +1345,200 @@
       },
       "isRLSEnabled": true
     },
+    "app.customer_address": {
+      "name": "customer_address",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "province": {
+          "name": "province",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "district": {
+          "name": "district",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "municipality": {
+          "name": "municipality",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "street": {
+          "name": "street",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "landmark": {
+          "name": "landmark",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "is_default": {
+          "name": "is_default",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "customer_address_customer_idx": {
+          "name": "customer_address_customer_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "customer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "customer_address_default_key": {
+          "name": "customer_address_default_key",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "customer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"app\".\"customer_address\".\"is_default\"",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "customer_address_tenant_id_organization_id_fk": {
+          "name": "customer_address_tenant_id_organization_id_fk",
+          "tableFrom": "customer_address",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "customer_address_customer_fk": {
+          "name": "customer_address_customer_fk",
+          "tableFrom": "customer_address",
+          "tableTo": "customer",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "customer_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "customer_address_pkey": {
+          "name": "customer_address_pkey",
+          "columns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {
+        "customer_address_length_check": {
+          "name": "customer_address_length_check",
+          "value": "char_length(\"app\".\"customer_address\".\"name\") BETWEEN 1 AND 120 AND char_length(\"app\".\"customer_address\".\"phone\") BETWEEN 1 AND 30 AND char_length(\"app\".\"customer_address\".\"province\") BETWEEN 1 AND 40 AND char_length(\"app\".\"customer_address\".\"district\") BETWEEN 1 AND 80 AND char_length(\"app\".\"customer_address\".\"municipality\") BETWEEN 1 AND 120 AND char_length(\"app\".\"customer_address\".\"street\") BETWEEN 1 AND 200 AND char_length(coalesce(\"app\".\"customer_address\".\"landmark\", '-')) BETWEEN 1 AND 200"
+        }
+      },
+      "isRLSEnabled": true
+    },
     "app.customer_session": {
       "name": "customer_session",
       "schema": "app",
@@ -1394,6 +1588,12 @@
         "revoked_at": {
           "name": "revoked_at",
           "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_agent": {
+          "name": "user_agent",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         }
@@ -1557,6 +1757,13 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
+        },
+        "purpose": {
+          "name": "purpose",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'sign_in'"
         }
       },
       "indexes": {
@@ -1571,6 +1778,12 @@
             },
             {
               "expression": "email",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "purpose",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1622,6 +1835,10 @@
         }
       },
       "checkConstraints": {
+        "customer_token_purpose_check": {
+          "name": "customer_token_purpose_check",
+          "value": "\"app\".\"customer_token\".\"purpose\" IN ('sign_in', 'delete_account')"
+        },
         "customer_token_mac_check": {
           "name": "customer_token_mac_check",
           "value": "\"app\".\"customer_token\".\"code_mac\" ~ '^[0-9a-f]{64}$'"
@@ -3745,7 +3962,7 @@
       "checkConstraints": {
         "outbox_kind_check": {
           "name": "outbox_kind_check",
-          "value": "(\"app\".\"outbox\".\"tenant_id\" IS NULL AND \"app\".\"outbox\".\"kind\" IN ('verify-email', 'reset-password'))\n          OR (\"app\".\"outbox\".\"tenant_id\" IS NOT NULL AND \"app\".\"outbox\".\"kind\" IN ('invitation', 'shopper-code', 'order-placed', 'order-confirmed', 'order-shipped', 'order-tracking-updated', 'order-delivered', 'order-cancelled', 'order-payment-confirmed', 'order-new'))"
+          "value": "(\"app\".\"outbox\".\"tenant_id\" IS NULL AND \"app\".\"outbox\".\"kind\" IN ('verify-email', 'reset-password'))\n          OR (\"app\".\"outbox\".\"tenant_id\" IS NOT NULL AND \"app\".\"outbox\".\"kind\" IN ('invitation', 'shopper-code', 'shopper-delete-code', 'order-placed', 'order-confirmed', 'order-shipped', 'order-tracking-updated', 'order-delivered', 'order-cancelled', 'order-payment-confirmed', 'order-new'))"
         },
         "outbox_status_check": {
           "name": "outbox_status_check",
@@ -3988,19 +4205,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "specifications": {
-          "name": "specifications",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "video_url": {
-          "name": "video_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "version": {
           "name": "version",
           "type": "integer",
@@ -4189,14 +4393,6 @@
         "product_seo_check": {
           "name": "product_seo_check",
           "value": "(\"app\".\"product\".\"seo_title\" IS NULL OR char_length(\"app\".\"product\".\"seo_title\") <= 70)\n        AND (\"app\".\"product\".\"seo_description\" IS NULL OR char_length(\"app\".\"product\".\"seo_description\") <= 320)"
-        },
-        "product_specifications_check": {
-          "name": "product_specifications_check",
-          "value": "jsonb_typeof(\"app\".\"product\".\"specifications\") = 'array' AND jsonb_array_length(\"app\".\"product\".\"specifications\") <= 30"
-        },
-        "product_video_url_check": {
-          "name": "product_video_url_check",
-          "value": "\"app\".\"product\".\"video_url\" IS NULL OR (char_length(\"app\".\"product\".\"video_url\") <= 300 AND \"app\".\"product\".\"video_url\" ~ '^https://')"
         },
         "product_brand_check": {
           "name": "product_brand_check",
@@ -5168,7 +5364,7 @@
           "name": "created_by_user_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -5677,116 +5873,6 @@
       },
       "isRLSEnabled": true
     },
-    "app.store_page": {
-      "name": "store_page",
-      "schema": "app",
-      "columns": {
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "slug": {
-          "name": "slug",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "title": {
-          "name": "title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "published": {
-          "name": "published",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "store_page_tenant_id_organization_id_fk": {
-          "name": "store_page_tenant_id_organization_id_fk",
-          "tableFrom": "store_page",
-          "tableTo": "organization",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "store_page_pkey": {
-          "name": "store_page_pkey",
-          "columns": [
-            "tenant_id",
-            "slug"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {
-        "tenant_isolation": {
-          "name": "tenant_isolation",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "app_user",
-            "app_worker"
-          ],
-          "using": "tenant_id = app.current_tenant_id()",
-          "withCheck": "tenant_id = app.current_tenant_id()"
-        }
-      },
-      "checkConstraints": {
-        "store_page_slug_check": {
-          "name": "store_page_slug_check",
-          "value": "\"app\".\"store_page\".\"slug\" IN ('privacy', 'terms', 'returns', 'about', 'contact')"
-        },
-        "store_page_title_check": {
-          "name": "store_page_title_check",
-          "value": "char_length(\"app\".\"store_page\".\"title\") BETWEEN 1 AND 120"
-        },
-        "store_page_body_check": {
-          "name": "store_page_body_check",
-          "value": "char_length(\"app\".\"store_page\".\"body\") BETWEEN 1 AND 20000"
-        },
-        "store_page_version_check": {
-          "name": "store_page_version_check",
-          "value": "\"app\".\"store_page\".\"version\" >= 1"
-        }
-      },
-      "isRLSEnabled": true
-    },
     "app.storefront_theme": {
       "name": "storefront_theme",
       "schema": "app",
@@ -6103,18 +6189,6 @@
           "notNull": true,
           "default": true
         },
-        "ga_measurement_id": {
-          "name": "ga_measurement_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "meta_pixel_id": {
-          "name": "meta_pixel_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "version": {
           "name": "version",
           "type": "integer",
@@ -6197,14 +6271,6 @@
         "tenant_settings_payment_method_check": {
           "name": "tenant_settings_payment_method_check",
           "value": "\"app\".\"tenant_settings\".\"cod_enabled\" OR \"app\".\"tenant_settings\".\"bank_transfer_instructions\" IS NOT NULL"
-        },
-        "tenant_settings_ga_id_check": {
-          "name": "tenant_settings_ga_id_check",
-          "value": "\"app\".\"tenant_settings\".\"ga_measurement_id\" IS NULL OR \"app\".\"tenant_settings\".\"ga_measurement_id\" ~ '^G-[A-Z0-9]{4,20}$'"
-        },
-        "tenant_settings_meta_pixel_check": {
-          "name": "tenant_settings_meta_pixel_check",
-          "value": "\"app\".\"tenant_settings\".\"meta_pixel_id\" IS NULL OR \"app\".\"tenant_settings\".\"meta_pixel_id\" ~ '^[0-9]{5,20}$'"
         },
         "tenant_settings_version_check": {
           "name": "tenant_settings_version_check",
@@ -6517,6 +6583,134 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
+    },
+    "app.wishlist_item": {
+      "name": "wishlist_item",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "wishlist_item_product_idx": {
+          "name": "wishlist_item_product_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "product_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "wishlist_item_tenant_id_organization_id_fk": {
+          "name": "wishlist_item_tenant_id_organization_id_fk",
+          "tableFrom": "wishlist_item",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "wishlist_item_customer_fk": {
+          "name": "wishlist_item_customer_fk",
+          "tableFrom": "wishlist_item",
+          "tableTo": "customer",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "customer_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "wishlist_item_product_fk": {
+          "name": "wishlist_item_product_fk",
+          "tableFrom": "wishlist_item",
+          "tableTo": "product",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "product_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "wishlist_item_pkey": {
+          "name": "wishlist_item_pkey",
+          "columns": [
+            "tenant_id",
+            "customer_id",
+            "product_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
     },
     "app.product_review": {
       "name": "product_review",

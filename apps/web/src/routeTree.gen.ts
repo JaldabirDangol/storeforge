@@ -38,6 +38,7 @@ import { Route as AdminDashboardSettingsRouteImport } from './routes/admin/_dash
 import { Route as AdminDashboardStockRouteImport } from './routes/admin/_dashboard/stock'
 import { Route as AdminDashboardTeamRouteImport } from './routes/admin/_dashboard/team'
 import { Route as storeStoreAccountIndexRouteImport } from './routes/(store)/_store/account/index'
+import { Route as storeStoreAccountAddressesRouteImport } from './routes/(store)/_store/account/addresses'
 import { Route as storeStoreAccountProfileRouteImport } from './routes/(store)/_store/account/profile'
 import { Route as storeStoreAccountSignInRouteImport } from './routes/(store)/_store/account/sign-in'
 import { Route as storeStoreCSlugRouteImport } from './routes/(store)/_store/c.$slug'
@@ -200,6 +201,12 @@ const storeStoreAccountIndexRoute = storeStoreAccountIndexRouteImport.update({
   path: '/account/',
   getParentRoute: () => storeStoreRoute,
 } as any)
+const storeStoreAccountAddressesRoute =
+  storeStoreAccountAddressesRouteImport.update({
+    id: '/account/addresses',
+    path: '/account/addresses',
+    getParentRoute: () => storeStoreRoute,
+  } as any)
 const storeStoreAccountProfileRoute =
   storeStoreAccountProfileRouteImport.update({
     id: '/account/profile',
@@ -323,6 +330,7 @@ export interface FileRoutesByFullPath {
   '/admin/stock': typeof AdminDashboardStockRoute
   '/admin/team': typeof AdminDashboardTeamRoute
   '/admin/': typeof AdminDashboardIndexRoute
+  '/account/addresses': typeof storeStoreAccountAddressesRoute
   '/account/profile': typeof storeStoreAccountProfileRoute
   '/account/sign-in': typeof storeStoreAccountSignInRoute
   '/c/$slug': typeof storeStoreCSlugRoute
@@ -366,6 +374,7 @@ export interface FileRoutesByTo {
   '/admin/stock': typeof AdminDashboardStockRoute
   '/admin/team': typeof AdminDashboardTeamRoute
   '/': typeof storeStoreIndexRoute
+  '/account/addresses': typeof storeStoreAccountAddressesRoute
   '/account/profile': typeof storeStoreAccountProfileRoute
   '/account/sign-in': typeof storeStoreAccountSignInRoute
   '/c/$slug': typeof storeStoreCSlugRoute
@@ -415,6 +424,7 @@ export interface FileRoutesById {
   '/admin/_dashboard/team': typeof AdminDashboardTeamRoute
   '/(store)/_store/': typeof storeStoreIndexRoute
   '/admin/_dashboard/': typeof AdminDashboardIndexRoute
+  '/(store)/_store/account/addresses': typeof storeStoreAccountAddressesRoute
   '/(store)/_store/account/profile': typeof storeStoreAccountProfileRoute
   '/(store)/_store/account/sign-in': typeof storeStoreAccountSignInRoute
   '/(store)/_store/c/$slug': typeof storeStoreCSlugRoute
@@ -461,6 +471,7 @@ export interface FileRouteTypes {
     | '/admin/stock'
     | '/admin/team'
     | '/admin/'
+    | '/account/addresses'
     | '/account/profile'
     | '/account/sign-in'
     | '/c/$slug'
@@ -504,6 +515,7 @@ export interface FileRouteTypes {
     | '/admin/stock'
     | '/admin/team'
     | '/'
+    | '/account/addresses'
     | '/account/profile'
     | '/account/sign-in'
     | '/c/$slug'
@@ -552,6 +564,7 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/team'
     | '/(store)/_store/'
     | '/admin/_dashboard/'
+    | '/(store)/_store/account/addresses'
     | '/(store)/_store/account/profile'
     | '/(store)/_store/account/sign-in'
     | '/(store)/_store/c/$slug'
@@ -785,6 +798,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof storeStoreAccountIndexRouteImport
       parentRoute: typeof storeStoreRoute
     }
+    '/(store)/_store/account/addresses': {
+      id: '/(store)/_store/account/addresses'
+      path: '/account/addresses'
+      fullPath: '/account/addresses'
+      preLoaderRoute: typeof storeStoreAccountAddressesRouteImport
+      parentRoute: typeof storeStoreRoute
+    }
     '/(store)/_store/account/profile': {
       id: '/(store)/_store/account/profile'
       path: '/account/profile'
@@ -1009,6 +1029,7 @@ interface storeStoreRouteChildren {
   storeStoreSearchRoute: typeof storeStoreSearchRoute
   storeStoreWishlistRoute: typeof storeStoreWishlistRoute
   storeStoreIndexRoute: typeof storeStoreIndexRoute
+  storeStoreAccountAddressesRoute: typeof storeStoreAccountAddressesRoute
   storeStoreAccountProfileRoute: typeof storeStoreAccountProfileRoute
   storeStoreAccountSignInRoute: typeof storeStoreAccountSignInRoute
   storeStoreCSlugRoute: typeof storeStoreCSlugRoute
@@ -1026,6 +1047,7 @@ const storeStoreRouteChildren: storeStoreRouteChildren = {
   storeStoreSearchRoute: storeStoreSearchRoute,
   storeStoreWishlistRoute: storeStoreWishlistRoute,
   storeStoreIndexRoute: storeStoreIndexRoute,
+  storeStoreAccountAddressesRoute: storeStoreAccountAddressesRoute,
   storeStoreAccountProfileRoute: storeStoreAccountProfileRoute,
   storeStoreAccountSignInRoute: storeStoreAccountSignInRoute,
   storeStoreCSlugRoute: storeStoreCSlugRoute,
