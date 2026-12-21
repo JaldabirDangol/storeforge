@@ -48,6 +48,28 @@ const monitoringEnv = {
   SENTRY_RELEASE: z.preprocess(emptyAsUnset, z.string().trim().max(128).optional()),
 };
 
+/**
+ * Optional text messages; off when SMS_DRIVER is unset. `sparrow` is Sparrow SMS (Nepal), `log`
+ * writes messages to the worker's log (development only). The api and the worker both read it.
+ */
+const smsDriver = z.preprocess(emptyAsUnset, z.enum(['sparrow', 'log']).optional());
+
+const smsLimit = (fallback: number) =>
+  z.preprocess(emptyAsUnset, z.coerce.number().int().min(1).max(1_000_000).default(fallback));
+
+function refuseLogDriverInProduction(
+  env: { NODE_ENV: string; SMS_DRIVER?: string | undefined },
+  ctx: z.core.$RefinementCtx,
+): void {
+  if (env.SMS_DRIVER === 'log' && env.NODE_ENV === 'production') {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['SMS_DRIVER'],
+      message: 'log is for development only: it writes sign-in codes to the log',
+    });
+  }
+}
+
 /** Environment variables read by the api and the worker (architecture section 11). */
 export const EnvSchema = z
   .object({
@@ -70,6 +92,10 @@ export const EnvSchema = z
       .string()
       .min(32, 'must be at least 32 characters (openssl rand -base64 32)'),
     ...monitoringEnv,
+    SMS_DRIVER: smsDriver,
+    /** The most texts one store may queue in an hour and in a day: the cost ceiling. */
+    SMS_HOURLY_LIMIT: smsLimit(100),
+    SMS_DAILY_LIMIT: smsLimit(500),
     /** Requests a minute one client address may make to `/store`. */
     RATE_LIMIT_STORE_PER_MINUTE: perMinute,
     /** Requests a minute one staff member may make to `/admin`. */
@@ -116,6 +142,7 @@ export const EnvSchema = z
       });
     }
   })
+  .superRefine(refuseLogDriverInProduction)
   .superRefine((env, ctx) => {
     if (env.PUBLIC_HTTPS_PORT === undefined) return;
     const issue = (message: string) =>
@@ -158,7 +185,13 @@ export interface AppConfig {
   rateLimits: { storePerMinute: number; adminPerMinute: number };
   /** SENTRY_*; absent when error reporting is off. */
   monitoring?: MonitoringConfig;
+  /** SMS_*; absent when text messages are off. The api queues them, the worker holds the keys. */
+  sms?: { driver: 'sparrow' | 'log'; hourlyLimit: number; dailyLimit: number };
 }
+
+/** How the worker sends a text. SPARROW_SMS_TOKEN is never logged. */
+export type SmsSenderConfig =
+  { driver: 'log' } | { driver: 'sparrow'; token: string; from: string; url: string };
 
 export interface MonitoringConfig {
   dsn: string;
@@ -229,6 +262,26 @@ export const WorkerEnvSchema = z
      * set `false` only for a relay on the same host or private network that cannot do TLS.
      */
     SMTP_REQUIRE_TLS: z.preprocess(emptyAsUnset, z.enum(['true', 'false']).optional()),
+    SMS_DRIVER: smsDriver,
+    /** From the Sparrow SMS dashboard, with SMS_DRIVER=sparrow. */
+    SPARROW_SMS_TOKEN: z.preprocess(emptyAsUnset, z.string().trim().max(512).optional()),
+    /** The sender identity Sparrow SMS gave the account. */
+    SPARROW_SMS_FROM: z.preprocess(emptyAsUnset, z.string().trim().max(32).optional()),
+    /** Only to point at another endpoint, for example in a test. */
+    SPARROW_SMS_URL: z.preprocess(emptyAsUnset, z.url({ protocol: /^https?$/ }).optional()),
+  })
+  .superRefine(refuseLogDriverInProduction)
+  .superRefine((env, ctx) => {
+    if (env.SMS_DRIVER !== 'sparrow') return;
+    for (const name of ['SPARROW_SMS_TOKEN', 'SPARROW_SMS_FROM'] as const) {
+      if (env[name] === undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [name],
+          message: 'is required with SMS_DRIVER=sparrow',
+        });
+      }
+    }
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'development') {
@@ -270,4 +323,6 @@ export interface WorkerConfig {
   databaseUrl: string;
   smtp: SmtpConfig;
   monitoring?: MonitoringConfig;
+  /** Absent when text messages are off. */
+  sms?: SmsSenderConfig;
 }
