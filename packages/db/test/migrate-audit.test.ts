@@ -59,6 +59,8 @@ describe('migrations', () => {
       { relname: 'product_variant', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'rate_limit', owner: 'app_owner', enabled: false, forced: false },
       { relname: 'refund', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'search_synonym', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'search_term', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'session', owner: 'app_owner', enabled: false, forced: false },
       { relname: 'shipping_rate', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'shipping_zone', owner: 'app_owner', enabled: true, forced: true },

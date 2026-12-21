@@ -95,3 +95,4 @@ export {
 } from './orders.js';
 export * from './reviews.js';
 export * from './recommendations.js';
+export { searchSynonym, searchTerm } from './search.js';
