@@ -317,3 +317,25 @@ Responses never carry SKUs, stock counts (except "only N left" when N is 5 or le
 ### Recommendations (as built)
 
 `/api/v1/store/activity`, `/api/v1/store/recommendations` and `/api/v1/admin/recommendations/performance` are described in [recommendations.md](../architecture/recommendations.md#endpoints). `sort=recommended` on the category and search endpoints uses the same scores; its cursor is a place in the order, so a product can move between pages if the shopper does something in between.
+
+### Bulk work and reports (as built)
+
+Code: `apps/api/src/modules/bulk` (CSV, prices, stock), `modules/orders` (report, export, bulk order actions), `modules/inventory` (low stock). Contracts in `packages/contracts/src/{bulk,reports,inventory}.ts`. Migration `0035_bulk_and_reports`. Another store's id is a 404, or a `NOT_FOUND` result inside a bulk answer.
+
+| Endpoint | Permission | Behaviour |
+| --- | --- | --- |
+| `GET /admin/inventory/low-stock`, `GET .../alert-settings` | `inventory:adjust` | variants of published products at or below the threshold (default 5) |
+| `PUT /admin/inventory/alert-settings` | `settings:manage` | `{ threshold, emailEnabled }`; mails what is low and not yet told |
+| `GET /admin/bulk/products/export` | `products:read` | CSV, one row per variant, at most 10,000 |
+| `POST /admin/bulk/products/import` | `products:write`, `inventory:adjust` | `{ csv, dryRun }`, at most 2,000 rows and 700,000 characters |
+| `GET /admin/bulk/variants` | `products:read` | price, was price, cost price and stock, cursor pagination |
+| `POST /admin/bulk/prices` | `products:write` | `{ items }` or `{ variantIds, percent }`, at most 500; all or none |
+| `POST /admin/bulk/stock` | `inventory:adjust` | `{ items, reason, note? }`; through the ledger; all or none |
+| `POST /admin/bulk/orders/status`, `.../cancel` | `orders:fulfil`, `orders:refund` | at most 50; each order on its own, with its history, audit row and mail |
+| `GET /admin/reports/sales` | `orders:read`, `products:read` | `from`, `to` (store days, at most 366; default the last 30) |
+| `GET /admin/reports/orders/export` | `orders:read`, `customers:export` | CSV, at most 5,000 orders |
+
+- **Low stock mail:** checked in the transaction that changes stock. A `stock_alert` row marks a variant as told until its stock rises above the threshold. Without a store contact email nothing is sent or marked.
+- **Import:** rows with one `handle` are one product. A known handle updates it (empty cells keep the value; `stock` is the counted total; new variants of an existing product are refused). Anything else makes a draft. Any error means nothing is written; `dryRun` is the same work rolled back.
+- **CSV safety:** a cell starting with `=`, `+`, `-`, `@`, tab or line break gets a leading apostrophe; import removes it again.
+- **Cost price:** optional `costPrice` on a variant, never in storefront responses. A database trigger copies it to `order_line.unit_cost` when an order is placed, so later changes do not rewrite profit. Units without one are reported as `uncostedUnits` and left out of profit. Profit is goods only: line totals less their share of the order discount, less cost.

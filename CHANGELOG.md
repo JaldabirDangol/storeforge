@@ -4,6 +4,12 @@ One section per release, `## <version>`. The release workflow puts the section i
 
 ## Unreleased
 
+Running the shop in bulk: low stock alerts (a list on the overview and one email per item to the store's contact address), product import and export as CSV with a check before anything is written, bulk price and stock changes, order export and bulk order actions, packing slips and shipping labels, and a sales report with profit from an optional cost price per variant. CSV files are guarded against spreadsheet formulas.
+
+- **Migrations:** `0035_bulk_and_reports`.
+- **Settings:** none in `.env`. The low stock level (default 5, email on) is set on the Stock page.
+- **Manual steps:** none. Profit counts only items sold after a cost price was entered.
+
 Product recommendations on the home, product, bag, wishlist and empty search pages, a "Recommended for you" order, and a Recommendations page on the dashboard. Shoppers' activity in the store is now kept to make them: see [recommendations.md](docs/architecture/recommendations.md#privacy), and check whether your shoppers must be asked first.
 
 - **Migrations:** `0031_recommendations`.

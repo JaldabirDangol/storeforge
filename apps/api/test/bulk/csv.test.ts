@@ -11,19 +11,14 @@ import {
 } from '../../src/platform/http/csv.js';
 
 describe('CSV', () => {
-  it.each([
-    '=HYPERLINK("http://evil")',
-    '+9779800000000',
-    '-2+3',
-    '@SUM(A1)',
-    '\tx',
-    '\rx',
-    '＝1',
-  ])('guards %j against formula injection and gives it back on import', (value) => {
-    expect(guardCell(value)).toBe(`'${value}`);
-    expect(unguardCell(guardCell(value))).toBe(value);
-    expect(parseCsv(toCsv([[value]]))).toEqual([[`'${value}`]]);
-  });
+  it.each(['=HYPERLINK("http://evil")', '+9779800000000', '-2+3', '@SUM(A1)', '\tx', '\rx', '＝1'])(
+    'guards %j against formula injection and gives it back on import',
+    (value) => {
+      expect(guardCell(value)).toBe(`'${value}`);
+      expect(unguardCell(guardCell(value))).toBe(value);
+      expect(parseCsv(toCsv([[value]]))).toEqual([[`'${value}`]]);
+    },
+  );
 
   it('leaves ordinary text and apostrophes alone', () => {
     for (const value of ['Sita', "'quoted'", 'a=b', '12']) {

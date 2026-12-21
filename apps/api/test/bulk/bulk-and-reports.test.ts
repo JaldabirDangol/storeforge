@@ -49,10 +49,7 @@ afterAll(async () => {
 });
 
 async function publishedProduct(overrides: Record<string, unknown> = {}, stock = 0) {
-  const p = must(
-    await api(env, a.owner, 'POST', '/products', simpleProduct(overrides)),
-    201,
-  ).body;
+  const p = must(await api(env, a.owner, 'POST', '/products', simpleProduct(overrides)), 201).body;
   must(await api(env, a.owner, 'POST', `/products/${p.id}/publish`), 200);
   const variantId = p.variants[0].id as string;
   if (stock > 0) await adjust(variantId, stock);
@@ -415,10 +412,7 @@ describe('orders in bulk, the order export and the sales report', () => {
     ).body;
     expect(confirmed).toMatchObject({ succeeded: 2, failed: 1 });
     expect(confirmed.results[2]).toEqual({ orderId: ids[2], ok: false, code: 'NOT_FOUND' });
-    must(
-      await api(env, a.staff, 'POST', '/bulk/orders/cancel', { orderIds: [third] }),
-      403,
-    );
+    must(await api(env, a.staff, 'POST', '/bulk/orders/cancel', { orderIds: [third] }), 403);
     const foreign = must(
       await api(env, b, 'POST', '/bulk/orders/cancel', { orderIds: [first] }),
       200,
