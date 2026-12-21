@@ -9,6 +9,7 @@ import type {
   ShipmentDetails,
 } from '@storeforge/contracts';
 import {
+  ONLINE_PAYMENT_METHODS,
   auditLog,
   createTenantDb,
   fulfillment,
@@ -181,9 +182,12 @@ export class OrdersService {
   }
 
   confirm(ctx: TenantContextOf, id: string): Promise<AdminOrder> {
-    return this.change(ctx, id, async (tx, { row }) => {
+    return this.change(ctx, id, async (tx, { row, paid }) => {
       if (row.status !== 'pending') {
         throw problems.invalidState('Only a pending order can be confirmed.');
+      }
+      if (isOnline(paid.method) && paid.status !== 'paid') {
+        throw problems.invalidState('The online payment for this order has not arrived.');
       }
       await this.setStatus(tx, id, 'confirmed');
       await this.record(tx, ctx, id, 'order.confirm', 'confirmed');
@@ -274,6 +278,9 @@ export class OrdersService {
       if (row.status === 'cancelled' || paid.status === 'paid') {
         throw problems.invalidState('This order is cancelled or already paid.');
       }
+      if (isOnline(paid.method)) {
+        throw problems.invalidState('An online payment is confirmed only by its provider.');
+      }
       if (paid.method === 'bank_transfer' && !input.reference) throw problems.referenceRequired();
       const now = new Date();
       await tx
@@ -293,17 +300,31 @@ export class OrdersService {
     });
   }
 
-  /** Records that the refund of a cancelled, paid order was sent back. Once only. */
+  /** Records that the refunds still owed on an order were sent back some other way. */
   payRefund(ctx: TenantContextOf, id: string, reference: string | undefined): Promise<AdminOrder> {
     return this.change(ctx, id, async (tx) => {
-      const [owed] = await tx.select().from(refund).where(eq(refund.orderId, id));
-      if (!owed || owed.paidAt) throw problems.invalidState('This order has no refund to pay.');
-      await tx
+      const settled = await tx
         .update(refund)
-        .set({ paidAt: new Date(), paidReference: reference ?? null, paidByUserId: ctx.userId })
-        .where(eq(refund.orderId, id));
+        .set({
+          paidAt: new Date(),
+          paidReference: reference ?? null,
+          paidByUserId: ctx.userId,
+          providerState: null,
+        })
+        .where(
+          and(
+            eq(refund.orderId, id),
+            isNull(refund.paidAt),
+            // Not one the provider is being asked about this minute.
+            sql`(${refund.providerState} is distinct from 'sending'
+              or ${refund.providerSentAt} < now() - interval '5 minutes')`,
+          ),
+        )
+        .returning({ amount: refund.amount });
+      if (settled.length === 0) throw problems.invalidState('This order has no refund to pay.');
+      const amount = settled.reduce((sum, r) => sum + r.amount, 0);
       await this.record(tx, ctx, id, 'refund.paid', 'refunded', {
-        data: { amount: owed.amount, reference: reference ?? null },
+        data: { amount, reference: reference ?? null },
       });
     });
   }
@@ -384,7 +405,12 @@ export class OrdersService {
       .orderBy(asc(orderLine.position));
     const [paid] = await tx.select().from(payment).where(eq(payment.orderId, id));
     const [shipment] = await tx.select().from(fulfillment).where(eq(fulfillment.orderId, id));
-    const [owed] = await tx.select().from(refund).where(eq(refund.orderId, id));
+    const refunds = await tx
+      .select()
+      .from(refund)
+      .where(eq(refund.orderId, id))
+      .orderBy(asc(refund.createdAt), asc(refund.id));
+    const owed = summed(refunds);
     const events = await tx
       .select()
       .from(orderEvent)
@@ -444,7 +470,7 @@ export class OrdersService {
             amount: money(owed.amount),
             createdAt: owed.createdAt.toISOString(),
             paidAt: owed.paidAt?.toISOString() ?? null,
-            reference: owed.paidReference,
+            reference: owed.reference,
           }
         : null,
       events: events.map((e) => ({
@@ -454,6 +480,21 @@ export class OrdersService {
       })),
     };
   }
+}
+
+const isOnline = (method: string) => (ONLINE_PAYMENT_METHODS as readonly string[]).includes(method);
+
+/** An order's refunds as one: `paidAt` only when every one of them was sent. */
+function summed(rows: (typeof refund.$inferSelect)[]) {
+  const first = rows[0];
+  if (!first) return null;
+  const paid = rows.every((r) => r.paidAt);
+  return {
+    amount: rows.reduce((sum, r) => sum + r.amount, 0),
+    createdAt: first.createdAt,
+    paidAt: paid ? new Date(Math.max(...rows.map((r) => r.paidAt!.getTime()))) : null,
+    reference: rows.findLast((r) => r.paidReference)?.paidReference ?? null,
+  };
 }
 
 /** Where the invoice reads an uploaded logo: under orders, so `orders:read` is enough. */

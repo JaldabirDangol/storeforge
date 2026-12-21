@@ -11,6 +11,7 @@ import type {
   StoreOrder,
 } from '@storeforge/contracts';
 import {
+  ONLINE_PAYMENT_METHODS,
   auditLog,
   completeIdempotencyKey,
   createTenantDb,
@@ -39,6 +40,7 @@ import { DiscountsService } from '../discounts/index.js';
 import { InventoryService } from '../inventory/index.js';
 import { isBlocked, OrderCancellation } from '../orders/index.js';
 import { queueNewOrderMail, queueOrderMail } from '../notifications/index.js';
+import { PaymentProviders } from '../payments/index.js';
 import { SettingsService } from '../settings/index.js';
 import { subtotalOf, totalOf } from './amounts.js';
 import * as problems from './problems.js';
@@ -71,6 +73,7 @@ export class CheckoutService {
     private readonly discounts: DiscountsService,
     private readonly settings: SettingsService,
     private readonly cancellation: OrderCancellation,
+    private readonly providers: PaymentProviders,
   ) {
     this.tenantDb = createTenantDb(pool);
   }
@@ -99,6 +102,8 @@ export class CheckoutService {
       const discount = found?.ok ? found : null;
       const bank = await this.settings.bankTransferInstructions(tx);
       const cod = await this.settings.codEnabled(tx);
+      const total = totalOf(subtotal, discount?.amount ?? 0, chosen?.amount ?? 0) ?? subtotal;
+      const online = await this.providers.offered(tx, total, currency);
       return {
         lines: cart.lines,
         readyForCheckout: cart.readyForCheckout,
@@ -112,8 +117,9 @@ export class CheckoutService {
         delivery: chosen ? money(chosen.amount) : null,
         discount: discount ? { code: discount.code, amount: money(discount.amount) } : null,
         discountError: found && !found.ok ? found.reason : null,
-        total: money(totalOf(subtotal, discount?.amount ?? 0, chosen?.amount ?? 0) ?? subtotal),
+        total: money(total),
         paymentMethods: [
+          ...online,
           ...(cod ? (['cod'] as const) : []),
           ...(bank ? (['bank_transfer'] as const) : []),
         ],
@@ -180,6 +186,14 @@ export class CheckoutService {
       const discountAmount = quoted?.ok ? quoted.amount : 0;
       const total = totalOf(subtotal, discountAmount, rate.amount);
       if (total === null) throw problems.amountTooLarge();
+
+      const online = (ONLINE_PAYMENT_METHODS as readonly string[]).includes(input.paymentMethod);
+      if (
+        online &&
+        !(await this.providers.offered(tx, total, currency)).some((m) => m === input.paymentMethod)
+      ) {
+        throw problems.paymentUnavailable();
+      }
 
       const orderId = uuidv7();
       await this.inventory.decrement(
@@ -264,7 +278,8 @@ export class CheckoutService {
       await queueOrderMail(tx, tenantId, orderId, 'order-placed', {
         statusUrl: orderStatusUrl(storeOrigin, orderId, accessToken),
       });
-      await queueNewOrderMail(tx, tenantId, orderId);
+      // An online order is news to the store once it is paid for.
+      if (!online) await queueNewOrderMail(tx, tenantId, orderId);
       // No name, phone or address in the audit log.
       await tx.insert(auditLog).values({
         tenantId,
@@ -513,6 +528,7 @@ export class CheckoutService {
         method: paid!.method,
         status: paid!.status,
         instructions: paid!.instructions,
+        canPayOnline: this.providers.canPay(row, paid!),
       },
     };
   }

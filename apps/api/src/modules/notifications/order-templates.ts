@@ -52,7 +52,7 @@ export function renderOrderMail(kind: OrderMailKind, payload: OutboxPayload): Ma
           '',
           ...summary(order, money),
           '',
-          `Payment: ${order.paymentMethod === 'cod' ? 'cash on delivery' : 'bank transfer (not received yet)'}`,
+          `Payment: ${paymentName(order)}`,
           '',
           'Open Orders in your dashboard to confirm it.',
         ].join('\n'),
@@ -141,7 +141,21 @@ function paymentLines(order: OrderMail, money: (amount: number) => string, ref: 
       ...(order.paymentInstructions ? ['', lines(order.paymentInstructions)] : []),
     ];
   }
+  if (order.paymentMethod !== 'cod') {
+    return [
+      `Payment: ${PROVIDERS[order.paymentMethod]}. The order is kept for a limited time until ${money(order.total)} is paid; you can pay or try again from the link below.`,
+    ];
+  }
   return [`Payment: cash on delivery. Pay ${money(order.total)} to the rider when it arrives.`];
+}
+
+const PROVIDERS = { khalti: 'Khalti', esewa: 'eSewa' } as const;
+
+/** For the store's own mail. An online order is only mailed once it is paid. */
+function paymentName({ paymentMethod, paymentStatus }: OrderMail): string {
+  if (paymentMethod === 'cod') return 'cash on delivery';
+  const name = paymentMethod === 'bank_transfer' ? 'bank transfer' : PROVIDERS[paymentMethod];
+  return `${name} (${paymentStatus === 'paid' ? 'received' : 'not received yet'})`;
 }
 
 function shipmentLines(order: OrderMail): string[] {

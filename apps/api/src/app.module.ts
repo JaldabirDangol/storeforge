@@ -8,6 +8,7 @@ import { CustomersModule } from './modules/customers/index.js';
 import { DiscountsModule } from './modules/discounts/index.js';
 import { InventoryModule } from './modules/inventory/index.js';
 import { OrdersModule } from './modules/orders/index.js';
+import { PaymentsModule } from './modules/payments/index.js';
 import { RecommendationsModule } from './modules/recommendations/index.js';
 import { ReviewsModule } from './modules/reviews/index.js';
 import { SettingsModule } from './modules/settings/index.js';
@@ -49,6 +50,7 @@ export class AppModule {
         InventoryModule,
         DiscountsModule,
         OrdersModule,
+        PaymentsModule,
         RecommendationsModule,
         ReviewsModule,
         SettingsModule,

@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { createDb } from '@storeforge/db';
 import pg from 'pg';
 import { renderOutboxMail } from './modules/notifications/index.js';
+import { PaymentsReconciler } from './modules/payments/reconcile.worker.js';
 import { SignalsWorker } from './modules/recommendations/index.js';
 import { ConfigError, loadWorkerConfig, type WorkerConfig } from './platform/config/index.js';
 import { JsonLogger } from './platform/logging/index.js';
@@ -17,7 +18,8 @@ import { OutboxWorker, createSmtpTransport, describeFailure } from './platform/m
  * Background worker entry (same image as the api, `node dist/worker.js`). It connects as
  * app_worker (its DATABASE_URL) and delivers the outbox: staff and shopper auth mail, and the
  * shopper's order mail (rendered by the notifications module from the order copied into the row).
- * It also keeps the figures behind the recommendations up to date.
+ * It also keeps the figures behind the recommendations up to date, and once a minute has the
+ * api reconcile online payments.
  * SIGTERM or SIGINT lets the mail being sent finish, hands the rest of its batch back to the
  * queue, closes the SMTP and database connections and exits 0.
  */
@@ -63,6 +65,11 @@ function main(): void {
   const signals = new SignalsWorker(pool);
   worker.start();
   signals.start();
+  const payments = config.apiInternalUrl
+    ? new PaymentsReconciler(pool, config.apiInternalUrl)
+    : undefined;
+  payments?.start();
+  if (!payments) logger.log({ msg: 'API_INTERNAL_URL is unset: payments are not reconciled' });
   logger.log({
     msg: 'worker started',
     nodeEnv: config.nodeEnv,
@@ -81,7 +88,7 @@ function main(): void {
       process.exit(1);
     }, STOP_TIMEOUT_MS);
     timeout.unref();
-    Promise.all([worker.stop(), signals.stop()])
+    Promise.all([worker.stop(), signals.stop(), payments?.stop()])
       .then(async () => {
         transport.close();
         await pool.end();

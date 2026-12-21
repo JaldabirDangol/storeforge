@@ -31,6 +31,22 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     adminOrigin: httpsOrigin(e.ADMIN_HOST, e.PUBLIC_HTTPS_PORT),
     authSecret: e.BETTER_AUTH_SECRET,
     ...monitoringOf(e),
+    payments: {
+      holdMinutes: e.PAYMENT_HOLD_MINUTES,
+      // The schema requires each provider's settings together.
+      ...(e.KHALTI_SECRET_KEY
+        ? { khalti: { secretKey: e.KHALTI_SECRET_KEY, mode: e.KHALTI_MODE! } }
+        : {}),
+      ...(e.ESEWA_SECRET_KEY
+        ? {
+            esewa: {
+              productCode: e.ESEWA_PRODUCT_CODE!,
+              secretKey: e.ESEWA_SECRET_KEY,
+              mode: e.ESEWA_MODE!,
+            },
+          }
+        : {}),
+    },
     rateLimits: {
       storePerMinute: e.RATE_LIMIT_STORE_PER_MINUTE,
       adminPerMinute: e.RATE_LIMIT_ADMIN_PER_MINUTE,
@@ -95,10 +111,13 @@ export function loadWorkerConfig(
 ): WorkerConfig {
   const e = parseEnv(WorkerEnvSchema, env);
   const host = e.SMTP_HOST ?? DEV_SMTP.host;
+  const apiInternalUrl =
+    e.API_INTERNAL_URL ?? (e.NODE_ENV === 'development' ? 'http://127.0.0.1:3000' : undefined);
   return {
     nodeEnv: e.NODE_ENV,
     databaseUrl: e.DATABASE_URL,
     ...monitoringOf(e),
+    ...(apiInternalUrl ? { apiInternalUrl } : {}),
     smtp: {
       host,
       port: e.SMTP_PORT ?? (e.SMTP_HOST === undefined ? DEV_SMTP.port : 587),

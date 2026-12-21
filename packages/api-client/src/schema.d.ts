@@ -1164,6 +1164,160 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/payments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Online payment attempts, newest first */
+    get: operations['AdminPayments_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/payments/{attemptId}/check': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Asks the provider about one payment attempt now */
+    post: operations['AdminPayments_check'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/orders/{id}/payments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** An order's online payment attempts and refunds */
+    get: operations['AdminPayments_ofOrder'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/orders/{id}/refunds': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Records that part or all of what was paid is owed back */
+    post: operations['AdminPayments_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/orders/{id}/refunds/{refundId}/send': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Sends a refund through the payment provider (Khalti) */
+    post: operations['AdminPayments_send'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/settings/payments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Online payment providers: which are set up and which are offered */
+    get: operations['AdminPayments_settings'];
+    /** Chooses the online providers offered at checkout */
+    put: operations['AdminPayments_saveSettings'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/orders/{orderId}/pay': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Starts the online payment of an order opened with x-order-token */
+    post: operations['StorePayments_pay'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/payments/{attemptId}/return': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Back from the payment provider: verifies and goes to the order */
+    get: operations['StorePayments_back'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/me/orders/{id}/pay': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Starts the online payment of one of the shopper’s orders */
+    post: operations['ShopperPayments_pay'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/store/activity': {
     parameters: {
       query?: never;
@@ -2043,7 +2197,7 @@ export interface components {
       } | null;
       discountError: string | null;
       total: components['schemas']['Price'];
-      paymentMethods: ('cod' | 'bank_transfer')[];
+      paymentMethods: ('cod' | 'bank_transfer' | 'khalti' | 'esewa')[];
       bankTransferInstructions: string | null;
       accountEmail: string | null;
     };
@@ -2068,7 +2222,7 @@ export interface components {
       /** Format: uuid */
       rateId: string;
       /** @enum {string} */
-      paymentMethod: 'cod' | 'bank_transfer';
+      paymentMethod: 'cod' | 'bank_transfer' | 'khalti' | 'esewa';
       discountCode?: string;
       expectedTotal?: number;
     };
@@ -2115,10 +2269,11 @@ export interface components {
       fulfillment: components['schemas']['OrderFulfillment'] | null;
       payment: {
         /** @enum {string} */
-        method: 'cod' | 'bank_transfer';
+        method: 'cod' | 'bank_transfer' | 'khalti' | 'esewa';
         /** @enum {string} */
         status: 'pending' | 'paid';
         instructions: string | null;
+        canPayOnline: boolean;
       };
     };
     OrderFulfillment: {
@@ -2144,7 +2299,7 @@ export interface components {
       createdAt: string;
       fulfillmentStatus: ('out_for_delivery' | 'delivered') | null;
       /** @enum {string} */
-      paymentMethod: 'cod' | 'bank_transfer';
+      paymentMethod: 'cod' | 'bank_transfer' | 'khalti' | 'esewa';
       /** @enum {string} */
       paymentStatus: 'pending' | 'paid';
       itemCount: number;
@@ -2566,7 +2721,7 @@ export interface components {
       status: 'pending' | 'confirmed' | 'fulfilled' | 'cancelled';
       fulfillmentStatus: ('out_for_delivery' | 'delivered') | null;
       /** @enum {string} */
-      paymentMethod: 'cod' | 'bank_transfer';
+      paymentMethod: 'cod' | 'bank_transfer' | 'khalti' | 'esewa';
       /** @enum {string} */
       paymentStatus: 'pending' | 'paid';
       total: components['schemas']['Price'];
@@ -2609,7 +2764,7 @@ export interface components {
       total: components['schemas']['Price'];
       payment: {
         /** @enum {string} */
-        method: 'cod' | 'bank_transfer';
+        method: 'cod' | 'bank_transfer' | 'khalti' | 'esewa';
         /** @enum {string} */
         status: 'pending' | 'paid';
         reference: string | null;
@@ -2685,7 +2840,7 @@ export interface components {
       total: components['schemas']['Price'];
       payment: {
         /** @enum {string} */
-        method: 'cod' | 'bank_transfer';
+        method: 'cod' | 'bank_transfer' | 'khalti' | 'esewa';
         /** @enum {string} */
         status: 'pending' | 'paid';
         reference: string | null;
@@ -2813,6 +2968,90 @@ export interface components {
       orders: number;
       averageOrder: components['schemas']['Price'] | null;
     };
+    AdminPaymentPage: {
+      data: components['schemas']['AdminPaymentAttempt'][];
+      page: components['schemas']['PageInfo'];
+    };
+    AdminPaymentAttempt: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      orderId: string;
+      orderNumber: number;
+      /** @enum {string} */
+      provider: 'khalti' | 'esewa';
+      /** @enum {string} */
+      mode: 'test' | 'live';
+      /** @enum {string} */
+      status: 'open' | 'completed' | 'closed' | 'review';
+      providerStatus: string | null;
+      providerRef: string | null;
+      transactionId: string | null;
+      amount: components['schemas']['Price'];
+      note: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      checkedAt: string | null;
+    };
+    AdminOrderPayments: {
+      attempts: components['schemas']['AdminPaymentAttempt'][];
+      refunds: components['schemas']['AdminRefund'][];
+      refundable: components['schemas']['Price'];
+    };
+    AdminRefund: {
+      /** Format: uuid */
+      id: string;
+      amount: components['schemas']['Price'];
+      reason: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      paidAt: string | null;
+      reference: string | null;
+      providerState: ('sending' | 'failed' | 'unknown') | null;
+      providerMessage: string | null;
+      canSend: boolean;
+    };
+    RefundCreateRequest: {
+      amount: number;
+      reason?: string;
+    };
+    RefundSendRequest: {
+      mobile?: string;
+    };
+    PaymentSettings: {
+      providers: components['schemas']['PaymentProviderSetting'][];
+    };
+    PaymentProviderSetting: {
+      /** @enum {string} */
+      provider: 'khalti' | 'esewa' | 'fonepay';
+      available: boolean;
+      mode: ('test' | 'live') | null;
+      enabled: boolean;
+      note: string | null;
+    };
+    PaymentSettingsUpdate: {
+      enabled: ('khalti' | 'esewa')[];
+    };
+    PaymentStart:
+      | {
+          /** @enum {string} */
+          type: 'redirect';
+          /** Format: uri */
+          url: string;
+        }
+      | {
+          /** @enum {string} */
+          type: 'form';
+          /** Format: uri */
+          url: string;
+          fields: {
+            [key: string]: string;
+          };
+        }
+      | {
+          /** @enum {string} */
+          type: 'paid';
+        };
     ActivityBatch: {
       /** Format: uuid */
       sessionId: string;
@@ -7487,7 +7726,7 @@ export interface operations {
         q?: string;
         status?: 'pending' | 'confirmed' | 'fulfilled' | 'cancelled';
         fulfillment?: 'to_ship' | 'out_for_delivery' | 'delivered';
-        paymentMethod?: 'cod' | 'bank_transfer';
+        paymentMethod?: 'cod' | 'bank_transfer' | 'khalti' | 'esewa';
         paymentStatus?: 'pending' | 'paid';
         from?: string;
         to?: string;
@@ -8574,7 +8813,7 @@ export interface operations {
     parameters: {
       query?: {
         status?: 'pending' | 'confirmed' | 'fulfilled' | 'cancelled';
-        paymentMethod?: 'cod' | 'bank_transfer';
+        paymentMethod?: 'cod' | 'bank_transfer' | 'khalti' | 'esewa';
         paymentStatus?: 'pending' | 'paid';
         from?: string;
         to?: string;
@@ -8661,6 +8900,619 @@ export interface operations {
       };
       /** @description Missing permission or no active business */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminPayments_list: {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        status?: 'open' | 'completed' | 'closed' | 'review';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of attempts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminPaymentPage'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminPayments_check: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        attemptId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The attempt */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminPaymentAttempt'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such payment in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminPayments_ofOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Both */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminOrderPayments'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such order in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminPayments_create: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Unique key for this operation (a UUID is recommended), at most 255 visible ASCII characters. Repeats within 24 hours return the stored response with `Idempotent-Replayed: true`. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RefundCreateRequest'];
+      };
+    };
+    responses: {
+      /** @description The refunds */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminOrderPayments'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such order in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description A request with this Idempotency-Key is in progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Validation failed, or the Idempotency-Key was used for a different request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminPayments_send: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Unique key for this operation (a UUID is recommended), at most 255 visible ASCII characters. Repeats within 24 hours return the stored response with `Idempotent-Replayed: true`. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        id: string;
+        refundId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RefundSendRequest'];
+      };
+    };
+    responses: {
+      /** @description How it went */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminOrderPayments'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such refund in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /**
+       * @description REFUND_NOT_SENDABLE
+       *
+       *     A request with this Idempotency-Key is in progress
+       */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Validation failed, or the Idempotency-Key was used for a different request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminPayments_settings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The providers */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PaymentSettings'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminPayments_saveSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PaymentSettingsUpdate'];
+      };
+    };
+    responses: {
+      /** @description The providers */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PaymentSettings'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StorePayments_pay: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Unique key for this operation (a UUID is recommended), at most 255 visible ASCII characters. Repeats within 24 hours return the stored response with `Idempotent-Replayed: true`. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Where to go to pay */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PaymentStart'];
+        };
+      };
+      /** @description No such order */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /**
+       * @description PAYMENT_NOT_POSSIBLE or PAYMENT_PENDING
+       *
+       *     A request with this Idempotency-Key is in progress
+       */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Validation failed, or the Idempotency-Key was used for a different request */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StorePayments_back: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        attemptId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description To the order page */
+      303: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such payment */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ShopperPayments_pay: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Unique key for this operation (a UUID is recommended), at most 255 visible ASCII characters. Repeats within 24 hours return the stored response with `Idempotent-Replayed: true`. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Where to go to pay */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PaymentStart'];
+        };
+      };
+      /** @description No shopper session at this store */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such order of this shopper */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /**
+       * @description PAYMENT_NOT_POSSIBLE or PAYMENT_PENDING
+       *
+       *     A request with this Idempotency-Key is in progress
+       */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Validation failed, or the Idempotency-Key was used for a different request */
+      422: {
         headers: {
           [name: string]: unknown;
         };
