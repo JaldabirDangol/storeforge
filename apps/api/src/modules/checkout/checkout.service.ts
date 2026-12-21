@@ -119,6 +119,7 @@ export class CheckoutService {
         ],
         bankTransferInstructions: bank,
         accountEmail: shopper?.email ?? null,
+        signedIn: shopper !== null,
       };
     });
   }

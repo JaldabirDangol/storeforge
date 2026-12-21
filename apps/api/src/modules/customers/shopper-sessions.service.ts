@@ -15,7 +15,8 @@ import { tokenHash } from './secrets.js';
 export interface Shopper {
   tenantId: string;
   customerId: string;
-  email: string;
+  /** Null for an account made with a phone number that has not added an address. */
+  email: string | null;
   /** The session making the request. */
   sessionId: string;
 }

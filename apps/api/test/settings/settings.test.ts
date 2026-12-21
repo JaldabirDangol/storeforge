@@ -105,6 +105,8 @@ describe('business settings', () => {
       'metaPixelId',
       'promoText',
       'returnsUrl',
+      'smsAvailable',
+      'smsOrderUpdates',
       'socialLinks',
       'storeName',
       'timezone',

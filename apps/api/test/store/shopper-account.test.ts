@@ -132,6 +132,20 @@ const address = (street: string, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
+describe('without an SMS provider', () => {
+  it('offers email only and answers phone sign-in with SMS_NOT_AVAILABLE', async () => {
+    expect(must(await store('GET', '/auth/methods', A), 200).body.phone).toBe(false);
+    const phone = '9801234567';
+    for (const [path, body] of [
+      ['/auth/phone/code', { phone }],
+      ['/auth/phone/verify', { phone, code: '123456' }],
+    ] as const) {
+      const r = must(await store('POST', path, A, { body }), 409);
+      expect(r.body.code).toBe('SMS_NOT_AVAILABLE');
+    }
+  });
+});
+
 describe('routes need a shopper session of this store', () => {
   it('answers 401 without one, with another store’s, and refuses a cross-site write', async () => {
     const atB = await signIn('other-store@account.test', B);

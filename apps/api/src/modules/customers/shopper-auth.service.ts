@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { ShopperProfile, ShopperVerifyRequest } from '@storeforge/contracts';
+import type { ShopperProfile } from '@storeforge/contracts';
 import {
   createTenantDb,
   customer,
@@ -20,11 +20,12 @@ import {
   SESSION_ABSOLUTE_MS,
   TRIES_PER_EMAIL,
 } from './limits.js';
+import { PhoneCodeLimits } from './phone-limits.js';
 import { toProfile } from './profile.js';
 import { ShopperRateLimits, type RateResult } from './rate-limits.js';
 import { cookieOf, sessionTokensOf } from './request-tokens.js';
 import { codeKey, keyDigest, newSessionToken, tokenHash } from './secrets.js';
-import { ShopperCodes } from './shopper-codes.js';
+import { isPhone, ShopperCodes } from './shopper-codes.js';
 import { ShopperSignInHooks } from './sign-in-hooks.js';
 
 /** As the browser says it, cut to a sensible length; it is only ever shown back to the shopper. */
@@ -41,7 +42,7 @@ export type VerifyOutcome =
 
 /**
  * Sign-up and sign-in are one flow (docs/security/authentication.md, Issue 5): ask for a code,
- * enter it. Nothing here tells whether an address has an account.
+ * enter it. Nothing here tells whether an address or a number has an account.
  */
 @Injectable()
 export class ShopperAuthService {
@@ -55,6 +56,7 @@ export class ShopperAuthService {
     private readonly limits: ShopperRateLimits,
     private readonly signIns: ShopperSignInHooks,
     private readonly codes: ShopperCodes,
+    private readonly phoneLimits: PhoneCodeLimits,
   ) {
     this.tenantDb = createTenantDb(pool);
     this.key = codeKey(config.authSecret);
@@ -82,16 +84,38 @@ export class ShopperAuthService {
   }
 
   /**
-   * Checks a code. Success creates the customer if new, runs the sign-in hooks, revokes any
-   * session the request sent and issues a new one, all in one transaction.
+   * Texts a sign-in code to a Nepali mobile number. Like {@link requestCode}, the customer table
+   * is never read. `budget` false means the store cannot send texts just now.
+   */
+  async requestPhoneCode(
+    tenantId: string,
+    phone: string,
+    ip: string,
+  ): Promise<RateResult & { budget: boolean }> {
+    this.phoneLimits.assertEnabled();
+    const taken = await this.phoneLimits.take(tenantId, phone, ip);
+    if (!taken.ip.allowed || !taken.send) return { ...taken.ip, budget: true };
+    const budget = await this.tenantDb.run({ tenantId }, (tx) =>
+      this.codes.issue(tx, tenantId, phone, 'sign_in'),
+    );
+    return { ...taken.ip, budget };
+  }
+
+  /**
+   * Checks a code of an email address or a phone number. Success creates the customer if new,
+   * runs the sign-in hooks, revokes any session the request sent and issues a new one, all in one
+   * transaction. An account is found only by the identifier that was just proven: never by a
+   * number typed into a profile or an order.
    */
   async verify(
     tenantId: string,
-    { email, code }: ShopperVerifyRequest,
+    identifier: string,
+    code: string,
     req: Pick<Request, 'headers'>,
   ): Promise<VerifyOutcome> {
+    if (isPhone(identifier)) this.phoneLimits.assertEnabled();
     // Counted before the code is looked at, so parallel guesses cannot outrun the limit.
-    const budgetKey = `shopper-verify:${tenantId}:${keyDigest(this.key, email)}`;
+    const budgetKey = `shopper-verify:${tenantId}:${keyDigest(this.key, identifier)}`;
     const budget = await this.limits.consume(budgetKey, TRIES_PER_EMAIL);
     if (!budget.allowed) {
       return { ok: false, reason: 'too_many_tries', retryAfterSeconds: budget.retryAfterSeconds };
@@ -99,14 +123,14 @@ export class ShopperAuthService {
 
     // A wrong try returns rather than throws, so its count commits.
     const outcome = await this.tenantDb.run({ tenantId }, async (tx): Promise<VerifyOutcome> => {
-      if (!(await this.codes.use(tx, tenantId, email, code, 'sign_in'))) {
+      if (!(await this.codes.use(tx, tenantId, identifier, code, 'sign_in'))) {
         return { ok: false, reason: 'invalid_code' };
       }
-      const profile = await this.findOrCreateCustomer(tx, tenantId, email);
+      const profile = await this.findOrCreateCustomer(tx, tenantId, identifier);
       await this.signIns.run(tx, {
         tenantId,
         customerId: profile.id,
-        email,
+        email: isPhone(identifier) ? null : identifier,
         cookie: (name) => cookieOf(req, name),
       });
       const token = await this.startSession(tx, tenantId, profile.id, req);
@@ -120,13 +144,22 @@ export class ShopperAuthService {
   private async findOrCreateCustomer(
     tx: TenantTx,
     tenantId: string,
-    email: string,
+    identifier: string,
   ): Promise<ShopperProfile> {
     const now = new Date(this.clock.now());
+    const phone = isPhone(identifier);
+    const column = phone ? customer.loginPhone : customer.email;
     const created = await tx
       .insert(customer)
-      .values({ tenantId, email, emailVerifiedAt: now, createdAt: now, updatedAt: now })
-      .onConflictDoNothing({ target: [customer.tenantId, customer.email] })
+      .values({
+        tenantId,
+        ...(phone
+          ? { loginPhone: identifier, phoneVerifiedAt: now }
+          : { email: identifier, emailVerifiedAt: now }),
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoNothing({ target: [customer.tenantId, column] })
       .returning();
     if (created[0]) {
       await auditCustomer(tx, tenantId, 'customer.registered', created[0].id);
@@ -135,7 +168,7 @@ export class ShopperAuthService {
     const rows = await tx
       .select()
       .from(customer)
-      .where(and(eq(customer.tenantId, tenantId), eq(customer.email, email)))
+      .where(and(eq(customer.tenantId, tenantId), eq(column, identifier)))
       .limit(1);
     return toProfile(rows[0]!);
   }
