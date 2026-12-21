@@ -23,7 +23,12 @@ export const ORDER_MAIL_KINDS = [
   'order-new',
 ] as const;
 /** Mail written for one business, under its tenant. */
-export const TENANT_OUTBOX_KINDS = ['invitation', 'shopper-code', ...ORDER_MAIL_KINDS] as const;
+export const TENANT_OUTBOX_KINDS = [
+  'invitation',
+  'shopper-code',
+  'shopper-delete-code',
+  ...ORDER_MAIL_KINDS,
+] as const;
 
 export type PlatformOutboxKind = (typeof PLATFORM_OUTBOX_KINDS)[number];
 export type TenantOutboxKind = (typeof TENANT_OUTBOX_KINDS)[number];
@@ -70,6 +75,8 @@ export interface OrderMail {
   paymentStatus: 'pending' | 'paid';
   /** The bank transfer text the shopper was shown; null for cash on delivery. */
   paymentInstructions: string | null;
+  /** `order-cancelled` only: the shopper cancelled it themselves. */
+  cancelledByShopper?: boolean;
   courier: string | null;
   trackingNumber: string | null;
 }
@@ -82,7 +89,7 @@ export interface OutboxPayload {
   to: string;
   /** The one-time link (staff mail), or the order status link (`order-placed`). */
   url?: string;
-  /** The shopper's sign-in code (`shopper-code`). */
+  /** The shopper's one-time code (`shopper-code`, `shopper-delete-code`). */
   code?: string;
   businessName?: string;
   /** The order (order mail kinds). */

@@ -21,3 +21,4 @@ export * from './settings.js';
 export * from './shopper.js';
 export * from './storefront.js';
 export * from './storefront-pages.js';
+export * from './account.js';
