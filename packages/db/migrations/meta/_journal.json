@@ -239,6 +239,13 @@
       "when": 1797843569299,
       "tag": "0038_two_factor",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797843572299,
+      "tag": "0041_sms_and_phone_sign_in",
+      "breakpoints": true
     }
   ]
 }
