@@ -1,6 +1,6 @@
 {
-  "id": "79389175-8d06-4e80-afd3-e0d094a48e8d",
-  "prevId": "ab9f03fc-2a47-4c08-aa03-3d4b2fe30579",
+  "id": "13b6e1b9-540c-487d-b151-3f54e7355046",
+  "prevId": "eef9c47b-0c3e-45e4-9f9c-4144828e28b4",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1232,7 +1232,7 @@
           "name": "email",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "name": {
           "name": "name",
@@ -1250,7 +1250,26 @@
           "name": "email_verified_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "login_phone": {
+          "name": "login_phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "phone_verified_at": {
+          "name": "phone_verified_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sms_order_updates": {
+          "name": "sms_order_updates",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
         },
         "created_at": {
           "name": "created_at",
@@ -1279,6 +1298,27 @@
             },
             {
               "expression": "email",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "customer_login_phone_key": {
+          "name": "customer_login_phone_key",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "login_phone",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1330,6 +1370,14 @@
         }
       },
       "checkConstraints": {
+        "customer_identifier_check": {
+          "name": "customer_identifier_check",
+          "value": "\"app\".\"customer\".\"email\" IS NOT NULL OR \"app\".\"customer\".\"login_phone\" IS NOT NULL"
+        },
+        "customer_login_phone_check": {
+          "name": "customer_login_phone_check",
+          "value": "\"app\".\"customer\".\"login_phone\" IS NULL OR \"app\".\"customer\".\"login_phone\" ~ '^[+]9779[6-8][0-9]{8}$'"
+        },
         "customer_email_check": {
           "name": "customer_email_check",
           "value": "\"app\".\"customer\".\"email\" = lower(\"app\".\"customer\".\"email\") AND char_length(\"app\".\"customer\".\"email\") BETWEEN 3 AND 254"
@@ -1727,6 +1775,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "code_mac": {
           "name": "code_mac",
           "type": "text",
@@ -1809,6 +1863,22 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "customer_token_customer_fk": {
+          "name": "customer_token_customer_fk",
+          "tableFrom": "customer_token",
+          "tableTo": "customer",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "customer_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -1837,7 +1907,7 @@
       "checkConstraints": {
         "customer_token_purpose_check": {
           "name": "customer_token_purpose_check",
-          "value": "\"app\".\"customer_token\".\"purpose\" IN ('sign_in', 'delete_account')"
+          "value": "\"app\".\"customer_token\".\"purpose\" IN ('sign_in', 'delete_account', 'link_phone', 'link_email')"
         },
         "customer_token_mac_check": {
           "name": "customer_token_mac_check",
@@ -2791,7 +2861,7 @@
         },
         "inventory_movement_reason_check": {
           "name": "inventory_movement_reason_check",
-          "value": "\"app\".\"inventory_movement\".\"reason\" IN ('received', 'recount', 'damaged', 'lost', 'returned', 'correction', 'other', 'order_placed', 'order_cancelled')"
+          "value": "\"app\".\"inventory_movement\".\"reason\" IN ('received', 'recount', 'damaged', 'lost', 'returned', 'correction', 'other', 'order_placed', 'order_cancelled', 'order_returned')"
         },
         "inventory_movement_note_check": {
           "name": "inventory_movement_note_check",
@@ -3611,6 +3681,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "returnable": {
+          "name": "returnable",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
         "position": {
           "name": "position",
           "type": "integer",
@@ -3968,7 +4045,7 @@
       "checkConstraints": {
         "outbox_kind_check": {
           "name": "outbox_kind_check",
-          "value": "(\"app\".\"outbox\".\"tenant_id\" IS NULL AND \"app\".\"outbox\".\"kind\" IN ('verify-email', 'reset-password'))\n          OR (\"app\".\"outbox\".\"tenant_id\" IS NOT NULL AND \"app\".\"outbox\".\"kind\" IN ('invitation', 'shopper-code', 'shopper-delete-code', 'order-placed', 'order-confirmed', 'order-shipped', 'order-tracking-updated', 'order-delivered', 'order-cancelled', 'order-payment-confirmed', 'order-new', 'low-stock'))"
+          "value": "(\"app\".\"outbox\".\"tenant_id\" IS NULL AND \"app\".\"outbox\".\"kind\" IN ('verify-email', 'reset-password'))\n          OR (\"app\".\"outbox\".\"tenant_id\" IS NOT NULL AND \"app\".\"outbox\".\"kind\" IN ('invitation', 'shopper-code', 'shopper-delete-code', 'shopper-account-notice', 'sms-code', 'sms-order', 'sms-notice', 'order-placed', 'order-confirmed', 'order-shipped', 'order-tracking-updated', 'order-delivered', 'order-cancelled', 'order-payment-confirmed', 'order-new', 'low-stock', 'return-update', 'return-new'))"
         },
         "outbox_status_check": {
           "name": "outbox_status_check",
@@ -4139,7 +4216,7 @@
       "checkConstraints": {
         "payment_method_check": {
           "name": "payment_method_check",
-          "value": "\"app\".\"payment\".\"method\" IN ('cod', 'bank_transfer', 'khalti', 'esewa')"
+          "value": "\"app\".\"payment\".\"method\" IN ('cod', 'bank_transfer')"
         },
         "payment_status_check": {
           "name": "payment_status_check",
@@ -4148,246 +4225,6 @@
         "payment_amount_check": {
           "name": "payment_amount_check",
           "value": "\"app\".\"payment\".\"amount\" BETWEEN 0 AND 9007199254740991"
-        }
-      },
-      "isRLSEnabled": true
-    },
-    "app.payment_attempt": {
-      "name": "payment_attempt",
-      "schema": "app",
-      "columns": {
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "order_id": {
-          "name": "order_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "provider": {
-          "name": "provider",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mode": {
-          "name": "mode",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'open'"
-        },
-        "provider_ref": {
-          "name": "provider_ref",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "transaction_id": {
-          "name": "transaction_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "provider_status": {
-          "name": "provider_status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "amount": {
-          "name": "amount",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "currency": {
-          "name": "currency",
-          "type": "char(3)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "redirect_url": {
-          "name": "redirect_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "checked_at": {
-          "name": "checked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "payment_attempt_order_idx": {
-          "name": "payment_attempt_order_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "order_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "payment_attempt_open_idx": {
-          "name": "payment_attempt_open_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "checked_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"app\".\"payment_attempt\".\"status\" = 'open'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "payment_attempt_tenant_id_organization_id_fk": {
-          "name": "payment_attempt_tenant_id_organization_id_fk",
-          "tableFrom": "payment_attempt",
-          "tableTo": "organization",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "payment_attempt_order_fk": {
-          "name": "payment_attempt_order_fk",
-          "tableFrom": "payment_attempt",
-          "tableTo": "order",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "tenant_id",
-            "order_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "payment_attempt_pkey": {
-          "name": "payment_attempt_pkey",
-          "columns": [
-            "tenant_id",
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {
-        "payment_attempt_ref_key": {
-          "name": "payment_attempt_ref_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "tenant_id",
-            "provider",
-            "provider_ref"
-          ]
-        }
-      },
-      "policies": {
-        "tenant_isolation": {
-          "name": "tenant_isolation",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "app_user",
-            "app_worker"
-          ],
-          "using": "tenant_id = app.current_tenant_id()",
-          "withCheck": "tenant_id = app.current_tenant_id()"
-        }
-      },
-      "checkConstraints": {
-        "payment_attempt_provider_check": {
-          "name": "payment_attempt_provider_check",
-          "value": "\"app\".\"payment_attempt\".\"provider\" IN ('khalti', 'esewa')"
-        },
-        "payment_attempt_mode_check": {
-          "name": "payment_attempt_mode_check",
-          "value": "\"app\".\"payment_attempt\".\"mode\" IN ('test', 'live')"
-        },
-        "payment_attempt_status_check": {
-          "name": "payment_attempt_status_check",
-          "value": "\"app\".\"payment_attempt\".\"status\" IN ('open', 'completed', 'closed', 'review')"
-        },
-        "payment_attempt_amount_check": {
-          "name": "payment_attempt_amount_check",
-          "value": "\"app\".\"payment_attempt\".\"amount\" BETWEEN 1 AND 9007199254740991"
         }
       },
       "isRLSEnabled": true
@@ -5625,6 +5462,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "return_id": {
+          "name": "return_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "amount": {
           "name": "amount",
           "type": "bigint",
@@ -5640,12 +5483,6 @@
         "created_by_user_id": {
           "name": "created_by_user_id",
           "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reason": {
-          "name": "reason",
-          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -5673,29 +5510,11 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
-        },
-        "provider_state": {
-          "name": "provider_state",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "provider_message": {
-          "name": "provider_message",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "provider_sent_at": {
-          "name": "provider_sent_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
-        "refund_order_idx": {
-          "name": "refund_order_idx",
+        "refund_order_key": {
+          "name": "refund_order_key",
           "columns": [
             {
               "expression": "tenant_id",
@@ -5710,7 +5529,8 @@
               "nulls": "last"
             }
           ],
-          "isUnique": false,
+          "isUnique": true,
+          "where": "\"app\".\"refund\".\"return_id\" IS NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -5757,7 +5577,16 @@
           ]
         }
       },
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "refund_return_key": {
+          "name": "refund_return_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "tenant_id",
+            "return_id"
+          ]
+        }
+      },
       "policies": {
         "tenant_isolation": {
           "name": "tenant_isolation",
@@ -5775,10 +5604,6 @@
         "refund_amount_check": {
           "name": "refund_amount_check",
           "value": "\"app\".\"refund\".\"amount\" BETWEEN 0 AND 9007199254740991"
-        },
-        "refund_provider_state_check": {
-          "name": "refund_provider_state_check",
-          "value": "\"app\".\"refund\".\"provider_state\" IS NULL OR \"app\".\"refund\".\"provider_state\" IN ('sending', 'failed', 'unknown')"
         }
       },
       "isRLSEnabled": true
@@ -6778,13 +6603,6 @@
           "notNull": true,
           "default": true
         },
-        "online_payment_methods": {
-          "name": "online_payment_methods",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'"
-        },
         "ga_measurement_id": {
           "name": "ga_measurement_id",
           "type": "text",
@@ -6796,6 +6614,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "sms_order_updates": {
+          "name": "sms_order_updates",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "version": {
           "name": "version",
@@ -6878,11 +6703,7 @@
         },
         "tenant_settings_payment_method_check": {
           "name": "tenant_settings_payment_method_check",
-          "value": "\"app\".\"tenant_settings\".\"cod_enabled\" OR \"app\".\"tenant_settings\".\"bank_transfer_instructions\" IS NOT NULL OR cardinality(\"app\".\"tenant_settings\".\"online_payment_methods\") > 0"
-        },
-        "tenant_settings_online_methods_check": {
-          "name": "tenant_settings_online_methods_check",
-          "value": "\"app\".\"tenant_settings\".\"online_payment_methods\" <@ ARRAY['khalti', 'esewa']::text[]"
+          "value": "\"app\".\"tenant_settings\".\"cod_enabled\" OR \"app\".\"tenant_settings\".\"bank_transfer_instructions\" IS NOT NULL"
         },
         "tenant_settings_ga_id_check": {
           "name": "tenant_settings_ga_id_check",
@@ -8322,6 +8143,863 @@
         "shopper_profile_size_check": {
           "name": "shopper_profile_size_check",
           "value": "pg_column_size(\"app\".\"shopper_profile\".\"interests\") <= 65536"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "app.return_exclusion": {
+      "name": "return_exclusion",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "return_exclusion_tenant_id_organization_id_fk": {
+          "name": "return_exclusion_tenant_id_organization_id_fk",
+          "tableFrom": "return_exclusion",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "return_exclusion_product_fk": {
+          "name": "return_exclusion_product_fk",
+          "tableFrom": "return_exclusion",
+          "tableTo": "product",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "product_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "return_exclusion_pkey": {
+          "name": "return_exclusion_pkey",
+          "columns": [
+            "tenant_id",
+            "product_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "app.return_item": {
+      "name": "return_item",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "return_id": {
+          "name": "return_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "order_line_id": {
+          "name": "order_line_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quantity": {
+          "name": "quantity",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "disposition": {
+          "name": "disposition",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "return_item_line_key": {
+          "name": "return_item_line_key",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "return_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "order_line_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "return_item_tenant_id_organization_id_fk": {
+          "name": "return_item_tenant_id_organization_id_fk",
+          "tableFrom": "return_item",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "return_item_return_fk": {
+          "name": "return_item_return_fk",
+          "tableFrom": "return_item",
+          "tableTo": "return_request",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "return_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "return_item_line_fk": {
+          "name": "return_item_line_fk",
+          "tableFrom": "return_item",
+          "tableTo": "order_line",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "order_line_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "return_item_pkey": {
+          "name": "return_item_pkey",
+          "columns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {
+        "return_item_quantity_check": {
+          "name": "return_item_quantity_check",
+          "value": "\"app\".\"return_item\".\"quantity\" >= 1"
+        },
+        "return_item_disposition_check": {
+          "name": "return_item_disposition_check",
+          "value": "\"app\".\"return_item\".\"disposition\" IS NULL OR \"app\".\"return_item\".\"disposition\" IN ('restock', 'write_off')"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "app.return_photo": {
+      "name": "return_photo",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "asset_key": {
+          "name": "asset_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "width": {
+          "name": "width",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "height": {
+          "name": "height",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "return_id": {
+          "name": "return_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "return_photo_return_idx": {
+          "name": "return_photo_return_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "return_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "return_photo_asset_key": {
+          "name": "return_photo_asset_key",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "asset_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "return_photo_tenant_id_organization_id_fk": {
+          "name": "return_photo_tenant_id_organization_id_fk",
+          "tableFrom": "return_photo",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "return_photo_return_fk": {
+          "name": "return_photo_return_fk",
+          "tableFrom": "return_photo",
+          "tableTo": "return_request",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "return_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "return_photo_pkey": {
+          "name": "return_photo_pkey",
+          "columns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {
+        "return_photo_asset_check": {
+          "name": "return_photo_asset_check",
+          "value": "\"app\".\"return_photo\".\"asset_key\" ~ '^[0-9a-f]{32}$'"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "app.return_policy": {
+      "name": "return_policy",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "enabled": {
+          "name": "enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "window_days": {
+          "name": "window_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 7
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "return_policy_tenant_id_organization_id_fk": {
+          "name": "return_policy_tenant_id_organization_id_fk",
+          "tableFrom": "return_policy",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "return_policy_pkey": {
+          "name": "return_policy_pkey",
+          "columns": [
+            "tenant_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {
+        "return_policy_window_check": {
+          "name": "return_policy_window_check",
+          "value": "\"app\".\"return_policy\".\"window_days\" BETWEEN 1 AND 365"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "app.return_request": {
+      "name": "return_request",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "order_id": {
+          "name": "order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'requested'"
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "details": {
+          "name": "details",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decision_note": {
+          "name": "decision_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "items_amount": {
+          "name": "items_amount",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "decided_at": {
+          "name": "decided_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decided_by_user_id": {
+          "name": "decided_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "received_at": {
+          "name": "received_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "completed_at": {
+          "name": "completed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "return_request_order_idx": {
+          "name": "return_request_order_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "order_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "return_request_recent_idx": {
+          "name": "return_request_recent_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "return_request_pending_key": {
+          "name": "return_request_pending_key",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "order_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"app\".\"return_request\".\"status\" = 'requested'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "return_request_tenant_id_organization_id_fk": {
+          "name": "return_request_tenant_id_organization_id_fk",
+          "tableFrom": "return_request",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "return_request_order_fk": {
+          "name": "return_request_order_fk",
+          "tableFrom": "return_request",
+          "tableTo": "order",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "order_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "return_request_pkey": {
+          "name": "return_request_pkey",
+          "columns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {
+        "return_request_status_check": {
+          "name": "return_request_status_check",
+          "value": "\"app\".\"return_request\".\"status\" IN ('requested', 'approved', 'rejected', 'cancelled', 'received', 'completed')"
+        },
+        "return_request_reason_check": {
+          "name": "return_request_reason_check",
+          "value": "\"app\".\"return_request\".\"reason\" IN ('damaged', 'wrong_item', 'not_as_described', 'changed_mind', 'other')"
+        },
+        "return_request_text_check": {
+          "name": "return_request_text_check",
+          "value": "char_length(coalesce(\"app\".\"return_request\".\"details\", '-')) BETWEEN 1 AND 1000 AND char_length(coalesce(\"app\".\"return_request\".\"decision_note\", '-')) BETWEEN 1 AND 500"
+        },
+        "return_request_amount_check": {
+          "name": "return_request_amount_check",
+          "value": "\"app\".\"return_request\".\"items_amount\" >= 0"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "app.review_photo": {
+      "name": "review_photo",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "asset_key": {
+          "name": "asset_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "width": {
+          "name": "width",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "height": {
+          "name": "height",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "review_id": {
+          "name": "review_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "review_photo_review_idx": {
+          "name": "review_photo_review_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "review_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "review_photo_asset_key": {
+          "name": "review_photo_asset_key",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "asset_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "review_photo_tenant_id_organization_id_fk": {
+          "name": "review_photo_tenant_id_organization_id_fk",
+          "tableFrom": "review_photo",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "review_photo_review_fk": {
+          "name": "review_photo_review_fk",
+          "tableFrom": "review_photo",
+          "tableTo": "product_review",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "review_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "review_photo_pkey": {
+          "name": "review_photo_pkey",
+          "columns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {
+        "review_photo_asset_check": {
+          "name": "review_photo_asset_check",
+          "value": "\"app\".\"review_photo\".\"asset_key\" ~ '^[0-9a-f]{32}$'"
         }
       },
       "isRLSEnabled": true

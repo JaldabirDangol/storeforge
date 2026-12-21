@@ -22,6 +22,8 @@ export class OrderClaims implements OnModuleInit {
    * `updated_at` of an order (migration 0020).
    */
   async claim(tx: TenantTx, { tenantId, customerId, email }: VerifiedShopper): Promise<void> {
+    // A phone sign-in proves no address. Orders are never claimed by the number typed on them.
+    if (!email) return;
     await tx
       .update(order)
       .set({ customerId, updatedAt: new Date() })

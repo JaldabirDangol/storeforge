@@ -16,8 +16,8 @@ import {
   variantOptionValue,
   type TenantTx,
 } from '@storeforge/db';
-import { and, asc, desc, eq, inArray, ilike, isNotNull, ne, or, sql, type SQL } from 'drizzle-orm';
-import { likeContains } from './keyset.js';
+import { and, asc, desc, eq, inArray, isNotNull, ne, sql, type SQL } from 'drizzle-orm';
+import { inCategories, relevance, wordConditions, type SearchWords } from './search-match.js';
 
 export interface PublishedCategory {
   id: string;
@@ -49,19 +49,17 @@ export interface PublishedProductSummary {
   variantIds: string[];
   /** The average shown stars, 0 without reviews; only set when sorting by it. */
   rating?: number | undefined;
+  /** How well it matches the search; only set when sorting by it. */
+  relevance?: number | undefined;
 }
 
-export interface ListingOptions {
+export interface ListingOptions extends SearchWords {
   /** Only products with a variant below its "was" price. */
   onSale?: boolean | undefined;
   /** Any of these brands. */
   brands?: readonly string[] | undefined;
-  /** With `q`: words may also name one of these categories. */
-  searchCategories?: readonly { id: string; name: string; parentId: string | null }[] | undefined;
   /** Only products in one of these categories. */
   categoryIds?: readonly string[] | undefined;
-  /** Every word must appear in the title. */
-  q?: string | undefined;
   excludeProductId?: string | undefined;
   /** Only these products. */
   productIds?: readonly string[] | undefined;
@@ -71,7 +69,10 @@ export interface ListingOptions {
   options?: ReadonlyMap<string, readonly string[]> | undefined;
   /** Only products with a variant (matching `options`) among these: the in-stock filter. */
   variantIds?: readonly string[] | undefined;
-  sort: { field: 'publishedAt' | 'price' | 'title' | 'rating'; direction: 'asc' | 'desc' };
+  sort: {
+    field: 'publishedAt' | 'price' | 'title' | 'rating' | 'relevance';
+    direction: 'asc' | 'desc';
+  };
   after?: readonly [string | number, string] | undefined;
   /** Rows to skip, for numbered pages. */
   offset?: number | undefined;
@@ -132,11 +133,6 @@ export function categoriesOfProduct(tx: TenantTx, productId: string) {
     .where(eq(productCategory.productId, productId));
 }
 
-const inCategories = (ids: readonly string[]) =>
-  sql`exists (select 1 from ${productCategory} where ${productCategory.tenantId} = ${product.tenantId}
-    and ${productCategory.productId} = ${product.id}
-    and ${productCategory.categoryId} = any(${sql.param([...ids])}::uuid[]))`;
-
 function variantMatch(
   opts: Pick<ListingOptions, 'onSale' | 'variantIds' | 'options'>,
 ): SQL | undefined {
@@ -160,21 +156,6 @@ function variantMatch(
     and v.product_id = ${product.id} and ${sql.join(conditions, sql` and `)})`;
 }
 
-/** A search word is in the title, or names a category the product is in (or its parent). */
-function wordMatch(word: string, categories: NonNullable<ListingOptions['searchCategories']>) {
-  // "smartphones" also finds the category "Smartphone".
-  const stem = word.toLowerCase().replace(/(?<=...)s$/, '');
-  const named = categories.filter((c) => c.name.toLowerCase().includes(stem)).map((c) => c.id);
-  const inNamed = categories
-    .filter((c) => named.includes(c.id) || (c.parentId !== null && named.includes(c.parentId)))
-    .map((c) => c.id);
-  const inTitle = or(
-    ilike(product.title, likeContains(word)),
-    ilike(product.brand, likeContains(word)),
-  )!;
-  return inNamed.length > 0 ? or(inTitle, inCategories(inNamed)) : inTitle;
-}
-
 /** The cheapest and dearest variant of every product, and which products `opts` lets through. */
 function matching(tx: TenantTx, opts: Omit<ListingOptions, 'sort' | 'limit'>) {
   const prices = tx
@@ -186,11 +167,10 @@ function matching(tx: TenantTx, opts: Omit<ListingOptions, 'sort' | 'limit'>) {
     .from(productVariant)
     .groupBy(productVariant.productId)
     .as('prices');
-  const words = searchWords(opts.q);
   const where = and(
     eq(product.status, 'published'),
     opts.categoryIds ? inCategories(opts.categoryIds) : undefined,
-    ...words.map((w) => wordMatch(w, opts.searchCategories ?? [])),
+    ...wordConditions(opts),
     opts.excludeProductId ? ne(product.id, opts.excludeProductId) : undefined,
     opts.productIds ? inArray(product.id, [...opts.productIds]) : undefined,
     opts.minPrice === undefined ? undefined : sql`${prices.min} >= ${opts.minPrice}::bigint`,
@@ -231,13 +211,16 @@ export async function publishedListing(
   const stars = sql<number>`coalesce((select avg(r.rating) from ${productReview} r
     where r.tenant_id = ${product.tenantId} and r.product_id = ${product.id}
       and r.hidden_at is null), 0)::float8`;
+  const score = field === 'relevance' ? relevance(opts) : sql<number>`0::float8`;
   const column = {
+    relevance: score,
     publishedAt: product.publishedAt,
     price: prices.min,
     title: product.title,
     rating: stars,
   }[field];
   const cast = {
+    relevance: sql`float8`,
     publishedAt: sql`timestamptz`,
     price: sql`bigint`,
     title: sql`text`,
@@ -255,6 +238,7 @@ export async function publishedListing(
     title: product.title,
     publishedAt: product.publishedAt,
     ...(field === 'rating' ? { rating: stars.mapWith(Number) } : {}),
+    ...(field === 'relevance' ? { relevance: score.mapWith(Number) } : {}),
   };
   const counted = tx.select({ n: sql<number>`count(*)::int` }).from(product);
   const listed = tx.select(columns).from(product);
@@ -355,16 +339,24 @@ export async function publishedCardDetails(tx: TenantTx, productIds: readonly st
 }
 
 /** Which products are being filtered: a category's, or a search's. */
-export type FacetScope = Pick<ListingOptions, 'categoryIds' | 'q' | 'searchCategories'>;
+export type FacetScope = Pick<ListingOptions, 'categoryIds' | keyof SearchWords>;
 
-const searchWords = (q: string | undefined) => (q ?? '').split(/\s+/).filter(Boolean).slice(0, 8);
+/** Whether any published product matches the words. */
+export async function publishedHasMatch(tx: TenantTx, words: SearchWords): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: product.id })
+    .from(product)
+    .where(and(eq(product.status, 'published'), ...wordConditions(words)))
+    .limit(1);
+  return row !== undefined;
+}
 
 /** What these products can be filtered on: option values, brands and the price range. */
 export async function publishedFacets(tx: TenantTx, within: FacetScope) {
   const scope = and(
     eq(product.status, 'published'),
     within.categoryIds ? inCategories(within.categoryIds) : undefined,
-    ...searchWords(within.q).map((w) => wordMatch(w, within.searchCategories ?? [])),
+    ...wordConditions(within),
   );
   const [range] = await tx
     .select({

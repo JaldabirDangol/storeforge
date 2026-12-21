@@ -25,9 +25,9 @@ CREATE TABLE "app"."payment_attempt" (
 );
 --> statement-breakpoint
 ALTER TABLE "app"."payment_attempt" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
-ALTER TABLE "app"."refund" DROP CONSTRAINT "refund_order_key";--> statement-breakpoint
 ALTER TABLE "app"."payment" DROP CONSTRAINT "payment_method_check";--> statement-breakpoint
 ALTER TABLE "app"."tenant_settings" DROP CONSTRAINT "tenant_settings_payment_method_check";--> statement-breakpoint
+DROP INDEX "app"."refund_order_key";--> statement-breakpoint
 ALTER TABLE "app"."refund" ADD COLUMN "reason" text;--> statement-breakpoint
 ALTER TABLE "app"."refund" ADD COLUMN "provider_state" text;--> statement-breakpoint
 ALTER TABLE "app"."refund" ADD COLUMN "provider_message" text;--> statement-breakpoint

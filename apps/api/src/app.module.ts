@@ -10,7 +10,9 @@ import { InventoryModule } from './modules/inventory/index.js';
 import { OrdersModule } from './modules/orders/index.js';
 import { PaymentsModule } from './modules/payments/index.js';
 import { RecommendationsModule } from './modules/recommendations/index.js';
+import { ReturnsModule } from './modules/returns/index.js';
 import { ReviewsModule } from './modules/reviews/index.js';
+import { SearchModule } from './modules/search/index.js';
 import { SettingsModule } from './modules/settings/index.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { StorefrontModule } from './modules/storefront/storefront.module.js';
@@ -52,7 +54,9 @@ export class AppModule {
         OrdersModule,
         PaymentsModule,
         RecommendationsModule,
+        ReturnsModule,
         ReviewsModule,
+        SearchModule,
         SettingsModule,
         StorefrontModule,
         CustomersModule,

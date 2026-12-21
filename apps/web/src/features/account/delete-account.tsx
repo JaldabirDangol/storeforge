@@ -14,7 +14,7 @@ const ERRORS: Record<string, string> = {
 };
 
 /** Account deletion, in two steps: ask for a code, then enter it. */
-export function DeleteAccount() {
+export function DeleteAccount({ byText = false }: { byText?: boolean }) {
   const router = useRouter();
   const toSignIn = useSignInRedirect();
   const [asked, setAsked] = useState(false);
@@ -54,7 +54,7 @@ export function DeleteAccount() {
       {error ? <Banner tone="danger" title={error} live /> : null}
       {asked ? (
         <form onSubmit={onDelete} className="flex max-w-sm flex-col gap-3">
-          <p>We emailed you a 6-digit code. It works for 10 minutes.</p>
+          <p>We {byText ? 'texted' : 'emailed'} you a 6-digit code. It works for 10 minutes.</p>
           <Input
             label="Code"
             autoComplete="one-time-code"
@@ -80,7 +80,7 @@ export function DeleteAccount() {
           loading={busy}
           onClick={() => void run(requestDeletionCode, () => setAsked(true))}
         >
-          Email me a code to delete my account
+          {byText ? 'Text' : 'Email'} me a code to delete my account
         </Button>
       )}
     </section>

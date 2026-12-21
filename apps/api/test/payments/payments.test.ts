@@ -8,6 +8,7 @@ import pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PaymentsReconciler } from '../../src/modules/payments/index.js';
+import { SHOPPER_SESSION_COOKIE } from '../../src/modules/customers/index.js';
 import { esewaSignature, rupees } from '../../src/modules/payments/providers.js';
 import { loadConfig } from '../../src/platform/config/index.js';
 import { AuthTestEnv, nextIp, type Actor } from '../support/auth.js';
@@ -102,7 +103,10 @@ let rate: string;
 beforeAll(async () => {
   vi.stubGlobal('fetch', fakeFetch);
   await env.start('multi', [], {
-    config: { payments: { holdMinutes: 60, khalti: KHALTI, esewa: ESEWA } },
+    config: {
+      payments: { holdMinutes: 60, khalti: KHALTI, esewa: ESEWA },
+      sms: { driver: 'log', hourlyLimit: 1000, dailyLimit: 1000 },
+    },
   });
   a = await createTeam(env, 'pay-a');
   b = await env.createOwner('owner-b@pay.test', 'Pay Shop B');
@@ -158,13 +162,20 @@ let phone = 9_800_000_000;
 const TOTAL = 125000 * 2 + 10000;
 
 /** A guest places one online order on store A. */
-async function place(method: 'khalti' | 'esewa', stock = 5) {
+async function place(method: 'khalti' | 'esewa', stock = 5, session?: string) {
   const variantId = await product(stock);
   const ip = nextIp();
   const call = (verb: string, path: string, o: Record<string, unknown> = {}) =>
     env.call(verb, `/api/v1/store${path}`, { host, origin: `https://${host}`, ip, ...o });
-  const added = must(await call('POST', '/cart/items', { body: { variantId, quantity: 2 } }), 201);
-  const cookie = added.setCookies.find((c) => c.startsWith('__Host-store_cart='))!.split(';')[0]!;
+  const added = must(
+    await call('POST', '/cart/items', {
+      body: { variantId, quantity: 2 },
+      ...(session ? { cookie: session } : {}),
+    }),
+    201,
+  );
+  const cart = added.setCookies.find((c) => c.startsWith('__Host-store_cart='))!.split(';')[0]!;
+  const cookie = session ? `${cart}; ${session}` : cart;
   const placed = must(
     await call('POST', '/checkout', {
       cookie,
@@ -187,6 +198,7 @@ async function place(method: 'khalti' | 'esewa', stock = 5) {
   const token = { [ORDER_TOKEN_HEADER]: placed.accessToken as string };
   return {
     id,
+    token,
     variantId,
     pay: (key: string = crypto.randomUUID()) =>
       call('POST', `/orders/${id}/pay`, { headers: { ...token, 'idempotency-key': key } }),
@@ -563,6 +575,62 @@ describe('refunds', () => {
     expect(must(await send(a.manager, o.id, id), 409).body.code).toBe('REFUND_NOT_SENDABLE');
   });
 
+  it('sends a return’s refund through Khalti, within what was paid', async () => {
+    must(await api(env, a.owner, 'PUT', '/returns/policy', { enabled: true, windowDays: 7 }), 200);
+    const o = await paid();
+    for (const step of ['confirm', 'ship', 'deliver']) {
+      must(await api(env, a.owner, 'POST', `/orders/${o.id}/${step}`, {}), 200);
+    }
+    const link = (verb: string, body?: unknown) =>
+      env.call(verb, `/api/v1/store/orders/${o.id}/returns`, {
+        host,
+        origin: `https://${host}`,
+        ip: nextIp(),
+        headers: o.token,
+        ...(body ? { body } : {}),
+      });
+    const line = must(await link('GET'), 200).body.items[0];
+    const asked = must(
+      await link('POST', {
+        reason: 'damaged',
+        items: [{ orderLineId: line.orderLineId, quantity: 2 }],
+      }),
+      201,
+    ).body;
+    const returnId = asked.returns[0].id as string;
+    const act = async (path: string, body: unknown = {}) =>
+      must(await api(env, a.owner, 'POST', `/returns/${returnId}/${path}`, body), 200).body;
+    await act('approve');
+    const found = must(await api(env, a.owner, 'GET', `/returns/${returnId}`), 200).body;
+    await act('receive', { items: [{ itemId: found.items[0].id, disposition: 'restock' }] });
+
+    // What staff already gave back counts against what the return may refund.
+    must(await refundOf(a.owner, o.id, 100000), 201);
+    must(
+      await api(env, a.owner, 'POST', `/returns/${returnId}/refund`, {
+        amount: npr(TOTAL - 100000 + 1),
+      }),
+      422,
+    );
+    await act('refund', { amount: npr(TOTAL - 100000) });
+    const state = await orderPayments(a.owner, o.id);
+    expect(state.refundable).toEqual(npr(0));
+    must(await refundOf(a.owner, o.id, 1), 422);
+    const mine = state.refunds.find((r: { reason: string }) => r.reason === 'Return');
+    expect(mine).toMatchObject({ amount: npr(TOTAL - 100000), canSend: true });
+    must(await send(a.owner, o.id, mine.id), 200);
+    const after = must(await api(env, a.owner, 'GET', `/returns/${returnId}`), 200).body;
+    expect(after.refund).toMatchObject({ paidAt: expect.any(String) });
+    must(await api(env, a.owner, 'POST', `/returns/${returnId}/refund/paid`, {}), 409);
+    expect(
+      await count(
+        `app.outbox o join app."order" r on r.tenant_id = o.tenant_id
+          where r.id = $1 and o.kind = 'return-update' and o.payload->'returned'->>'step' = 'refund_sent'`,
+        o.id,
+      ),
+    ).toBe(1);
+  });
+
   it('never sends again after an unclear answer; staff record it instead', async () => {
     const o = await paid();
     const id = must(await refundOf(a.owner, o.id, TOTAL), 201).body.refunds[0].id as string;
@@ -586,5 +654,67 @@ describe('refunds', () => {
       200,
     ).body;
     expect(after.refund).toMatchObject({ reference: 'by hand', paidAt: expect.any(String) });
+  });
+});
+
+describe('a shopper who signed in by phone', () => {
+  const store = (method: string, path: string, o: Record<string, unknown> = {}) =>
+    env.call(method, `/api/v1/store${path}`, {
+      host,
+      origin: `https://${host}`,
+      ip: nextIp(),
+      ...o,
+    });
+  const codeFor = async (to: string) =>
+    (
+      await env.sql<{ code: string }>(
+        `select payload->>'code' as code from app.outbox where payload->>'to' = $1
+          order by id desc limit 1`,
+        [to],
+      )
+    )[0]!.code;
+
+  it('pays an order, and cannot delete the account while a payment is under way', async () => {
+    const number = '+9779801555001';
+    must(await store('POST', '/auth/phone/code', { body: { phone: number } }), 202);
+    const signedIn = must(
+      await store('POST', '/auth/phone/verify', {
+        body: { phone: number, code: await codeFor(number) },
+      }),
+      200,
+    );
+    const session = signedIn.setCookies
+      .find((c) => c.startsWith(`${SHOPPER_SESSION_COOKIE}=`))!
+      .split(';')[0]!;
+    const o = await place('khalti', 5, session);
+    must(
+      await store('POST', `/me/orders/${o.id}/pay`, {
+        cookie: session,
+        headers: { 'idempotency-key': crypto.randomUUID() },
+      }),
+      200,
+    );
+    // Cancelled while the shopper may still be paying: nothing is owed yet, money may come.
+    must(await api(env, a.owner, 'POST', `/orders/${o.id}/cancel`, {}), 200);
+
+    const remove = async () => {
+      await env.sql('delete from app.rate_limit');
+      const asked = await store('POST', '/me/deletion/code', { cookie: session });
+      // Refused already here while something is open.
+      if (asked.status !== 202) return asked;
+      return store('POST', '/me/deletion', {
+        cookie: session,
+        body: { code: await codeFor(number) },
+      });
+    };
+    must(await remove(), 409);
+
+    const [attempt] = await o.attempts();
+    lookup = { status: 'Completed' };
+    must(await back(attempt!.id), 303);
+    // Paid late: now a refund is owed, which holds the account too.
+    must(await remove(), 409);
+    must(await api(env, a.owner, 'POST', `/orders/${o.id}/refund/paid`, {}), 200);
+    must(await remove(), 204);
   });
 });

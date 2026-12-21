@@ -19,6 +19,7 @@ import { and, asc, eq } from 'drizzle-orm';
 import type pg from 'pg';
 import type { TenantContextOf } from '../../platform/auth/index.js';
 import { PG_POOL } from '../../platform/db/index.js';
+import { queueReturnMail } from '../notifications/index.js';
 import { refundableAmount, requestRefund, type RefundInput } from '../orders/index.js';
 import { PaymentsService } from './payments.service.js';
 import * as problems from './problems.js';
@@ -145,12 +146,24 @@ export class RefundService {
         })
         .where(eq(refund.id, refundId));
       if (done) {
+        const { returnId } = claim.row;
         await tx.insert(orderEvent).values({
           tenantId: ctx.tenantId,
           orderId,
           type: 'refunded',
           actorUserId: ctx.userId,
+          note: returnId ? 'Return refund sent' : null,
         });
+        // A return's shopper is told, as when staff record the refund by hand.
+        if (returnId) {
+          await queueReturnMail(tx, ctx.tenantId, {
+            orderId,
+            returnId,
+            step: 'refund_sent',
+            note: null,
+            refundAmount: claim.row.amount,
+          });
+        }
       }
       await tx.insert(auditLog).values({
         tenantId: ctx.tenantId,

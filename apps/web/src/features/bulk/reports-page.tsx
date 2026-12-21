@@ -87,7 +87,7 @@ function Report({ data }: { data: SalesReport }) {
         {data.from} to {data.to} ({data.timezone})
       </p>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Figure label="Revenue" value={<Money value={data.revenue} />} />
+        <Figure label="Revenue" value={<Money value={data.revenue} />} note="After refunds" />
         <Figure label="Orders" value={data.orders} />
         <Figure
           label="Average order"

@@ -214,6 +214,12 @@ Set `SENTRY_DSN` in `.env` to the DSN of a Sentry-compatible service (Sentry, Gl
 
 An event holds the error type, its message with addresses, phone numbers, tokens, ids and quoted input removed, stack frames, the route, and for the api the request id and business id. No request bodies, headers, cookies, query strings or user. Scrubbing is pattern based, so a name written unquoted into an error message could get through. Browsers send straight to the service, which therefore sees visitors' IP addresses: turn off IP storage in the project's settings and mention the service in your privacy notice. Stack frames in browser errors point at the built files (no source maps are uploaded).
 
+## Text messages (optional)
+
+Shoppers can sign in with a Nepali mobile number, and the store can text order updates, through [Sparrow SMS](https://docs.sparrowsms.com/). In `compose/.env` set `SMS_DRIVER=sparrow`, `SPARROW_SMS_TOKEN` and `SPARROW_SMS_FROM` (the token and sender identity from the Sparrow dashboard), allow this server's public IP address in the Sparrow account, and run `docker compose up -d`. Then sign in by phone once to check that the text arrives, and turn on order texts under store settings if wanted.
+
+Each text costs credit. `SMS_HOURLY_LIMIT` (default 100) and `SMS_DAILY_LIMIT` (default 500) cap what one store can send. Failures are logged by the worker (`docker compose logs worker`) without the number. Unset `SMS_DRIVER` to turn texts off; accounts that have only a phone number cannot sign in while it is off.
+
 ## Troubleshooting
 
 | Symptom | Likely cause | What to check |

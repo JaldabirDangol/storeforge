@@ -37,7 +37,7 @@ export function SortSelect({
         Sort by
       </span>
       <select
-        value={search.sort ?? '-publishedAt'}
+        value={search.sort ?? (search.q ? 'relevance' : '-publishedAt')}
         onChange={(e) =>
           onChange(
             parseListingSearch({
@@ -50,6 +50,7 @@ export function SortSelect({
         }
         className="bg-light-surface-container-lowest border border-light-outline-variant rounded-sm py-xs pl-md font-label text-label-md text-light-on-surface cursor-pointer"
       >
+        {search.q ? <option value="relevance">Best match</option> : null}
         {SORTS.map((s) => (
           <option key={s.value} value={s.value}>
             {s.label}

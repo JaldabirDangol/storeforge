@@ -31,6 +31,7 @@ import { randomBytes } from 'node:crypto';
 import type pg from 'pg';
 import { z } from 'zod';
 import type { TenantContextOf } from '../../platform/auth/index.js';
+import { APP_CONFIG, type AppConfig } from '../../platform/config/index.js';
 import { PG_POOL } from '../../platform/db/index.js';
 import {
   StorageService,
@@ -74,7 +75,7 @@ export interface Tagged<T> {
   version: number;
 }
 
-function toSettings(row: SettingsRow): StoreSettings {
+function toSettings(row: SettingsRow, smsAvailable: boolean): StoreSettings {
   return {
     storeName: row.storeName,
     contactEmail: row.contactEmail,
@@ -84,6 +85,8 @@ function toSettings(row: SettingsRow): StoreSettings {
     socialLinks: row.socialLinks,
     bankTransferInstructions: row.bankTransferInstructions,
     codEnabled: row.codEnabled,
+    smsOrderUpdates: row.smsOrderUpdates,
+    smsAvailable,
     gaMeasurementId: row.gaMeasurementId,
     metaPixelId: row.metaPixelId,
     currency: row.currency,
@@ -122,6 +125,7 @@ export class SettingsService {
   constructor(
     @Inject(PG_POOL) pool: pg.Pool,
     private readonly storage: StorageService,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {
     this.tenantDb = createTenantDb(pool);
   }
@@ -135,7 +139,7 @@ export class SettingsService {
   async get(ctx: TenantContextOf): Promise<Tagged<StoreSettings>> {
     const [row] = await this.tenantDb.run(ctx, (tx) => tx.select().from(tenantSettings));
     if (!row) throw conflict('STORE_NOT_CONFIGURED', 'The store has no settings yet');
-    return { body: toSettings(row), version: row.version };
+    return { body: toSettings(row, !!this.config.sms), version: row.version };
   }
 
   async update(
@@ -165,7 +169,7 @@ export class SettingsService {
       await audit(tx, ctx, 'settings.update', 'tenant_settings', ctx.tenantId, {
         fields: Object.keys(input),
       });
-      return { body: toSettings(row!), version: row!.version };
+      return { body: toSettings(row!, !!this.config.sms), version: row!.version };
     });
   }
 

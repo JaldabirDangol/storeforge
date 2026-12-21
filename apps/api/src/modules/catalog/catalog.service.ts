@@ -18,6 +18,7 @@ import type pg from 'pg';
 import { PG_POOL } from '../../platform/db/index.js';
 import { imageFileName, storeImagePath } from './image-store.js';
 import { RevisionCache } from './revision-cache.js';
+import type { SearchWords } from './search-match.js';
 import { likeContains } from './keyset.js';
 import {
   categoriesOfProduct,
@@ -26,6 +27,7 @@ import {
   publishedCollectionSlugs,
   publishedCardDetails,
   publishedFacets,
+  publishedHasMatch,
   publishedIds,
   publishedIndex,
   publishedListing,
@@ -244,6 +246,13 @@ export class CatalogService {
 
   publishedCardDetails(tenantId: string, productIds: readonly string[]) {
     return this.tenantDb.run({ tenantId }, (tx) => publishedCardDetails(tx, productIds));
+  }
+
+  /** Whether any published product matches the words. */
+  publishedHasMatch(tenantId: string, words: SearchWords): Promise<boolean> {
+    return this.cached(tenantId, `has:${JSON.stringify(words)}`, (tx) =>
+      publishedHasMatch(tx, words),
+    );
   }
 
   publishedFacets(tenantId: string, scope: FacetScope) {

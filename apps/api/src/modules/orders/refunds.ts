@@ -10,6 +10,8 @@ export interface RefundInput {
   /** The staff member, or null for the shopper or the system. */
   actorUserId: string | null;
   reason?: string | null;
+  /** Set when the refund is a return's: at most one for each return. */
+  returnId?: string;
 }
 
 /** What was paid for the order and is not yet owed back. Zero for an unpaid order. */
@@ -30,7 +32,7 @@ export async function refundableAmount(tx: TenantTx, orderId: string): Promise<n
  */
 export async function requestRefund(
   tx: TenantTx,
-  { tenantId, orderId, amount, actorUserId, reason }: RefundInput,
+  { tenantId, orderId, amount, actorUserId, reason, returnId }: RefundInput,
 ): Promise<string> {
   const [row] = await tx
     .select({ currency: order.currency })
@@ -59,6 +61,7 @@ export async function requestRefund(
       currency: row.currency,
       createdByUserId: actorUserId,
       reason: reason ?? null,
+      returnId: returnId ?? null,
     })
     .returning({ id: refund.id });
   return made!.id;

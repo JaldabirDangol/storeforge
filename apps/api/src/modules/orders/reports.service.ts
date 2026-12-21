@@ -27,6 +27,7 @@ import { average } from './sales-overview.service.js';
 
 const MAX_EXPORT_ORDERS = 5000;
 const TOP = 10;
+import { netTotal } from './return-refunds.js';
 
 /**
  * Sales figures for a range of days, and the orders as CSV. Days are the store's own, worked out
@@ -66,7 +67,7 @@ export class ReportsService {
           date: day,
           orders: sql<number>`(count(*) filter (where ${order.status} <> 'cancelled'))::int`,
           cancelled: sql<number>`(count(*) filter (where ${order.status} = 'cancelled'))::int`,
-          revenue: sql<string>`coalesce(sum(${order.total}) filter (where ${order.status} <> 'cancelled'), 0)::text`,
+          revenue: sql<string>`coalesce(sum(${netTotal}) filter (where ${order.status} <> 'cancelled'), 0)::text`,
         })
         .from(order)
         .where(inRange)
@@ -94,8 +95,9 @@ export class ReportsService {
           and(eq(order.tenantId, orderLine.tenantId), eq(order.id, orderLine.orderId)),
         )
         .where(kept);
-      const sales = whole(goods?.sales ?? '0');
-      const cost = whole(goods?.cost ?? '0');
+      const returned = await this.returnedGoods(tx, kept!);
+      const sales = whole(goods?.sales ?? '0') - whole(returned.sales);
+      const cost = whole(goods?.cost ?? '0') - whole(returned.cost);
 
       return {
         timezone,
@@ -254,6 +256,29 @@ export class ReportsService {
       });
     }
     return row;
+  }
+
+  /**
+   * What finished returns take out of the profit figures, for lines that had a cost price: the
+   * refunded value of the goods (delivery given back is not goods), and the cost of the units
+   * that went back into stock. Written off units stay a cost.
+   */
+  private async returnedGoods(tx: TenantTx, kept: SQL): Promise<{ sales: string; cost: string }> {
+    const { rows } = await tx.execute<{ sales: string; cost: string }>(sql`
+      select round(coalesce(sum(
+               least(f.amount, rr.items_amount)::numeric / nullif(rr.items_amount, 0)
+               * (${orderLine.lineTotal}::numeric - case when ${order.subtotal} = 0 then 0
+                    else ${order.discountAmount}::numeric * ${orderLine.lineTotal} / ${order.subtotal} end)
+               * ri.quantity / ${orderLine.quantity}), 0))::text as sales,
+             coalesce(sum(${orderLine.unitCost}::numeric * ri.quantity)
+               filter (where ri.disposition = 'restock'), 0)::text as cost
+        from app.return_item ri
+        join app.return_request rr on rr.tenant_id = ri.tenant_id and rr.id = ri.return_id
+        left join app.refund f on f.tenant_id = rr.tenant_id and f.return_id = rr.id
+        join ${orderLine} on ${orderLine.tenantId} = ri.tenant_id and ${orderLine.id} = ri.order_line_id
+        join ${order} on ${order.tenantId} = ${orderLine.tenantId} and ${order.id} = ${orderLine.orderId}
+       where rr.status = 'completed' and ${orderLine.unitCost} is not null and ${kept}`);
+    return rows[0]!;
   }
 
   /** By product; a line whose variant was deleted is counted under the title it was sold as. */

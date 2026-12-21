@@ -4,6 +4,7 @@ import { Link, useLocation } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { RowsSkeleton } from './loading';
 import { fetchOrder, payOrder } from './checkout-client';
+import { OrderReturns } from './order-returns';
 import { OrderSummary } from './order-summary';
 import { PayButton, isOnline, keptOrderToken } from './pay';
 
@@ -78,6 +79,7 @@ export function OrderPage({ orderId }: { orderId: string }) {
         </div>
       ) : null}
       <OrderSummary order={order} />
+      <OrderReturns orderId={orderId} token={token} />
       <p>
         <Link to="/account/sign-in" search={{ email: order.email, redirect: '/account' }}>
           Sign in with {order.email}

@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { payMyOrder } from '../store/checkout-client';
 import { RowsSkeleton } from '../store/loading';
+import { OrderReturns } from '../store/order-returns';
 import { OrderSummary } from '../store/order-summary';
 import { PayButton, isOnline } from '../store/pay';
 import { fetchMyOrder } from './account-client';
@@ -75,6 +76,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
       ) : null}
       <OrderActions order={order} onChanged={setOrder} />
       <OrderSummary order={order} />
+      <OrderReturns orderId={order.id} />
     </div>
   );
 }

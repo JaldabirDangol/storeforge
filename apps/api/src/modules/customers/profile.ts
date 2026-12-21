@@ -7,6 +7,8 @@ export function toProfile(row: typeof customer.$inferSelect): ShopperProfile {
     email: row.email,
     name: row.name,
     phone: row.phone,
+    signInPhone: row.loginPhone,
+    smsOrderUpdates: row.smsOrderUpdates,
     createdAt: row.createdAt.toISOString(),
   };
 }

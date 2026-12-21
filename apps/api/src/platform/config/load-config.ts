@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { z } from 'zod';
+import { SPARROW_DEFAULT_URL } from '../sms/sparrow.js';
 import {
   EnvSchema,
   WorkerEnvSchema,
@@ -47,6 +48,15 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
           }
         : {}),
     },
+    ...(e.SMS_DRIVER
+      ? {
+          sms: {
+            driver: e.SMS_DRIVER,
+            hourlyLimit: e.SMS_HOURLY_LIMIT,
+            dailyLimit: e.SMS_DAILY_LIMIT,
+          },
+        }
+      : {}),
     rateLimits: {
       storePerMinute: e.RATE_LIMIT_STORE_PER_MINUTE,
       adminPerMinute: e.RATE_LIMIT_ADMIN_PER_MINUTE,
@@ -118,6 +128,18 @@ export function loadWorkerConfig(
     databaseUrl: e.DATABASE_URL,
     ...monitoringOf(e),
     ...(apiInternalUrl ? { apiInternalUrl } : {}),
+    ...(e.SMS_DRIVER === 'log' ? { sms: { driver: e.SMS_DRIVER } } : {}),
+    ...(e.SMS_DRIVER === 'sparrow'
+      ? {
+          sms: {
+            driver: e.SMS_DRIVER,
+            // The schema requires both with the sparrow driver.
+            token: e.SPARROW_SMS_TOKEN!,
+            from: e.SPARROW_SMS_FROM!,
+            url: e.SPARROW_SMS_URL ?? SPARROW_DEFAULT_URL,
+          },
+        }
+      : {}),
     smtp: {
       host,
       port: e.SMTP_PORT ?? (e.SMTP_HOST === undefined ? DEV_SMTP.port : 587),

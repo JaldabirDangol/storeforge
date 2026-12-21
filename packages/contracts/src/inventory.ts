@@ -21,7 +21,11 @@ export const MANUAL_MOVEMENT_REASONS = [
   'other',
 ] as const;
 /** Reasons other modules record (orders, task 21 and 23). Staff cannot choose these. */
-export const SYSTEM_MOVEMENT_REASONS = ['order_placed', 'order_cancelled'] as const;
+export const SYSTEM_MOVEMENT_REASONS = [
+  'order_placed',
+  'order_cancelled',
+  'order_returned',
+] as const;
 export const MOVEMENT_REASONS = [...MANUAL_MOVEMENT_REASONS, ...SYSTEM_MOVEMENT_REASONS] as const;
 
 export const ManualMovementReason = z

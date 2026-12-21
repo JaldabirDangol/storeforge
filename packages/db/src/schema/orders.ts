@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   bigint,
+  boolean,
   char,
   check,
   foreignKey,
@@ -146,6 +147,8 @@ export const orderLine = tenantTable(
      * (migration 0035) so every way of placing an order records it; NULL when none was set.
      */
     unitCost: bigint('unit_cost', { mode: 'number' }),
+    /** Whether the product could be returned when it was bought (trigger, migration 0042). */
+    returnable: boolean('returnable').notNull().default(true),
     position: integer('position').notNull(),
   },
   (t) => [
@@ -311,16 +314,18 @@ export const paymentAttempt = tenantTable(
 );
 
 /**
- * Money owed back to the shopper: after a paid order was cancelled, or a part of it for a return.
- * The refunds of one order never add up to more than was paid (`requestRefund` in the api). One
- * is settled by sending it through the provider's API, or by staff who sent the money another
- * way and record it. Only those outcome columns may change.
+ * Money owed back to the shopper: after a paid order was cancelled, for a return (`return_id`), or
+ * a part given back by staff. The refunds of one order never add up to more than was paid
+ * (`requestRefund` in the api). One is settled by sending it through the provider's API, or by
+ * staff who sent the money another way and record it. Only those outcome columns may change.
  */
 export const refund = tenantTable(
   'refund',
   {
     id: id(),
     orderId: uuid('order_id').notNull(),
+    /** The return this pays back (foreign key in migration 0042); NULL for a cancelled order. */
+    returnId: uuid('return_id'),
     amount: amount('amount'),
     currency: char('currency', { length: 3 }).notNull(),
     /** NULL when the shopper cancelled their own order. */
@@ -339,6 +344,8 @@ export const refund = tenantTable(
   (t) => [
     primaryKey({ name: 'refund_pkey', columns: [t.tenantId, t.id] }),
     index('refund_order_idx').on(t.tenantId, t.orderId),
+    // One refund for each return of the order.
+    unique('refund_return_key').on(t.tenantId, t.returnId),
     foreignKey({
       name: 'refund_order_fk',
       columns: [t.tenantId, t.orderId],

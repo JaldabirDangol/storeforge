@@ -24,6 +24,7 @@ const REASONS: Record<StockMovement['reason'], string> = {
   other: 'Other',
   order_placed: 'Order placed',
   order_cancelled: 'Order cancelled',
+  order_returned: 'Returned by customer',
 };
 const MANUAL = [
   'received',

@@ -36,7 +36,7 @@ export const SalesReport = z
     to: z.iso.date(),
     /** Orders placed in the range and not cancelled. */
     orders: count,
-    /** Their totals: after discounts, with delivery, paid or not. */
+    /** Their totals: after discounts, with delivery, paid or not, less refunds (of returns, or parts given back). */
     revenue: Price,
     averageOrder: Price.nullable(),
     cancelledOrders: count,
@@ -44,7 +44,8 @@ export const SalesReport = z
     cancellationRate: z.number().min(0).max(1).nullable(),
     /**
      * Goods only (no delivery). Counts the units that had a cost price when they were sold;
-     * `sales` is what they sold for after their share of order discounts.
+     * `sales` is what they sold for after their share of order discounts, less refunds of returns;
+     * `cost` leaves out returned units that went back into stock.
      */
     profit: z.object({
       sales: Price,

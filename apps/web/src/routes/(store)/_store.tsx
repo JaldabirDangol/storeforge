@@ -6,6 +6,7 @@ import {
   useRouterState,
 } from '@tanstack/react-router';
 import { Analytics } from '../../features/store/analytics';
+import { CompareBar } from '../../features/store/compare-bar';
 import { appearanceProps } from '../../features/store/appearance';
 import { StoreNotFound, StoreUnavailable } from '../../features/store/store-errors';
 import { headingFontLinks } from '../../features/store/heading-fonts';
@@ -75,10 +76,12 @@ function StoreLayout() {
           path.startsWith('/c/') ||
           path.startsWith('/collections/') ||
           path === '/search' ||
+          path === '/compare' ||
           path === '/wishlist'
         }
       >
         <Outlet />
+        {product || ['/compare', '/cart', '/checkout'].includes(path) ? null : <CompareBar />}
       </StitchChrome>
       <Analytics analytics={store.analytics} />
     </div>

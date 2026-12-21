@@ -12,7 +12,12 @@ import type { Request, Response } from 'express';
 import { memoryStorage } from 'multer';
 import { pipeline } from 'node:stream/promises';
 import { ProblemException } from '../http/problem.exception.js';
-import { ImageRejectedError, processImage, type ProcessedImage } from './image-pipeline.js';
+import {
+  ImageRejectedError,
+  processImage,
+  type ProcessOptions,
+  type ProcessedImage,
+} from './image-pipeline.js';
 import type { StoredFile } from './storage.types.js';
 
 /** What every image upload and every served image of the api share. */
@@ -71,9 +76,12 @@ const REJECTIONS = {
 } as const;
 
 /** {@link processImage}, with a refused file as a 422 problem. */
-export async function decodeImageUpload(buffer: Buffer): Promise<ProcessedImage> {
+export async function decodeImageUpload(
+  buffer: Buffer,
+  options?: ProcessOptions,
+): Promise<ProcessedImage> {
   try {
-    return await processImage(buffer);
+    return await processImage(buffer, options);
   } catch (err) {
     if (err instanceof ImageRejectedError) {
       const { code, title } = REJECTIONS[err.reason];
@@ -108,3 +116,12 @@ export async function sendImage(
     res.destroy();
   }
 }
+
+/** The OpenAPI body of a route behind {@link ImageUpload} that takes only the file. */
+export const PHOTO_UPLOAD_BODY = {
+  schema: {
+    type: 'object' as const,
+    required: ['file'],
+    properties: { file: { type: 'string' as const, format: 'binary' } },
+  },
+};

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { Price } from './catalog.js';
 import { FulfillmentStatus, PaymentMethod } from './checkout.js';
 import { PageQuery, pageOf } from './pagination.js';
+import { normalizeNepaliMobile } from './phone.js';
 
 /**
  * Shopper accounts on the storefront: `/api/v1/store/auth/*` and `/api/v1/store/me`
@@ -33,12 +34,47 @@ export const ShopperVerifyRequest = z
   .meta({ id: 'ShopperVerifyRequest' });
 export type ShopperVerifyRequest = z.infer<typeof ShopperVerifyRequest>;
 
+/** A Nepali mobile number in any usual spelling; arrives as `+9779XXXXXXXXX`. */
+const ShopperPhone = z
+  .string()
+  .trim()
+  .max(24)
+  .overwrite((value) => normalizeNepaliMobile(value) ?? value)
+  .regex(/^\+9779[6-8]\d{8}$/, 'Enter a Nepali mobile number');
+
+export const ShopperPhoneCodeRequest = z
+  .object({ phone: ShopperPhone })
+  .meta({ id: 'ShopperPhoneCodeRequest' });
+export type ShopperPhoneCodeRequest = z.infer<typeof ShopperPhoneCodeRequest>;
+
+export const ShopperPhoneVerifyRequest = z
+  .object({
+    phone: ShopperPhone,
+    code: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/),
+  })
+  .meta({ id: 'ShopperPhoneVerifyRequest' });
+export type ShopperPhoneVerifyRequest = z.infer<typeof ShopperPhoneVerifyRequest>;
+
+/** `phone` is false when the server has no SMS provider. */
+export const ShopperSignInMethods = z
+  .object({ email: z.boolean(), phone: z.boolean() })
+  .meta({ id: 'ShopperSignInMethods' });
+export type ShopperSignInMethods = z.infer<typeof ShopperSignInMethods>;
+
 export const ShopperProfile = z
   .object({
     id: z.uuid(),
-    email: z.string().max(254),
+    /** Null for an account made with a phone number that has not added an address. */
+    email: z.string().max(254).nullable(),
     name: z.string().max(120).nullable(),
+    /** A contact number as typed; not verified. */
     phone: z.string().max(30).nullable(),
+    /** The verified number the shopper can sign in with. */
+    signInPhone: z.string().max(20).nullable(),
+    smsOrderUpdates: z.boolean(),
     createdAt: z.iso.datetime(),
   })
   .meta({ id: 'ShopperProfile' });
@@ -53,7 +89,10 @@ export const ShopperSignInResult = z
   .meta({ id: 'ShopperSignInResult' });
 export type ShopperSignInResult = z.infer<typeof ShopperSignInResult>;
 
-/** Absent fields are left alone; null clears one. The email changes only through a new code. */
+/**
+ * Absent fields are left alone; null clears one. The email address and the sign-in number change
+ * only through a code (`/store/me/email`, `/store/me/phone`).
+ */
 export const ShopperProfileUpdate = z
   .object({
     name: z.string().trim().min(1).max(120).nullable().optional(),
@@ -64,6 +103,7 @@ export const ShopperProfileUpdate = z
       .regex(/^\+?[0-9][0-9 ()-]{5,}$/)
       .nullable()
       .optional(),
+    smsOrderUpdates: z.boolean().optional(),
   })
   .meta({ id: 'ShopperProfileUpdate' });
 export type ShopperProfileUpdate = z.infer<typeof ShopperProfileUpdate>;
