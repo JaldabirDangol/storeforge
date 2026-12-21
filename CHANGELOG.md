@@ -4,6 +4,12 @@ One section per release, `## <version>`. The release workflow puts the section i
 
 ## Unreleased
 
+Loyalty points and referrals, off until the store turns them on under Loyalty on the dashboard. Signed-in shoppers earn points on an order once it is delivered, paid for and past the return window, spend them on goods (never delivery) at checkout, and see their balance, history and expiry on a Points page. Cancelling gives spent points back; refunds take earned points back and give spent ones back in proportion, and the balance can go below zero when points already spent are taken back. Referral codes and links reward both people after the friend's first delivered order; the store sets the points, the smallest order that counts and the most referrals per shopper. Guests earn and spend nothing. Deleting an account deletes its points, code and history.
+
+- **Migrations:** `0046_loyalty_referrals`.
+- **Settings:** none in `.env`.
+- **Manual steps:** none.
+
 Offers without a code, on a new Offers page: flash sales with a countdown and an optional sale stock, percent or fixed discounts by product, category or brand, spend-and-save, quantity tiers, buy X get Y, bundles and free delivery rules. Discount codes can now give free delivery, be limited per customer, or work on a first order only. The home page can show running flash sales. Stacking: each item gets the one item offer that saves most, then the best spend-and-save offer, then one code; free delivery adds to all of them. Each order keeps what was applied and each line's share, so a returned item refunds what was paid for it. Offers with a per-customer limit need a signed-in shopper. Listing price filters and sorting use the price before offers.
 
 - **Migrations:** `0045_promotions`.

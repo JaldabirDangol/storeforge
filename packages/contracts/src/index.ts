@@ -12,6 +12,7 @@ export * from './health.js';
 export * from './homepage.js';
 export * from './idempotency.js';
 export * from './inventory.js';
+export * from './loyalty.js';
 export * from './money.js';
 export * from './orders.js';
 export * from './overview.js';

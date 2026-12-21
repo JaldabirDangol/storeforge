@@ -109,3 +109,14 @@ Checkout computes `subtotal` from its own prices, never from the client. The car
 A new discount source (loyalty points, referral credit) implements `DiscountSource` and calls `DiscountSources.register` when its module starts.
 
 Checkout locks offers with a stock or customer limit first, then takes stock, then locks the discount code. Cancelling follows the same order.
+
+## Loyalty
+
+`modules/loyalty` owns points and referrals. Points are spent as a `DiscountSource` of the price evaluation (kind `loyalty`): after offers and the code, part of the order's discount and of each line's share, given back by `releaseDiscounts` on cancel. Checkout also calls `quoteLoyalty` and `recordLoyalty`; `requestRefund` and finishing a return call `syncLoyalty` in their transaction. The module imports `customers` and `promotions`.
+
+- Tables: `loyalty_program`, `loyalty_account`, `loyalty_entry` (ledger), `loyalty_order` (what an order will earn, fixed when placed) and `referral`.
+- Every ledger change holds the account row lock, so two orders cannot spend the same points.
+- There is no timer: what has become due or expired is written when the account is next read or spent from, with dates computed from the delivery, so reading late changes nothing.
+- The goods refunded decide what is taken back: a return's refund counts up to the value of its items, any other refund in full. An order paid wholly without money goes by the returned units.
+- Address matching in referrals is by the written address, so two households that write only a ward number can be taken for one; that costs them the reward, never the order.
+

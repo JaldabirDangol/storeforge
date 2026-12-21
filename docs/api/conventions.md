@@ -423,3 +423,16 @@ Cart, quote and order responses carry `discounts: [{ kind, name, amount }]`. `fr
 The quote takes an optional `email` and `phone` so that first-order and per-customer codes can be checked before ordering. An order counts as the same customer's when the account, the email or the last 10 digits of the phone match; cancelled orders do not count. Both endpoints are rate limited when a code is sent, but a refusal does tell the sender that those details have ordered before. An offer with a per-customer limit is given to signed-in shoppers only. Placing an order returns 409 `PRICE_CHANGED` when a sale sold out in between and `expectedTotal` no longer holds.
 
 Returns refund the line's recorded share (`order_line.discount_amount`); no offer is taken back when part of a bundle or tier is returned.
+
+### Loyalty points and referrals (as built)
+
+| Method and path | Who | What |
+| --- | --- | --- |
+| `GET`, `PUT /admin/loyalty` | `settings:manage` | The rules. No saved row means everything is off |
+| `GET /store/me/loyalty` | signed-in shopper | Balance, pending points, next expiry, last 50 entries, referral code and counts |
+
+- `POST /store/checkout/quote` and `POST /store/checkout` take `redeemPoints` and `referralCode`. The quote answers with `loyalty` (balance, most usable, earned by this order) and `referral.refused`.
+- Points that cannot be used are 422 `POINTS_NOT_REDEEMABLE`. A referral code never refuses an order: one that does not qualify (the friend's phone, email or address matches the referrer's, the phone has ordered before, the limit is reached) is ignored without saying which.
+- A code works once its owner has had an order delivered.
+- Points spent appear among an order's `discounts` as kind `loyalty`, and are part of its discount.
+

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { CartLine } from './cart.js';
 import { Price } from './catalog.js';
 import { AppliedOffer } from './promotions.js';
+import { ReferralBlock, ReferralCode } from './loyalty.js';
 
 /**
  * Checkout (roadmap task 21). Requests carry who, where and how; every price, discount, delivery
@@ -49,6 +50,9 @@ export const CheckoutQuoteRequest = z
     /** One of `deliveryOptions[].rateId` of an earlier quote. */
     rateId: z.uuid().optional(),
     discountCode: discountCode.optional(),
+    /** Loyalty points to spend; signed-in shoppers only. */
+    redeemPoints: z.number().int().min(1).max(1_000_000_000).optional(),
+    referralCode: ReferralCode.optional(),
     /** A guest's contact details, so limits and first-order codes can be checked before ordering. */
     email: z.string().trim().toLowerCase().max(254).optional(),
     phone: z.string().trim().max(20).optional(),
@@ -84,6 +88,25 @@ export const CheckoutQuote = z
     accountEmail: z.string().nullable(),
     /** A shopper is signed in; one who signed up by phone has no `accountEmail`. */
     signedIn: z.boolean(),
+    /** Null for a guest, or when the store has no loyalty program. */
+    loyalty: z
+      .object({
+        balance: z.number().int(),
+        /** The most points this order can use; 0 when below the store's minimum. */
+        maxPoints: z.number().int(),
+        /** The points of `redeemPoints` applied to `total`; 0 when none or refused. */
+        points: z.number().int(),
+        amount: Price,
+        /** What this order will earn once delivered. */
+        earnPoints: z.number().int(),
+      })
+      .nullable()
+      .optional(),
+    /** Set when `referralCode` was sent. */
+    referral: z
+      .object({ code: z.string(), refused: ReferralBlock.nullable() })
+      .nullable()
+      .optional(),
   })
   .meta({ id: 'CheckoutQuote' });
 export type CheckoutQuote = z.infer<typeof CheckoutQuote>;
@@ -102,6 +125,10 @@ export const CheckoutRequest = z
     rateId: z.uuid(),
     paymentMethod: PaymentMethod,
     discountCode: discountCode.optional(),
+    /** Loyalty points to spend. Refused (422 `POINTS_NOT_REDEEMABLE`) if they cannot be. */
+    redeemPoints: z.number().int().min(1).max(1_000_000_000).optional(),
+    /** A friend's code. An order is never refused over it: one that does not qualify ignores it. */
+    referralCode: ReferralCode.optional(),
     /**
      * The total the shopper was shown, in minor units. Never used as a price: when the server's
      * total differs the order is refused (409 `PRICE_CHANGED`).

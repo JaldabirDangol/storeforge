@@ -803,6 +803,41 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/loyalty': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Loyalty points and referral rules */
+    get: operations['AdminLoyalty_get'];
+    /** Change the loyalty points and referral rules */
+    put: operations['AdminLoyalty_save'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/me/loyalty': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The signed-in shopper’s points and referral code */
+    get: operations['ShopperLoyalty_mine'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/discounts': {
     parameters: {
       query?: never;
@@ -2780,6 +2815,8 @@ export interface components {
       /** Format: uuid */
       rateId?: string;
       discountCode?: string;
+      redeemPoints?: number;
+      referralCode?: string;
       email?: string;
       phone?: string;
     };
@@ -2801,6 +2838,26 @@ export interface components {
       bankTransferInstructions: string | null;
       accountEmail: string | null;
       signedIn: boolean;
+      loyalty?: {
+        balance: number;
+        maxPoints: number;
+        points: number;
+        amount: components['schemas']['Price'];
+        earnPoints: number;
+      } | null;
+      referral?: {
+        code: string;
+        refused:
+          | (
+              | 'disabled'
+              | 'sign_in'
+              | 'unknown_code'
+              | 'own_code'
+              | 'not_first_order'
+              | 'below_minimum'
+            )
+          | null;
+      } | null;
     };
     DeliveryOption: {
       /** Format: uuid */
@@ -2825,6 +2882,8 @@ export interface components {
       /** @enum {string} */
       paymentMethod: 'cod' | 'bank_transfer' | 'khalti' | 'esewa';
       discountCode?: string;
+      redeemPoints?: number;
+      referralCode?: string;
       expectedTotal?: number;
     };
     CheckoutResult: {
@@ -3257,6 +3316,47 @@ export interface components {
     StockMovementPage: {
       data: components['schemas']['StockMovement'][];
       page: components['schemas']['PageInfo'];
+    };
+    LoyaltySettings: {
+      enabled: boolean;
+      spendPerPoint: number;
+      pointValue: number;
+      minRedeemPoints: number;
+      maxRedeemPercent: number;
+      expiryDays: number | null;
+      referralsEnabled: boolean;
+      referrerPoints: number;
+      friendPoints: number;
+      referralMinSubtotal: number;
+      referralLimit: number;
+    };
+    StoreLoyalty: {
+      enabled: boolean;
+      balance: number;
+      value: components['schemas']['Price'] | null;
+      pendingPoints: number;
+      nextExpiry: {
+        points: number;
+        /** Format: date-time */
+        at: string;
+      } | null;
+      entries: {
+        /** @enum {string} */
+        type: 'earn' | 'redeem' | 'restore' | 'reverse' | 'referral' | 'expire';
+        points: number;
+        orderNumber: number | null;
+        /** Format: date-time */
+        createdAt: string;
+        expiresAt: string | null;
+      }[];
+      referral: {
+        code: string | null;
+        referrerPoints: number;
+        friendPoints: number;
+        minSubtotal: components['schemas']['Price'];
+        rewarded: number;
+        pending: number;
+      } | null;
     };
     DiscountPage: {
       data: components['schemas']['Discount'][];
@@ -8391,6 +8491,151 @@ export interface operations {
         };
       };
       /** @description No such variant in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminLoyalty_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The rules */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LoyaltySettings'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminLoyalty_save: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LoyaltySettings'];
+      };
+    };
+    responses: {
+      /** @description The rules */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LoyaltySettings'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ShopperLoyalty_mine: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The points */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreLoyalty'];
+        };
+      };
+      /** @description No shopper session at this store */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The host is not a store of this install */
       404: {
         headers: {
           [name: string]: unknown;

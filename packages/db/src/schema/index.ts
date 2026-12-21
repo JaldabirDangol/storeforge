@@ -114,3 +114,12 @@ export * from './recommendations.js';
 export * from './returns.js';
 export { searchSynonym, searchTerm } from './search.js';
 export * from './promotions.js';
+export {
+  LOYALTY_ENTRY_TYPES,
+  loyaltyAccount,
+  loyaltyEntry,
+  loyaltyOrder,
+  loyaltyProgram,
+  referral,
+  type LoyaltyEntryType,
+} from './loyalty.js';

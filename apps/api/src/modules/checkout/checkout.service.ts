@@ -38,6 +38,12 @@ import { CatalogService } from '../catalog/index.js';
 import type { Shopper } from '../customers/index.js';
 import { orderDiscounts } from '../discounts/index.js';
 import { InventoryService } from '../inventory/index.js';
+import {
+  quoteLoyalty,
+  recordLoyalty,
+  redeemedPointsMissing,
+  settleShopper,
+} from '../loyalty/index.js';
 import { isBlocked, OrderCancellation } from '../orders/index.js';
 import { queueNewOrderMail, queueOrderMail } from '../notifications/index.js';
 import { PaymentProviders } from '../payments/index.js';
@@ -114,6 +120,8 @@ export class CheckoutService {
             ]
           : [];
       });
+      // Before pricing, so the points it may use are up to date.
+      if (shopper) await settleShopper(tx, tenantId, shopper.customerId);
       const price = await this.pricing.price(tx, {
         tenantId,
         currency,
@@ -135,6 +143,14 @@ export class CheckoutService {
       const found = price.code;
       const bank = await this.settings.bankTransferInstructions(tx);
       const cod = await this.settings.codEnabled(tx);
+      const points = await quoteLoyalty(tx, {
+        shopper,
+        price,
+        subtotal,
+        currency,
+        redeemPoints: input.redeemPoints,
+        referralCode: input.referralCode,
+      });
       const total = totalOf(price.subtotal, price.discount, price.delivery ?? 0) ?? subtotal;
       const online = await this.providers.offered(tx, total, currency);
       return {
@@ -165,6 +181,8 @@ export class CheckoutService {
         bankTransferInstructions: bank,
         accountEmail: shopper?.email ?? null,
         signedIn: shopper !== null,
+        loyalty: points.loyalty,
+        referral: points.referral,
       };
     });
   }
@@ -233,6 +251,8 @@ export class CheckoutService {
         lock: true,
         request: input,
       });
+      // Points the request asked for and the price left out cannot be used.
+      redeemedPointsMissing(input.redeemPoints, price);
       const discountAmount = price.discount;
       const deliveryAmount = price.delivery!;
       const total = totalOf(subtotal, discountAmount, deliveryAmount);
@@ -291,6 +311,16 @@ export class CheckoutService {
       });
       // Throws 422 when the code cannot be used, which undoes everything above.
       await this.pricing.record(tx, tenantId, orderId, price);
+      // Points were spent by `record`; this notes what the order earns and takes the referral.
+      await recordLoyalty(tx, {
+        tenantId,
+        orderId,
+        customerId: shopper?.customerId ?? null,
+        subtotal,
+        goods: subtotal - discountAmount,
+        referralCode: input.referralCode,
+        contact: { ...input, email },
+      });
       // After record, so a refused code is reported as such and not as a changed total.
       if (input.expectedTotal !== undefined && input.expectedTotal !== total) {
         throw problems.priceChanged();
