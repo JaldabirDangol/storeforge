@@ -104,3 +104,4 @@ export {
 export * from './reviews.js';
 export * from './recommendations.js';
 export * from './returns.js';
+export { searchSynonym, searchTerm } from './search.js';

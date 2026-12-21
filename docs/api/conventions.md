@@ -316,13 +316,27 @@ Public, read-only, on a store host only (the host names the store). Published ca
 | --- | --- |
 | `GET /api/v1/store/home` | Published top-level categories with a picture, the 8 newest products, and one "collection" (the first category with products) |
 | `GET /api/v1/store/categories/{slug}` | The category (with parent and subcategories), `total`, filter facets (option values, price range) and a cursor page of products, subcategories included |
-| `GET /api/v1/store/search?q=` | Products whose title contains every word of `q` (first 8 words); empty `q` returns nothing |
+| `GET /api/v1/store/search?q=` | Published products matching every word of `q` (see Search below), best match first; empty `q` returns nothing |
+| `GET /api/v1/store/search/suggest?q=` | Popular searches, categories and products for the search field; with no `q`, popular searches only |
 | `GET /api/v1/store/products/{slug}` | Images, options, variants with availability, breadcrumb category, up to 4 related products (same category, in stock) and the active delivery zones |
 | `GET /api/v1/store/sitemap` | Slugs and update times of published categories and products |
 
 Listings take `limit` (default 24, at most 48), `cursor` and `sort` (`publishedAt`, `price`, `title`, `-` for descending; default `-publishedAt`). Categories also take `minPrice`, `maxPrice` (minor units, compared with the cheapest variant), `inStock=true` and repeatable `option=Name:Value` (values of one option are alternatives; one variant must satisfy all options and the stock filter).
 
 Responses never carry SKUs, stock counts (except "only N left" when N is 5 or less), tenant ids or internal state. `sitemap.xml` and `robots.txt` are served by the web app from the sitemap endpoint, per host. No `s-maxage` caching at Caddy. The general storefront limit applies (above).
+
+### Search (as built)
+
+PostgreSQL only. A word of `q` matches a product when it is part of the title or brand, when full-text search (`english`) finds it in the title, brand, description or specifications, or when it names a category of the product. A price phrase ("under Rs 30k") becomes a price filter. `sort` defaults to `relevance` (title first, then brand, category, text rank); the other sorts of the category page work too.
+
+- **Typos.** Only when nothing matches the words as typed, words of 4 letters or more also match with two neighbouring letters swapped, or by `pg_trgm` word similarity to the title or brand. The answer then has `closeMatches: true`.
+- **Synonyms.** `GET` and `POST /api/v1/admin/search/synonyms`, `DELETE .../{id}` (read `products:read`, change `products:write`). A group is 2 to 10 words or short phrases; searching one finds all. At most 200 groups.
+- **What is counted.** One search of a first page without filters adds 1 to the count of its words for the day. No visitor, session or address is stored. Text with `@` or six or more digits, or over 60 characters, is not counted. Kept 90 days, at most 2,000 new words a day.
+- **Popular.** A search is offered to shoppers only after it was made 3 times in 30 days and found something.
+- **Report.** `GET /api/v1/admin/search/report?days=30` (`products:read`): the most frequent searches and those that found nothing.
+- **No search indexes.** Under row-level security PostgreSQL cannot use a GIN index for `ILIKE`, `@@` or trigram operators (they are not leakproof), so search reads the store's published products. Measure again above roughly 20,000 products.
+
+The comparison page (`/compare?p=slug&p=slug`, at most 4) reads the public product endpoint; the chosen list stays in the browser.
 
 ### Recommendations (as built)
 

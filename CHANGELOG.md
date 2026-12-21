@@ -16,6 +16,12 @@ Returns: once the store turns them on and sets a window in days, shoppers can as
 - **Settings:** none in `.env`. The return policy is set on the Returns page; it is off by default.
 - **Manual steps:** restart Caddy (`docker compose restart caddy`) so photo uploads above 1 MiB are accepted.
 
+Better search: best matches first, matching in product descriptions and specifications, forgiveness for typos, synonyms you set yourself, suggestions while typing, popular searches, and a Search page on the dashboard showing what shoppers could not find (only the words and the day are kept). Shoppers can also compare up to four products side by side.
+
+- **Migrations:** `0043_search`.
+- **Settings:** none.
+- **Manual steps:** none. The migration installs the `pg_trgm` extension, which the standard `postgres` image includes.
+
 Shopper accounts can do more: up to 10 saved delivery addresses with a default, chosen at checkout; a wishlist kept on the account and merged with the browser's at sign-in; "Order again" from an order; cancelling an order the store has not confirmed yet (stock returns, the shopper is mailed, a paid order gets a refund record); a list of signed-in devices with sign-out; and deleting the account with an emailed code. Deleting removes the account, its addresses, wishlist, reviews and activity, and blanks name, email, phone, municipality, street and landmark on past orders; order numbers, items, amounts, payments, province and district stay. It waits while an order is not yet delivered or paid for, or a refund is owed. Check with your accountant whether your invoices must keep the buyer's name.
 
 Running the shop in bulk: low stock alerts (a list on the overview and one email per item to the store's contact address), product import and export as CSV with a check before anything is written, bulk price and stock changes, order export and bulk order actions, packing slips and shipping labels, and a sales report with profit from an optional cost price per variant. CSV files are guarded against spreadsheet formulas.

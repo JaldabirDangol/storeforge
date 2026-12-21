@@ -4,6 +4,7 @@ import { Money, Spinner, formatMoney } from '@storeforge/ui';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { addCartItem } from './cart-client';
+import { CompareButton } from './compare-bar';
 import { ProductImage } from './product-image';
 import { toggleWishlist, useWishlist } from './wishlist-client';
 
@@ -174,6 +175,7 @@ export function ListingCard({
               {bag}
             </Link>
           ) : null}
+          <CompareButton slug={card.slug} title={card.title} className={action} />
           <span role="status" className="sr-only">
             {state === 'added' ? 'Added to bag' : state === 'failed' ? 'Could not add to bag' : ''}
           </span>

@@ -83,6 +83,8 @@ Checkout computes `subtotal` from its own prices, never from the client. The car
 
 **Built so far: `customers` (Phase 2, task 22, API half).** `apps/api/src/modules/customers` holds shopper sign-in by emailed code, sessions and the profile under `/api/v1/store/auth` and `/api/v1/store/me` ([authentication.md](../security/authentication.md#phase-2-shopper-accounts-as-built-roadmap-task-22-api-half)). Its public facade is `ShopperSessions`, `@ShopperRoute()`/`@CurrentShopper()` and `ShopperSignInHooks`; it knows nothing about carts or orders, which register their sign-in work with it. Staff-facing customer lists (task 25) and saved addresses are not built.
 
+**Built so far: `search`.** `apps/api/src/modules/search` owns the synonyms and the search counts behind `/api/v1/admin/search`. Its facade is `SearchService`, which `storefront` uses to widen a query, count it and offer popular ones. The matching itself is part of `catalog` (`search-match.ts`).
+
 **Built so far: `recommendations`.** `apps/api/src/modules/recommendations` keeps shoppers' activity and picks products from it ([recommendations.md](recommendations.md)). It reads through the facades of `catalog` (`publishedIndex`, `variantOptions`, `productNames`), `inventory` (`available`), `orders` (`sales.ts`), `customers` (sign-in hook, sessions) and `settings`, and returns product ids; `storefront` makes the cards. Its facade is `RecommendationsService` and `ActivityService`. Checkout calls `ActivityService.purchased` after an order is placed, without waiting for it. The worker runs `SignalsWorker` beside the outbox.
 
 ## Returns

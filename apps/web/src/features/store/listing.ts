@@ -51,7 +51,8 @@ export function parseListingSearch(raw: Record<string, unknown>): ListingSearch 
   const q = typeof raw.q === 'number' ? String(raw.q) : raw.q;
   const out: ListingSearch = {
     q: typeof q === 'string' && q.trim() ? q.trim().slice(0, 100) : undefined,
-    sort: SORTS.find((s) => s.value === raw.sort && s.value !== '-publishedAt')?.value,
+    // The default order is left out of the URL: newest on a category, best match in a search.
+    sort: SORTS.find((s) => s.value === raw.sort && (q || s.value !== '-publishedAt'))?.value,
     min: price(raw.min),
     max: price(raw.max),
     inStock: raw.inStock === true || raw.inStock === 'true' || raw.inStock === 1 ? true : undefined,

@@ -14,3 +14,4 @@ export type {
   VariantListPosition,
 } from './catalog.service.js';
 export type { IndexedProduct, PublishedCategory, PublishedProductSummary } from './published.js';
+export type { SearchWords } from './search-match.js';

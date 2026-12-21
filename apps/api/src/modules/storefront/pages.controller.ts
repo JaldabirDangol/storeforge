@@ -9,7 +9,9 @@ import {
   StoreProduct,
   StoreSearchPage,
   StoreSearchQuery,
+  StoreSearchSuggestions,
   StoreSitemap,
+  StoreSuggestQuery,
 } from '@storeforge/contracts';
 import type { Request } from 'express';
 import { Public } from '../../platform/auth/index.js';
@@ -68,8 +70,18 @@ export class StorePagesController {
     return this.pages.product(store.tenantId, slug);
   }
 
+  @Get('search/suggest')
+  @ApiOperation({ summary: 'What to offer while the shopper types; popular searches without q' })
+  @ApiResponse({ status: 200, description: 'Suggestions', standardSchema: StoreSearchSuggestions })
+  suggest(
+    @CurrentStore() store: StoreContext,
+    @Query({ schema: StoreSuggestQuery }) query: StoreSuggestQuery,
+  ): Promise<StoreSearchSuggestions> {
+    return this.pages.suggest(store.tenantId, query.q);
+  }
+
   @Get('search')
-  @ApiOperation({ summary: 'Published products whose title has every word of q' })
+  @ApiOperation({ summary: 'Published products matching every word of q, best matches first' })
   @ApiResponse({ status: 200, description: 'Search results', standardSchema: StoreSearchPage })
   async search(
     @CurrentStore() store: StoreContext,

@@ -1,6 +1,7 @@
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useEffect, useRef, type FormEvent } from 'react';
 import { parseListingSearch } from './listing';
+import { SuggestionList, useSuggestions } from './search-suggestions';
 
 /**
  * The search field, drawn over the header. It searches on Enter. A plain GET form, so search
@@ -14,6 +15,23 @@ export function SearchBar({ open, onClose }: { open: boolean; onClose: () => voi
   });
   const input = useRef<HTMLInputElement>(null);
 
+  const toSearch = (q: string) => {
+    onClose();
+    void navigate({ to: '/search', search: parseListingSearch({ q }) });
+  };
+  const suggest = useSuggestions((choice) => {
+    if (choice.kind === 'query') return toSearch(choice.value);
+    onClose();
+    void navigate({
+      to: choice.kind === 'category' ? '/c/$slug' : '/p/$slug',
+      params: { slug: choice.value },
+    });
+  });
+
+  useEffect(() => {
+    if (!open) suggest.close();
+  }, [open, suggest.close]);
+
   useEffect(() => {
     if (!open || !input.current) return;
     input.current.value = current;
@@ -24,9 +42,7 @@ export function SearchBar({ open, onClose }: { open: boolean; onClose: () => voi
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const q = input.current?.value.trim();
-    if (!q) return;
-    onClose();
-    void navigate({ to: '/search', search: parseListingSearch({ q }) });
+    if (q) toSearch(q);
   }
 
   return (
@@ -37,12 +53,13 @@ export function SearchBar({ open, onClose }: { open: boolean; onClose: () => voi
         action="/search"
         onSubmit={submit}
         onKeyDown={(event) => {
-          if (event.key === 'Escape') onClose();
+          if (event.key === 'Escape' && !event.defaultPrevented) onClose();
         }}
         data-open={open || undefined}
         className="store-search pointer-events-auto flex h-16 items-center gap-sm pl-md bg-light-surface"
       >
         <input
+          {...suggest.input}
           ref={input}
           type="search"
           name="q"
@@ -53,6 +70,7 @@ export function SearchBar({ open, onClose }: { open: boolean; onClose: () => voi
           enterKeyHint="search"
           className="min-w-0 flex-1 h-11 px-md bg-light-surface-container-lowest border border-light-outline-variant rounded-sm font-body text-body-md text-light-on-surface"
         />
+        <SuggestionList {...suggest.list} />
         <button
           type="button"
           onClick={onClose}
