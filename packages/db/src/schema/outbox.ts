@@ -22,12 +22,15 @@ export const ORDER_MAIL_KINDS = [
   /** To the store itself, not the shopper: a new order was placed. */
   'order-new',
 ] as const;
+/** Mail to the store about its own stock. */
+export const STOCK_MAIL_KINDS = ['low-stock'] as const;
 /** Mail written for one business, under its tenant. */
 export const TENANT_OUTBOX_KINDS = [
   'invitation',
   'shopper-code',
   'shopper-delete-code',
   ...ORDER_MAIL_KINDS,
+  ...STOCK_MAIL_KINDS,
 ] as const;
 
 export type PlatformOutboxKind = (typeof PLATFORM_OUTBOX_KINDS)[number];
@@ -81,6 +84,15 @@ export interface OrderMail {
   trackingNumber: string | null;
 }
 
+/** The variants that just became low on stock. */
+export interface LowStockMail {
+  storeName: string;
+  threshold: number;
+  /** At most 50; `more` counts the rest. */
+  items: { title: string; variant: string | null; sku: string | null; available: number }[];
+  more: number;
+}
+
 /**
  * What the worker needs to render and send one mail. It holds an address and a one-time link,
  * sign-in code or order details, so it is cleared (NULL) as soon as the row is sent or given up.
@@ -94,6 +106,8 @@ export interface OutboxPayload {
   businessName?: string;
   /** The order (order mail kinds). */
   order?: OrderMail;
+  /** The low stock mail. */
+  stock?: LowStockMail;
 }
 
 const kindList = (kinds: readonly string[]) => sql.raw(kinds.map((k) => `'${k}'`).join(', '));

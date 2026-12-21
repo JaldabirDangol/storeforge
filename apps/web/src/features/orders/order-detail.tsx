@@ -101,6 +101,12 @@ export function OrderDetail({ orderId, api: injected }: { orderId: string; api?:
             <Link to="/admin/orders/$orderId/invoice" params={{ orderId: order.id }}>
               Print invoice
             </Link>
+            <Link to="/admin/print/slips" search={{ ids: order.id }}>
+              Packing slip
+            </Link>
+            <Link to="/admin/print/labels" search={{ ids: order.id }}>
+              Shipping label
+            </Link>
             <Link to="/admin/orders">All orders</Link>
           </span>
         }

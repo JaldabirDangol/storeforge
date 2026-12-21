@@ -332,3 +332,25 @@ Code: `apps/api/src/modules/content`, contracts in `packages/contracts/src/conte
 - `GET /store/storefront` adds `pages` (footer links) and `analytics`; `returnsUrl` falls back to a published returns page. `GET /store/sitemap` adds `pages`.
 - **Products** take `specifications` (up to 30 `{ name, value }`) and `videoUrl` (YouTube or Vimeo over https). The storefront gets only the player address built from the video id, and loads it after a click.
 - **Analytics ids** (`gaMeasurementId`, `metaPixelId` in `/admin/settings`). The storefront loads the scripts only after the shopper accepts, never when Global Privacy Control is on, and never in a document that showed an order page (its address holds the access token). The web server adds the providers' hosts to the Content-Security-Policy only for pages of a store that set an id (`apps/web/csp.mjs`).
+
+### Bulk work and reports (as built)
+
+Code: `apps/api/src/modules/bulk` (CSV, prices, stock), `modules/orders` (report, export, bulk order actions), `modules/inventory` (low stock). Contracts in `packages/contracts/src/{bulk,reports,inventory}.ts`. Migration `0037_bulk_and_reports`. Another store's id is a 404, or a `NOT_FOUND` result inside a bulk answer.
+
+| Endpoint | Permission | Behaviour |
+| --- | --- | --- |
+| `GET /admin/inventory/low-stock`, `GET .../alert-settings` | `inventory:adjust` | variants of published products at or below the threshold (default 5) |
+| `PUT /admin/inventory/alert-settings` | `settings:manage` | `{ threshold, emailEnabled }`; mails what is low and not yet told |
+| `GET /admin/bulk/products/export` | `products:read` | CSV, one row per variant, at most 10,000 |
+| `POST /admin/bulk/products/import` | `products:write`, `inventory:adjust` | `{ csv, dryRun }`, at most 2,000 rows and 700,000 characters |
+| `GET /admin/bulk/variants` | `products:read` | price, was price, cost price and stock, cursor pagination |
+| `POST /admin/bulk/prices` | `products:write` | `{ items }` or `{ variantIds, percent }`, at most 500; all or none |
+| `POST /admin/bulk/stock` | `inventory:adjust` | `{ items, reason, note? }`; through the ledger; all or none |
+| `POST /admin/bulk/orders/status`, `.../cancel` | `orders:fulfil`, `orders:refund` | at most 50; each order on its own, with its history, audit row and mail |
+| `GET /admin/reports/sales` | `orders:read`, `products:read` | `from`, `to` (store days, at most 366; default the last 30) |
+| `GET /admin/reports/orders/export` | `orders:read`, `customers:export` | CSV, at most 5,000 orders |
+
+- **Low stock mail:** checked in the transaction that changes stock. A `stock_alert` row marks a variant as told until its stock rises above the threshold. Without a store contact email nothing is sent or marked.
+- **Import:** rows with one `handle` are one product. A known handle updates it (empty cells keep the value; `stock` is the counted total; new variants of an existing product are refused). Anything else makes a draft. Any error means nothing is written; `dryRun` is the same work rolled back.
+- **CSV safety:** a cell starting with `=`, `+`, `-`, `@`, tab or line break gets a leading apostrophe; import removes it again.
+- **Cost price:** optional `costPrice` on a variant, never in storefront responses. A database trigger copies it to `order_line.unit_cost` when an order is placed, so later changes do not rewrite profit. Units without one are reported as `uncostedUnits` and left out of profit. Profit is goods only: line totals less their share of the order discount, less cost.

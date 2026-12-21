@@ -152,15 +152,28 @@ const variantFields = {
     .nullable(),
   price: Price,
   compareAtPrice: Price.nullable(),
+  /** What one unit costs the business, for profit reports. Never shown to shoppers. */
+  costPrice: Price.nullable(),
   optionValues: z.record(OptionName, OptionValueText),
 };
 
 /** The price rules every variant follows: one currency, and a compare-at price above the price. */
 function checkPrices(
-  v: { price?: Price | undefined; compareAtPrice?: Price | null | undefined },
+  v: {
+    price?: Price | undefined;
+    compareAtPrice?: Price | null | undefined;
+    costPrice?: Price | null | undefined;
+  },
   ctx: z.RefinementCtx,
 ) {
-  const { price, compareAtPrice } = v;
+  const { price, compareAtPrice, costPrice } = v;
+  if (price && costPrice && costPrice.currency !== price.currency) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['costPrice', 'currency'],
+      message: 'Must match the price currency',
+    });
+  }
   if (!compareAtPrice) return;
   if (price && compareAtPrice.currency !== price.currency) {
     ctx.addIssue({
@@ -182,6 +195,7 @@ export const VariantCreate = z
     sku: variantFields.sku.optional(),
     price: variantFields.price,
     compareAtPrice: variantFields.compareAtPrice.optional(),
+    costPrice: variantFields.costPrice.optional(),
     /** Option name to value name, one entry for every option of the product. */
     optionValues: variantFields.optionValues.optional(),
   })
@@ -195,6 +209,7 @@ export const VariantUpdate = atLeastOneKey(
       sku: variantFields.sku.optional(),
       price: variantFields.price.optional(),
       compareAtPrice: variantFields.compareAtPrice.optional(),
+      costPrice: variantFields.costPrice.optional(),
       optionValues: variantFields.optionValues.optional(),
     })
     .superRefine(checkPrices),
@@ -432,6 +447,7 @@ export const ProductVariant = z
     sku: z.string().nullable(),
     price: Price,
     compareAtPrice: Price.nullable(),
+    costPrice: Price.nullable(),
     position: z.number().int(),
     optionValues: z.array(VariantOptionValue),
     createdAt: isoDate,

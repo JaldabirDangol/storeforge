@@ -26,13 +26,16 @@ import { Route as AdminAuthForgotPasswordRouteImport } from './routes/admin/_aut
 import { Route as AdminAuthResetPasswordRouteImport } from './routes/admin/_auth/reset-password'
 import { Route as AdminAuthSignInRouteImport } from './routes/admin/_auth/sign-in'
 import { Route as AdminDashboardIndexRouteImport } from './routes/admin/_dashboard/index'
+import { Route as AdminDashboardBulkEditRouteImport } from './routes/admin/_dashboard/bulk-edit'
 import { Route as AdminDashboardCategoriesRouteImport } from './routes/admin/_dashboard/categories'
 import { Route as AdminDashboardCollectionsRouteImport } from './routes/admin/_dashboard/collections'
 import { Route as AdminDashboardDiscountsRouteImport } from './routes/admin/_dashboard/discounts'
 import { Route as AdminDashboardHomepageRouteImport } from './routes/admin/_dashboard/homepage'
+import { Route as AdminDashboardImportRouteImport } from './routes/admin/_dashboard/import'
 import { Route as AdminDashboardMenuRouteImport } from './routes/admin/_dashboard/menu'
 import { Route as AdminDashboardPagesRouteImport } from './routes/admin/_dashboard/pages'
 import { Route as AdminDashboardRecommendationsRouteImport } from './routes/admin/_dashboard/recommendations'
+import { Route as AdminDashboardReportsRouteImport } from './routes/admin/_dashboard/reports'
 import { Route as AdminDashboardReviewsRouteImport } from './routes/admin/_dashboard/reviews'
 import { Route as AdminDashboardSettingsRouteImport } from './routes/admin/_dashboard/settings'
 import { Route as AdminDashboardStockRouteImport } from './routes/admin/_dashboard/stock'
@@ -54,6 +57,8 @@ import { Route as AdminDashboardOrdersOrderIdRouteImport } from './routes/admin/
 import { Route as AdminDashboardProductsIndexRouteImport } from './routes/admin/_dashboard/products/index'
 import { Route as AdminDashboardProductsProductIdRouteImport } from './routes/admin/_dashboard/products/$productId'
 import { Route as AdminDashboardProductsNewRouteImport } from './routes/admin/_dashboard/products/new'
+import { Route as AdminPrintPrintLabelsRouteImport } from './routes/admin/_print/print.labels'
+import { Route as AdminPrintPrintSlipsRouteImport } from './routes/admin/_print/print.slips'
 import { Route as storeStoreAccountOrdersOrderIdRouteImport } from './routes/(store)/_store/account/orders.$orderId'
 import { Route as AdminPrintOrdersOrderIdInvoiceRouteImport } from './routes/admin/_print/orders.$orderId.invoice'
 
@@ -138,6 +143,11 @@ const AdminDashboardIndexRoute = AdminDashboardIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminDashboardRoute,
 } as any)
+const AdminDashboardBulkEditRoute = AdminDashboardBulkEditRouteImport.update({
+  id: '/bulk-edit',
+  path: '/bulk-edit',
+  getParentRoute: () => AdminDashboardRoute,
+} as any)
 const AdminDashboardCategoriesRoute =
   AdminDashboardCategoriesRouteImport.update({
     id: '/categories',
@@ -160,6 +170,11 @@ const AdminDashboardHomepageRoute = AdminDashboardHomepageRouteImport.update({
   path: '/homepage',
   getParentRoute: () => AdminDashboardRoute,
 } as any)
+const AdminDashboardImportRoute = AdminDashboardImportRouteImport.update({
+  id: '/import',
+  path: '/import',
+  getParentRoute: () => AdminDashboardRoute,
+} as any)
 const AdminDashboardMenuRoute = AdminDashboardMenuRouteImport.update({
   id: '/menu',
   path: '/menu',
@@ -176,6 +191,11 @@ const AdminDashboardRecommendationsRoute =
     path: '/recommendations',
     getParentRoute: () => AdminDashboardRoute,
   } as any)
+const AdminDashboardReportsRoute = AdminDashboardReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => AdminDashboardRoute,
+} as any)
 const AdminDashboardReviewsRoute = AdminDashboardReviewsRouteImport.update({
   id: '/reviews',
   path: '/reviews',
@@ -292,6 +312,16 @@ const AdminDashboardProductsNewRoute =
     path: '/products/new',
     getParentRoute: () => AdminDashboardRoute,
   } as any)
+const AdminPrintPrintLabelsRoute = AdminPrintPrintLabelsRouteImport.update({
+  id: '/print/labels',
+  path: '/print/labels',
+  getParentRoute: () => AdminPrintRoute,
+} as any)
+const AdminPrintPrintSlipsRoute = AdminPrintPrintSlipsRouteImport.update({
+  id: '/print/slips',
+  path: '/print/slips',
+  getParentRoute: () => AdminPrintRoute,
+} as any)
 const storeStoreAccountOrdersOrderIdRoute =
   storeStoreAccountOrdersOrderIdRouteImport.update({
     id: '/account/orders/$orderId',
@@ -318,13 +348,16 @@ export interface FileRoutesByFullPath {
   '/admin/forgot-password': typeof AdminAuthForgotPasswordRoute
   '/admin/reset-password': typeof AdminAuthResetPasswordRoute
   '/admin/sign-in': typeof AdminAuthSignInRoute
+  '/admin/bulk-edit': typeof AdminDashboardBulkEditRoute
   '/admin/categories': typeof AdminDashboardCategoriesRoute
   '/admin/collections': typeof AdminDashboardCollectionsRoute
   '/admin/discounts': typeof AdminDashboardDiscountsRoute
   '/admin/homepage': typeof AdminDashboardHomepageRoute
+  '/admin/import': typeof AdminDashboardImportRoute
   '/admin/menu': typeof AdminDashboardMenuRoute
   '/admin/pages': typeof AdminDashboardPagesRoute
   '/admin/recommendations': typeof AdminDashboardRecommendationsRoute
+  '/admin/reports': typeof AdminDashboardReportsRoute
   '/admin/reviews': typeof AdminDashboardReviewsRoute
   '/admin/settings': typeof AdminDashboardSettingsRoute
   '/admin/stock': typeof AdminDashboardStockRoute
@@ -343,6 +376,8 @@ export interface FileRoutesByFullPath {
   '/admin/orders/$orderId': typeof AdminDashboardOrdersOrderIdRoute
   '/admin/products/$productId': typeof AdminDashboardProductsProductIdRoute
   '/admin/products/new': typeof AdminDashboardProductsNewRoute
+  '/admin/print/labels': typeof AdminPrintPrintLabelsRoute
+  '/admin/print/slips': typeof AdminPrintPrintSlipsRoute
   '/account/': typeof storeStoreAccountIndexRoute
   '/admin/customers/': typeof AdminDashboardCustomersIndexRoute
   '/admin/orders/': typeof AdminDashboardOrdersIndexRoute
@@ -362,13 +397,16 @@ export interface FileRoutesByTo {
   '/admin/forgot-password': typeof AdminAuthForgotPasswordRoute
   '/admin/reset-password': typeof AdminAuthResetPasswordRoute
   '/admin/sign-in': typeof AdminAuthSignInRoute
+  '/admin/bulk-edit': typeof AdminDashboardBulkEditRoute
   '/admin/categories': typeof AdminDashboardCategoriesRoute
   '/admin/collections': typeof AdminDashboardCollectionsRoute
   '/admin/discounts': typeof AdminDashboardDiscountsRoute
   '/admin/homepage': typeof AdminDashboardHomepageRoute
+  '/admin/import': typeof AdminDashboardImportRoute
   '/admin/menu': typeof AdminDashboardMenuRoute
   '/admin/pages': typeof AdminDashboardPagesRoute
   '/admin/recommendations': typeof AdminDashboardRecommendationsRoute
+  '/admin/reports': typeof AdminDashboardReportsRoute
   '/admin/reviews': typeof AdminDashboardReviewsRoute
   '/admin/settings': typeof AdminDashboardSettingsRoute
   '/admin/stock': typeof AdminDashboardStockRoute
@@ -387,6 +425,8 @@ export interface FileRoutesByTo {
   '/admin/orders/$orderId': typeof AdminDashboardOrdersOrderIdRoute
   '/admin/products/$productId': typeof AdminDashboardProductsProductIdRoute
   '/admin/products/new': typeof AdminDashboardProductsNewRoute
+  '/admin/print/labels': typeof AdminPrintPrintLabelsRoute
+  '/admin/print/slips': typeof AdminPrintPrintSlipsRoute
   '/account': typeof storeStoreAccountIndexRoute
   '/admin/customers': typeof AdminDashboardCustomersIndexRoute
   '/admin/orders': typeof AdminDashboardOrdersIndexRoute
@@ -411,13 +451,16 @@ export interface FileRoutesById {
   '/admin/_auth/forgot-password': typeof AdminAuthForgotPasswordRoute
   '/admin/_auth/reset-password': typeof AdminAuthResetPasswordRoute
   '/admin/_auth/sign-in': typeof AdminAuthSignInRoute
+  '/admin/_dashboard/bulk-edit': typeof AdminDashboardBulkEditRoute
   '/admin/_dashboard/categories': typeof AdminDashboardCategoriesRoute
   '/admin/_dashboard/collections': typeof AdminDashboardCollectionsRoute
   '/admin/_dashboard/discounts': typeof AdminDashboardDiscountsRoute
   '/admin/_dashboard/homepage': typeof AdminDashboardHomepageRoute
+  '/admin/_dashboard/import': typeof AdminDashboardImportRoute
   '/admin/_dashboard/menu': typeof AdminDashboardMenuRoute
   '/admin/_dashboard/pages': typeof AdminDashboardPagesRoute
   '/admin/_dashboard/recommendations': typeof AdminDashboardRecommendationsRoute
+  '/admin/_dashboard/reports': typeof AdminDashboardReportsRoute
   '/admin/_dashboard/reviews': typeof AdminDashboardReviewsRoute
   '/admin/_dashboard/settings': typeof AdminDashboardSettingsRoute
   '/admin/_dashboard/stock': typeof AdminDashboardStockRoute
@@ -437,6 +480,8 @@ export interface FileRoutesById {
   '/admin/_dashboard/orders/$orderId': typeof AdminDashboardOrdersOrderIdRoute
   '/admin/_dashboard/products/$productId': typeof AdminDashboardProductsProductIdRoute
   '/admin/_dashboard/products/new': typeof AdminDashboardProductsNewRoute
+  '/admin/_print/print/labels': typeof AdminPrintPrintLabelsRoute
+  '/admin/_print/print/slips': typeof AdminPrintPrintSlipsRoute
   '/(store)/_store/account/': typeof storeStoreAccountIndexRoute
   '/admin/_dashboard/customers/': typeof AdminDashboardCustomersIndexRoute
   '/admin/_dashboard/orders/': typeof AdminDashboardOrdersIndexRoute
@@ -459,13 +504,16 @@ export interface FileRouteTypes {
     | '/admin/forgot-password'
     | '/admin/reset-password'
     | '/admin/sign-in'
+    | '/admin/bulk-edit'
     | '/admin/categories'
     | '/admin/collections'
     | '/admin/discounts'
     | '/admin/homepage'
+    | '/admin/import'
     | '/admin/menu'
     | '/admin/pages'
     | '/admin/recommendations'
+    | '/admin/reports'
     | '/admin/reviews'
     | '/admin/settings'
     | '/admin/stock'
@@ -484,6 +532,8 @@ export interface FileRouteTypes {
     | '/admin/orders/$orderId'
     | '/admin/products/$productId'
     | '/admin/products/new'
+    | '/admin/print/labels'
+    | '/admin/print/slips'
     | '/account/'
     | '/admin/customers/'
     | '/admin/orders/'
@@ -503,13 +553,16 @@ export interface FileRouteTypes {
     | '/admin/forgot-password'
     | '/admin/reset-password'
     | '/admin/sign-in'
+    | '/admin/bulk-edit'
     | '/admin/categories'
     | '/admin/collections'
     | '/admin/discounts'
     | '/admin/homepage'
+    | '/admin/import'
     | '/admin/menu'
     | '/admin/pages'
     | '/admin/recommendations'
+    | '/admin/reports'
     | '/admin/reviews'
     | '/admin/settings'
     | '/admin/stock'
@@ -528,6 +581,8 @@ export interface FileRouteTypes {
     | '/admin/orders/$orderId'
     | '/admin/products/$productId'
     | '/admin/products/new'
+    | '/admin/print/labels'
+    | '/admin/print/slips'
     | '/account'
     | '/admin/customers'
     | '/admin/orders'
@@ -551,13 +606,16 @@ export interface FileRouteTypes {
     | '/admin/_auth/forgot-password'
     | '/admin/_auth/reset-password'
     | '/admin/_auth/sign-in'
+    | '/admin/_dashboard/bulk-edit'
     | '/admin/_dashboard/categories'
     | '/admin/_dashboard/collections'
     | '/admin/_dashboard/discounts'
     | '/admin/_dashboard/homepage'
+    | '/admin/_dashboard/import'
     | '/admin/_dashboard/menu'
     | '/admin/_dashboard/pages'
     | '/admin/_dashboard/recommendations'
+    | '/admin/_dashboard/reports'
     | '/admin/_dashboard/reviews'
     | '/admin/_dashboard/settings'
     | '/admin/_dashboard/stock'
@@ -577,6 +635,8 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/orders/$orderId'
     | '/admin/_dashboard/products/$productId'
     | '/admin/_dashboard/products/new'
+    | '/admin/_print/print/labels'
+    | '/admin/_print/print/slips'
     | '/(store)/_store/account/'
     | '/admin/_dashboard/customers/'
     | '/admin/_dashboard/orders/'
@@ -714,6 +774,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardIndexRouteImport
       parentRoute: typeof AdminDashboardRoute
     }
+    '/admin/_dashboard/bulk-edit': {
+      id: '/admin/_dashboard/bulk-edit'
+      path: '/bulk-edit'
+      fullPath: '/admin/bulk-edit'
+      preLoaderRoute: typeof AdminDashboardBulkEditRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
     '/admin/_dashboard/categories': {
       id: '/admin/_dashboard/categories'
       path: '/categories'
@@ -742,6 +809,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardHomepageRouteImport
       parentRoute: typeof AdminDashboardRoute
     }
+    '/admin/_dashboard/import': {
+      id: '/admin/_dashboard/import'
+      path: '/import'
+      fullPath: '/admin/import'
+      preLoaderRoute: typeof AdminDashboardImportRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
     '/admin/_dashboard/menu': {
       id: '/admin/_dashboard/menu'
       path: '/menu'
@@ -761,6 +835,13 @@ declare module '@tanstack/react-router' {
       path: '/recommendations'
       fullPath: '/admin/recommendations'
       preLoaderRoute: typeof AdminDashboardRecommendationsRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
+    '/admin/_dashboard/reports': {
+      id: '/admin/_dashboard/reports'
+      path: '/reports'
+      fullPath: '/admin/reports'
+      preLoaderRoute: typeof AdminDashboardReportsRouteImport
       parentRoute: typeof AdminDashboardRoute
     }
     '/admin/_dashboard/reviews': {
@@ -910,6 +991,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardProductsNewRouteImport
       parentRoute: typeof AdminDashboardRoute
     }
+    '/admin/_print/print/labels': {
+      id: '/admin/_print/print/labels'
+      path: '/print/labels'
+      fullPath: '/admin/print/labels'
+      preLoaderRoute: typeof AdminPrintPrintLabelsRouteImport
+      parentRoute: typeof AdminPrintRoute
+    }
+    '/admin/_print/print/slips': {
+      id: '/admin/_print/print/slips'
+      path: '/print/slips'
+      fullPath: '/admin/print/slips'
+      preLoaderRoute: typeof AdminPrintPrintSlipsRouteImport
+      parentRoute: typeof AdminPrintRoute
+    }
     '/(store)/_store/account/orders/$orderId': {
       id: '/(store)/_store/account/orders/$orderId'
       path: '/account/orders/$orderId'
@@ -947,13 +1042,16 @@ const AdminAuthRouteWithChildren = AdminAuthRoute._addFileChildren(
 )
 
 interface AdminDashboardRouteChildren {
+  AdminDashboardBulkEditRoute: typeof AdminDashboardBulkEditRoute
   AdminDashboardCategoriesRoute: typeof AdminDashboardCategoriesRoute
   AdminDashboardCollectionsRoute: typeof AdminDashboardCollectionsRoute
   AdminDashboardDiscountsRoute: typeof AdminDashboardDiscountsRoute
   AdminDashboardHomepageRoute: typeof AdminDashboardHomepageRoute
+  AdminDashboardImportRoute: typeof AdminDashboardImportRoute
   AdminDashboardMenuRoute: typeof AdminDashboardMenuRoute
   AdminDashboardPagesRoute: typeof AdminDashboardPagesRoute
   AdminDashboardRecommendationsRoute: typeof AdminDashboardRecommendationsRoute
+  AdminDashboardReportsRoute: typeof AdminDashboardReportsRoute
   AdminDashboardReviewsRoute: typeof AdminDashboardReviewsRoute
   AdminDashboardSettingsRoute: typeof AdminDashboardSettingsRoute
   AdminDashboardStockRoute: typeof AdminDashboardStockRoute
@@ -969,13 +1067,16 @@ interface AdminDashboardRouteChildren {
 }
 
 const AdminDashboardRouteChildren: AdminDashboardRouteChildren = {
+  AdminDashboardBulkEditRoute: AdminDashboardBulkEditRoute,
   AdminDashboardCategoriesRoute: AdminDashboardCategoriesRoute,
   AdminDashboardCollectionsRoute: AdminDashboardCollectionsRoute,
   AdminDashboardDiscountsRoute: AdminDashboardDiscountsRoute,
   AdminDashboardHomepageRoute: AdminDashboardHomepageRoute,
+  AdminDashboardImportRoute: AdminDashboardImportRoute,
   AdminDashboardMenuRoute: AdminDashboardMenuRoute,
   AdminDashboardPagesRoute: AdminDashboardPagesRoute,
   AdminDashboardRecommendationsRoute: AdminDashboardRecommendationsRoute,
+  AdminDashboardReportsRoute: AdminDashboardReportsRoute,
   AdminDashboardReviewsRoute: AdminDashboardReviewsRoute,
   AdminDashboardSettingsRoute: AdminDashboardSettingsRoute,
   AdminDashboardStockRoute: AdminDashboardStockRoute,
@@ -996,10 +1097,14 @@ const AdminDashboardRouteWithChildren = AdminDashboardRoute._addFileChildren(
 )
 
 interface AdminPrintRouteChildren {
+  AdminPrintPrintLabelsRoute: typeof AdminPrintPrintLabelsRoute
+  AdminPrintPrintSlipsRoute: typeof AdminPrintPrintSlipsRoute
   AdminPrintOrdersOrderIdInvoiceRoute: typeof AdminPrintOrdersOrderIdInvoiceRoute
 }
 
 const AdminPrintRouteChildren: AdminPrintRouteChildren = {
+  AdminPrintPrintLabelsRoute: AdminPrintPrintLabelsRoute,
+  AdminPrintPrintSlipsRoute: AdminPrintPrintSlipsRoute,
   AdminPrintOrdersOrderIdInvoiceRoute: AdminPrintOrdersOrderIdInvoiceRoute,
 }
 

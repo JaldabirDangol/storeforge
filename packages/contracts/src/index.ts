@@ -1,4 +1,5 @@
 export * from './auth.js';
+export * from './bulk.js';
 export * from './cart.js';
 export * from './catalog.js';
 export * from './appearance.js';
@@ -16,6 +17,7 @@ export * from './orders.js';
 export * from './overview.js';
 export * from './pagination.js';
 export * from './recommendations.js';
+export * from './reports.js';
 export * from './reviews.js';
 export * from './problem.js';
 export * from './settings.js';

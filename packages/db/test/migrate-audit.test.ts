@@ -64,6 +64,8 @@ describe('migrations', () => {
       { relname: 'shipping_zone', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'shopper_event', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'shopper_profile', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'stock_alert', owner: 'app_owner', enabled: true, forced: true },
+      { relname: 'stock_alert_setting', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'store_page', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'storefront_theme', owner: 'app_owner', enabled: true, forced: true },
       { relname: 'tenant_domain', owner: 'app_owner', enabled: true, forced: true },
