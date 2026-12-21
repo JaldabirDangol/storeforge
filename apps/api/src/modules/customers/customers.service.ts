@@ -33,13 +33,19 @@ export class CustomersService {
   }
 
   async update(shopper: Shopper, changes: ShopperProfileUpdate): Promise<ShopperProfile> {
-    const fields = (['name', 'phone'] as const).filter((f) => changes[f] !== undefined);
+    const fields = (['name', 'phone', 'smsOrderUpdates'] as const).filter(
+      (f) => changes[f] !== undefined,
+    );
     if (fields.length === 0) return this.profile(shopper);
     const { tenantId, customerId } = shopper;
     return this.tenantDb.run({ tenantId }, async (tx) => {
       const rows = await tx
         .update(customer)
-        .set({ name: changes.name, phone: changes.phone })
+        .set({
+          name: changes.name,
+          phone: changes.phone,
+          smsOrderUpdates: changes.smsOrderUpdates,
+        })
         .where(and(eq(customer.tenantId, tenantId), eq(customer.id, customerId)))
         .returning();
       if (!rows[0]) throw notFound();

@@ -40,7 +40,7 @@ export const openOrders = () =>
     409,
     'ACCOUNT_HAS_OPEN_ORDERS',
     'Orders are still open',
-    'Wait until your orders are delivered and paid for, or cancelled, and any refund is paid.',
+    'Wait until your orders are delivered and paid for, or cancelled, and returns and refunds are finished.',
   );
 export const orderNotFound = () => problem(404, 'NOT_FOUND', 'Not Found', 'Order not found');
 /** Says nothing about why, so a blocked sender cannot tell which detail to change. */

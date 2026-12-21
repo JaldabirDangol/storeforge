@@ -8,7 +8,6 @@ export const MAX_IMAGE_PIXELS = 40_000_000;
 export const MAX_IMAGE_SIDE = 20_000;
 /** Widths generated, in pixels. A width above the source is skipped (no upscaling). */
 export const IMAGE_WIDTHS = [320, 640, 1024, 1600] as const;
-const LARGEST = IMAGE_WIDTHS[IMAGE_WIDTHS.length - 1];
 
 export type ImageRejection = 'unsupported_type' | 'too_large_dimensions' | 'corrupt';
 
@@ -90,12 +89,21 @@ async function slot<T>(fn: () => Promise<T>): Promise<T> {
  * at several widths. Nothing of the original is kept: metadata (EXIF, GPS, ICC, XMP) and any
  * bytes appended after the image (a ZIP or a script in a polyglot) do not survive re-encoding.
  */
-export async function processImage(upload: Buffer): Promise<ProcessedImage> {
+export interface ProcessOptions {
+  /** Widths to write, in ascending order; the last one caps the decoded size. */
+  widths?: readonly number[];
+  formats?: readonly ('webp' | 'avif')[];
+}
+
+export async function processImage(
+  upload: Buffer,
+  options: ProcessOptions = {},
+): Promise<ProcessedImage> {
   const sourceFormat = sniffImageFormat(upload);
   if (!sourceFormat) throw new ImageRejectedError('unsupported_type');
   return slot(async () => {
     try {
-      return await encode(upload, sourceFormat);
+      return await encode(upload, sourceFormat, options);
     } catch (err) {
       if (err instanceof ImageRejectedError) throw err;
       const message = err instanceof Error ? err.message : '';
@@ -106,7 +114,11 @@ export async function processImage(upload: Buffer): Promise<ProcessedImage> {
   });
 }
 
-async function encode(upload: Buffer, sourceFormat: ImageFormat): Promise<ProcessedImage> {
+async function encode(
+  upload: Buffer,
+  sourceFormat: ImageFormat,
+  { widths: wanted = IMAGE_WIDTHS, formats = ['webp', 'avif'] }: ProcessOptions,
+): Promise<ProcessedImage> {
   const input = { limitInputPixels: MAX_IMAGE_PIXELS, failOn: 'error' as const };
   const meta = await sharp(upload, input).metadata();
   if (!meta.width || !meta.height) throw new ImageRejectedError('corrupt');
@@ -116,15 +128,15 @@ async function encode(upload: Buffer, sourceFormat: ImageFormat): Promise<Proces
   // Decode once, upright and in sRGB, no wider than the largest size, to raw pixels.
   const { data: pixels, info } = await sharp(upload, input)
     .rotate()
-    .resize({ width: LARGEST, withoutEnlargement: true })
+    .resize({ width: wanted[wanted.length - 1]!, withoutEnlargement: true })
     .toColourspace('srgb')
     .raw()
     .toBuffer({ resolveWithObject: true });
-  const widths = [...IMAGE_WIDTHS.filter((w) => w < info.width), info.width];
+  const widths = [...wanted.filter((w) => w < info.width), info.width];
   const raw = { width: info.width, height: info.height, channels: info.channels };
   const files: ProcessedImageFile[] = [];
   for (const width of widths) {
-    for (const format of ['webp', 'avif'] as const) {
+    for (const format of formats) {
       const pipeline = sharp(pixels, { raw }).resize({ width, withoutEnlargement: true });
       const { data, info: out } = await (
         format === 'webp'

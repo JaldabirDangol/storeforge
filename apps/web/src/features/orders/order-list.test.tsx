@@ -39,6 +39,7 @@ const order: AdminOrder = {
   },
   fulfillment: null,
   refund: null,
+  returns: [],
   events: [],
 };
 

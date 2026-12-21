@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import type { TenantTx } from '@storeforge/db';
 
-/** A shopper who has just proved they read the address, in the store they signed in to. */
+/** A shopper who has just proved who they are, in the store they signed in to. */
 export interface VerifiedShopper {
   tenantId: string;
   customerId: string;
-  /** Lower-case. */
-  email: string;
+  /** The address just proven, lower-case; null when a phone number was what was proven. */
+  email: string | null;
   /** A cookie of the sign-in request, for example the guest cart's. */
   cookie(name: string): string | undefined;
 }

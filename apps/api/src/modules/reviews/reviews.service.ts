@@ -1,5 +1,6 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import {
+  MAX_REVIEW_PHOTOS,
   STORE_REVIEW_LIMIT,
   type AdminReview,
   type AdminReviewListQuery,
@@ -15,17 +16,34 @@ import {
   product,
   productReview,
   productVariant,
+  reviewPhoto,
   type TenantDb,
   type TenantTx,
 } from '@storeforge/db';
-import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type pg from 'pg';
 import { z } from 'zod';
 import type { TenantContextOf } from '../../platform/auth/index.js';
 import { PG_POOL } from '../../platform/db/index.js';
 import { ProblemException, buildPage, cursorCodec } from '../../platform/http/index.js';
-import type { Shopper } from '../customers/index.js';
+import {
+  StorageService,
+  discardFiles,
+  photoKey,
+  storePhoto,
+  type StoredFile,
+} from '../../platform/storage/index.js';
+import { ShopperErasureHooks, type Shopper } from '../customers/index.js';
 import { deliveredPurchase } from '../orders/index.js';
+
+const REVIEW_PHOTOS = 'review-photos';
+
+/** On the store host: only while the review is shown and its product published. */
+const storePhotoPath = (assetKey: string, width: number) =>
+  `/api/v1/store/review-photos/${assetKey}/w${width}.webp`;
+/** On the dashboard host, hidden reviews included. */
+const adminPhotoPath = (assetKey: string, width: number) =>
+  `/api/v1/admin/reviews/photos/${assetKey}/w${width}.webp`;
 
 const codec = cursorCodec('admin.reviews', z.tuple([z.iso.datetime(), z.uuid()]));
 
@@ -47,23 +65,58 @@ const adminColumns = {
   productSlug: product.slug,
 };
 
-type AdminRow = Omit<AdminReview, 'createdAt' | 'hidden'> & {
+type AdminRow = Omit<AdminReview, 'createdAt' | 'hidden' | 'photos'> & {
   createdAt: Date;
   hiddenAt: Date | null;
 };
 
-const toAdmin = ({ createdAt, hiddenAt, ...row }: AdminRow): AdminReview => ({
+const toAdmin = ({ createdAt, hiddenAt, ...row }: AdminRow, photos: Photos): AdminReview => ({
   ...row,
+  photos: (photos.get(row.id) ?? []).map((p) => adminPhotoPath(p.assetKey, p.width)),
   createdAt: createdAt.toISOString(),
   hidden: hiddenAt !== null,
 });
 
+type Photos = Map<string, (typeof reviewPhoto.$inferSelect)[]>;
+
+/** The photos of some reviews, oldest first. */
+async function photosOf(tx: TenantTx, reviewIds: string[]): Promise<Photos> {
+  const rows = reviewIds.length
+    ? await tx
+        .select()
+        .from(reviewPhoto)
+        .where(inArray(reviewPhoto.reviewId, reviewIds))
+        .orderBy(asc(reviewPhoto.createdAt), asc(reviewPhoto.id))
+    : [];
+  return Map.groupBy(rows, (r) => r.reviewId);
+}
+
 @Injectable()
-export class ReviewsService {
+export class ReviewsService implements OnModuleInit {
   private readonly tenantDb: TenantDb;
 
-  constructor(@Inject(PG_POOL) pool: pg.Pool) {
+  constructor(
+    @Inject(PG_POOL) pool: pg.Pool,
+    private readonly storage: StorageService,
+    private readonly erasures: ShopperErasureHooks,
+  ) {
     this.tenantDb = createTenantDb(pool);
+  }
+
+  onModuleInit(): void {
+    // The rows go with the account (cascade); the files have to be removed by hand.
+    this.erasures.register({
+      check: () => Promise.resolve(),
+      erase: async (tx, { tenantId, customerId }) => {
+        const photos = await tx
+          .select({ assetKey: reviewPhoto.assetKey, width: reviewPhoto.width })
+          .from(reviewPhoto)
+          .innerJoin(productReview, eq(productReview.id, reviewPhoto.reviewId))
+          .where(eq(productReview.customerId, customerId));
+        const keys = photos.map((p) => photoKey(tenantId, REVIEW_PHOTOS, p.assetKey, p.width));
+        return () => discardFiles(this.storage, keys);
+      },
+    });
   }
 
   /** The visible reviews of one product, for its page. */
@@ -83,6 +136,10 @@ export class ReviewsService {
         .where(visible)
         .orderBy(desc(productReview.createdAt), desc(productReview.id))
         .limit(STORE_REVIEW_LIMIT);
+      const photos = await photosOf(
+        tx,
+        latest.map((r) => r.id),
+      );
       return {
         summary:
           total === 0
@@ -100,6 +157,7 @@ export class ReviewsService {
           authorName: r.authorName,
           variantLabel: r.variantLabel,
           createdAt: r.createdAt.toISOString(),
+          photos: (photos.get(r.id) ?? []).map((p) => storePhotoPath(p.assetKey, p.width)),
         })),
       };
     });
@@ -123,19 +181,7 @@ export class ReviewsService {
   mine(shopper: Shopper, slug: string): Promise<MyReview> {
     return this.tenantDb.run({ tenantId: shopper.tenantId }, async (tx) => {
       const { productId, bought } = await this.purchase(tx, shopper.customerId, slug);
-      const own = await this.own(tx, productId, shopper.customerId);
-      return {
-        canReview: bought !== undefined,
-        review: own
-          ? {
-              rating: own.rating,
-              title: own.title,
-              body: own.body,
-              authorName: own.authorName,
-              hidden: own.hiddenAt !== null,
-            }
-          : null,
-      };
+      return this.myReview(tx, productId, shopper.customerId, bought !== undefined);
     });
   }
 
@@ -152,16 +198,95 @@ export class ReviewsService {
           detail: 'You can review this product once an order with it has been delivered to you.',
         });
       }
-      const [row] = await tx
+      await tx
         .insert(productReview)
         .values({ tenantId, productId, customerId, variantLabel: bought.variantLabel, ...input })
         .onConflictDoUpdate({
           target: [productReview.tenantId, productReview.productId, productReview.customerId],
           set: { ...input, variantLabel: bought.variantLabel },
-        })
-        .returning({ hiddenAt: productReview.hiddenAt });
-      return { canReview: true, review: { ...input, hidden: row!.hiddenAt !== null } };
+        });
+      return this.myReview(tx, productId, customerId, true);
     });
+  }
+
+  /** Adds one photo to the shopper's own review. */
+  async addPhoto(shopper: Shopper, slug: string, upload: Buffer): Promise<MyReview> {
+    const { tenantId, customerId } = shopper;
+    const room = async (tx: TenantTx) => {
+      const { productId, bought } = await this.purchase(tx, customerId, slug);
+      // Locked, so two uploads cannot both take the last place.
+      const own = await this.own(tx, productId, customerId, true);
+      if (!own) throw notFound();
+      const taken = (await photosOf(tx, [own.id])).get(own.id)?.length ?? 0;
+      if (taken >= MAX_REVIEW_PHOTOS) {
+        throw new ProblemException({
+          status: 409,
+          code: 'PHOTO_LIMIT_REACHED',
+          title: 'The review already has the most photos allowed',
+        });
+      }
+      return { productId, reviewId: own.id, canReview: bought !== undefined };
+    };
+    // Refuse before spending CPU on the picture.
+    await this.tenantDb.run({ tenantId }, room);
+    const photo = await storePhoto(this.storage, tenantId, REVIEW_PHOTOS, upload);
+    try {
+      return await this.tenantDb.run({ tenantId }, async (tx) => {
+        const { productId, reviewId, canReview } = await room(tx);
+        await tx.insert(reviewPhoto).values({ tenantId, reviewId, ...photo });
+        return this.myReview(tx, productId, customerId, canReview);
+      });
+    } catch (err) {
+      await discardFiles(this.storage, [
+        photoKey(tenantId, REVIEW_PHOTOS, photo.assetKey, photo.width),
+      ]);
+      throw err;
+    }
+  }
+
+  async removePhoto(shopper: Shopper, slug: string, photoId: string): Promise<MyReview> {
+    const { tenantId, customerId } = shopper;
+    const { result, key } = await this.tenantDb.run({ tenantId }, async (tx) => {
+      const { productId, bought } = await this.purchase(tx, customerId, slug);
+      const own = await this.own(tx, productId, customerId);
+      const [gone] = own
+        ? await tx
+            .delete(reviewPhoto)
+            .where(and(eq(reviewPhoto.id, photoId), eq(reviewPhoto.reviewId, own.id)))
+            .returning()
+        : [];
+      if (!gone) throw notFound();
+      return {
+        result: await this.myReview(tx, productId, customerId, bought !== undefined),
+        key: photoKey(tenantId, REVIEW_PHOTOS, gone.assetKey, gone.width),
+      };
+    });
+    await discardFiles(this.storage, [key]);
+    return result;
+  }
+
+  /** A photo file; `shownOnly` refuses hidden reviews and unpublished products. */
+  async photo(
+    tenantId: string,
+    assetKey: string,
+    file: string,
+    shownOnly: boolean,
+  ): Promise<StoredFile | null> {
+    const [row] = await this.tenantDb.run({ tenantId }, (tx) =>
+      tx
+        .select({
+          width: reviewPhoto.width,
+          hiddenAt: productReview.hiddenAt,
+          status: product.status,
+        })
+        .from(reviewPhoto)
+        .innerJoin(productReview, eq(productReview.id, reviewPhoto.reviewId))
+        .innerJoin(product, eq(product.id, productReview.productId))
+        .where(eq(reviewPhoto.assetKey, assetKey)),
+    );
+    if (!row || file !== `w${row.width}.webp`) return null;
+    if (shownOnly && (row.hiddenAt !== null || row.status !== 'published')) return null;
+    return this.storage.open(photoKey(tenantId, REVIEW_PHOTOS, assetKey, row.width));
   }
 
   list(ctx: TenantContextOf, query: AdminReviewListQuery): Promise<AdminReviewPage> {
@@ -179,7 +304,11 @@ export class ReviewsService {
         .orderBy(desc(productReview.createdAt), desc(productReview.id))
         .limit(query.limit + 1);
       const built = buildPage(rows, query.limit, (r) => [r.createdAt.toISOString(), r.id], codec);
-      return { data: built.data.map(toAdmin), page: built.page };
+      const photos = await photosOf(
+        tx,
+        built.data.map((r) => r.id),
+      );
+      return { data: built.data.map((r) => toAdmin(r, photos)), page: built.page };
     });
   }
 
@@ -204,7 +333,7 @@ export class ReviewsService {
         .from(productReview)
         .innerJoin(product, eq(product.id, productReview.productId))
         .where(eq(productReview.id, id));
-      return toAdmin(row!);
+      return toAdmin(row!, await photosOf(tx, [id]));
     });
   }
 
@@ -226,11 +355,34 @@ export class ReviewsService {
     return { productId: found.id, bought };
   }
 
-  private async own(tx: TenantTx, productId: string, customerId: string) {
-    const [row] = await tx
+  private async own(tx: TenantTx, productId: string, customerId: string, lock = false) {
+    const query = tx
       .select()
       .from(productReview)
       .where(and(eq(productReview.productId, productId), eq(productReview.customerId, customerId)));
+    const [row] = await (lock ? query.for('update') : query);
     return row;
+  }
+
+  private async myReview(
+    tx: TenantTx,
+    productId: string,
+    customerId: string,
+    canReview: boolean,
+  ): Promise<MyReview> {
+    const own = await this.own(tx, productId, customerId);
+    if (!own) return { canReview, review: null };
+    const photos = (await photosOf(tx, [own.id])).get(own.id) ?? [];
+    return {
+      canReview,
+      review: {
+        rating: own.rating,
+        title: own.title,
+        body: own.body,
+        authorName: own.authorName,
+        hidden: own.hiddenAt !== null,
+        photos: photos.map((p) => ({ id: p.id, url: storePhotoPath(p.assetKey, p.width) })),
+      },
+    };
   }
 }

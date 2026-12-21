@@ -4,6 +4,7 @@ import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import { ShopperErasureHooks, type Shopper } from '../customers/index.js';
 import { ERASED_EMAIL } from '../notifications/index.js';
+import { ReturnErasure } from '../returns/index.js';
 import * as problems from './problems.js';
 
 /** What stands where a contact detail was, on the orders of a deleted account. */
@@ -16,12 +17,15 @@ export const ERASED = {
 /**
  * Orders on account deletion. They are the shop's accounting record, so numbers, dates, lines,
  * amounts, payments, province and district stay; who ordered and where to is removed. An order
- * not yet delivered or not yet paid for, or a refund still owed, needs those details, so deletion
+ * not yet delivered or not yet paid for, an open return, or a refund still owed, needs those details, so deletion
  * waits for it.
  */
 @Injectable()
 export class OrderErasure implements OnModuleInit {
-  constructor(private readonly erasures: ShopperErasureHooks) {}
+  constructor(
+    private readonly erasures: ShopperErasureHooks,
+    private readonly returns: ReturnErasure,
+  ) {}
 
   onModuleInit(): void {
     this.erasures.register({
@@ -71,9 +75,24 @@ export class OrderErasure implements OnModuleInit {
       )
       .limit(1);
     if (owed.length > 0) throw problems.openOrders();
+    if (
+      await this.returns.hasOpen(
+        tx,
+        orders.map((o) => o.id),
+      )
+    ) {
+      throw problems.openOrders();
+    }
   }
 
-  private async erase(tx: TenantTx, shopper: Shopper): Promise<void> {
+  private async erase(tx: TenantTx, shopper: Shopper) {
+    // First: once the orders are blanked they are no longer found as the shopper's.
+    const orders = await tx.select({ id: order.id }).from(order).where(this.theirs(shopper));
+    const cleanUp = await this.returns.erase(
+      tx,
+      shopper.tenantId,
+      orders.map((o) => o.id),
+    );
     await tx
       .update(order)
       .set({
@@ -89,6 +108,7 @@ export class OrderErasure implements OnModuleInit {
         updatedAt: new Date(),
       })
       .where(this.theirs(shopper));
+    return cleanUp;
   }
 
   /** Orders on the account, and guest orders placed with its address. */
@@ -97,7 +117,7 @@ export class OrderErasure implements OnModuleInit {
       eq(order.tenantId, tenantId),
       or(
         eq(order.customerId, customerId),
-        and(isNull(order.customerId), eq(sql`lower(${order.email})`, email)),
+        email ? and(isNull(order.customerId), eq(sql`lower(${order.email})`, email)) : undefined,
       ),
     );
   }

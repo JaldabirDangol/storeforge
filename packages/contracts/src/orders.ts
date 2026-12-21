@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { Price } from './catalog.js';
 import { FulfillmentStatus, OrderFulfillment, PaymentMethod } from './checkout.js';
 import { PageQuery, pageOf } from './pagination.js';
+import { ReturnStatus } from './returns.js';
 
 /**
  * Order management (roadmap task 23). Actions are `POST` sub-resources; an action the order's
@@ -113,6 +114,8 @@ export const AdminOrder = z
         reference: z.string().nullable(),
       })
       .nullable(),
+    /** Return requests for this order, oldest first. */
+    returns: z.array(z.object({ id: z.uuid(), status: ReturnStatus, createdAt: z.iso.datetime() })),
     /** Oldest first. */
     events: z.array(
       z.object({ type: OrderEventType, note: z.string().nullable(), createdAt: z.iso.datetime() }),

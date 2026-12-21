@@ -46,6 +46,8 @@ export const tenantSettings = tenantTable(
     /** Third-party analytics, loaded by the storefront only after the shopper agrees. */
     gaMeasurementId: text('ga_measurement_id'),
     metaPixelId: text('meta_pixel_id'),
+    /** Text shoppers about their order (needs an SMS provider on the server). */
+    smsOrderUpdates: boolean('sms_order_updates').notNull().default(false),
     /** The ETag of the settings: raised by every change made through the settings endpoint. */
     version: integer('version').notNull().default(1),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })

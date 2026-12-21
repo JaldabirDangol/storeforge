@@ -23,6 +23,7 @@ describe('AdminSidebar', () => {
     expect(labels).toEqual([
       'Overview',
       'Orders',
+      'Returns',
       'Products',
       'Collections',
       'Stock',

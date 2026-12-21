@@ -4,9 +4,21 @@ One section per release, `## <version>`. The release workflow puts the section i
 
 ## Unreleased
 
+Optional text messages through Sparrow SMS: shoppers can sign up and sign in with a Nepali mobile number, add a number to an email account (or an email address to a phone account), and the store can text order updates that shoppers may turn off. Texts are limited per number, per client address and per store.
+
+- **Migrations:** `0041_sms_and_phone_sign_in`. A customer's email is now optional.
+- **Settings:** optional `SMS_DRIVER`, `SPARROW_SMS_TOKEN`, `SPARROW_SMS_FROM`, `SMS_HOURLY_LIMIT`, `SMS_DAILY_LIMIT`.
+- **Manual steps:** none unless you turn texts on: see [self-hosting](docs/deployment/self-hosting.md#text-messages-optional).
+
+Returns: once the store turns them on and sets a window in days, shoppers can ask to return delivered items with a reason and up to 5 photos, from their account or from the order link. Staff approve or decline, record the items as restocked or written off, and refund all, part or none, never more than was paid for them plus delivery; the refund is sent by hand and recorded, as for cancelled orders. Shoppers are mailed at each step and the store is mailed about new requests. Single products can be excluded from returns. An account with an open return or unsent refund cannot be deleted yet; deleting it removes its return and review photos and the shopper's notes. Shoppers can also add up to 4 photos to a review. Sales reports subtract refunds of returns, counted against the day the order was placed.
+
+- **Migrations:** `0042_returns`.
+- **Settings:** none in `.env`. The return policy is set on the Returns page; it is off by default.
+- **Manual steps:** restart Caddy (`docker compose restart caddy`) so photo uploads above 1 MiB are accepted.
+
 Better search: best matches first, matching in product descriptions and specifications, forgiveness for typos, synonyms you set yourself, suggestions while typing, popular searches, and a Search page on the dashboard showing what shoppers could not find (only the words and the day are kept). Shoppers can also compare up to four products side by side.
 
-- **Migrations:** `0042_search`.
+- **Migrations:** `0043_search`.
 - **Settings:** none.
 - **Manual steps:** none. The migration installs the `pg_trgm` extension, which the standard `postgres` image includes.
 

@@ -13,9 +13,10 @@ export type CustomerListQuery = z.infer<typeof CustomerListQuery>;
 export const CustomerSummary = z
   .object({
     id: z.uuid(),
-    email: z.string(),
+    /** Null for a shopper who signed up with a phone number. */
+    email: z.string().nullable(),
     name: z.string().nullable(),
-    /** The profile's phone number, else the one on the latest order. */
+    /** The sign-in number, else the profile's, else the one on the latest order. */
     phone: z.string().nullable(),
     /** From the delivery address of the latest order. */
     district: z.string().nullable(),

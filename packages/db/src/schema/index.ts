@@ -22,8 +22,16 @@ export {
   TENANT_OUTBOX_KINDS,
   ORDER_MAIL_KINDS,
   STOCK_MAIL_KINDS,
+  RETURN_MAIL_KINDS,
+  type ReturnMail,
+  type ReturnMailStep,
   type LowStockMail,
   isOrderMailKind,
+  SMS_KINDS,
+  isSmsKind,
+  type AccountChange,
+  type OrderSms,
+  type SmsKind,
   outbox,
   type OrderMail,
   type OrderMailKind,
@@ -95,4 +103,5 @@ export {
 } from './orders.js';
 export * from './reviews.js';
 export * from './recommendations.js';
+export * from './returns.js';
 export { searchSynonym, searchTerm } from './search.js';

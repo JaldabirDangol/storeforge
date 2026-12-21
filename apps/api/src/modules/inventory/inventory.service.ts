@@ -49,7 +49,7 @@ export interface StockChange {
 
 /** What caused a stock change that no staff member made, for example the order being placed. */
 export interface StockReference {
-  type: 'order';
+  type: 'order' | 'return';
   id: string;
 }
 
@@ -186,18 +186,19 @@ export class InventoryService {
     );
   }
 
-  /** Puts stock back (cancelled order): `order_cancelled` ledger rows, same transaction. */
+  /** Puts stock back (cancelled order or return): ledger rows with `reason`, same transaction. */
   async restock(
     tx: TenantTx,
     tenantId: string,
     lines: readonly StockLine[],
     reference: StockReference,
     actorUserId: string | null = null,
+    reason: 'order_cancelled' | 'order_returned' = 'order_cancelled',
   ): Promise<void> {
     const merged = mergeLines(lines);
     for (const line of merged) {
       await applyDelta(tx, tenantId, line.variantId, line.quantity, {
-        reason: 'order_cancelled',
+        reason,
         actorUserId,
         reference,
       });

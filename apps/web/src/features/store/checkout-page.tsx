@@ -89,7 +89,7 @@ export function CheckoutPage() {
   /** The saved address the form was filled from; empty for a new one. */
   const [savedId, setSavedId] = useState('');
   const [save, setSave] = useState(false);
-  const signedIn = Boolean(quote?.accountEmail);
+  const signedIn = quote?.signedIn === true;
 
   function choose(address: SavedAddress | undefined) {
     setSavedId(address?.id ?? '');
