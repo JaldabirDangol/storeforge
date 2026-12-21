@@ -213,6 +213,18 @@ Staff auth is built in `apps/api/src/platform/auth/` on the versions pinned abov
 6. **Sign-in events are filed per business.** A failed sign-in or lockout writes a row in each business the account belongs to, after the response is sent so that timing reveals nothing. Attempts on addresses with no account have no business to go under and appear only in the access log; a platform-level security log is not built.
 7. **The api host is not wired for auth yet.** The handler answers on `ADMIN_HOST` only. Bearer sign-in on `API_HOST` comes with the mobile app.
 
+## Staff two-factor sign-in (as built)
+
+Optional, per staff account, with Better Auth's `twoFactor` plugin (TOTP: 6 digits, 30 s). Turned on under **Sign-in security** in the dashboard's account menu. It is not yet enforceable per business.
+
+- **Setup:** password, scan the QR code (or type the key), confirm one code. Only then is it on. Ten single-use recovery codes are shown once. Turning it on ends the account's other sessions. Turning it off, or replacing the recovery codes, asks for the password.
+- **Sign-in:** after a correct password no session exists; the `__Host-staff_two_factor` cookie names a pending sign-in for 10 minutes. A code or a recovery code finishes it. There is no "trust this device". A password reset does not turn two-factor off.
+- **Limits:** five wrong codes end a pending sign-in; ten in a row lock the second step for 15 minutes (only someone with the password can get that far). Per client address and 15 minutes: 20 code tries, 10 recovery-code tries, 10 password-confirmed changes.
+- **Storage:** `app.two_factor` (global, like `app.session`), secret and recovery codes encrypted with `BETTER_AUTH_SECRET`. Changing that secret makes them unreadable: reset each enrolled account afterwards.
+- **Audit:** `staff.two_factor_enabled`, `_disabled`, `_failed`, `_locked`, `_recovery_code_used`, `_recovery_codes_regenerated`, `_reset`, in each business the account belongs to.
+- **Locked out** (phone and recovery codes lost, the owner included): someone with access to the server runs, in the `compose/` folder, `docker compose run --rm --no-deps api node dist/cli.js reset-two-factor --email owner@example.com`. It turns two-factor off and signs the account out everywhere; the password is unchanged. Verify who is asking before running it.
+- **Known limits:** a code can be reused within its 90-second window for another sign-in by someone who also knows the password (the plugin does not remember used codes). The mobile api host strips cookies, so a future staff app cannot finish this step there yet.
+
 ## Phase 2: shopper accounts as built (roadmap task 22, API half)
 
 Code: `apps/api/src/modules/customers/`, order history and claiming in `apps/api/src/modules/checkout/` (`shopper-orders.controller.ts`, `order-claims.ts`), `packages/contracts/src/shopper.ts`, migrations `0015_shopper_accounts` and `0020_order_claim`. Tests: `apps/api/test/security/auth-shopper.test.ts` (the Issue 5 checks that need no cart or order, ported, plus more) and `apps/api/test/store/shopper-orders.test.ts` (claiming and order history). The storefront pages are in `apps/web/src/features/account`.

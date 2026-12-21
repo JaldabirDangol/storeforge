@@ -202,9 +202,17 @@ docker compose logs -f caddy              # certificates and requests
 docker compose logs -f api worker         # application logs
 docker compose restart caddy              # after changing anything under caddy/
 ../scripts/create-admin.sh --help         # first owner by hand (install.sh already ran it)
+# staff member lost their authenticator app and recovery codes:
+docker compose run --rm --no-deps api node dist/cli.js reset-two-factor --email owner@example.com
 ```
 
 Logs never include passwords, session tokens or sign-in codes (see [../security/threat-model.md](../security/threat-model.md)).
+
+## Error monitoring (optional)
+
+Set `SENTRY_DSN` in `.env` to the DSN of a Sentry-compatible service (Sentry, GlitchTip and others) and run `docker compose up -d`. The api, the worker, the web server and visitors' browsers then report crashes and unexpected errors. Unset, nothing is collected or sent. `SENTRY_ENVIRONMENT` is an optional label; the release shown is `IMAGE_TAG`.
+
+An event holds the error type, its message with addresses, phone numbers, tokens, ids and quoted input removed, stack frames, the route, and for the api the request id and business id. No request bodies, headers, cookies, query strings or user. Scrubbing is pattern based, so a name written unquoted into an error message could get through. Browsers send straight to the service, which therefore sees visitors' IP addresses: turn off IP storage in the project's settings and mention the service in your privacy notice. Stack frames in browser errors point at the built files (no source maps are uploaded).
 
 ## Troubleshooting
 

@@ -4,6 +4,12 @@ One section per release, `## <version>`. The release workflow puts the section i
 
 ## Unreleased
 
+Optional two-factor sign-in for staff (authenticator app and recovery codes), optional error monitoring through a Sentry-compatible DSN, general request limits on the dashboard and storefront apis, and a 1 MiB body limit at Caddy except for image uploads.
+
+- **Migrations:** `0035_two_factor`.
+- **Settings:** optional `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `RATE_LIMIT_STORE_PER_MINUTE`, `RATE_LIMIT_ADMIN_PER_MINUTE`.
+- **Manual steps:** restart Caddy (`docker compose restart caddy`) to apply the new body limits.
+
 Product recommendations on the home, product, bag, wishlist and empty search pages, a "Recommended for you" order, and a Recommendations page on the dashboard. Shoppers' activity in the store is now kept to make them: see [recommendations.md](docs/architecture/recommendations.md#privacy), and check whether your shoppers must be asked first.
 
 - **Migrations:** `0031_recommendations`.

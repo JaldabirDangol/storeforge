@@ -49,6 +49,16 @@ Stack traces and SQL never leave the server; `requestId` ties the response to th
 - OpenAPI 3.1 generated from the Zod contracts, served at `/api/v1/docs` (staff-only in production) and published as a static file with each release.
 - Rate limits per audience: auth endpoints strict per IP and per account, `/store` moderate per IP, `/admin` per user, `/integrations` per key. Limits are stored in PostgreSQL at first (a small counter table), moved to Redis only if measured load needs it.
 
+**General limits as built** (`platform/rate-limit/api-rate-limit.guard.ts`), per minute, on top of the stricter limits of single routes (cart, checkout, sign-in):
+
+| What | Counted per | Default | Setting |
+| --- | --- | --- | --- |
+| `/admin/*` | signed-in staff member (a request without a session is refused first and not counted) | 600 | `RATE_LIMIT_ADMIN_PER_MINUTE` |
+| `/store/*` | client address | 600 | `RATE_LIMIT_STORE_PER_MINUTE` |
+| `/store/media/*`, `/store/logo/*` | client address, counted apart | 5 times the store limit | follows it |
+
+Over the limit: 429 `RATE_LIMITED` with `Retry-After`. The web server passes the visitor's address on in `X-Forwarded-For` for server-rendered pages. Request bodies are limited to 1 MiB at Caddy and in the api; only `POST /admin/products/{id}/images` and `POST /admin/settings/theme/logo` take up to 11 MB.
+
 
 ### As built (Phase 1b, roadmap task 11)
 
@@ -312,7 +322,7 @@ Public, read-only, on a store host only (the host names the store). Published ca
 
 Listings take `limit` (default 24, at most 48), `cursor` and `sort` (`publishedAt`, `price`, `title`, `-` for descending; default `-publishedAt`). Categories also take `minPrice`, `maxPrice` (minor units, compared with the cheapest variant), `inStock=true` and repeatable `option=Name:Value` (values of one option are alternatives; one variant must satisfy all options and the stock filter).
 
-Responses never carry SKUs, stock counts (except "only N left" when N is 5 or less), tenant ids or internal state. `sitemap.xml` and `robots.txt` are served by the web app from the sitemap endpoint, per host. No `s-maxage` caching at Caddy and no storefront rate limit yet.
+Responses never carry SKUs, stock counts (except "only N left" when N is 5 or less), tenant ids or internal state. `sitemap.xml` and `robots.txt` are served by the web app from the sitemap endpoint, per host. No `s-maxage` caching at Caddy. The general storefront limit applies (above).
 
 ### Recommendations (as built)
 
