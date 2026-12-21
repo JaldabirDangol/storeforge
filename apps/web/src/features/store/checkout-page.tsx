@@ -15,6 +15,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { createAddress, fetchAddresses } from '../account/account-client';
 import { addressInput } from '../account/address-fields';
+import { analyticsLoaded } from './analytics';
 import { fetchCart } from './cart-client';
 import { NEPAL_PROVINCES } from './checkout-constants';
 import { fetchQuote, placeOrder } from './checkout-client';
@@ -175,6 +176,14 @@ export function CheckoutPage() {
       // The order is placed either way; a failure here only means the address is not kept.
       if (save && !savedId && signedIn) await createAddress(addressInput(form));
       void fetchCart();
+      // The order's address holds its access token. A fresh document keeps it from any
+      // analytics script already running in this one.
+      if (analyticsLoaded()) {
+        window.location.assign(
+          `/orders/${encodeURIComponent(reply.data.orderId)}#${reply.data.accessToken}`,
+        );
+        return;
+      }
       await navigate({
         to: '/orders/$orderId',
         params: { orderId: reply.data.orderId },

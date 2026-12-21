@@ -43,6 +43,9 @@ export const tenantSettings = tenantTable(
     bankTransferInstructions: text('bank_transfer_instructions'),
     /** False takes cash on delivery off the checkout; bank transfer must then be set up. */
     codEnabled: boolean('cod_enabled').notNull().default(true),
+    /** Third-party analytics, loaded by the storefront only after the shopper agrees. */
+    gaMeasurementId: text('ga_measurement_id'),
+    metaPixelId: text('meta_pixel_id'),
     /** The ETag of the settings: raised by every change made through the settings endpoint. */
     version: integer('version').notNull().default(1),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })
@@ -78,6 +81,14 @@ export const tenantSettings = tenantTable(
     check(
       'tenant_settings_payment_method_check',
       sql`${t.codEnabled} OR ${t.bankTransferInstructions} IS NOT NULL`,
+    ),
+    check(
+      'tenant_settings_ga_id_check',
+      sql`${t.gaMeasurementId} IS NULL OR ${t.gaMeasurementId} ~ '^G-[A-Z0-9]{4,20}$'`,
+    ),
+    check(
+      'tenant_settings_meta_pixel_check',
+      sql`${t.metaPixelId} IS NULL OR ${t.metaPixelId} ~ '^[0-9]{5,20}$'`,
     ),
     check('tenant_settings_version_check', sql`${t.version} >= 1`),
     check(

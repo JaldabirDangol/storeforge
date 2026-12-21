@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_PRODUCT_OPTIONS, Price, Slug } from './catalog.js';
+import { MAX_PRODUCT_OPTIONS, Price, ProductSpecification, Slug } from './catalog.js';
 import { PageInfo, PageQuery, sortParam } from './pagination.js';
 import { ReviewSummary, StoreProductReviews } from './reviews.js';
 
@@ -257,6 +257,9 @@ export const StoreProduct = z
     seoTitle: z.string().nullable(),
     seoDescription: z.string().nullable(),
     images: z.array(StoreImage),
+    brand: z.string().nullable(),
+    specifications: z.array(ProductSpecification),
+    video: z.object({ provider: z.enum(['youtube', 'vimeo']), embedUrl: z.url() }).nullable(),
     options: z.array(z.object({ name: z.string(), values: z.array(z.string()) })),
     variants: z.array(StoreVariant).min(1),
     /** The first published category of the product, for the breadcrumb. */
@@ -276,6 +279,8 @@ export const StoreSitemap = z
     categories: z.array(sitemapEntry),
     collections: z.array(sitemapEntry),
     products: z.array(sitemapEntry),
+    /** Published text pages. */
+    pages: z.array(sitemapEntry),
   })
   .meta({ id: 'StoreSitemap' });
 export type StoreSitemap = z.infer<typeof StoreSitemap>;

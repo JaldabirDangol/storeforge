@@ -84,6 +84,8 @@ function toSettings(row: SettingsRow): StoreSettings {
     socialLinks: row.socialLinks,
     bankTransferInstructions: row.bankTransferInstructions,
     codEnabled: row.codEnabled,
+    gaMeasurementId: row.gaMeasurementId,
+    metaPixelId: row.metaPixelId,
     currency: row.currency,
     timezone: row.timezone,
     locale: row.locale,

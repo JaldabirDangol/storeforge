@@ -164,6 +164,8 @@ export class ProductsService {
           brand: input.brand ?? null,
           seoTitle: input.seoTitle ?? null,
           seoDescription: input.seoDescription ?? null,
+          specifications: input.specifications ?? [],
+          videoUrl: input.videoUrl ?? null,
           createdAt: now,
           updatedAt: now,
         });
@@ -256,6 +258,8 @@ export class ProductsService {
           ...(input.brand !== undefined && { brand: input.brand }),
           ...(input.seoTitle !== undefined && { seoTitle: input.seoTitle }),
           ...(input.seoDescription !== undefined && { seoDescription: input.seoDescription }),
+          ...(input.specifications !== undefined && { specifications: input.specifications }),
+          ...(input.videoUrl !== undefined && { videoUrl: input.videoUrl }),
         });
         await audit(tx, ctx, 'product.update', 'product', id, { fields: Object.keys(input) });
         return (await loadProduct(tx, id))!;

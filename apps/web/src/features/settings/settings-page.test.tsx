@@ -22,6 +22,8 @@ const settings: StoreSettings = {
   socialLinks: [],
   bankTransferInstructions: null,
   codEnabled: true,
+  gaMeasurementId: null,
+  metaPixelId: null,
   currency: 'NPR',
   timezone: 'Asia/Kathmandu',
   locale: 'en',
