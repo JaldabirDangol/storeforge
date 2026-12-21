@@ -19,6 +19,7 @@ export * from './pagination.js';
 export * from './recommendations.js';
 export * from './reports.js';
 export * from './reviews.js';
+export * from './search.js';
 export * from './problem.js';
 export * from './settings.js';
 export * from './shopper.js';

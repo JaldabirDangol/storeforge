@@ -82,6 +82,9 @@ describe('OpenAPI document', () => {
       '/api/v1/admin/reports/sales',
       '/api/v1/admin/reviews',
       '/api/v1/admin/reviews/{id}',
+      '/api/v1/admin/search/report',
+      '/api/v1/admin/search/synonyms',
+      '/api/v1/admin/search/synonyms/{id}',
       '/api/v1/admin/settings',
       '/api/v1/admin/settings/appearance',
       '/api/v1/admin/settings/homepage',
@@ -128,6 +131,7 @@ describe('OpenAPI document', () => {
       '/api/v1/store/recommendations',
       '/api/v1/store/recommendations/{strategy}',
       '/api/v1/store/search',
+      '/api/v1/store/search/suggest',
       '/api/v1/store/sitemap',
       '/api/v1/store/storefront',
     ]);

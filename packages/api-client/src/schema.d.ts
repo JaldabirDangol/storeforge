@@ -1253,6 +1253,58 @@ export interface paths {
     patch: operations['AdminReviews_moderate'];
     trace?: never;
   };
+  '/api/v1/admin/search/report': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Frequent searches and searches that found nothing */
+    get: operations['SearchAdmin_report'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/search/synonyms': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Groups of words that search treats as the same */
+    get: operations['SearchAdmin_list'];
+    put?: never;
+    /** Add a group of words that mean the same */
+    post: operations['SearchAdmin_add'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/search/synonyms/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove a group */
+    delete: operations['SearchAdmin_remove'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/settings': {
     parameters: {
       query?: never;
@@ -1516,6 +1568,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/store/search/suggest': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What to offer while the shopper types; popular searches without q */
+    get: operations['StorePages_suggest'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/store/search': {
     parameters: {
       query?: never;
@@ -1523,7 +1592,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Published products whose title has every word of q */
+    /** Published products matching every word of q, best matches first */
     get: operations['StorePages_search'];
     put?: never;
     post?: never;
@@ -3032,6 +3101,31 @@ export interface components {
     ReviewModeration: {
       hidden: boolean;
     };
+    SearchReport: {
+      popular: {
+        term: string;
+        searches: number;
+        /** Format: date */
+        lastSearched: string;
+      }[];
+      zeroResults: {
+        term: string;
+        searches: number;
+        /** Format: date */
+        lastSearched: string;
+      }[];
+    };
+    SynonymList: {
+      items: components['schemas']['Synonym'][];
+    };
+    Synonym: {
+      /** Format: uuid */
+      id: string;
+      terms: string[];
+    };
+    SynonymInput: {
+      terms: string[];
+    };
     StoreSettings: {
       storeName: string;
       contactEmail: string | null;
@@ -3448,8 +3542,18 @@ export interface components {
       /** Format: date-time */
       createdAt: string;
     };
+    StoreSearchSuggestions: {
+      queries: string[];
+      categories: components['schemas']['StoreCategoryRef'][];
+      products: {
+        slug: components['schemas']['Slug'];
+        title: string;
+        priceFrom: components['schemas']['Price'];
+      }[];
+    };
     StoreSearchPage: {
       q: string;
+      closeMatches: boolean;
       total: number;
       facets: {
         categories: {
@@ -9114,6 +9218,200 @@ export interface operations {
       };
     };
   };
+  SearchAdmin_report: {
+    parameters: {
+      query?: {
+        days?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The report */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SearchReport'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SearchAdmin_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description All groups */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SynonymList'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SearchAdmin_add: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SynonymInput'];
+      };
+    };
+    responses: {
+      /** @description Added */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Synonym'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SearchAdmin_remove: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Removed */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   Settings_get: {
     parameters: {
       query?: never;
@@ -10308,6 +10606,46 @@ export interface operations {
       };
     };
   };
+  StorePages_suggest: {
+    parameters: {
+      query?: {
+        q?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Suggestions */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreSearchSuggestions'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   StorePages_search: {
     parameters: {
       query?: {
@@ -10323,7 +10661,9 @@ export interface operations {
           | 'title'
           | '-title'
           | 'rating'
-          | '-rating';
+          | '-rating'
+          | 'relevance'
+          | '-relevance';
         page?: number;
         minPrice?: number;
         maxPrice?: number;

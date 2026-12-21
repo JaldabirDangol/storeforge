@@ -7076,6 +7076,230 @@
         "tags": ["reviews"]
       }
     },
+    "/api/v1/admin/search/report": {
+      "get": {
+        "operationId": "SearchAdmin_report",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 30,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 90
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No staff session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing permission or no active business",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Frequent searches and searches that found nothing",
+        "tags": ["search"]
+      }
+    },
+    "/api/v1/admin/search/synonyms": {
+      "get": {
+        "operationId": "SearchAdmin_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "All groups",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SynonymList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No staff session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing permission or no active business",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Groups of words that search treats as the same",
+        "tags": ["search"]
+      },
+      "post": {
+        "operationId": "SearchAdmin_add",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SynonymInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Synonym"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No staff session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing permission or no active business",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add a group of words that mean the same",
+        "tags": ["search"]
+      }
+    },
+    "/api/v1/admin/search/synonyms/{id}": {
+      "delete": {
+        "operationId": "SearchAdmin_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "401": {
+            "description": "No staff session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing permission or no active business",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove a group",
+        "tags": ["search"]
+      }
+    },
     "/api/v1/admin/settings": {
       "get": {
         "operationId": "Settings_get",
@@ -8693,6 +8917,57 @@
         "tags": ["store"]
       }
     },
+    "/api/v1/store/search/suggest": {
+      "get": {
+        "operationId": "StorePages_suggest",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Suggestions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreSearchSuggestions"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The host is not a store of this install",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What to offer while the shopper types; popular searches without q",
+        "tags": ["store"]
+      }
+    },
     "/api/v1/store/search": {
       "get": {
         "operationId": "StorePages_search",
@@ -8723,7 +8998,7 @@
             "required": false,
             "in": "query",
             "schema": {
-              "default": "-publishedAt",
+              "default": "relevance",
               "type": "string",
               "enum": [
                 "recommended",
@@ -8735,7 +9010,9 @@
                 "title",
                 "-title",
                 "rating",
-                "-rating"
+                "-rating",
+                "relevance",
+                "-relevance"
               ]
             }
           },
@@ -8895,7 +9172,7 @@
             }
           }
         },
-        "summary": "Published products whose title has every word of q",
+        "summary": "Published products matching every word of q, best matches first",
         "tags": ["store"]
       }
     },
@@ -15122,6 +15399,104 @@
         },
         "required": ["hidden"]
       },
+      "SearchReport": {
+        "type": "object",
+        "properties": {
+          "popular": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "term": {
+                  "type": "string"
+                },
+                "searches": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "lastSearched": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                }
+              },
+              "required": ["term", "searches", "lastSearched"],
+              "additionalProperties": false
+            }
+          },
+          "zeroResults": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "term": {
+                  "type": "string"
+                },
+                "searches": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "lastSearched": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                }
+              },
+              "required": ["term", "searches", "lastSearched"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["popular", "zeroResults"],
+        "additionalProperties": false
+      },
+      "SynonymList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Synonym"
+            }
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false
+      },
+      "Synonym": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["id", "terms"],
+        "additionalProperties": false
+      },
+      "SynonymInput": {
+        "type": "object",
+        "properties": {
+          "terms": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["terms"],
+        "additionalProperties": false
+      },
       "StoreSettings": {
         "type": "object",
         "properties": {
@@ -17134,11 +17509,55 @@
         "required": ["rating", "title", "body", "authorName", "variantLabel", "createdAt"],
         "additionalProperties": false
       },
+      "StoreSearchSuggestions": {
+        "type": "object",
+        "properties": {
+          "queries": {
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "categories": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreCategoryRef"
+            }
+          },
+          "products": {
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "$ref": "#/components/schemas/Slug"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "priceFrom": {
+                  "$ref": "#/components/schemas/Price"
+                }
+              },
+              "required": ["slug", "title", "priceFrom"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["queries", "categories", "products"],
+        "additionalProperties": false
+      },
       "StoreSearchPage": {
         "type": "object",
         "properties": {
           "q": {
             "type": "string"
+          },
+          "closeMatches": {
+            "type": "boolean"
           },
           "total": {
             "type": "integer",
@@ -17231,7 +17650,7 @@
             "$ref": "#/components/schemas/PageInfo"
           }
         },
-        "required": ["q", "total", "facets", "data", "page"],
+        "required": ["q", "closeMatches", "total", "facets", "data", "page"],
         "additionalProperties": false
       },
       "StoreSitemap": {

@@ -182,9 +182,13 @@ export const StoreCategoryQuery = listing.extend({
 });
 export type StoreCategoryQuery = z.infer<typeof StoreCategoryQuery>;
 
+/** Search can also put the best matches first; it does so unless another order is asked for. */
+export const STORE_SEARCH_SORT_FIELDS = [...STORE_SORT_FIELDS, 'relevance'] as const;
+
 /** The category filters, over the products that match `q`. */
 export const StoreSearchQuery = StoreCategoryQuery.extend({
   q: z.string().trim().max(100).default(''),
+  sort: sortParam(STORE_SEARCH_SORT_FIELDS, 'relevance'),
 });
 export type StoreSearchQuery = z.infer<typeof StoreSearchQuery>;
 
@@ -218,6 +222,8 @@ export type StoreCategoryPage = z.infer<typeof StoreCategoryPage>;
 export const StoreSearchPage = z
   .object({
     q: z.string(),
+    /** Nothing matched the words as typed, so these are products with similar ones. */
+    closeMatches: z.boolean(),
     total: z.number().int(),
     facets,
     data: z.array(StoreListingCard),
@@ -225,6 +231,26 @@ export const StoreSearchPage = z
   })
   .meta({ id: 'StoreSearchPage' });
 export type StoreSearchPage = z.infer<typeof StoreSearchPage>;
+
+export const STORE_SUGGEST_PRODUCTS = 6;
+export const STORE_SUGGEST_CATEGORIES = 3;
+export const STORE_SUGGEST_QUERIES = 6;
+
+export const StoreSuggestQuery = z.object({ q: z.string().trim().max(100).default('') });
+export type StoreSuggestQuery = z.infer<typeof StoreSuggestQuery>;
+
+/** What the search field offers while the shopper types. With no `q`: popular searches only. */
+export const StoreSearchSuggestions = z
+  .object({
+    /** Searches many shoppers made that found something. */
+    queries: z.array(z.string()).max(STORE_SUGGEST_QUERIES),
+    categories: z.array(StoreCategoryRef).max(STORE_SUGGEST_CATEGORIES),
+    products: z
+      .array(z.object({ slug: Slug, title: z.string(), priceFrom: Price }))
+      .max(STORE_SUGGEST_PRODUCTS),
+  })
+  .meta({ id: 'StoreSearchSuggestions' });
+export type StoreSearchSuggestions = z.infer<typeof StoreSearchSuggestions>;
 
 export const StoreVariant = z
   .object({
