@@ -101,3 +101,13 @@ Checkout computes `subtotal` from its own prices, never from the client. The car
 - Return and review photos are re-encoded to one WebP file. Return photos are served to staff only; review photos are public while the review is shown.
 - The sales report and the overview subtract refunds (of returns, and parts staff gave back) from revenue, on the day the order was placed. Profit on goods also leaves out the cost of units put back into stock. Best and worst sellers still count returned units.
 
+## Loyalty
+
+`modules/loyalty` owns points and referrals. Checkout calls `quoteLoyalty`, `planRedemption` and `recordLoyalty` as a step after prices and discounts; order cancellation, `requestRefund` and finishing a return call `syncLoyalty` in their transaction. These are functions over the caller's `TenantTx`, and the module imports only `customers`.
+
+- Tables: `loyalty_program`, `loyalty_account`, `loyalty_entry` (ledger), `loyalty_order` (what an order will earn, fixed when placed) and `referral`; the order stores `points_redeemed` and `points_amount`.
+- Every ledger change holds the account row lock, so two orders cannot spend the same points.
+- There is no timer: what has become due or expired is written when the account is next read or spent from, with dates computed from the delivery, so reading late changes nothing.
+- The goods refunded decide what is taken back: a return's refund counts up to the value of its items, any other refund in full. An order paid wholly without money goes by the returned units.
+- Address matching in referrals is by the written address, so two households that write only a ward number can be taken for one; that costs them the reward, never the order.
+

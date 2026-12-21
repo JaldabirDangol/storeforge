@@ -403,3 +403,16 @@ Code: `apps/api/src/modules/payments`, contracts in `packages/contracts/src/paym
 - **For other modules:** `RefundService` (`request(tx, ...)`, then `send(...)` or a manual record).
 
 With returns: a return's refund is written through the same `requestRefund` (one per return, `refund.return_id`), so it shares the order's ceiling. It is sent through the order's `POST .../refunds/{refundId}/send` or recorded on the return (`POST /admin/returns/{id}/refund/paid`); `POST /admin/orders/{id}/refund/paid` settles only the refunds that belong to no return. Sales reports subtract every refund of an order that is not cancelled. An attempt still `open` blocks account deletion.
+
+### Loyalty points and referrals (as built)
+
+| Method and path | Who | What |
+| --- | --- | --- |
+| `GET`, `PUT /admin/loyalty` | `settings:manage` | The rules. No saved row means everything is off |
+| `GET /store/me/loyalty` | signed-in shopper | Balance, pending points, next expiry, last 50 entries, referral code and counts |
+
+- `POST /store/checkout/quote` and `POST /store/checkout` take `redeemPoints` and `referralCode`. The quote answers with `loyalty` (balance, most usable, earned by this order) and `referral.refused`.
+- Points that cannot be used are 422 `POINTS_NOT_REDEEMABLE`. A referral code never refuses an order: one that does not qualify (the friend's phone, email or address matches the referrer's, the phone has ordered before, the limit is reached) is ignored without saying which.
+- A code works once its owner has had an order delivered.
+- Orders carry `points: { used, amount }`; `total` is already less that amount.
+
