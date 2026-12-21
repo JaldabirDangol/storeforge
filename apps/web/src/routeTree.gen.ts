@@ -59,6 +59,8 @@ import { Route as AdminDashboardOrdersOrderIdRouteImport } from './routes/admin/
 import { Route as AdminDashboardProductsIndexRouteImport } from './routes/admin/_dashboard/products/index'
 import { Route as AdminDashboardProductsProductIdRouteImport } from './routes/admin/_dashboard/products/$productId'
 import { Route as AdminDashboardProductsNewRouteImport } from './routes/admin/_dashboard/products/new'
+import { Route as AdminDashboardReturnsIndexRouteImport } from './routes/admin/_dashboard/returns/index'
+import { Route as AdminDashboardReturnsReturnIdRouteImport } from './routes/admin/_dashboard/returns/$returnId'
 import { Route as AdminPrintPrintLabelsRouteImport } from './routes/admin/_print/print.labels'
 import { Route as AdminPrintPrintSlipsRouteImport } from './routes/admin/_print/print.slips'
 import { Route as storeStoreAccountOrdersOrderIdRouteImport } from './routes/(store)/_store/account/orders.$orderId'
@@ -324,6 +326,18 @@ const AdminDashboardProductsNewRoute =
     path: '/products/new',
     getParentRoute: () => AdminDashboardRoute,
   } as any)
+const AdminDashboardReturnsIndexRoute =
+  AdminDashboardReturnsIndexRouteImport.update({
+    id: '/returns/',
+    path: '/returns/',
+    getParentRoute: () => AdminDashboardRoute,
+  } as any)
+const AdminDashboardReturnsReturnIdRoute =
+  AdminDashboardReturnsReturnIdRouteImport.update({
+    id: '/returns/$returnId',
+    path: '/returns/$returnId',
+    getParentRoute: () => AdminDashboardRoute,
+  } as any)
 const AdminPrintPrintLabelsRoute = AdminPrintPrintLabelsRouteImport.update({
   id: '/print/labels',
   path: '/print/labels',
@@ -390,12 +404,14 @@ export interface FileRoutesByFullPath {
   '/admin/orders/$orderId': typeof AdminDashboardOrdersOrderIdRoute
   '/admin/products/$productId': typeof AdminDashboardProductsProductIdRoute
   '/admin/products/new': typeof AdminDashboardProductsNewRoute
+  '/admin/returns/$returnId': typeof AdminDashboardReturnsReturnIdRoute
   '/admin/print/labels': typeof AdminPrintPrintLabelsRoute
   '/admin/print/slips': typeof AdminPrintPrintSlipsRoute
   '/account/': typeof storeStoreAccountIndexRoute
   '/admin/customers/': typeof AdminDashboardCustomersIndexRoute
   '/admin/orders/': typeof AdminDashboardOrdersIndexRoute
   '/admin/products/': typeof AdminDashboardProductsIndexRoute
+  '/admin/returns/': typeof AdminDashboardReturnsIndexRoute
   '/account/orders/$orderId': typeof storeStoreAccountOrdersOrderIdRoute
   '/admin/orders/$orderId/invoice': typeof AdminPrintOrdersOrderIdInvoiceRoute
 }
@@ -441,12 +457,14 @@ export interface FileRoutesByTo {
   '/admin/orders/$orderId': typeof AdminDashboardOrdersOrderIdRoute
   '/admin/products/$productId': typeof AdminDashboardProductsProductIdRoute
   '/admin/products/new': typeof AdminDashboardProductsNewRoute
+  '/admin/returns/$returnId': typeof AdminDashboardReturnsReturnIdRoute
   '/admin/print/labels': typeof AdminPrintPrintLabelsRoute
   '/admin/print/slips': typeof AdminPrintPrintSlipsRoute
   '/account': typeof storeStoreAccountIndexRoute
   '/admin/customers': typeof AdminDashboardCustomersIndexRoute
   '/admin/orders': typeof AdminDashboardOrdersIndexRoute
   '/admin/products': typeof AdminDashboardProductsIndexRoute
+  '/admin/returns': typeof AdminDashboardReturnsIndexRoute
   '/account/orders/$orderId': typeof storeStoreAccountOrdersOrderIdRoute
   '/admin/orders/$orderId/invoice': typeof AdminPrintOrdersOrderIdInvoiceRoute
 }
@@ -498,12 +516,14 @@ export interface FileRoutesById {
   '/admin/_dashboard/orders/$orderId': typeof AdminDashboardOrdersOrderIdRoute
   '/admin/_dashboard/products/$productId': typeof AdminDashboardProductsProductIdRoute
   '/admin/_dashboard/products/new': typeof AdminDashboardProductsNewRoute
+  '/admin/_dashboard/returns/$returnId': typeof AdminDashboardReturnsReturnIdRoute
   '/admin/_print/print/labels': typeof AdminPrintPrintLabelsRoute
   '/admin/_print/print/slips': typeof AdminPrintPrintSlipsRoute
   '/(store)/_store/account/': typeof storeStoreAccountIndexRoute
   '/admin/_dashboard/customers/': typeof AdminDashboardCustomersIndexRoute
   '/admin/_dashboard/orders/': typeof AdminDashboardOrdersIndexRoute
   '/admin/_dashboard/products/': typeof AdminDashboardProductsIndexRoute
+  '/admin/_dashboard/returns/': typeof AdminDashboardReturnsIndexRoute
   '/(store)/_store/account/orders/$orderId': typeof storeStoreAccountOrdersOrderIdRoute
   '/admin/_print/orders/$orderId/invoice': typeof AdminPrintOrdersOrderIdInvoiceRoute
 }
@@ -552,12 +572,14 @@ export interface FileRouteTypes {
     | '/admin/orders/$orderId'
     | '/admin/products/$productId'
     | '/admin/products/new'
+    | '/admin/returns/$returnId'
     | '/admin/print/labels'
     | '/admin/print/slips'
     | '/account/'
     | '/admin/customers/'
     | '/admin/orders/'
     | '/admin/products/'
+    | '/admin/returns/'
     | '/account/orders/$orderId'
     | '/admin/orders/$orderId/invoice'
   fileRoutesByTo: FileRoutesByTo
@@ -603,12 +625,14 @@ export interface FileRouteTypes {
     | '/admin/orders/$orderId'
     | '/admin/products/$productId'
     | '/admin/products/new'
+    | '/admin/returns/$returnId'
     | '/admin/print/labels'
     | '/admin/print/slips'
     | '/account'
     | '/admin/customers'
     | '/admin/orders'
     | '/admin/products'
+    | '/admin/returns'
     | '/account/orders/$orderId'
     | '/admin/orders/$orderId/invoice'
   id:
@@ -659,12 +683,14 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/orders/$orderId'
     | '/admin/_dashboard/products/$productId'
     | '/admin/_dashboard/products/new'
+    | '/admin/_dashboard/returns/$returnId'
     | '/admin/_print/print/labels'
     | '/admin/_print/print/slips'
     | '/(store)/_store/account/'
     | '/admin/_dashboard/customers/'
     | '/admin/_dashboard/orders/'
     | '/admin/_dashboard/products/'
+    | '/admin/_dashboard/returns/'
     | '/(store)/_store/account/orders/$orderId'
     | '/admin/_print/orders/$orderId/invoice'
   fileRoutesById: FileRoutesById
@@ -1029,6 +1055,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardProductsNewRouteImport
       parentRoute: typeof AdminDashboardRoute
     }
+    '/admin/_dashboard/returns/': {
+      id: '/admin/_dashboard/returns/'
+      path: '/returns'
+      fullPath: '/admin/returns/'
+      preLoaderRoute: typeof AdminDashboardReturnsIndexRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
+    '/admin/_dashboard/returns/$returnId': {
+      id: '/admin/_dashboard/returns/$returnId'
+      path: '/returns/$returnId'
+      fullPath: '/admin/returns/$returnId'
+      preLoaderRoute: typeof AdminDashboardReturnsReturnIdRouteImport
+      parentRoute: typeof AdminDashboardRoute
+    }
     '/admin/_print/print/labels': {
       id: '/admin/_print/print/labels'
       path: '/print/labels'
@@ -1102,9 +1142,11 @@ interface AdminDashboardRouteChildren {
   AdminDashboardOrdersOrderIdRoute: typeof AdminDashboardOrdersOrderIdRoute
   AdminDashboardProductsProductIdRoute: typeof AdminDashboardProductsProductIdRoute
   AdminDashboardProductsNewRoute: typeof AdminDashboardProductsNewRoute
+  AdminDashboardReturnsReturnIdRoute: typeof AdminDashboardReturnsReturnIdRoute
   AdminDashboardCustomersIndexRoute: typeof AdminDashboardCustomersIndexRoute
   AdminDashboardOrdersIndexRoute: typeof AdminDashboardOrdersIndexRoute
   AdminDashboardProductsIndexRoute: typeof AdminDashboardProductsIndexRoute
+  AdminDashboardReturnsIndexRoute: typeof AdminDashboardReturnsIndexRoute
 }
 
 const AdminDashboardRouteChildren: AdminDashboardRouteChildren = {
@@ -1129,9 +1171,11 @@ const AdminDashboardRouteChildren: AdminDashboardRouteChildren = {
   AdminDashboardOrdersOrderIdRoute: AdminDashboardOrdersOrderIdRoute,
   AdminDashboardProductsProductIdRoute: AdminDashboardProductsProductIdRoute,
   AdminDashboardProductsNewRoute: AdminDashboardProductsNewRoute,
+  AdminDashboardReturnsReturnIdRoute: AdminDashboardReturnsReturnIdRoute,
   AdminDashboardCustomersIndexRoute: AdminDashboardCustomersIndexRoute,
   AdminDashboardOrdersIndexRoute: AdminDashboardOrdersIndexRoute,
   AdminDashboardProductsIndexRoute: AdminDashboardProductsIndexRoute,
+  AdminDashboardReturnsIndexRoute: AdminDashboardReturnsIndexRoute,
 }
 
 const AdminDashboardRouteWithChildren = AdminDashboardRoute._addFileChildren(
