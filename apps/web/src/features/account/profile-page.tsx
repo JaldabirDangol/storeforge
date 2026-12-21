@@ -7,8 +7,9 @@ import { FormSkeleton } from '../store/loading';
 import { AccountNav, useSignInRedirect } from './account-nav';
 import { DeleteAccount } from './delete-account';
 import { Devices } from './devices';
+import { SignInMethods } from './sign-in-methods';
 
-/** Name and phone, which checkout can use; the email changes only through a new code (not built). */
+/** Name and contact phone, which checkout can use, and how the shopper signs in. */
 export function ProfilePage() {
   const toSignIn = useSignInRedirect();
   const [profile, setProfile] = useState<ShopperProfile | 'failed' | null>(null);
@@ -69,10 +70,12 @@ export function ProfilePage() {
           {result === 'failed' ? (
             <Banner tone="danger" title="Your details could not be saved. Try again." live />
           ) : null}
-          <div className="flex flex-col gap-1">
-            <span className="text-sm font-medium">Email</span>
-            <span className="break-all">{profile.email}</span>
-          </div>
+          {profile.email ? (
+            <div className="flex flex-col gap-1">
+              <span className="text-sm font-medium">Email</span>
+              <span className="break-all">{profile.email}</span>
+            </div>
+          ) : null}
           <Input
             label="Name"
             autoComplete="name"
@@ -81,7 +84,7 @@ export function ProfilePage() {
             onChange={(e) => setName(e.target.value)}
           />
           <Input
-            label="Phone"
+            label="Contact phone"
             type="tel"
             autoComplete="tel"
             maxLength={30}
@@ -96,8 +99,9 @@ export function ProfilePage() {
       <SuggestionsChoice />
       {profile && profile !== 'failed' ? (
         <>
+          <SignInMethods profile={profile} onChange={setProfile} />
           <Devices />
-          <DeleteAccount />
+          <DeleteAccount byText={!profile.email} />
         </>
       ) : null}
     </div>

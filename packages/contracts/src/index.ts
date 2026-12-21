@@ -26,3 +26,4 @@ export * from './shopper.js';
 export * from './storefront.js';
 export * from './storefront-pages.js';
 export * from './account.js';
+export * from './phone.js';

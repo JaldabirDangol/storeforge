@@ -1979,6 +1979,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/store/auth/methods': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The ways to sign in that this store offers */
+    get: operations['ShopperAuth_methods'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/auth/phone/code': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Text a 6-digit sign-in code to a Nepali mobile number */
+    post: operations['ShopperAuth_phoneCode'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/auth/phone/verify': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Sign in (or sign up) with the texted code */
+    post: operations['ShopperAuth_phoneVerify'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/store/auth/logout': {
     parameters: {
       query?: never;
@@ -2145,7 +2196,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Email the code that confirms deleting the account */
+    /** Email (or text) the code that confirms deleting the account */
     post: operations['ShopperAccount_deletionCode'];
     delete?: never;
     options?: never;
@@ -2162,8 +2213,77 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Delete the account, confirmed by the emailed code */
+    /** Delete the account, confirmed by the code */
     post: operations['ShopperAccount_delete'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/me/phone/code': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Text a code to the number to be added for signing in */
+    post: operations['ShopperIdentity_phoneCode'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/me/phone': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add or replace the sign-in number with the texted code */
+    post: operations['ShopperIdentity_addPhone'];
+    /** Stop signing in with the phone number */
+    delete: operations['ShopperIdentity_removePhone'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/me/email/code': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Email a code to add an address to a phone account */
+    post: operations['ShopperIdentity_emailCode'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/me/email': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add an email address with the emailed code */
+    post: operations['ShopperIdentity_addEmail'];
     delete?: never;
     options?: never;
     head?: never;
@@ -2407,6 +2527,7 @@ export interface components {
       paymentMethods: ('cod' | 'bank_transfer')[];
       bankTransferInstructions: string | null;
       accountEmail: string | null;
+      signedIn: boolean;
     };
     DeliveryOption: {
       /** Format: uuid */
@@ -2986,6 +3107,14 @@ export interface components {
         paidAt: string | null;
         reference: string | null;
       } | null;
+      returns: {
+        /** Format: uuid */
+        id: string;
+        /** @enum {string} */
+        status: 'requested' | 'approved' | 'rejected' | 'cancelled' | 'received' | 'completed';
+        /** Format: date-time */
+        createdAt: string;
+      }[];
       events: {
         /** @enum {string} */
         type:
@@ -3541,6 +3670,8 @@ export interface components {
       }[];
       bankTransferInstructions: string | null;
       codEnabled: boolean;
+      smsOrderUpdates: boolean;
+      smsAvailable: boolean;
       gaMeasurementId: string | null;
       metaPixelId: string | null;
       currency: string;
@@ -3551,6 +3682,7 @@ export interface components {
     };
     StoreSettingsUpdate: {
       codEnabled?: boolean;
+      smsOrderUpdates?: boolean;
       gaMeasurementId?: string | null;
       metaPixelId?: string | null;
       storeName?: string;
@@ -4031,15 +4163,29 @@ export interface components {
     ShopperProfile: {
       /** Format: uuid */
       id: string;
-      email: string;
+      email: string | null;
       name: string | null;
       phone: string | null;
+      signInPhone: string | null;
+      smsOrderUpdates: boolean;
       /** Format: date-time */
       createdAt: string;
+    };
+    ShopperSignInMethods: {
+      email: boolean;
+      phone: boolean;
+    };
+    ShopperPhoneCodeRequest: {
+      phone: string;
+    };
+    ShopperPhoneVerifyRequest: {
+      phone: string;
+      code: string;
     };
     ShopperProfileUpdate: {
       name?: string | null;
       phone?: string | null;
+      smsOrderUpdates?: boolean;
     };
     SavedAddressList: {
       data: components['schemas']['SavedAddress'][];
@@ -4110,7 +4256,7 @@ export interface components {
     CustomerSummary: {
       /** Format: uuid */
       id: string;
-      email: string;
+      email: string | null;
       name: string | null;
       phone: string | null;
       district: string | null;
@@ -4123,7 +4269,7 @@ export interface components {
     CustomerDetail: {
       /** Format: uuid */
       id: string;
-      email: string;
+      email: string | null;
       name: string | null;
       phone: string | null;
       district: string | null;
@@ -12614,6 +12760,176 @@ export interface operations {
       };
     };
   };
+  ShopperAuth_methods: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The ways */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShopperSignInMethods'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ShopperAuth_phoneCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ShopperPhoneCodeRequest'];
+      };
+    };
+    responses: {
+      /** @description A code is sent if allowed */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShopperCodeAccepted'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description SMS_NOT_AVAILABLE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too many requests, or no texts can be sent now */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ShopperAuth_phoneVerify: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description `native`: the session token comes back in the body and no cookie is set */
+        'X-Client'?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ShopperPhoneVerifyRequest'];
+      };
+    };
+    responses: {
+      /** @description Signed in */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShopperSignInResult'];
+        };
+      };
+      /** @description The code is wrong, used, replaced or expired */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description SMS_NOT_AVAILABLE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too many tries for this number */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   ShopperAuth_logout: {
     parameters: {
       query?: never;
@@ -13360,6 +13676,343 @@ export interface operations {
       };
       /** @description Too many tries */
       429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ShopperIdentity_phoneCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ShopperPhoneCodeRequest'];
+      };
+    };
+    responses: {
+      /** @description A code is sent if allowed */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No shopper session at this store */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description SIGN_IN_AGAIN: the sign-in is older than 10 minutes */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description SMS_NOT_AVAILABLE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too many code requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ShopperIdentity_addPhone: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ShopperPhoneVerifyRequest'];
+      };
+    };
+    responses: {
+      /** @description The profile */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShopperProfile'];
+        };
+      };
+      /** @description The code is wrong, used, replaced or expired */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No shopper session at this store */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description IDENTIFIER_IN_USE, SMS_NOT_AVAILABLE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ShopperIdentity_removePhone: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The profile */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShopperProfile'];
+        };
+      };
+      /** @description No shopper session at this store */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description LAST_SIGN_IN_METHOD */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ShopperIdentity_emailCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ShopperCodeRequest'];
+      };
+    };
+    responses: {
+      /** @description A code is sent if allowed */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No shopper session at this store */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description SIGN_IN_AGAIN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description EMAIL_ALREADY_SET */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ShopperIdentity_addEmail: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ShopperVerifyRequest'];
+      };
+    };
+    responses: {
+      /** @description The profile */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShopperProfile'];
+        };
+      };
+      /** @description The code is wrong, used, replaced or expired */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No shopper session at this store */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description IDENTIFIER_IN_USE, EMAIL_ALREADY_SET */
+      409: {
         headers: {
           [name: string]: unknown;
         };

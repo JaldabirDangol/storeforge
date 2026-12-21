@@ -140,7 +140,7 @@ export const orderLine = tenantTable(
      * (migration 0035) so every way of placing an order records it; NULL when none was set.
      */
     unitCost: bigint('unit_cost', { mode: 'number' }),
-    /** Whether the product could be returned when it was bought (trigger, migration 0040). */
+    /** Whether the product could be returned when it was bought (trigger, migration 0042). */
     returnable: boolean('returnable').notNull().default(true),
     position: integer('position').notNull(),
   },
@@ -259,7 +259,7 @@ export const refund = tenantTable(
   {
     id: id(),
     orderId: uuid('order_id').notNull(),
-    /** The return this pays back (foreign key in migration 0040); NULL for a cancelled order. */
+    /** The return this pays back (foreign key in migration 0042); NULL for a cancelled order. */
     returnId: uuid('return_id'),
     amount: amount('amount'),
     currency: char('currency', { length: 3 }).notNull(),

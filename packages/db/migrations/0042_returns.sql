@@ -106,13 +106,14 @@ CREATE UNIQUE INDEX "refund_order_key" ON "app"."refund" USING btree ("tenant_id
 ALTER TABLE "app"."refund" ADD CONSTRAINT "refund_return_key" UNIQUE("tenant_id","return_id");--> statement-breakpoint
 ALTER TABLE "app"."inventory_movement" ADD CONSTRAINT "inventory_movement_reason_check" CHECK ("app"."inventory_movement"."reason" IN ('received', 'recount', 'damaged', 'lost', 'returned', 'correction', 'other', 'order_placed', 'order_cancelled', 'order_returned'));--> statement-breakpoint
 ALTER TABLE "app"."outbox" ADD CONSTRAINT "outbox_kind_check" CHECK (("app"."outbox"."tenant_id" IS NULL AND "app"."outbox"."kind" IN ('verify-email', 'reset-password'))
-          OR ("app"."outbox"."tenant_id" IS NOT NULL AND "app"."outbox"."kind" IN ('invitation', 'shopper-code', 'shopper-delete-code', 'order-placed', 'order-confirmed', 'order-shipped', 'order-tracking-updated', 'order-delivered', 'order-cancelled', 'order-payment-confirmed', 'order-new', 'low-stock', 'return-update', 'return-new')));--> statement-breakpoint
+          OR ("app"."outbox"."tenant_id" IS NOT NULL AND "app"."outbox"."kind" IN ('invitation', 'shopper-code', 'shopper-delete-code', 'shopper-account-notice', 'sms-code', 'sms-order', 'sms-notice', 'order-placed', 'order-confirmed', 'order-shipped', 'order-tracking-updated', 'order-delivered', 'order-cancelled', 'order-payment-confirmed', 'order-new', 'low-stock', 'return-update', 'return-new')));--> statement-breakpoint
 CREATE POLICY "tenant_isolation" ON "app"."return_exclusion" AS PERMISSIVE FOR ALL TO "app_user", "app_worker" USING (tenant_id = app.current_tenant_id()) WITH CHECK (tenant_id = app.current_tenant_id());--> statement-breakpoint
 CREATE POLICY "tenant_isolation" ON "app"."return_item" AS PERMISSIVE FOR ALL TO "app_user", "app_worker" USING (tenant_id = app.current_tenant_id()) WITH CHECK (tenant_id = app.current_tenant_id());--> statement-breakpoint
 CREATE POLICY "tenant_isolation" ON "app"."return_photo" AS PERMISSIVE FOR ALL TO "app_user", "app_worker" USING (tenant_id = app.current_tenant_id()) WITH CHECK (tenant_id = app.current_tenant_id());--> statement-breakpoint
 CREATE POLICY "tenant_isolation" ON "app"."return_policy" AS PERMISSIVE FOR ALL TO "app_user", "app_worker" USING (tenant_id = app.current_tenant_id()) WITH CHECK (tenant_id = app.current_tenant_id());--> statement-breakpoint
 CREATE POLICY "tenant_isolation" ON "app"."return_request" AS PERMISSIVE FOR ALL TO "app_user", "app_worker" USING (tenant_id = app.current_tenant_id()) WITH CHECK (tenant_id = app.current_tenant_id());--> statement-breakpoint
-CREATE POLICY "tenant_isolation" ON "app"."review_photo" AS PERMISSIVE FOR ALL TO "app_user", "app_worker" USING (tenant_id = app.current_tenant_id()) WITH CHECK (tenant_id = app.current_tenant_id());--> statement-breakpoint
+CREATE POLICY "tenant_isolation" ON "app"."review_photo" AS PERMISSIVE FOR ALL TO "app_user", "app_worker" USING (tenant_id = app.current_tenant_id()) WITH CHECK (tenant_id = app.current_tenant_id());
+--> statement-breakpoint
 -- Hand-written below this line: what drizzle-kit does not emit. Runs as app_owner.
 ALTER TABLE app.refund ADD CONSTRAINT refund_return_fk FOREIGN KEY (tenant_id, return_id)
   REFERENCES app.return_request (tenant_id, id);

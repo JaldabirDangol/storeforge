@@ -31,6 +31,7 @@ const quote: CheckoutQuote = {
   paymentMethods: ['cod'],
   bankTransferInstructions: null,
   accountEmail: 'sita@shop.test',
+  signedIn: true,
 };
 
 describe('checkout page', () => {

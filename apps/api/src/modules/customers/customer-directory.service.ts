@@ -66,6 +66,7 @@ export class CustomerDirectoryService {
                   ilike(customer.email, pattern),
                   ilike(customer.name, pattern),
                   ilike(customer.phone, pattern),
+                  ilike(customer.loginPhone, pattern),
                   // Most shoppers give their phone number only at checkout.
                   sql`EXISTS (SELECT 1 FROM ${order} WHERE ${ordersOfCustomer} AND ${ilike(order.phone, pattern)})`,
                 )
@@ -191,7 +192,7 @@ export class CustomerDirectoryService {
         id: row.id,
         email: row.email,
         name: row.name,
-        phone: row.phone ?? last?.phone ?? null,
+        phone: row.loginPhone ?? row.phone ?? last?.phone ?? null,
         district: last?.district ?? null,
         orderCount: total?.orderCount ?? 0,
         totalSpent: {

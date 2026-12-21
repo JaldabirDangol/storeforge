@@ -1,6 +1,7 @@
 import { Logger, type LoggerService } from '@nestjs/common';
 import {
   claimOutbox,
+  isSmsKind,
   markOutboxFailed,
   markOutboxSent,
   releaseOutboxClaim,
@@ -8,9 +9,10 @@ import {
   type Db,
   type OutboxPayload,
 } from '@storeforge/db';
+import { renderSms, SmsError, type SmsSender } from '../sms/index.js';
 import { DEFAULT_RETRY_POLICY, describeFailure, nextAttemptAt, type RetryPolicy } from './retry.js';
 import { isPermanentFailure, type MailTransport } from './smtp-transport.js';
-import { renderMail, type MailMessage, type MailRenderer } from './templates.js';
+import { renderMail, type MailRenderer } from './templates.js';
 
 export interface OutboxWorkerOptions {
   /** Rows claimed per round. Small, so a stopping worker has little to hand back. */
@@ -22,14 +24,24 @@ export interface OutboxWorkerOptions {
   retry?: RetryPolicy;
   /** Renders each row; defaults to the platform's auth mail. worker.ts adds the order mail. */
   render?: MailRenderer;
+  /** Sends the SMS kinds; without it text messages are given up (SMS is off). */
+  sms?: SmsSender | undefined;
   now?: () => Date;
   random?: () => number;
   logger?: Pick<LoggerService, 'log' | 'warn' | 'error'>;
 }
 
+/**
+ * A text costs money and may have been accepted although the answer got lost, so it is tried
+ * fewer times than a mail (about 4 minutes in all, well within a code's 10).
+ */
+const SMS_MAX_ATTEMPTS = 4;
+
 /** The parts of a payload that must never reach a log line or `last_error`. */
 export function secretsOf(payload: OutboxPayload): string[] {
   const secrets = [payload.to];
+  // Providers name a number without its country code.
+  if (payload.to.startsWith('+977')) secrets.push(payload.to.slice(4));
   if (payload.code) secrets.push(payload.code);
   if (payload.order?.name) secrets.push(payload.order.name);
   if (!payload.url) return secrets;
@@ -65,6 +77,7 @@ export class OutboxWorker {
   private readonly leaseMs: number;
   private readonly retry: RetryPolicy;
   private readonly render: MailRenderer;
+  private readonly sms: SmsSender | undefined;
   private readonly now: () => Date;
   private readonly random: () => number;
   private readonly logger: Pick<LoggerService, 'log' | 'warn' | 'error'>;
@@ -82,6 +95,7 @@ export class OutboxWorker {
     this.leaseMs = options.leaseMs ?? 5 * 60_000;
     this.retry = options.retry ?? DEFAULT_RETRY_POLICY;
     this.render = options.render ?? renderMail;
+    this.sms = options.sms;
     this.now = options.now ?? (() => new Date());
     this.random = options.random ?? Math.random;
     this.logger = options.logger ?? new Logger('Outbox');
@@ -147,7 +161,10 @@ export class OutboxWorker {
       ...(message.tenantId ? { tenantId: message.tenantId } : {}),
     };
     // A row claimed again after its lease ran out on the last attempt: give up without sending.
-    if (message.attempts > this.retry.maxAttempts) {
+    const retry = isSmsKind(message.kind)
+      ? { ...this.retry, maxAttempts: Math.min(this.retry.maxAttempts, SMS_MAX_ATTEMPTS) }
+      : this.retry;
+    if (message.attempts > retry.maxAttempts) {
       const error = 'gave up: the last attempt did not finish before its lease ran out';
       await markOutboxFailed(this.db, { ...message, error, retryAt: null });
       this.logger.error({ msg: 'mail given up', ...fields, error });
@@ -155,9 +172,9 @@ export class OutboxWorker {
     }
 
     // A row that cannot be rendered (no template, missing fields) never will be: give it up.
-    let mail: MailMessage;
+    let send: () => Promise<void>;
     try {
-      mail = this.render(message.kind, message.payload);
+      send = this.prepare(message);
     } catch (err) {
       const error = describeFailure(err, secretsOf(message.payload));
       await markOutboxFailed(this.db, { ...message, error, retryAt: null });
@@ -166,17 +183,11 @@ export class OutboxWorker {
     }
 
     try {
-      await this.transport.send(mail);
+      await send();
     } catch (err) {
       const error = describeFailure(err, secretsOf(message.payload));
-      const permanent = isPermanentFailure(err);
-      const retryAt = nextAttemptAt(
-        message.attempts,
-        permanent,
-        this.now(),
-        this.retry,
-        this.random,
-      );
+      const permanent = (err instanceof SmsError && err.permanent) || isPermanentFailure(err);
+      const retryAt = nextAttemptAt(message.attempts, permanent, this.now(), retry, this.random);
       const current = await markOutboxFailed(this.db, { ...message, error, retryAt });
       if (!current) {
         this.logger.warn({ msg: 'mail claim expired before the failure was recorded', ...fields });
@@ -197,6 +208,22 @@ export class OutboxWorker {
         ...fields,
       });
     }
+  }
+
+  /** Renders the row and returns what sends it; throws when it never can be sent. */
+  private prepare({ kind, payload }: ClaimedOutboxMessage): () => Promise<void> {
+    if (!isSmsKind(kind)) {
+      const mail = this.render(kind, payload);
+      return () => this.transport.send(mail);
+    }
+    const sms = this.sms;
+    if (!sms) throw new Error('SMS is not configured (SMS_DRIVER)');
+    // A code that no longer works is not worth paying for.
+    if (payload.expiresAt && Date.parse(payload.expiresAt) <= this.now().getTime()) {
+      throw new Error('the code expired before it could be sent');
+    }
+    const message = renderSms(kind, payload);
+    return () => sms.send(message);
   }
 
   private async handBack(messages: ClaimedOutboxMessage[]): Promise<void> {

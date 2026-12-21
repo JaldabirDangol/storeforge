@@ -40,6 +40,8 @@ const profile = {
   email: 'sita@shop.test',
   name: null,
   phone: null,
+  signInPhone: null,
+  smsOrderUpdates: true,
   createdAt: '2026-12-19T09:00:00.000Z',
 };
 
@@ -81,6 +83,30 @@ describe('sign-in page', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/checkout'));
     expect(calls.find((c) => c.url.endsWith('/auth/verify'))?.body).toEqual({
       email: 'Sita@Shop.test',
+      code: '123456',
+    });
+  });
+
+  it('offers a phone number where the store can text, and signs in with it', async () => {
+    const calls: { url: string; body: unknown }[] = [];
+    vi.stubGlobal('fetch', (url: string, init: RequestInit = {}) => {
+      calls.push({ url, body: init.body ? JSON.parse(init.body as string) : null });
+      if (url.endsWith('/auth/methods')) return json({ email: true, phone: true });
+      if (url.endsWith('/auth/phone/code')) return json({ status: 'if_valid_code_sent' }, 202);
+      if (url.endsWith('/auth/phone/verify')) return json({ customer: profile });
+      return json({ items: [], itemCount: 0 });
+    });
+    const router = renderAt(<SignInPage redirect="/checkout" />, '/account/sign-in');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Phone' }));
+    await userEvent.type(screen.getByLabelText(/Mobile number/), '9841234567');
+    await userEvent.click(screen.getByRole('button', { name: 'Text me a code' }));
+    await userEvent.type(await screen.findByLabelText(/Code/), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/checkout'));
+    expect(calls.find((c) => c.url.endsWith('/auth/phone/verify'))?.body).toEqual({
+      phone: '9841234567',
       code: '123456',
     });
   });

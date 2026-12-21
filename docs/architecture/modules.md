@@ -95,4 +95,5 @@ Checkout computes `subtotal` from its own prices, never from the client. The car
 - The most that can be refunded is what was paid for the returned units after their share of the discount, plus the delivery charge not yet given back, never more than is left of the payment.
 - Returns are off until the store turns them on. Whether a line can be returned is copied onto `order_line` when it is bought.
 - Return and review photos are re-encoded to one WebP file. Return photos are served to staff only; review photos are public while the review is shown.
+- The sales report and the overview subtract refunds of returns from revenue, on the day the order was placed. Profit on goods also leaves out the cost of units put back into stock. Best and worst sellers still count returned units.
 

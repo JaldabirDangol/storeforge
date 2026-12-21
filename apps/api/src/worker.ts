@@ -11,6 +11,7 @@ import {
   initMonitoring,
   installCrashReporting,
 } from './platform/monitoring/index.js';
+import { createSmsSender } from './platform/sms/index.js';
 import { OutboxWorker, createSmtpTransport, describeFailure } from './platform/mail/index.js';
 
 /**
@@ -59,7 +60,10 @@ function main(): void {
 
   const pool = createWorkerPool(config);
   const transport = createSmtpTransport(config.smtp);
-  const worker = new OutboxWorker(createDb(pool), transport, { render: renderOutboxMail });
+  const worker = new OutboxWorker(createDb(pool), transport, {
+    render: renderOutboxMail,
+    sms: config.sms ? createSmsSender(config.sms) : undefined,
+  });
   const signals = new SignalsWorker(pool);
   worker.start();
   signals.start();
@@ -69,6 +73,7 @@ function main(): void {
     smtpHost: config.smtp.host,
     smtpPort: config.smtp.port,
     smtpRequireTls: config.smtp.requireTls,
+    sms: config.sms?.driver ?? 'off',
   });
 
   let stopping = false;

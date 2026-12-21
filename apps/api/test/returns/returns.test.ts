@@ -65,7 +65,9 @@ async function setUpStore(label: string, host: string): Promise<Store> {
 }
 
 beforeAll(async () => {
-  await env.start('multi');
+  await env.start('multi', [], {
+    config: { sms: { driver: 'log', hourlyLimit: 1000, dailyLimit: 1000 } },
+  });
   A = await setUpStore('returns-a', hostA);
   B = await setUpStore('returns-b', hostB);
 }, 240_000);
@@ -505,5 +507,102 @@ describe('a signed-in shopper', () => {
       [returnId],
     );
     expect(kept!.details).toBeNull();
+  });
+});
+
+const report = async (s: Store) =>
+  must(await api(env, s.team.owner, 'GET', '/reports/sales'), 200).body as {
+    revenue: { amount: number };
+    days: { revenue: { amount: number } }[];
+    profit: { sales: { amount: number }; cost: { amount: number } };
+  };
+const overviewRevenue = async (s: Store) =>
+  must(await api(env, s.team.owner, 'GET', '/overview/sales'), 200).body.current.revenue
+    .amount as number;
+
+async function byPhone(number: string, s: Store) {
+  const code = async () =>
+    (
+      await env.sql<{ code: string }>(
+        `select payload->>'code' as code from app.outbox
+          where kind = 'sms-code' and payload->>'to' = $1 order by id desc limit 1`,
+        [number],
+      )
+    )[0]!.code;
+  must(await store('POST', '/auth/phone/code', s, { body: { phone: number } }), 202);
+  const r = must(
+    await store('POST', '/auth/phone/verify', s, {
+      body: { phone: number, code: await code() },
+    }),
+    200,
+  );
+  const cookie = r.setCookies
+    .find((c) => c.startsWith(`${SHOPPER_SESSION_COOKIE}=`))!
+    .split(';')[0]!;
+  return { cookie, code };
+}
+
+describe('phone-only shoppers, reports and the order page', () => {
+  it('takes a refund off sales and lists the return on the order', async () => {
+    const number = '+9779812345678';
+    const shopper = await byPhone(number, A);
+    const order = await place(
+      A,
+      'typed@returns.test',
+      [[A.product.variant, 1]],
+      {},
+      shopper.cookie,
+    );
+    await deliver(A, order.id);
+    await env.sql('update app.order_line set unit_cost = 50000 where order_id = $1', [order.id]);
+    const before = await report(A);
+    const overview = await overviewRevenue(A);
+
+    const [line] = await lines(A, order);
+    const asked = must(
+      await store('POST', `/me/orders/${order.id}/returns`, A, {
+        cookie: shopper.cookie,
+        body: { reason: 'damaged', items: [{ orderLineId: line!.orderLineId, quantity: 1 }] },
+      }),
+      201,
+    ).body;
+    const id = asked.returns[0].id as string;
+    expect((await mails(A, 'return-update')).at(-1)).toMatchObject({ to: 'typed@returns.test' });
+
+    // An open return holds the account, which has no address of its own.
+    const askToErase = async () => {
+      await env.sql('delete from app.rate_limit');
+      return store('POST', '/me/deletion/code', A, { cookie: shopper.cookie });
+    };
+    expect((await askToErase()).status).toBe(409);
+
+    must(await admin('POST', `/${id}/approve`, {}), 200);
+    const found = must(await admin('GET', `/${id}`), 200).body;
+    must(
+      await admin('POST', `/${id}/receive`, {
+        items: [{ itemId: found.items[0].id, disposition: 'restock' }],
+      }),
+      200,
+    );
+    must(await admin('POST', `/${id}/refund`, { amount: npr(PRICE) }), 200);
+
+    const after = await report(A);
+    expect(after.revenue.amount).toBe(before.revenue.amount - PRICE);
+    expect(after.days.at(-1)!.revenue.amount).toBe(before.days.at(-1)!.revenue.amount - PRICE);
+    expect(await overviewRevenue(A)).toBe(overview - PRICE);
+    expect(after.profit.sales.amount).toBe(before.profit.sales.amount - PRICE);
+    expect(after.profit.cost.amount).toBe(before.profit.cost.amount - 50_000);
+    const detail = must(await api(env, A.team.owner, 'GET', `/orders/${order.id}`), 200).body;
+    expect(detail.returns).toMatchObject([{ id, status: 'completed' }]);
+
+    must(await admin('POST', `/${id}/refund/paid`, {}), 200);
+    must(await askToErase(), 202);
+    must(
+      await store('POST', '/me/deletion', A, {
+        cookie: shopper.cookie,
+        body: { code: await shopper.code() },
+      }),
+      204,
+    );
   });
 });

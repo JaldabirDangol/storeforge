@@ -1,6 +1,6 @@
 {
-  "id": "29941b03-7274-480b-aeed-b60740601524",
-  "prevId": "ab9f03fc-2a47-4c08-aa03-3d4b2fe30579",
+  "id": "13b6e1b9-540c-487d-b151-3f54e7355046",
+  "prevId": "eef9c47b-0c3e-45e4-9f9c-4144828e28b4",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1232,7 +1232,7 @@
           "name": "email",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "name": {
           "name": "name",
@@ -1250,7 +1250,26 @@
           "name": "email_verified_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "login_phone": {
+          "name": "login_phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "phone_verified_at": {
+          "name": "phone_verified_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sms_order_updates": {
+          "name": "sms_order_updates",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
         },
         "created_at": {
           "name": "created_at",
@@ -1279,6 +1298,27 @@
             },
             {
               "expression": "email",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "customer_login_phone_key": {
+          "name": "customer_login_phone_key",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "login_phone",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1330,6 +1370,14 @@
         }
       },
       "checkConstraints": {
+        "customer_identifier_check": {
+          "name": "customer_identifier_check",
+          "value": "\"app\".\"customer\".\"email\" IS NOT NULL OR \"app\".\"customer\".\"login_phone\" IS NOT NULL"
+        },
+        "customer_login_phone_check": {
+          "name": "customer_login_phone_check",
+          "value": "\"app\".\"customer\".\"login_phone\" IS NULL OR \"app\".\"customer\".\"login_phone\" ~ '^[+]9779[6-8][0-9]{8}$'"
+        },
         "customer_email_check": {
           "name": "customer_email_check",
           "value": "\"app\".\"customer\".\"email\" = lower(\"app\".\"customer\".\"email\") AND char_length(\"app\".\"customer\".\"email\") BETWEEN 3 AND 254"
@@ -1727,6 +1775,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "code_mac": {
           "name": "code_mac",
           "type": "text",
@@ -1809,6 +1863,22 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "customer_token_customer_fk": {
+          "name": "customer_token_customer_fk",
+          "tableFrom": "customer_token",
+          "tableTo": "customer",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "customer_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -1837,7 +1907,7 @@
       "checkConstraints": {
         "customer_token_purpose_check": {
           "name": "customer_token_purpose_check",
-          "value": "\"app\".\"customer_token\".\"purpose\" IN ('sign_in', 'delete_account')"
+          "value": "\"app\".\"customer_token\".\"purpose\" IN ('sign_in', 'delete_account', 'link_phone', 'link_email')"
         },
         "customer_token_mac_check": {
           "name": "customer_token_mac_check",
@@ -3975,7 +4045,7 @@
       "checkConstraints": {
         "outbox_kind_check": {
           "name": "outbox_kind_check",
-          "value": "(\"app\".\"outbox\".\"tenant_id\" IS NULL AND \"app\".\"outbox\".\"kind\" IN ('verify-email', 'reset-password'))\n          OR (\"app\".\"outbox\".\"tenant_id\" IS NOT NULL AND \"app\".\"outbox\".\"kind\" IN ('invitation', 'shopper-code', 'shopper-delete-code', 'order-placed', 'order-confirmed', 'order-shipped', 'order-tracking-updated', 'order-delivered', 'order-cancelled', 'order-payment-confirmed', 'order-new', 'low-stock', 'return-update', 'return-new'))"
+          "value": "(\"app\".\"outbox\".\"tenant_id\" IS NULL AND \"app\".\"outbox\".\"kind\" IN ('verify-email', 'reset-password'))\n          OR (\"app\".\"outbox\".\"tenant_id\" IS NOT NULL AND \"app\".\"outbox\".\"kind\" IN ('invitation', 'shopper-code', 'shopper-delete-code', 'shopper-account-notice', 'sms-code', 'sms-order', 'sms-notice', 'order-placed', 'order-confirmed', 'order-shipped', 'order-tracking-updated', 'order-delivered', 'order-cancelled', 'order-payment-confirmed', 'order-new', 'low-stock', 'return-update', 'return-new'))"
         },
         "outbox_status_check": {
           "name": "outbox_status_check",
@@ -6544,6 +6614,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "sms_order_updates": {
+          "name": "sms_order_updates",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "version": {
           "name": "version",

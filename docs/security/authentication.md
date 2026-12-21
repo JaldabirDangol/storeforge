@@ -263,3 +263,27 @@ Code: `apps/api/src/modules/customers/`, order history and claiming in `apps/api
 - **Erasure.** The account row is deleted; sessions, addresses, wishlist, reviews and the activity profile cascade. Orders of the account, and guest orders with its address, keep numbers, dates, lines, amounts, payments, province and district; name, email, phone, municipality, street and landmark are blanked and the emailed status link stops working. Kept unchanged: staff order notes, the audit log, and the store's blocked phone and email list. No order mail is queued for an erased address. A module holding other personal data registers with `ShopperErasureHooks`.
 
 **Not built:** email change, shopper passwords, the api-host route with `X-Store-Id` for native apps, an audit of failed tries, and purging of old codes, sessions and counters.
+
+## Phone numbers and text messages (as built)
+
+Optional: everything here is off unless `SMS_DRIVER` is set. Only Nepali mobile numbers (`+9779[6-8]` and 8 more digits) are accepted or texted; other spellings (`98…`, `977 98…`, `00977-98…`) are normalised first.
+
+**Sign-in.** `POST /store/auth/phone/code` and `/phone/verify` work like the email pair: a 6-digit code, 10 minutes, 5 tries per code, 10 tries per number per hour, and the same answer whether or not an account exists. An account is found only by the identifier just proven: `customer.login_phone` or `customer.email`. The contact number on a profile, address or order is never used to sign in, and orders are never claimed by it.
+
+**One account with both** (a signed-in shopper):
+
+- The request must come from a session made in the last 10 minutes (`403 SIGN_IN_AGAIN`).
+- The new number or address proves itself with a code that only the asking account can use.
+- An identifier another account holds is never moved and accounts are never merged (`409 IDENTIFIER_IN_USE`, told only to someone who proved they hold it). That shopper signs in to the other account and deletes it first.
+- Every other session ends, and the earlier address or number is told.
+- A number can be removed only while an email address is left.
+
+**SMS pumping (cost abuse).** Per number: 1 text a minute, 3 in 15 minutes, 6 a day, dropped silently. Per client address: 5 in 10 minutes and 20 a day (429). Per account, for adding a number: 5 a day. Per store: `SMS_HOURLY_LIMIT` (100) and `SMS_DAILY_LIMIT` (500) across all texts; when used up, phone requests get 429 and email still works. Someone who uses up the budget can stop phone sign-in until the window passes: that is the price of the cost ceiling.
+
+**Order texts** are off until the store turns them on, and go only for staff actions (confirmed, shipped, delivered, cancelled), never for placing an order, which anyone can do with any number. A shopper with an account can turn them off.
+
+**Delivery.** The api writes the text to the outbox; the worker sends it through Sparrow SMS (at most 4 tries, and never after a code has expired). The number and code are cleared from the outbox row when it is sent or given up.
+
+**Deletion.** An account without an email confirms by text. Deleting removes the numbers with the account, its codes and addresses, and blanks the phone on its past orders. A guest order typed with the same number but not the account's email is not the account's and stays. A text still queued at that moment is sent or dropped within minutes and then cleared.
+
+**Known limit.** Mobile numbers are reassigned by operators: whoever holds a number can sign in to the account it is the sign-in number of. A shopper who gives up a number should remove it first.

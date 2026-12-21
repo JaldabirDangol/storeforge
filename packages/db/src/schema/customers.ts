@@ -33,10 +33,17 @@ export const customer = tenantTable(
   {
     id: id(),
     /** Stored trimmed and lower-case, so the unique index is `(tenant_id, lower(email))`. */
-    email: text('email').notNull(),
+    /** Null for an account made with a phone number; then `loginPhone` is set. */
+    email: text('email'),
     name: text('name'),
+    /** A contact number the shopper typed. Never verified, and never used to sign in. */
     phone: text('phone'),
-    emailVerifiedAt: at('email_verified_at').notNull(),
+    emailVerifiedAt: at('email_verified_at'),
+    /** A verified Nepali mobile number (`+9779XXXXXXXXX`) the shopper signs in with. */
+    loginPhone: text('login_phone'),
+    phoneVerifiedAt: at('phone_verified_at'),
+    /** The shopper's choice; texts go out only when the store has them on too. */
+    smsOrderUpdates: boolean('sms_order_updates').notNull().default(true),
     createdAt: at('created_at').notNull().defaultNow(),
     updatedAt: at('updated_at')
       .notNull()
@@ -46,6 +53,12 @@ export const customer = tenantTable(
   (t) => [
     primaryKey({ name: 'customer_pkey', columns: [t.tenantId, t.id] }),
     uniqueIndex('customer_email_key').on(t.tenantId, t.email),
+    uniqueIndex('customer_login_phone_key').on(t.tenantId, t.loginPhone),
+    check('customer_identifier_check', sql`${t.email} IS NOT NULL OR ${t.loginPhone} IS NOT NULL`),
+    check(
+      'customer_login_phone_check',
+      sql`${t.loginPhone} IS NULL OR ${t.loginPhone} ~ '^[+]9779[6-8][0-9]{8}$'`,
+    ),
     check(
       'customer_email_check',
       sql`${t.email} = lower(${t.email}) AND char_length(${t.email}) BETWEEN 3 AND 254`,
@@ -90,19 +103,27 @@ export const customerSession = tenantTable(
   ],
 );
 
-/** What a mailed code is for; a code of one purpose does nothing for another. */
-export const CUSTOMER_CODE_PURPOSES = ['sign_in', 'delete_account'] as const;
+/** What a one-time code is for; a code of one purpose does nothing for another. */
+export const CUSTOMER_CODE_PURPOSES = [
+  'sign_in',
+  'delete_account',
+  'link_phone',
+  'link_email',
+] as const;
 export type CustomerCodePurpose = (typeof CUSTOMER_CODE_PURPOSES)[number];
 
 /**
- * The mailed codes of one email address: at most one row per address and purpose, replaced by
- * every new code. Only an HMAC of the code, keyed with a server secret, is stored.
+ * The mailed or texted codes of one email address or phone number (`identifier`): at most one row
+ * per identifier and purpose, replaced by every new code. Only an HMAC of the code, keyed with a server secret, is stored.
  */
 export const customerToken = tenantTable(
   'customer_token',
   {
     id: id(),
-    email: text('email').notNull(),
+    /** A lower-case email address or a `+977` mobile number. The column predates phones. */
+    identifier: text('email').notNull(),
+    /** Set on `link_*` codes: only the account that asked may use the code. */
+    customerId: uuid('customer_id'),
     codeMac: text('code_mac').notNull(),
     expiresAt: at('expires_at').notNull(),
     /** Wrong tries so far; the code is burned at the limit. */
@@ -114,8 +135,16 @@ export const customerToken = tenantTable(
   },
   (t) => [
     primaryKey({ name: 'customer_token_pkey', columns: [t.tenantId, t.id] }),
-    uniqueIndex('customer_token_email_key').on(t.tenantId, t.email, t.purpose),
-    check('customer_token_purpose_check', sql`${t.purpose} IN ('sign_in', 'delete_account')`),
+    uniqueIndex('customer_token_email_key').on(t.tenantId, t.identifier, t.purpose),
+    foreignKey({
+      name: 'customer_token_customer_fk',
+      columns: [t.tenantId, t.customerId],
+      foreignColumns: [customer.tenantId, customer.id],
+    }).onDelete('cascade'),
+    check(
+      'customer_token_purpose_check',
+      sql`${t.purpose} IN ('sign_in', 'delete_account', 'link_phone', 'link_email')`,
+    ),
     check('customer_token_mac_check', sql`${t.codeMac} ~ '^[0-9a-f]{64}$'`),
     check('customer_token_attempts_check', sql`${t.attempts} >= 0`),
   ],
