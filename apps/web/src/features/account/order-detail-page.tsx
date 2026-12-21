@@ -3,6 +3,7 @@ import { Badge } from '@storeforge/ui';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { RowsSkeleton } from '../store/loading';
+import { OrderReturns } from '../store/order-returns';
 import { OrderSummary } from '../store/order-summary';
 import { fetchMyOrder } from './account-client';
 import { useSignInRedirect } from './account-nav';
@@ -66,6 +67,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
       <p className="text-text-secondary">Placed {orderDate(order.createdAt)}</p>
       <OrderActions order={order} onChanged={setOrder} />
       <OrderSummary order={order} />
+      <OrderReturns orderId={order.id} />
     </div>
   );
 }

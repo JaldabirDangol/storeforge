@@ -2,7 +2,7 @@
  * "Reviews & Ratings" as designed in Stitch: the average, the spread of stars, the newest reviews
  * and, for a shopper who received the product, the form to write one.
  */
-import type { MyReview, StoreProductReviews } from '@storeforge/contracts';
+import { MAX_REVIEW_PHOTOS, type MyReview, type StoreProductReviews } from '@storeforge/contracts';
 import { Spinner } from '@storeforge/ui';
 import { Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
@@ -34,7 +34,7 @@ const day = (iso: string) =>
 type State =
   | { step: 'closed' | 'loading' | 'sign-in' | 'failed' }
   | { step: 'form'; mine: MyReview; saving?: boolean; error?: string }
-  | { step: 'saved'; hidden: boolean };
+  | { step: 'saved'; hidden: boolean; mine: MyReview };
 
 /** The signed-in shopper's own review, called from the browser with the session cookie. */
 async function call(slug: string, body?: unknown): Promise<MyReview | 'sign-in' | null> {
@@ -53,6 +53,86 @@ async function call(slug: string, body?: unknown): Promise<MyReview | 'sign-in' 
   } catch {
     return null;
   }
+}
+
+/** Adds (a file) or removes (a photo id) one photo of the shopper's review. */
+async function changePhoto(slug: string, change: File | string): Promise<MyReview | null> {
+  const base = `/api/v1/store/me/reviews/${encodeURIComponent(slug)}/photos`;
+  try {
+    let res: Response;
+    if (typeof change === 'string') {
+      res = await fetch(`${base}/${change}`, { method: 'DELETE' });
+    } else {
+      const body = new FormData();
+      body.set('file', change);
+      res = await fetch(base, { method: 'POST', body });
+    }
+    return res.ok ? ((await res.json()) as MyReview) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Optional photos, once there is a review to attach them to. */
+function ReviewPhotos({ slug, initial }: { slug: string; initial: MyReview }) {
+  const [mine, setMine] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const photos = mine.review?.photos ?? [];
+
+  async function change(value: File | string) {
+    setBusy(true);
+    setFailed(false);
+    const next = await changePhoto(slug, value);
+    setBusy(false);
+    if (next) setMine(next);
+    else setFailed(true);
+  }
+
+  return (
+    <div className="flex flex-col gap-sm">
+      <ul className="flex flex-wrap gap-sm">
+        {photos.map((p, i) => (
+          <li key={p.id} className="flex flex-col items-start gap-xs">
+            <img
+              src={p.url}
+              alt={`Your photo ${i + 1}`}
+              className="size-20 object-cover rounded-sm"
+            />
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void change(p.id)}
+              className={`${NOTE} underline cursor-pointer`}
+            >
+              Remove photo {i + 1}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {photos.length < MAX_REVIEW_PHOTOS ? (
+        <label className="flex flex-col gap-xs">
+          <span className={NOTE}>Add a photo (optional)</span>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            disabled={busy}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (file) void change(file);
+            }}
+          />
+        </label>
+      ) : null}
+      {busy ? <Spinner /> : null}
+      {failed ? (
+        <p role="alert" className={NOTE}>
+          That did not work. Try another photo, up to 10 MB.
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 function WriteReview({ slug }: { slug: string }) {
@@ -77,7 +157,7 @@ function WriteReview({ slug }: { slug: string }) {
       authorName: form.get('authorName'),
     });
     if (saved === 'sign-in') setState({ step: 'sign-in' });
-    else if (saved) setState({ step: 'saved', hidden: saved.review?.hidden ?? false });
+    else if (saved) setState({ step: 'saved', hidden: saved.review?.hidden ?? false, mine: saved });
     else setState({ step: 'form', mine, error: 'Could not save your review. Try again.' });
   }
 
@@ -93,11 +173,14 @@ function WriteReview({ slug }: { slug: string }) {
   }
   if (state.step === 'saved') {
     return (
-      <p role="status" className={`${NOTE} animate-enter`}>
-        {state.hidden
-          ? 'Saved. The store has hidden this review.'
-          : 'Thank you. Reload the page to see your review.'}
-      </p>
+      <div className="animate-enter flex flex-col gap-md">
+        <p role="status" className={NOTE}>
+          {state.hidden
+            ? 'Saved. The store has hidden this review.'
+            : 'Thank you. Reload the page to see your review.'}
+        </p>
+        <ReviewPhotos slug={slug} initial={state.mine} />
+      </div>
     );
   }
   if (state.step === 'form' && !state.mine.canReview) {
@@ -270,6 +353,22 @@ export function Reviews({ slug, reviews }: { slug: string; reviews: StoreProduct
               <p className="whitespace-pre-line font-body text-body-md text-light-on-surface-variant">
                 {r.body}
               </p>
+              {r.photos.length > 0 ? (
+                <ul className="flex flex-wrap gap-sm">
+                  {r.photos.map((url, n) => (
+                    <li key={url}>
+                      <a href={url} target="_blank" rel="noreferrer">
+                        <img
+                          src={url}
+                          alt={`Photo ${n + 1} from ${r.authorName}`}
+                          loading="lazy"
+                          className="size-20 object-cover rounded-sm"
+                        />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               <div className="pt-xs flex flex-wrap items-center justify-between gap-sm border-t border-light-outline-variant">
                 <span className="font-mono text-mono-sm">{r.authorName} · Verified Buyer</span>
                 {r.variantLabel ? <span className={NOTE}>{r.variantLabel}</span> : null}

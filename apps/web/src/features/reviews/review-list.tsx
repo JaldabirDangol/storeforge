@@ -92,6 +92,21 @@ export function ReviewList() {
                       {r.rating}/5 · {r.title}
                     </p>
                     <p className="max-w-120 whitespace-pre-line text-text-secondary">{r.body}</p>
+                    {r.photos.length > 0 ? (
+                      <ul className="flex flex-wrap gap-2">
+                        {r.photos.map((url, n) => (
+                          <li key={url}>
+                            <a href={url} target="_blank" rel="noreferrer">
+                              <img
+                                src={url}
+                                alt={`Photo ${n + 1} of the review`}
+                                className="size-16 rounded-md object-cover"
+                              />
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
                   </TableCell>
                   <TableCell>
                     {r.authorName}

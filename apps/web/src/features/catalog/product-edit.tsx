@@ -23,6 +23,7 @@ import { loadAllCategories } from './categories-tree';
 import { fieldMessage } from './messages';
 import { cleanSpecifications, SpecificationFields, VideoField } from './product-extras';
 import { ProductImages } from './product-images';
+import { ReturnEligibility } from '../returns/return-eligibility';
 import { comboLabel } from './options-variants-editor';
 import {
   CategoryPicker,
@@ -401,6 +402,7 @@ function Editor({
                 ) : null}
               </div>
             </Section>
+            <ReturnEligibility productId={product.id} canWrite={canWrite} />
             <CategoryPicker
               categories={categories.state.status === 'ready' ? categories.state.data : []}
               selected={categoryIds}

@@ -3,6 +3,7 @@ import { Link, useLocation } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { RowsSkeleton } from './loading';
 import { fetchOrder } from './checkout-client';
+import { OrderReturns } from './order-returns';
 import { OrderSummary } from './order-summary';
 
 /** The token is in the URL fragment, which browsers never send to a server. */
@@ -48,6 +49,7 @@ export function OrderPage({ orderId }: { orderId: string }) {
       </div>
       <p>Thank you, {order.name}. Keep this page’s link to see your order again.</p>
       <OrderSummary order={order} />
+      <OrderReturns orderId={orderId} token={token} />
       <p>
         <Link to="/account/sign-in" search={{ email: order.email, redirect: '/account' }}>
           Sign in with {order.email}

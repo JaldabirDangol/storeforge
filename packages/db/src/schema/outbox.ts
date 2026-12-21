@@ -24,6 +24,8 @@ export const ORDER_MAIL_KINDS = [
 ] as const;
 /** Mail to the store about its own stock. */
 export const STOCK_MAIL_KINDS = ['low-stock'] as const;
+/** Mail about a return: to the shopper at each step, and to the store when one is asked for. */
+export const RETURN_MAIL_KINDS = ['return-update', 'return-new'] as const;
 /** Text messages (to a `+977` number); the worker sends these through the SMS provider. */
 export const SMS_KINDS = ['sms-code', 'sms-order', 'sms-notice'] as const;
 /** Mail written for one business, under its tenant. */
@@ -35,6 +37,7 @@ export const TENANT_OUTBOX_KINDS = [
   ...SMS_KINDS,
   ...ORDER_MAIL_KINDS,
   ...STOCK_MAIL_KINDS,
+  ...RETURN_MAIL_KINDS,
 ] as const;
 
 export type PlatformOutboxKind = (typeof PLATFORM_OUTBOX_KINDS)[number];
@@ -105,6 +108,25 @@ export interface OrderMail {
   trackingNumber: string | null;
 }
 
+export type ReturnMailStep =
+  'requested' | 'approved' | 'rejected' | 'cancelled' | 'received' | 'completed' | 'refund_sent';
+
+/** A return as it stood at one step, copied into the mail row like {@link OrderMail}. */
+export interface ReturnMail {
+  storeName: string;
+  storeEmail: string | null;
+  storePhone: string | null;
+  orderNumber: number;
+  name: string;
+  currency: string;
+  step: ReturnMailStep;
+  items: { title: string; variant: string | null; quantity: number }[];
+  /** What staff wrote for the shopper. */
+  note: string | null;
+  /** The refund, in minor units; null when there is none. */
+  refundAmount: number | null;
+}
+
 /** The variants that just became low on stock. */
 export interface LowStockMail {
   storeName: string;
@@ -136,6 +158,8 @@ export interface OutboxPayload {
   order?: OrderMail;
   /** The low stock mail. */
   stock?: LowStockMail;
+  /** The return mail kinds. */
+  returned?: ReturnMail;
 }
 
 const kindList = (kinds: readonly string[]) => sql.raw(kinds.map((k) => `'${k}'`).join(', '));

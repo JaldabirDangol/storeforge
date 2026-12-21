@@ -18,6 +18,7 @@ export * from './overview.js';
 export * from './pagination.js';
 export * from './recommendations.js';
 export * from './reports.js';
+export * from './returns.js';
 export * from './reviews.js';
 export * from './problem.js';
 export * from './settings.js';

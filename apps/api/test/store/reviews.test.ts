@@ -107,7 +107,7 @@ describe('product reviews', () => {
       const sent = await api(env, owner, 'POST', `/orders/${order}/${step}`, {});
       expect(sent.status, step).toBeLessThan(300);
     }
-    expect(must(await put(), 200).body.review).toEqual({ ...written, hidden: false });
+    expect(must(await put(), 200).body.review).toEqual({ ...written, hidden: false, photos: [] });
     // Writing again replaces it.
     must(
       await store('PUT', `/me/reviews/${slug}`, {

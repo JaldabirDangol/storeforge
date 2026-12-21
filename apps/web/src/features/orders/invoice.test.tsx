@@ -182,6 +182,7 @@ describe('order detail', () => {
       },
       fulfillment: null,
       refund: null,
+      returns: [],
       events: [],
     } satisfies AdminOrder;
     const api = {

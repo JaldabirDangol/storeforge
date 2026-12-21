@@ -26,7 +26,7 @@ import {
   type TenantDb,
   type TenantTx,
 } from '@storeforge/db';
-import { and, asc, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, lt, sql } from 'drizzle-orm';
 import { createHash, randomBytes } from 'node:crypto';
 import type pg from 'pg';
 import { z } from 'zod';
@@ -39,12 +39,12 @@ import { DiscountsService } from '../discounts/index.js';
 import { InventoryService } from '../inventory/index.js';
 import { isBlocked, OrderCancellation } from '../orders/index.js';
 import { queueNewOrderMail, queueOrderMail } from '../notifications/index.js';
+import { ORDER_ACCESS_MS, orderByToken } from '../returns/index.js';
 import { SettingsService } from '../settings/index.js';
 import { subtotalOf, totalOf } from './amounts.js';
 import * as problems from './problems.js';
 
-/** How long the confirmation link works (authentication.md, guest checkout). */
-export const ORDER_ACCESS_MS = 30 * 24 * 60 * 60 * 1000;
+export { ORDER_ACCESS_MS };
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 
@@ -292,16 +292,7 @@ export class CheckoutService {
   /** The confirmation page. A wrong or old token looks like an order that does not exist. */
   async view(tenantId: string, orderId: string, token: string): Promise<StoreOrder> {
     return this.tenantDb.run({ tenantId }, async (tx) => {
-      const [row] = await tx
-        .select()
-        .from(order)
-        .where(
-          and(
-            eq(order.id, orderId),
-            eq(order.accessTokenHash, sha256(token)),
-            gt(order.createdAt, new Date(Date.now() - ORDER_ACCESS_MS)),
-          ),
-        );
+      const row = await orderByToken(tx, orderId, token);
       if (!row) throw problems.orderNotFound();
       return this.storeOrder(tx, row);
     });

@@ -71,7 +71,7 @@ export class AccountDeletionService {
       TRIES_PER_EMAIL,
     );
     if (!budget.allowed) throw problems.tooManyTries();
-    const right = await this.tenantDb.run({ tenantId }, async (tx) => {
+    const after = await this.tenantDb.run({ tenantId }, async (tx) => {
       const rows = await tx
         .select({ email: customer.email, phone: customer.loginPhone })
         .from(customer)
@@ -80,10 +80,10 @@ export class AccountDeletionService {
       if (!rows[0]) throw problems.accountNotFound();
       const { email, phone } = rows[0];
       if (!(await this.codes.use(tx, tenantId, (email ?? phone)!, code, 'delete_account'))) {
-        return false;
+        return null;
       }
       await this.erasure.check(tx, shopper);
-      await this.erasure.erase(tx, shopper);
+      const cleanUp = await this.erasure.erase(tx, shopper);
       // Codes of its address and number; the `link_*` ones it asked for go with the row.
       await tx.delete(customerToken).where(
         and(
@@ -98,8 +98,9 @@ export class AccountDeletionService {
         .delete(customer)
         .where(and(eq(customer.tenantId, tenantId), eq(customer.id, customerId)));
       await auditCustomer(tx, tenantId, 'customer.deleted', customerId);
-      return true;
+      return cleanUp;
     });
-    if (!right) throw problems.invalidCode();
+    if (!after) throw problems.invalidCode();
+    for (const run of after) await run();
   }
 }
