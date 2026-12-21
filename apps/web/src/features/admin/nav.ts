@@ -20,8 +20,10 @@ export type AdminPath =
   | '/admin/discounts'
   | '/admin/reviews'
   | '/admin/recommendations'
+  | '/admin/reports'
   | '/admin/homepage'
   | '/admin/menu'
+  | '/admin/pages'
   | '/admin/team'
   | '/admin/settings';
 
@@ -77,6 +79,12 @@ export const adminNav: readonly AdminNavItem[] = [
     icon: ProductsIcon,
     keywords: ['suggestions', 'trending', 'analytics'],
   },
+  {
+    label: 'Reports',
+    to: '/admin/reports',
+    icon: OrdersIcon,
+    keywords: ['profit', 'best sellers', 'revenue', 'export'],
+  },
 ];
 
 export const adminSecondaryNav: readonly AdminNavItem[] = [
@@ -91,6 +99,12 @@ export const adminSecondaryNav: readonly AdminNavItem[] = [
     to: '/admin/menu',
     icon: MenuIcon,
     keywords: ['navigation', 'header', 'footer', 'links'],
+  },
+  {
+    label: 'Pages',
+    to: '/admin/pages',
+    icon: MenuIcon,
+    keywords: ['privacy', 'terms', 'returns', 'about', 'contact', 'policy'],
   },
   {
     label: 'Team',

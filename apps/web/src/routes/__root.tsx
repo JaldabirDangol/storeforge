@@ -16,10 +16,8 @@ export const Route = createRootRoute({
       { title: 'StoreForge' },
       ...errorReportingMeta(),
     ],
-    links: [
-      { rel: 'stylesheet', href: appCss },
-      { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
-    ],
+    // Without an icon link the browser asks for /favicon.ico; the storefront names its own.
+    links: [{ rel: 'stylesheet', href: appCss }],
   }),
   shellComponent: RootDocument,
   component: Outlet,

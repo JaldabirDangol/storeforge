@@ -147,6 +147,8 @@ describe('Storefront', () => {
     contact: { phone: '+977 0000000000', email: 'hello@example.com' },
     social: [],
     returnsUrl: null,
+    pages: [],
+    analytics: { gaMeasurementId: null, metaPixelId: null },
   };
 
   it('accepts a store with only the fields that have data', () => {
@@ -160,6 +162,7 @@ describe('Storefront', () => {
       contact: { ...store.contact, x: 1 },
     });
     expect(Object.keys(parsed).sort()).toEqual([
+      'analytics',
       'appearance',
       'brandColor',
       'categories',
@@ -168,6 +171,7 @@ describe('Storefront', () => {
       'headingFont',
       'logoUrl',
       'name',
+      'pages',
       'promo',
       'returnsUrl',
       'social',

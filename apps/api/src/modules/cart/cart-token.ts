@@ -23,3 +23,10 @@ export function cartTokenFrom(cookieHeader: string | undefined): string | null {
   }
   return null;
 }
+
+export const CART_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: true,
+  sameSite: 'lax',
+  path: '/',
+} as const;

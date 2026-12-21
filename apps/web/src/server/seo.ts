@@ -24,6 +24,7 @@ export function sitemapXml(origin: string, map: StoreSitemap): string {
     ...(map.collections ?? []).map((c) =>
       url(`/collections/${encodeURIComponent(c.slug)}`, c.updatedAt),
     ),
+    ...(map.pages ?? []).map((p) => url(`/pages/${encodeURIComponent(p.slug)}`, p.updatedAt)),
     ...map.products.map((p) => url(`/p/${encodeURIComponent(p.slug)}`, p.updatedAt)),
     '</urlset>',
   ].join('\n');

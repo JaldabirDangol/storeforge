@@ -152,15 +152,28 @@ const variantFields = {
     .nullable(),
   price: Price,
   compareAtPrice: Price.nullable(),
+  /** What one unit costs the business, for profit reports. Never shown to shoppers. */
+  costPrice: Price.nullable(),
   optionValues: z.record(OptionName, OptionValueText),
 };
 
 /** The price rules every variant follows: one currency, and a compare-at price above the price. */
 function checkPrices(
-  v: { price?: Price | undefined; compareAtPrice?: Price | null | undefined },
+  v: {
+    price?: Price | undefined;
+    compareAtPrice?: Price | null | undefined;
+    costPrice?: Price | null | undefined;
+  },
   ctx: z.RefinementCtx,
 ) {
-  const { price, compareAtPrice } = v;
+  const { price, compareAtPrice, costPrice } = v;
+  if (price && costPrice && costPrice.currency !== price.currency) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['costPrice', 'currency'],
+      message: 'Must match the price currency',
+    });
+  }
   if (!compareAtPrice) return;
   if (price && compareAtPrice.currency !== price.currency) {
     ctx.addIssue({
@@ -182,6 +195,7 @@ export const VariantCreate = z
     sku: variantFields.sku.optional(),
     price: variantFields.price,
     compareAtPrice: variantFields.compareAtPrice.optional(),
+    costPrice: variantFields.costPrice.optional(),
     /** Option name to value name, one entry for every option of the product. */
     optionValues: variantFields.optionValues.optional(),
   })
@@ -195,6 +209,7 @@ export const VariantUpdate = atLeastOneKey(
       sku: variantFields.sku.optional(),
       price: variantFields.price.optional(),
       compareAtPrice: variantFields.compareAtPrice.optional(),
+      costPrice: variantFields.costPrice.optional(),
       optionValues: variantFields.optionValues.optional(),
     })
     .superRefine(checkPrices),
@@ -279,7 +294,48 @@ export const PRODUCT_STATUS_VALUES = ['draft', 'published', 'archived'] as const
 export const ProductStatus = z.enum(PRODUCT_STATUS_VALUES).meta({ id: 'ProductStatus' });
 export type ProductStatus = z.infer<typeof ProductStatus>;
 
+export const MAX_SPECIFICATIONS = 30;
+
+export const ProductSpecification = z
+  .object({ name: text(60), value: text(500) })
+  .meta({ id: 'ProductSpecification' });
+export type ProductSpecification = z.infer<typeof ProductSpecification>;
+
+export type VideoProvider = 'youtube' | 'vimeo';
+export interface ProductVideoRef {
+  provider: VideoProvider;
+  /** The player address on the allow-listed host, ready for an iframe. */
+  embedUrl: string;
+}
+
+/**
+ * Reads a video link. Only YouTube and Vimeo over https are accepted; the player address is built
+ * from the id alone, so nothing else of the link reaches the page. Returns null for anything else.
+ */
+export function parseVideoUrl(value: string): ProductVideoRef | null {
+  if (value.length > 300 || /\s/.test(value)) return null;
+  const youtube = YOUTUBE_LINK.exec(value)?.[1];
+  if (youtube) {
+    return { provider: 'youtube', embedUrl: `https://www.youtube-nocookie.com/embed/${youtube}` };
+  }
+  const vimeo = VIMEO_LINK.exec(value)?.[1];
+  return vimeo ? { provider: 'vimeo', embedUrl: `https://player.vimeo.com/video/${vimeo}` } : null;
+}
+
+const YOUTUBE_LINK =
+  /^https:\/\/(?:youtu\.be\/|(?:www\.|m\.)?youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/))([A-Za-z0-9_-]{11})(?:[?&#/]|$)/;
+const VIMEO_LINK =
+  /^https:\/\/(?:(?:www\.)?vimeo\.com\/|player\.vimeo\.com\/video\/)([0-9]{6,12})\/?(?:[?#]|$)/;
+
+const VideoUrl = z
+  .string()
+  .trim()
+  .max(300)
+  .refine((v) => parseVideoUrl(v) !== null, 'Use a YouTube or Vimeo link');
+
 const productFields = {
+  specifications: z.array(ProductSpecification).max(MAX_SPECIFICATIONS),
+  videoUrl: VideoUrl.nullable(),
   title: text(200),
   slug: Slug,
   description: optionalText(10_000),
@@ -299,6 +355,8 @@ export const ProductCreate = z
     brand: productFields.brand.optional(),
     seoTitle: productFields.seoTitle.optional(),
     seoDescription: productFields.seoDescription.optional(),
+    specifications: productFields.specifications.optional(),
+    videoUrl: productFields.videoUrl.optional(),
     categoryIds: productFields.categoryIds.optional(),
     /** Up to three options such as Size and Colour. None for a simple product. */
     options: z.array(OptionInput).max(MAX_PRODUCT_OPTIONS).optional(),
@@ -350,6 +408,10 @@ export const ProductUpdate = atLeastOneKey(
     brand: productFields.brand.optional(),
     seoTitle: productFields.seoTitle.optional(),
     seoDescription: productFields.seoDescription.optional(),
+    /** The complete list, in order. */
+    specifications: productFields.specifications.optional(),
+    /** A YouTube or Vimeo link; null removes it. */
+    videoUrl: productFields.videoUrl.optional(),
     /** The complete list of categories the product is in. */
     categoryIds: productFields.categoryIds.optional(),
   }),
@@ -385,6 +447,7 @@ export const ProductVariant = z
     sku: z.string().nullable(),
     price: Price,
     compareAtPrice: Price.nullable(),
+    costPrice: Price.nullable(),
     position: z.number().int(),
     optionValues: z.array(VariantOptionValue),
     createdAt: isoDate,
@@ -459,6 +522,8 @@ export const Product = z
     status: ProductStatus,
     seoTitle: z.string().nullable(),
     seoDescription: z.string().nullable(),
+    specifications: z.array(ProductSpecification),
+    videoUrl: z.string().nullable(),
     categoryIds: z.array(z.uuid()),
     options: z.array(ProductOption),
     variants: z.array(ProductVariant),

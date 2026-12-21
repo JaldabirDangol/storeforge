@@ -167,6 +167,12 @@ export function ProductList({ filters, onFiltersChange }: ProductListProps) {
       description="What you sell, with variants and prices."
       actions={
         <>
+          <Link to="/admin/bulk-edit" className={buttonVariants({ variant: 'secondary' })}>
+            Bulk edit
+          </Link>
+          <Link to="/admin/import" className={buttonVariants({ variant: 'secondary' })}>
+            Import and export
+          </Link>
           <Link to="/admin/categories" className={buttonVariants({ variant: 'secondary' })}>
             Categories
           </Link>

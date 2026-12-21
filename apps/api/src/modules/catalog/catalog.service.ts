@@ -214,6 +214,29 @@ export class CatalogService {
     return new Map(rows.map(({ id, ...names }) => [id, names]));
   }
 
+  /** Id and status of the products with these slugs, inside the caller's transaction. */
+  async productsBySlug(
+    tx: TenantTx,
+    slugs: readonly string[],
+  ): Promise<Map<string, { id: string; status: 'draft' | 'published' | 'archived' }>> {
+    if (slugs.length === 0) return new Map();
+    const rows = await tx
+      .select({ id: product.id, slug: product.slug, status: product.status })
+      .from(product)
+      .where(inArray(product.slug, [...slugs]));
+    return new Map(rows.map(({ slug, ...rest }) => [slug, rest]));
+  }
+
+  /** The slug of each of these products that is published, inside the caller's transaction. */
+  async publishedSlugs(tx: TenantTx, productIds: readonly string[]): Promise<Map<string, string>> {
+    if (productIds.length === 0) return new Map();
+    const rows = await tx
+      .select({ id: product.id, slug: product.slug })
+      .from(product)
+      .where(and(inArray(product.id, [...productIds]), eq(product.status, 'published')));
+    return new Map(rows.map((r) => [r.id, r.slug]));
+  }
+
   /** `Name:Value` pairs of each variant, inside the caller's transaction. */
   variantOptions(tx: TenantTx, variantIds: readonly string[]): Promise<Map<string, string[]>> {
     return variantOptions(tx, variantIds);
@@ -350,6 +373,21 @@ export class CatalogService {
         .sort((a, b) => a.optionPosition - b.optionPosition || (a.optionId < b.optionId ? -1 : 1));
       return { ...r, label: mine.length > 0 ? mine.map((v) => v.value).join(' / ') : null };
     });
+  }
+
+  /**
+   * Variants of published products, inside the caller's transaction: the named ones, or all of
+   * them without `variantIds` (low stock).
+   */
+  publishedVariantInfos(tx: TenantTx, variantIds?: readonly string[]): Promise<VariantInfo[]> {
+    if (variantIds?.length === 0) return Promise.resolve([]);
+    return this.loadInfos(
+      tx,
+      and(
+        eq(product.status, 'published'),
+        variantIds ? inArray(productVariant.id, [...variantIds]) : undefined,
+      ),
+    );
   }
 
   /**

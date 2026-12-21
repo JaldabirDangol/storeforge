@@ -6,10 +6,14 @@ import type pg from 'pg';
 import { PG_POOL } from '../../platform/db/index.js';
 import { ProblemException } from '../../platform/http/index.js';
 import { CatalogService } from '../catalog/index.js';
+import { ContentService } from '../content/index.js';
 import { SettingsService } from '../settings/index.js';
 
 /** Public facade of the storefront module: what the store shell shows for one store. */
 const SocialLinks = z.array(StoreLink).max(6);
+/** A footer link label holds 60 characters; a page title may hold 120. */
+const linkLabel = (title: string) =>
+  title.length <= 60 ? title : `${[...title].slice(0, 30).join('').trimEnd()}…`;
 
 @Injectable()
 export class StorefrontService {
@@ -20,6 +24,7 @@ export class StorefrontService {
     @Inject(PG_POOL) pool: pg.Pool,
     private readonly catalog: CatalogService,
     private readonly settings: SettingsService,
+    private readonly content: ContentService,
   ) {
     this.tenantDb = createTenantDb(pool);
   }
@@ -39,6 +44,8 @@ export class StorefrontService {
           promoText: tenantSettings.promoText,
           returnsUrl: tenantSettings.returnsUrl,
           socialLinks: tenantSettings.socialLinks,
+          gaMeasurementId: tenantSettings.gaMeasurementId,
+          metaPixelId: tenantSettings.metaPixelId,
         })
         .from(tenantSettings)
         .limit(1),
@@ -53,6 +60,11 @@ export class StorefrontService {
     if (!social.success) this.logger.warn({ msg: 'ignoring malformed social_links', tenantId });
     const theme = await this.settings.publicTheme(tenantId);
     const { menu, appearance } = await this.settings.publicLook(tenantId);
+    const pages = await this.content.published(tenantId);
+    const links = pages.map((p) => ({ label: linkLabel(p.title), href: `/pages/${p.slug}` }));
+    // Without a link of the merchant's own, the published returns page is the returns policy.
+    const returnsUrl =
+      settings.returnsUrl ?? links.find((l) => l.href === '/pages/returns')?.href ?? null;
     return Storefront.parse({
       name: settings.storeName,
       // Branding comes from storefront_theme (task 28); the theme is computed, never raw input.
@@ -66,7 +78,12 @@ export class StorefrontService {
       appearance,
       contact: { phone: settings.contactPhone, email: settings.contactEmail },
       social: social.success ? social.data : [],
-      returnsUrl: settings.returnsUrl,
+      returnsUrl,
+      pages: links,
+      analytics: {
+        gaMeasurementId: settings.gaMeasurementId,
+        metaPixelId: settings.metaPixelId,
+      },
     });
   }
 }

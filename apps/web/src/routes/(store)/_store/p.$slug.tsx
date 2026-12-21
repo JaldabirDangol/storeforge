@@ -1,5 +1,6 @@
 import { createFileRoute, getRouteApi, notFound } from '@tanstack/react-router';
 import { ProductView } from '../../../features/store/product-page';
+import { productHead } from '../../../features/store/product-seo';
 import { PageNotFound, PageUnavailable } from '../../../features/store/store-errors';
 import { getProduct } from '../../../server/store-pages';
 
@@ -15,15 +16,11 @@ export const Route = createFileRoute('/(store)/_store/p/$slug')({
     return result.data;
   },
   head: ({ loaderData, params, matches }) => {
-    const description = loaderData?.seoDescription ?? loaderData?.description?.slice(0, 160);
+    const origin = storeOrigin(matches);
+    const url = `${origin}/p/${params.slug}`;
     return {
-      meta: loaderData
-        ? [
-            { title: loaderData.seoTitle ?? loaderData.title },
-            ...(description ? [{ name: 'description', content: description }] : []),
-          ]
-        : [],
-      links: [{ rel: 'canonical', href: `${storeOrigin(matches)}/p/${params.slug}` }],
+      ...(loaderData ? productHead(loaderData, origin, url) : { meta: [] }),
+      links: [{ rel: 'canonical', href: url }],
     };
   },
   notFoundComponent: PageNotFound,

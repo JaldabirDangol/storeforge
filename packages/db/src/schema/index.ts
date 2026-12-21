@@ -3,6 +3,7 @@ export { organization } from './organization.js';
 export { tenantIdColumn, tenantIsolationPolicy, tenantTable } from './tenant-table.js';
 export { tenantSettings } from './tenant-settings.js';
 export { tenantDomain } from './tenant-domain.js';
+export { storePage } from './content.js';
 export { auditLog, setAuditIpSource } from './audit-log.js';
 export {
   account,
@@ -20,6 +21,8 @@ export {
   PLATFORM_OUTBOX_KINDS,
   TENANT_OUTBOX_KINDS,
   ORDER_MAIL_KINDS,
+  STOCK_MAIL_KINDS,
+  type LowStockMail,
   isOrderMailKind,
   outbox,
   type OrderMail,
@@ -54,11 +57,21 @@ export {
   SYSTEM_MOVEMENT_REASONS,
   inventoryLevel,
   inventoryMovement,
+  stockAlert,
+  stockAlertSetting,
   type MovementReason,
 } from './inventory.js';
 export { shippingRate, shippingZone, storefrontTheme } from './store-settings.js';
 export { MAX_CART_QUANTITY, cart, cartItem } from './cart.js';
-export { customer, customerSession, customerToken } from './customers.js';
+export {
+  CUSTOMER_CODE_PURPOSES,
+  customer,
+  customerAddress,
+  customerSession,
+  customerToken,
+  wishlistItem,
+  type CustomerCodePurpose,
+} from './customers.js';
 export { DISCOUNT_TYPES, discount, discountRedemption, type DiscountType } from './discounts.js';
 export {
   FULFILLMENT_STATUSES,

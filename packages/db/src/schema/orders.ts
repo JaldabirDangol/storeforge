@@ -133,6 +133,11 @@ export const orderLine = tenantTable(
     unitPrice: amount('unit_price'),
     quantity: integer('quantity').notNull(),
     lineTotal: amount('line_total'),
+    /**
+     * The variant's cost price when the order was placed, filled by a database trigger
+     * (migration 0035) so every way of placing an order records it; NULL when none was set.
+     */
+    unitCost: bigint('unit_cost', { mode: 'number' }),
     position: integer('position').notNull(),
   },
   (t) => [
@@ -252,7 +257,8 @@ export const refund = tenantTable(
     orderId: uuid('order_id').notNull(),
     amount: amount('amount'),
     currency: char('currency', { length: 3 }).notNull(),
-    createdByUserId: uuid('created_by_user_id').notNull(),
+    /** NULL when the shopper cancelled their own order. */
+    createdByUserId: uuid('created_by_user_id'),
     createdAt: createdAt(),
     paidAt: timestamp('paid_at', { withTimezone: true, mode: 'date' }),
     paidReference: text('paid_reference'),

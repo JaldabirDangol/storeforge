@@ -19,6 +19,9 @@ const product: StoreProduct = {
   description: '<script>alert(1)</script>',
   seoTitle: null,
   seoDescription: null,
+  brand: null,
+  specifications: [],
+  video: null,
   images: [
     {
       alt: null,
@@ -136,6 +139,7 @@ describe('sitemap and robots', () => {
     const xml = sitemapXml('https://a&b.example', {
       categories: [{ slug: 'shawls', updatedAt: at }],
       collections: [],
+      pages: [],
       products: [{ slug: 'tee', updatedAt: at }],
     });
     expect(xml).toContain('<loc>https://a&amp;b.example/</loc>');
@@ -144,5 +148,31 @@ describe('sitemap and robots', () => {
     const robots = robotsTxt('https://shop.example');
     expect(robots).toContain('Disallow: /checkout');
     expect(robots).toContain('Sitemap: https://shop.example/sitemap.xml');
+  });
+});
+
+describe('product extras', () => {
+  it('lists specifications and fetches the video player only on request', async () => {
+    const embedUrl = 'https://player.vimeo.com/video/76979871';
+    const { container } = render(
+      <TestRouter
+        ui={
+          <ProductView
+            product={{
+              ...product,
+              specifications: [{ name: 'Material', value: 'Cotton' }],
+              video: { provider: 'vimeo', embedUrl },
+            }}
+            returnsUrl={null}
+          />
+        }
+      />,
+    );
+    await screen.findByRole('heading', { level: 1, name: 'Dhaka Tee' });
+    expect(screen.getByText('Material')).toBeTruthy();
+    expect(screen.getByText('Cotton')).toBeTruthy();
+    expect(container.querySelector('iframe')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /Play video/ }));
+    expect(container.querySelector('iframe')?.getAttribute('src')).toBe(`${embedUrl}?autoplay=1`);
   });
 });

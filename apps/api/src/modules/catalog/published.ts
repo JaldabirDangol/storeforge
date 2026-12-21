@@ -475,6 +475,9 @@ export async function publishedProduct(tx: TenantTx, slug: string) {
       description: product.description,
       seoTitle: product.seoTitle,
       seoDescription: product.seoDescription,
+      brand: product.brand,
+      specifications: product.specifications,
+      videoUrl: product.videoUrl,
     })
     .from(product)
     .where(and(eq(product.slug, slug), eq(product.status, 'published')));

@@ -4,10 +4,6 @@ import {
   createTenantDb,
   customer,
   customerSession,
-  customerToken,
-  enqueueOutbox,
-  tenantSettings,
-  uuidv7,
   type TenantDb,
   type TenantTx,
 } from '@storeforge/db';
@@ -19,9 +15,7 @@ import { PG_POOL } from '../../platform/db/index.js';
 import { auditCustomer } from './audit.js';
 import { ShopperClock } from './clock.js';
 import {
-  CODE_MAX_ATTEMPTS,
   CODE_REQUESTS_PER_IP,
-  CODE_TTL_MS,
   CODES_PER_EMAIL,
   SESSION_ABSOLUTE_MS,
   TRIES_PER_EMAIL,
@@ -29,16 +23,16 @@ import {
 import { toProfile } from './profile.js';
 import { ShopperRateLimits, type RateResult } from './rate-limits.js';
 import { cookieOf, sessionTokensOf } from './request-tokens.js';
-import {
-  codeKey,
-  codeMac,
-  keyDigest,
-  macEquals,
-  newCode,
-  newSessionToken,
-  tokenHash,
-} from './secrets.js';
+import { codeKey, keyDigest, newSessionToken, tokenHash } from './secrets.js';
+import { ShopperCodes } from './shopper-codes.js';
 import { ShopperSignInHooks } from './sign-in-hooks.js';
+
+/** As the browser says it, cut to a sensible length; it is only ever shown back to the shopper. */
+function userAgentOf(req: Pick<Request, 'headers'>): string | null {
+  // eslint-disable-next-line no-control-regex
+  const value = req.headers['user-agent']?.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
+  return value ? value.slice(0, 300) : null;
+}
 
 export type VerifyOutcome =
   | { ok: true; customer: ShopperProfile; token: string }
@@ -60,6 +54,7 @@ export class ShopperAuthService {
     private readonly clock: ShopperClock,
     private readonly limits: ShopperRateLimits,
     private readonly signIns: ShopperSignInHooks,
+    private readonly codes: ShopperCodes,
   ) {
     this.tenantDb = createTenantDb(pool);
     this.key = codeKey(config.authSecret);
@@ -82,39 +77,7 @@ export class ShopperAuthService {
     );
     if (!perEmail.allowed) return perIp;
 
-    const code = newCode();
-    const id = uuidv7();
-    const now = this.clock.now();
-    const fresh = {
-      id,
-      codeMac: codeMac(this.key, tenantId, id, code),
-      expiresAt: new Date(now + CODE_TTL_MS),
-      attempts: 0,
-      consumedAt: null,
-      createdAt: new Date(now),
-    };
-    await this.tenantDb.run({ tenantId }, async (tx) => {
-      await tx
-        .insert(customerToken)
-        .values({ tenantId, email, ...fresh })
-        .onConflictDoUpdate({
-          target: [customerToken.tenantId, customerToken.email],
-          set: fresh,
-        });
-      const settings = await tx
-        .select({ storeName: tenantSettings.storeName })
-        .from(tenantSettings)
-        .limit(1);
-      await enqueueOutbox(tx, {
-        kind: 'shopper-code',
-        tenantId,
-        payload: {
-          to: email,
-          code,
-          ...(settings[0] ? { businessName: settings[0].storeName } : {}),
-        },
-      });
-    });
+    await this.tenantDb.run({ tenantId }, (tx) => this.codes.issue(tx, tenantId, email, 'sign_in'));
     return perIp;
   }
 
@@ -136,7 +99,7 @@ export class ShopperAuthService {
 
     // A wrong try returns rather than throws, so its count commits.
     const outcome = await this.tenantDb.run({ tenantId }, async (tx): Promise<VerifyOutcome> => {
-      if (!(await this.useCode(tx, tenantId, email, code))) {
+      if (!(await this.codes.use(tx, tenantId, email, code, 'sign_in'))) {
         return { ok: false, reason: 'invalid_code' };
       }
       const profile = await this.findOrCreateCustomer(tx, tenantId, email);
@@ -152,41 +115,6 @@ export class ShopperAuthService {
     });
     if (outcome.ok) await this.limits.reset(budgetKey);
     return outcome;
-  }
-
-  /** True when the code is the live one of this address; a code works once. */
-  private async useCode(
-    tx: TenantTx,
-    tenantId: string,
-    email: string,
-    code: string,
-  ): Promise<boolean> {
-    const now = this.clock.now();
-    // Locked: concurrent tries are counted one after another.
-    const rows = await tx
-      .select()
-      .from(customerToken)
-      .where(and(eq(customerToken.tenantId, tenantId), eq(customerToken.email, email)))
-      .for('update');
-    const live = rows[0];
-    if (
-      !live ||
-      live.consumedAt ||
-      live.expiresAt.getTime() <= now ||
-      live.attempts >= CODE_MAX_ATTEMPTS
-    ) {
-      return false;
-    }
-    const right = macEquals(live.codeMac, codeMac(this.key, tenantId, live.id, code));
-    const attempts = right ? live.attempts : live.attempts + 1;
-    await tx
-      .update(customerToken)
-      .set({
-        attempts,
-        consumedAt: right || attempts >= CODE_MAX_ATTEMPTS ? new Date(now) : null,
-      })
-      .where(and(eq(customerToken.tenantId, tenantId), eq(customerToken.id, live.id)));
-    return right;
   }
 
   private async findOrCreateCustomer(
@@ -240,6 +168,7 @@ export class ShopperAuthService {
       tokenHash: tokenHash(token),
       createdAt: new Date(now),
       lastSeenAt: new Date(now),
+      userAgent: userAgentOf(req),
       expiresAt: new Date(now + SESSION_ABSOLUTE_MS),
     });
     return token;

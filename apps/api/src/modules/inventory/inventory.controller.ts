@@ -1,7 +1,10 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiNotFoundResponse, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
+  LowStockList,
+  LowStockQuery,
   StockAdjust,
+  StockAlertSettings,
   StockAdjustResult,
   StockItem,
   StockListQuery,
@@ -16,6 +19,7 @@ import {
   type TenantContextOf,
 } from '../../platform/auth/index.js';
 import { InventoryService } from './inventory.service.js';
+import { LowStockService } from './low-stock.service.js';
 
 const Id = z.uuid();
 
@@ -23,7 +27,40 @@ const Id = z.uuid();
 @ApiTags('inventory')
 @Controller('admin/inventory')
 export class InventoryController {
-  constructor(private readonly inventory: InventoryService) {}
+  constructor(
+    private readonly inventory: InventoryService,
+    private readonly lowStock: LowStockService,
+  ) {}
+
+  @Get('low-stock')
+  @RequirePermission('inventory:adjust')
+  @ApiOperation({ summary: 'Variants of published products that are low on stock' })
+  @ApiResponse({ status: 200, description: 'Emptiest first', standardSchema: LowStockList })
+  low(
+    @CurrentTenant() tenant: TenantContextOf,
+    @Query({ schema: LowStockQuery }) query: LowStockQuery,
+  ) {
+    return this.lowStock.list(tenant, query.limit);
+  }
+
+  @Get('alert-settings')
+  @RequirePermission('inventory:adjust')
+  @ApiOperation({ summary: 'When stock counts as low, and whether the store is mailed' })
+  @ApiResponse({ status: 200, description: 'The settings', standardSchema: StockAlertSettings })
+  alertSettings(@CurrentTenant() tenant: TenantContextOf) {
+    return this.lowStock.settings(tenant);
+  }
+
+  @Put('alert-settings')
+  @RequirePermission('settings:manage')
+  @ApiOperation({ summary: 'Changes the low stock threshold and mail' })
+  @ApiResponse({ status: 200, description: 'The settings', standardSchema: StockAlertSettings })
+  saveAlertSettings(
+    @CurrentTenant() tenant: TenantContextOf,
+    @Body({ schema: StockAlertSettings }) body: StockAlertSettings,
+  ) {
+    return this.lowStock.saveSettings(tenant, body);
+  }
 
   @Get()
   @RequirePermission('inventory:adjust')

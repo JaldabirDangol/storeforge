@@ -22,8 +22,16 @@ export const ORDER_MAIL_KINDS = [
   /** To the store itself, not the shopper: a new order was placed. */
   'order-new',
 ] as const;
+/** Mail to the store about its own stock. */
+export const STOCK_MAIL_KINDS = ['low-stock'] as const;
 /** Mail written for one business, under its tenant. */
-export const TENANT_OUTBOX_KINDS = ['invitation', 'shopper-code', ...ORDER_MAIL_KINDS] as const;
+export const TENANT_OUTBOX_KINDS = [
+  'invitation',
+  'shopper-code',
+  'shopper-delete-code',
+  ...ORDER_MAIL_KINDS,
+  ...STOCK_MAIL_KINDS,
+] as const;
 
 export type PlatformOutboxKind = (typeof PLATFORM_OUTBOX_KINDS)[number];
 export type TenantOutboxKind = (typeof TENANT_OUTBOX_KINDS)[number];
@@ -70,8 +78,19 @@ export interface OrderMail {
   paymentStatus: 'pending' | 'paid';
   /** The bank transfer text the shopper was shown; null for cash on delivery. */
   paymentInstructions: string | null;
+  /** `order-cancelled` only: the shopper cancelled it themselves. */
+  cancelledByShopper?: boolean;
   courier: string | null;
   trackingNumber: string | null;
+}
+
+/** The variants that just became low on stock. */
+export interface LowStockMail {
+  storeName: string;
+  threshold: number;
+  /** At most 50; `more` counts the rest. */
+  items: { title: string; variant: string | null; sku: string | null; available: number }[];
+  more: number;
 }
 
 /**
@@ -82,11 +101,13 @@ export interface OutboxPayload {
   to: string;
   /** The one-time link (staff mail), or the order status link (`order-placed`). */
   url?: string;
-  /** The shopper's sign-in code (`shopper-code`). */
+  /** The shopper's one-time code (`shopper-code`, `shopper-delete-code`). */
   code?: string;
   businessName?: string;
   /** The order (order mail kinds). */
   order?: OrderMail;
+  /** The low stock mail. */
+  stock?: LowStockMail;
 }
 
 const kindList = (kinds: readonly string[]) => sql.raw(kinds.map((k) => `'${k}'`).join(', '));

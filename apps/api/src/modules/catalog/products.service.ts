@@ -146,90 +146,7 @@ export class ProductsService {
    */
   async create(ctx: TenantContextOf, input: ProductCreate): Promise<Product> {
     try {
-      return await this.tenantDb.run(ctx, async (tx) => {
-        const currency = await storeCurrency(tx);
-        input.variants.forEach((v, i) => {
-          assertCurrency(currency, v.price, `variants[${i}].price`);
-        });
-        await assertCategories(tx, input.categoryIds ?? []);
-        const slug = input.slug ?? (await freeSlug(tx, 'product', slugify(input.title, 'product')));
-        const productId = uuidv7();
-        const now = new Date();
-        await tx.insert(product).values({
-          tenantId: ctx.tenantId,
-          id: productId,
-          title: input.title,
-          slug,
-          description: input.description ?? null,
-          brand: input.brand ?? null,
-          seoTitle: input.seoTitle ?? null,
-          seoDescription: input.seoDescription ?? null,
-          createdAt: now,
-          updatedAt: now,
-        });
-        await linkCategories(tx, ctx.tenantId, productId, input.categoryIds ?? []);
-
-        const options = (input.options ?? []).map((o, position) => ({
-          id: uuidv7(),
-          name: o.name,
-          position,
-          values: o.values.map((value, vp) => ({ id: uuidv7(), value, position: vp })),
-        }));
-        if (options.length > 0) {
-          await tx.insert(productOption).values(
-            options.map((o) => ({
-              tenantId: ctx.tenantId,
-              id: o.id,
-              productId,
-              name: o.name,
-              position: o.position,
-            })),
-          );
-          await tx.insert(productOptionValue).values(
-            options.flatMap((o) =>
-              o.values.map((v) => ({
-                tenantId: ctx.tenantId,
-                id: v.id,
-                optionId: o.id,
-                value: v.value,
-                position: v.position,
-              })),
-            ),
-          );
-        }
-        const variants = input.variants.map((v, position) => ({
-          id: uuidv7(),
-          input: v,
-          position,
-        }));
-        await tx.insert(productVariant).values(
-          variants.map(({ id, input: v, position }) => ({
-            tenantId: ctx.tenantId,
-            id,
-            productId,
-            sku: v.sku ?? null,
-            priceAmount: v.price.amount,
-            currency: v.price.currency,
-            compareAtAmount: v.compareAtPrice?.amount ?? null,
-            position,
-            createdAt: now,
-            updatedAt: now,
-          })),
-        );
-        const links = variants.flatMap(({ id, input: v }) =>
-          options.map((o) => ({
-            tenantId: ctx.tenantId,
-            productId,
-            variantId: id,
-            optionId: o.id,
-            // The contract already checked that the value exists in the option.
-            optionValueId: o.values.find((x) => x.value === v.optionValues?.[o.name])!.id,
-          })),
-        );
-        if (links.length > 0) await tx.insert(variantOptionValue).values(links);
-        await audit(tx, ctx, 'product.create', 'product', productId, { slug });
-        return (await loadProduct(tx, productId))!;
-      });
+      return await this.tenantDb.run(ctx, (tx) => insertProduct(tx, ctx, input));
     } catch (err) {
       return mapConstraintError(err, PRODUCT_CONSTRAINTS);
     }
@@ -256,6 +173,8 @@ export class ProductsService {
           ...(input.brand !== undefined && { brand: input.brand }),
           ...(input.seoTitle !== undefined && { seoTitle: input.seoTitle }),
           ...(input.seoDescription !== undefined && { seoDescription: input.seoDescription }),
+          ...(input.specifications !== undefined && { specifications: input.specifications }),
+          ...(input.videoUrl !== undefined && { videoUrl: input.videoUrl }),
         });
         await audit(tx, ctx, 'product.update', 'product', id, { fields: Object.keys(input) });
         return (await loadProduct(tx, id))!;
@@ -312,6 +231,100 @@ export class ProductsService {
       return (await loadProduct(tx, id))!;
     });
   }
+}
+
+/** Writes a new product with everything below it, inside the caller's transaction. */
+export async function insertProduct(
+  tx: TenantTx,
+  ctx: TenantContextOf,
+  input: ProductCreate,
+): Promise<Product> {
+  const currency = await storeCurrency(tx);
+  input.variants.forEach((v, i) => {
+    assertCurrency(currency, v.price, `variants[${i}].price`);
+    if (v.costPrice) assertCurrency(currency, v.costPrice, `variants[${i}].costPrice`);
+  });
+  await assertCategories(tx, input.categoryIds ?? []);
+  const slug = input.slug ?? (await freeSlug(tx, 'product', slugify(input.title, 'product')));
+  const productId = uuidv7();
+  const now = new Date();
+  await tx.insert(product).values({
+    tenantId: ctx.tenantId,
+    id: productId,
+    title: input.title,
+    slug,
+    description: input.description ?? null,
+    brand: input.brand ?? null,
+    seoTitle: input.seoTitle ?? null,
+    seoDescription: input.seoDescription ?? null,
+    specifications: input.specifications ?? [],
+    videoUrl: input.videoUrl ?? null,
+    createdAt: now,
+    updatedAt: now,
+  });
+  await linkCategories(tx, ctx.tenantId, productId, input.categoryIds ?? []);
+
+  const options = (input.options ?? []).map((o, position) => ({
+    id: uuidv7(),
+    name: o.name,
+    position,
+    values: o.values.map((value, vp) => ({ id: uuidv7(), value, position: vp })),
+  }));
+  if (options.length > 0) {
+    await tx.insert(productOption).values(
+      options.map((o) => ({
+        tenantId: ctx.tenantId,
+        id: o.id,
+        productId,
+        name: o.name,
+        position: o.position,
+      })),
+    );
+    await tx.insert(productOptionValue).values(
+      options.flatMap((o) =>
+        o.values.map((v) => ({
+          tenantId: ctx.tenantId,
+          id: v.id,
+          optionId: o.id,
+          value: v.value,
+          position: v.position,
+        })),
+      ),
+    );
+  }
+  const variants = input.variants.map((v, position) => ({
+    id: uuidv7(),
+    input: v,
+    position,
+  }));
+  await tx.insert(productVariant).values(
+    variants.map(({ id, input: v, position }) => ({
+      tenantId: ctx.tenantId,
+      id,
+      productId,
+      sku: v.sku ?? null,
+      priceAmount: v.price.amount,
+      currency: v.price.currency,
+      compareAtAmount: v.compareAtPrice?.amount ?? null,
+      costAmount: v.costPrice?.amount ?? null,
+      position,
+      createdAt: now,
+      updatedAt: now,
+    })),
+  );
+  const links = variants.flatMap(({ id, input: v }) =>
+    options.map((o) => ({
+      tenantId: ctx.tenantId,
+      productId,
+      variantId: id,
+      optionId: o.id,
+      // The contract already checked that the value exists in the option.
+      optionValueId: o.values.find((x) => x.value === v.optionValues?.[o.name])!.id,
+    })),
+  );
+  if (links.length > 0) await tx.insert(variantOptionValue).values(links);
+  await audit(tx, ctx, 'product.create', 'product', productId, { slug });
+  return (await loadProduct(tx, productId))!;
 }
 
 /** 422 for every category id that is not a category of this store (another store's included). */

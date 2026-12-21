@@ -24,3 +24,14 @@ export {
   unknownKeyPaths,
   validationProblem,
 } from './zod-validation.pipe.js';
+export {
+  CsvError,
+  decimalAmount,
+  guardCell,
+  minorDigits,
+  parseAmount,
+  parseCsv,
+  sendCsv,
+  toCsv,
+  unguardCell,
+} from './csv.js';

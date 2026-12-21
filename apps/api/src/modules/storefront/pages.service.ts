@@ -9,6 +9,7 @@ import {
   StoreProduct,
   StoreSearchPage,
   StoreSitemap,
+  parseVideoUrl,
   type PageInfo,
   type StoreCategoryQuery,
   type StoreImage,
@@ -27,6 +28,7 @@ import {
   type PublishedImage,
   type PublishedProductSummary,
 } from '../catalog/index.js';
+import { ContentService } from '../content/index.js';
 import { InventoryService } from '../inventory/index.js';
 import { NOBODY, RecommendationsService, type Visitor } from '../recommendations/index.js';
 import { ReviewsService } from '../reviews/index.js';
@@ -95,6 +97,7 @@ export class StorePagesService {
     private readonly settings: SettingsService,
     private readonly reviews: ReviewsService,
     private readonly recommendations: RecommendationsService,
+    private readonly content: ContentService,
   ) {
     this.tenantDb = createTenantDb(pool);
   }
@@ -322,6 +325,10 @@ export class StorePagesService {
       seoTitle: found.seoTitle,
       seoDescription: found.seoDescription,
       images: (images.get(found.id) ?? []).map(toStoreImage),
+      brand: found.brand,
+      specifications: found.specifications,
+      // Re-read on the way out: only an allow-listed player address ever reaches the page.
+      video: found.videoUrl ? parseVideoUrl(found.videoUrl) : null,
       options: found.options,
       variants: found.variants.map((v) => {
         const units = stock.get(v.id) ?? 0;
@@ -377,6 +384,7 @@ export class StorePagesService {
       categories: categories.map(entry),
       collections: (await this.catalog.publishedCollectionSlugs(tenantId)).map(entry),
       products: products.map(entry),
+      pages: (await this.content.published(tenantId)).map(entry),
     });
   }
 

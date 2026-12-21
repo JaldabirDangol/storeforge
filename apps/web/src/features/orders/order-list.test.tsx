@@ -59,6 +59,7 @@ function fakeApi(permissions: string[]) {
       }),
     ),
     get: vi.fn(async () => ok(order)),
+    bulk: vi.fn(async () => ok({ succeeded: 1, failed: 0, results: [] })),
     act: vi.fn(async () => ok({ ...order, status: 'confirmed' as const })),
   } satisfies OrdersApi;
 }

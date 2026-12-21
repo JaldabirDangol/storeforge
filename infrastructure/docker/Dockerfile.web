@@ -17,7 +17,7 @@ ARG NODE_IMAGE=node:26.15.0-trixie-slim
 # and dist/client (assets), and apps/web/server.mjs serves both with srvx.
 # If the web build changes (for example a Nitro .output/server/index.mjs), change
 # these two lines and nothing else.
-ARG WEB_RUNTIME_FILES="dist server.mjs"
+ARG WEB_RUNTIME_FILES="dist server.mjs csp.mjs"
 ARG WEB_SERVER_ENTRY=server.mjs
 
 # ---------------------------------------------------------------------------
