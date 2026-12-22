@@ -33,7 +33,7 @@ import type { TenantContextOf } from '../../platform/auth/index.js';
 import { APP_CONFIG, type AppConfig } from '../../platform/config/index.js';
 import { PG_POOL } from '../../platform/db/index.js';
 import { buildPage, cursorCodec } from '../../platform/http/index.js';
-import { queueOrderMail, queueOrderSms } from '../notifications/index.js';
+import { queueOrderMail, queueOrderPush, queueOrderSms } from '../notifications/index.js';
 import { SettingsService, type LogoAsset } from '../settings/index.js';
 import { OrderCancellation } from './cancellation.js';
 import { orderDiscounts } from '../discounts/index.js';
@@ -410,7 +410,9 @@ export class OrdersService {
   ): Promise<void> {
     await queueOrderMail(tx, ctx.tenantId, orderId, kind);
     const event = SMS_EVENTS[kind];
-    if (event) await queueOrderSms(tx, ctx.tenantId, orderId, event, this.config.sms);
+    if (!event) return;
+    await queueOrderSms(tx, ctx.tenantId, orderId, event, this.config.sms);
+    await queueOrderPush(tx, ctx.tenantId, orderId, event, this.config.push);
   }
 
   private async detail(tx: TenantTx, id: string): Promise<AdminOrder> {

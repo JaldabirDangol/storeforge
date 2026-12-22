@@ -302,6 +302,13 @@
       "when": 1797931004275,
       "tag": "0049_loyalty_adjust",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797931548824,
+      "tag": "0050_shopper_push_tokens",
+      "breakpoints": true
     }
   ]
 }

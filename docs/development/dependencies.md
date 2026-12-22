@@ -70,6 +70,23 @@ The shopper sign-in module (email codes, sessions, guest cart, claiming) is our 
 | web-vitals | LCP, INP and CLS beacon in production | Pin when the beacon is added | |
 | Inter (font) | UI typeface; a Devanagari font is in the tokens for later Nepali support | Self-hosted, subset and preloaded | See [../design/design-system.md](../design/design-system.md). |
 
+## Mobile app (apps/mobile)
+
+Installed with the shopper app, at the versions Expo SDK 58 expects (`expo/bundledNativeModules.json`), pinned exactly. `package.json` and `bun.lock` are the record.
+
+| Dependency | Purpose | Version | Notes |
+| --- | --- | --- | --- |
+| Expo SDK and expo-router | Native app runtime, build tooling and file-based navigation | expo 58.1.4, expo-router 58.1.1, react-native 0.88.2, react 19.3.0 | Development builds (expo-dev-client) are needed for push and biometrics; Expo Go is not enough. |
+| expo-secure-store | Keeps the shopper bearer token and cart token in the Keychain or Keystore | 58.0.4 | Tokens never go to AsyncStorage. |
+| expo-notifications, expo-device | Push permission, Expo push token, notification taps | 58.1.12, 58.0.5 | The api sends through Expo's push service when `PUSH_DRIVER=expo`. |
+| expo-local-authentication | Optional Face ID or fingerprint unlock | 58.0.3 | A convenience lock, not encryption. |
+| react-native-webview | Khalti and eSewa payment pages | 14.0.1 | Only https loads; the app closes it on the store's order return address. |
+| react-native-reanimated, react-native-gesture-handler, react-native-worklets | Animations, bottom sheets, pinch-zoom | 4.7.1, 3.3.0, 0.13.3 | No bottom-sheet or UI kit library. |
+| @tanstack/react-query | Request cache, retries, offline pause | 5.108.9 | The API's response always replaces local state. |
+| @react-native-async-storage/async-storage, @react-native-community/netinfo | Offline copies of the bag and wishlist, online state | 2.2.0, 12.0.1 | |
+| expo-image | Product images with caching | 58.0.19 | |
+| jest-expo, @testing-library/react-native | Mobile unit and screen tests | 58.0.17, 14.1.1 | Mobile tests run on Jest; the rest of the repo uses Vitest. |
+
 ## Quality, testing and supply chain
 
 | Dependency | Purpose | Version | Notes |

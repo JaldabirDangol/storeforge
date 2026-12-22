@@ -1,5 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { createDb, resolveTenantByHost, type Db } from '@storeforge/db';
+import {
+  createDb,
+  createTenantDb,
+  resolveTenantByHost,
+  tenantDomain,
+  type Db,
+  type TenantDb,
+} from '@storeforge/db';
+import { and, asc, eq, isNotNull } from 'drizzle-orm';
 import type pg from 'pg';
 import { PG_POOL } from '../db/index.js';
 
@@ -25,13 +33,17 @@ export type StoreHostClock = () => number;
 @Injectable()
 export class StoreTenantResolver {
   private readonly db: Db;
+  private readonly tenantDb: TenantDb;
   private readonly cache = new Map<string, { tenantId: string | null; expiresAt: number }>();
+  /** Store id (api host, `X-Store-Id`) to its first verified host, or null for none. */
+  private readonly hosts = new Map<string, { host: string | null; expiresAt: number }>();
 
   constructor(
     @Inject(PG_POOL) pool: pg.Pool,
     @Inject(STORE_HOST_CLOCK) private readonly now: StoreHostClock,
   ) {
     this.db = createDb(pool);
+    this.tenantDb = createTenantDb(pool);
   }
 
   /** The tenant id of a normalised store host, or null when no verified row names it. */
@@ -54,8 +66,41 @@ export class StoreTenantResolver {
     return tenantId;
   }
 
+  /**
+   * The verified store host of a store id (a lower-case UUID), or null when the store has none,
+   * so it is no store of this install. The lookup runs in that tenant's own transaction, where
+   * `tenant_isolation` shows its `tenant_domain` rows and nothing of any other tenant; a store with
+   * several verified hosts answers with the oldest. Cached like {@link resolve}.
+   */
+  async hostOf(tenantId: string): Promise<string | null> {
+    const now = this.now();
+    const hit = this.hosts.get(tenantId);
+    if (hit && hit.expiresAt > now) return hit.host;
+
+    const rows = await this.tenantDb.run({ tenantId }, (tx) =>
+      tx
+        .select({ host: tenantDomain.host })
+        .from(tenantDomain)
+        .where(and(eq(tenantDomain.tenantId, tenantId), isNotNull(tenantDomain.verifiedAt)))
+        .orderBy(asc(tenantDomain.createdAt), asc(tenantDomain.host))
+        .limit(1),
+    );
+    const host = rows[0]?.host ?? null;
+    this.hosts.delete(tenantId);
+    if (this.hosts.size >= STORE_HOST_CACHE_MAX) {
+      const oldest = this.hosts.keys().next().value;
+      if (oldest !== undefined) this.hosts.delete(oldest);
+    }
+    this.hosts.set(tenantId, {
+      host,
+      expiresAt: now + (host ? STORE_HOST_TTL_MS : UNKNOWN_STORE_HOST_TTL_MS),
+    });
+    return host;
+  }
+
   /** Forgets every cached host (tests, and later the domain settings screen after a change). */
   clear(): void {
     this.cache.clear();
+    this.hosts.clear();
   }
 }

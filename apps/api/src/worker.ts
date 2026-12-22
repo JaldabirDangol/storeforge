@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { createDb } from '@storeforge/db';
 import pg from 'pg';
-import { renderOutboxMail } from './modules/notifications/index.js';
+import { createPushDelivery, renderOutboxMail } from './modules/notifications/index.js';
 import { PaymentsReconciler } from './modules/payments/reconcile.worker.js';
 import { SignalsWorker } from './modules/recommendations/index.js';
 import { ConfigError, loadWorkerConfig, type WorkerConfig } from './platform/config/index.js';
@@ -13,6 +13,7 @@ import {
   installCrashReporting,
 } from './platform/monitoring/index.js';
 import { RateLimitPruner } from './platform/rate-limit/prune.worker.js';
+import { createPushClient } from './platform/push/index.js';
 import { createSmsSender } from './platform/sms/index.js';
 import { OutboxWorker, createSmtpTransport, describeFailure } from './platform/mail/index.js';
 
@@ -66,6 +67,7 @@ function main(): void {
   const worker = new OutboxWorker(createDb(pool), transport, {
     render: renderOutboxMail,
     sms: config.sms ? createSmsSender(config.sms) : undefined,
+    push: config.push ? createPushDelivery(pool, createPushClient(config.push)) : undefined,
   });
   const signals = new SignalsWorker(pool);
   worker.start();
@@ -84,6 +86,7 @@ function main(): void {
     smtpPort: config.smtp.port,
     smtpRequireTls: config.smtp.requireTls,
     sms: config.sms?.driver ?? 'off',
+    push: config.push?.driver ?? 'off',
   });
 
   let stopping = false;

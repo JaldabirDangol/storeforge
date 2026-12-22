@@ -112,6 +112,8 @@ services:
       SMS_DRIVER: ${SMS_DRIVER:-}
       SMS_HOURLY_LIMIT: ${SMS_HOURLY_LIMIT:-}
       SMS_DAILY_LIMIT: ${SMS_DAILY_LIMIT:-}
+      # Push notifications to the shopper app; empty is off. Only the worker holds the token.
+      PUSH_DRIVER: ${PUSH_DRIVER:-}
       # Where uploaded files go: `disk` (the media volume below) or `s3` (with S3_*).
       STORAGE_DRIVER: ${STORAGE_DRIVER:-disk}
       MEDIA_DIR: /var/lib/storeforge/media
@@ -168,6 +170,8 @@ services:
       SMS_DRIVER: ${SMS_DRIVER:-}
       SPARROW_SMS_TOKEN: ${SPARROW_SMS_TOKEN:-}
       SPARROW_SMS_FROM: ${SPARROW_SMS_FROM:-}
+      PUSH_DRIVER: ${PUSH_DRIVER:-}
+      EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
       SENTRY_DSN: ${SENTRY_DSN:-}
       SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
       SENTRY_RELEASE: ${IMAGE_TAG}

@@ -93,7 +93,11 @@ describe('deleting the account', () => {
     await userEvent.type(await screen.findByLabelText(/Code/), '000000');
     await userEvent.click(screen.getByRole('button', { name: 'Delete my account' }));
     expect(await screen.findByText(/That code is wrong/)).toBeTruthy();
-    expect(urls.map((u) => u.split('/store/')[1])).toEqual(['me/deletion/code', 'me/deletion']);
+    // The storefront's activity beacon may post in between; only the deletion calls matter here.
+    const deletionCalls = urls
+      .map((u) => u.split('/store/')[1])
+      .filter((p) => p?.startsWith('me/'));
+    expect(deletionCalls).toEqual(['me/deletion/code', 'me/deletion']);
   });
 });
 

@@ -166,6 +166,7 @@ describe('OpenAPI document', () => {
       '/api/v1/store/me/orders/{orderId}/returns/{returnId}/photos',
       '/api/v1/store/me/phone',
       '/api/v1/store/me/phone/code',
+      '/api/v1/store/me/push-tokens',
       '/api/v1/store/me/questions/{slug}',
       '/api/v1/store/me/reviews/{slug}',
       '/api/v1/store/me/reviews/{slug}/photos',

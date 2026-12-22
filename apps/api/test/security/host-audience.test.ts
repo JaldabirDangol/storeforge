@@ -11,6 +11,8 @@ const routes: { method: string; path: string }[] = [];
 
 beforeAll(async () => {
   await env.start('single', [], { config: { apiHost: API_HOST } });
+  // The store of STORE_HOST, so a route that finds its store can answer.
+  await env.createOwner('owner@audience.test', 'Audience Shop');
   for (const module of env.app.get(ModulesContainer).values()) {
     for (const { metatype } of module.controllers.values()) {
       if (!metatype) continue;
@@ -65,13 +67,24 @@ describe('SEC-AUTHZ-05 host audience', () => {
     }
   });
 
-  it('SEC-AUTHZ-05 every store route is 404 on the dashboard and api hosts', async () => {
+  it('SEC-AUTHZ-05 every store route is 404 on the dashboard host, and on the api host without a store id', async () => {
     expect(area('store').length).toBeGreaterThan(10);
     for (const r of area('store')) {
       for (const host of [env.config.adminHost, API_HOST]) {
         expect(await status(r.method, r.path, host), `${r.method} ${r.path} ${host}`).toBe(404);
       }
     }
+  });
+
+  it('SEC-AUTHZ-05 store routes answer on the api host for the store named in X-Store-Id, never on the dashboard host', async () => {
+    const [store] = await env.sql<{ tenant_id: string }>('select tenant_id from app.tenant_domain');
+    const named = (host: string) =>
+      request(env.app.getHttpServer())
+        .get('/api/v1/store/storefront')
+        .set('Host', host)
+        .set('X-Store-Id', store!.tenant_id);
+    expect((await named(API_HOST)).status).toBe(200);
+    expect((await named(env.config.adminHost)).status).toBe(404);
   });
 
   it('SEC-AUTHZ-05 X-Forwarded-Host counts only from the internal network', async () => {

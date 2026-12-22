@@ -22,7 +22,7 @@ import { APP_CONFIG, httpsOrigin, type AppConfig } from '../../platform/config/i
 import { Idempotent, hashIdempotentRequest } from '../../platform/idempotency/index.js';
 import { RateLimitService, type RateLimitRule } from '../../platform/rate-limit/index.js';
 import { CurrentStore, StoreRoute, type StoreContext } from '../../platform/tenancy/index.js';
-import { cartTokenFrom } from '../cart/index.js';
+import { ApiCartTokenHeader, cartTokenOf } from '../cart/index.js';
 import { ShopperSessions } from '../customers/index.js';
 import { ActivityService } from '../recommendations/index.js';
 import { CheckoutService } from './checkout.service.js';
@@ -78,6 +78,7 @@ export class CheckoutController {
   @Post('checkout/quote')
   @HttpCode(200)
   @ApiOperation({ summary: 'Delivery options, discount and total of the cart as it is now' })
+  @ApiCartTokenHeader()
   @ApiResponse({ status: 200, description: 'The quote', standardSchema: CheckoutQuote })
   @ApiTooManyRequestsResponse({ description: 'Too many requests from this address' })
   async quote(
@@ -91,12 +92,13 @@ export class CheckoutController {
     if (body.discountCode !== undefined) await this.limit(CODE_LIMIT, store, req.ip, res);
     if (body.referralCode !== undefined) await this.limit(REFERRAL_LIMIT, store, req.ip, res);
     const shopper = await this.shoppers.identify(store.tenantId, req);
-    return this.checkout.quote(store.tenantId, cartTokenFrom(req.headers.cookie), shopper, body);
+    return this.checkout.quote(store.tenantId, cartTokenOf(req, this.config), shopper, body);
   }
 
   @Post('checkout')
   @Idempotent()
   @ApiOperation({ summary: 'Places the order for the cart; safe to retry with the same key' })
+  @ApiCartTokenHeader()
   @ApiResponse({ status: 201, description: 'The order placed', standardSchema: CheckoutResult })
   @ApiConflictResponse({
     description: 'CART_EMPTY, ITEM_UNAVAILABLE, INSUFFICIENT_STOCK or PRICE_CHANGED',
@@ -118,7 +120,7 @@ export class CheckoutController {
     const shopper = await this.shoppers.identify(store.tenantId, req);
     const placed = await this.checkout.place(
       store.tenantId,
-      cartTokenFrom(req.headers.cookie),
+      cartTokenOf(req, this.config),
       shopper,
       body,
       {
