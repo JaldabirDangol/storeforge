@@ -111,6 +111,7 @@ describe('OpenAPI document', () => {
       '/api/v1/admin/settings/homepage',
       '/api/v1/admin/settings/menu',
       '/api/v1/admin/settings/payments',
+      '/api/v1/admin/settings/security',
       '/api/v1/admin/settings/theme',
       '/api/v1/admin/settings/theme/logo',
       '/api/v1/admin/settings/theme/logo/{assetKey}/{file}',
@@ -194,6 +195,8 @@ describe('OpenAPI document', () => {
       '/api/v1/store/support/tickets',
       '/api/v1/store/support/tickets/{id}',
       '/api/v1/store/support/tickets/{id}/messages',
+      '/api/v1/store/support/tickets/{id}/verify',
+      '/api/v1/store/support/tickets/{id}/verify/resend',
     ]);
     expect(doc.components?.schemas).toHaveProperty('StaffMe');
     expect(doc.components?.schemas).toHaveProperty('Storefront');

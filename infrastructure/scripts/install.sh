@@ -14,9 +14,17 @@
 #                [--smtp-from "Shop <no-reply@example.com>"]
 #                [--owner-email owner@example.com] [--owner-name "Owner Name"]
 #                [--business "Shop Name"] [--currency NPR] [--timezone Asia/Kathmandu]
+#                [--sms sparrow] [--sparrow-from SENDER]
+#                [--khalti-mode test|live] [--esewa-product-code CODE] [--esewa-mode test|live]
+#                [--sentry-dsn URL] [--sentry-environment NAME]
 #                [--build | --no-pull] [--skip-dns-check] [--yes]
 #   SMTP_PASSWORD is read from the environment or asked for (hidden), never taken as a flag,
 #   so it does not end up in the shell history or the process list.
+#   Text messages, online payments and error monitoring are optional and off when left blank.
+#   Their secrets are read from the environment (SPARROW_SMS_TOKEN, KHALTI_SECRET_KEY,
+#   ESEWA_SECRET_KEY) or asked for hidden, never taken as flags. Without a terminal, give
+#   them as flags and environment variables, or leave them out. Later changes: edit .env
+#   and run `docker compose up -d`.
 #   --build           build the images from this checkout (compose.build.yml) instead of
 #                     pulling released ones; repository checkouts only.
 #   --no-pull         use images already on this server (for example from `docker load`).
@@ -50,6 +58,7 @@ die() {
 admin_host="" store_host="" acme_email=""
 smtp_host="" smtp_port="" smtp_user="" smtp_from=""
 owner_email="" owner_name="" business="" currency="" timezone=""
+sms="" sparrow_from="" khalti_mode="" esewa_code="" esewa_mode="" sentry_dsn="" sentry_env=""
 build=0 no_pull=0 skip_dns=0 assume_yes=0
 
 while [[ $# -gt 0 ]]; do
@@ -60,7 +69,8 @@ while [[ $# -gt 0 ]]; do
     --skip-dns-check) skip_dns=1 ;;
     --yes | -y) assume_yes=1 ;;
     --admin-host | --store-host | --acme-email | --smtp-host | --smtp-port | --smtp-user | \
-      --smtp-from | --owner-email | --owner-name | --business | --currency | --timezone)
+      --smtp-from | --sms | --sparrow-from | --khalti-mode | --esewa-product-code | --esewa-mode | \
+      --sentry-dsn | --sentry-environment | --owner-email | --owner-name | --business | --currency | --timezone)
       [[ $# -ge 2 ]] || {
         echo "install: $1 needs a value" >&2
         exit 2
@@ -74,6 +84,13 @@ while [[ $# -gt 0 ]]; do
         --smtp-port) smtp_port="$value" ;;
         --smtp-user) smtp_user="$value" ;;
         --smtp-from) smtp_from="$value" ;;
+        --sms) sms="$value" ;;
+        --sparrow-from) sparrow_from="$value" ;;
+        --khalti-mode) khalti_mode="$value" ;;
+        --esewa-product-code) esewa_code="$value" ;;
+        --esewa-mode) esewa_mode="$value" ;;
+        --sentry-dsn) sentry_dsn="$value" ;;
+        --sentry-environment) sentry_env="$value" ;;
         --owner-email) owner_email="$value" ;;
         --owner-name) owner_name="$value" ;;
         --business) business="$value" ;;
@@ -184,6 +201,19 @@ ask() {
   printf -v "$var" '%s' "$answer"
 }
 
+# ask_optional VAR "Question" [hidden]: like ask, but a blank answer is fine and means "off".
+ask_optional() {
+  local var="$1" question="$2" hidden="${3:-}" answer=""
+  if [[ -n "${!var}" || "$interactive" -eq 0 ]]; then return; fi
+  if [[ -n "$hidden" ]]; then
+    read -r -s -p "$question (Enter to skip): " answer
+    echo
+  else
+    read -r -p "$question (Enter to skip): " answer
+  fi
+  printf -v "$var" '%s' "$answer"
+}
+
 host_re='^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$'
 email_re='^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'
 check_host() { [[ "$2" =~ $host_re ]] || die "$1 '$2' is not a host name like shop.example.com (lower case, no https://, no port)"; }
@@ -226,6 +256,45 @@ else
   if [[ -n "$smtp_user" ]]; then ask smtp_password "SMTP password (hidden)" "" hidden; fi
   ask smtp_from "Sender shown on emails (for example Shop Name <no-reply@example.com>)"
 
+  # Optional integrations: each is off unless all of its values are given.
+  sparrow_token="${SPARROW_SMS_TOKEN:-}" khalti_key="${KHALTI_SECRET_KEY:-}" esewa_key="${ESEWA_SECRET_KEY:-}"
+  if [[ "$interactive" -eq 1 ]]; then
+    echo
+    echo "Optional extras. Press Enter to skip any of them; add them later in $env_file."
+    if [[ -z "$sms" && -z "$sparrow_token" ]]; then
+      read -r -p "Text messages (phone sign-in, order texts) with Sparrow SMS? [y/N] " yn
+      if [[ "$yn" =~ ^[Yy] ]]; then sms=sparrow; fi
+    fi
+    if [[ "$sms" == "sparrow" || -n "$sparrow_token" ]]; then
+      sms=sparrow
+      ask_optional sparrow_token "Sparrow SMS token (hidden)" hidden
+      ask_optional sparrow_from "Sparrow SMS sender identity"
+    fi
+    ask_optional khalti_key "Khalti secret key (hidden)" hidden
+    if [[ -n "$khalti_key" ]]; then ask khalti_mode "Khalti mode (test or live)" test; fi
+    ask_optional esewa_code "eSewa merchant (product) code"
+    if [[ -n "$esewa_code" ]]; then
+      ask_optional esewa_key "eSewa secret key (hidden)" hidden
+      ask esewa_mode "eSewa mode (test or live)" test
+    fi
+    ask_optional sentry_dsn "Sentry (or GlitchTip) DSN for error monitoring"
+  fi
+  for pair in "khalti_mode:$khalti_mode" "esewa_mode:$esewa_mode"; do
+    [[ -z "${pair#*:}" || "${pair#*:}" == test || "${pair#*:}" == live ]] ||
+      die "${pair%%:*} must be test or live"
+  done
+  [[ -z "$sms" || "$sms" == sparrow ]] || die "--sms must be sparrow (the only text provider supported)"
+  if [[ "$sms" == sparrow && ( -z "$sparrow_token" || -z "$sparrow_from" ) ]]; then
+    warn "Sparrow SMS needs a token and a sender identity: text messages stay off"
+    sms="" sparrow_token="" sparrow_from=""
+  fi
+  if [[ -n "$khalti_key" && -z "$khalti_mode" ]]; then khalti_mode=test; fi
+  if [[ -n "$esewa_code" && ( -z "$esewa_key" || -z "$esewa_mode" ) ]]; then
+    warn "eSewa needs a product code, a secret key and a mode: eSewa stays off"
+    esewa_code="" esewa_key="" esewa_mode=""
+  fi
+  if [[ -n "$sentry_dsn" && ! "$sentry_dsn" =~ ^https?:// ]]; then die "the Sentry DSN must be an https:// URL"; fi
+
   umask 077
   cp "$env_template" "$env_file"
   chmod 600 "$env_file"
@@ -243,6 +312,25 @@ else
   env_set SMTP_USER "$smtp_user"
   env_set SMTP_PASSWORD "${smtp_password:-}"
   env_set SMTP_FROM "$smtp_from"
+  # Blank stays blank (the template's empty values), which switches the feature off.
+  if [[ "$sms" == sparrow ]]; then
+    env_set SMS_DRIVER sparrow
+    env_set SPARROW_SMS_TOKEN "$sparrow_token"
+    env_set SPARROW_SMS_FROM "$sparrow_from"
+  fi
+  if [[ -n "$khalti_key" ]]; then
+    env_set KHALTI_SECRET_KEY "$khalti_key"
+    env_set KHALTI_MODE "$khalti_mode"
+  fi
+  if [[ -n "$esewa_code" ]]; then
+    env_set ESEWA_PRODUCT_CODE "$esewa_code"
+    env_set ESEWA_SECRET_KEY "$esewa_key"
+    env_set ESEWA_MODE "$esewa_mode"
+  fi
+  if [[ -n "$sentry_dsn" ]]; then
+    env_set SENTRY_DSN "$sentry_dsn"
+    if [[ -n "$sentry_env" ]]; then env_set SENTRY_ENVIRONMENT "$sentry_env"; fi
+  fi
   if [[ "$build" -eq 1 ]]; then
     env_set IMAGE_OWNER local
     env_set IMAGE_TAG local
@@ -360,5 +448,8 @@ if [[ -n "$owner_link" ]]; then
 fi
 echo
 echo "The first visit to each host can take a few seconds while Caddy gets its certificate."
+echo "Online payments (Khalti, eSewa) are switched on per provider in the dashboard under"
+echo "Settings, once their keys are in $env_file; text messages and error monitoring work"
+echo "as soon as their values are set."
 echo "Before taking real orders, set up off-site backups: fill in the BACKUP_* values in"
 echo "$env_file and follow docs/deployment/backup-and-restore.md."

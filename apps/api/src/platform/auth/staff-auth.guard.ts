@@ -56,6 +56,8 @@ export class StaffAuthGuard implements CanActivate {
       email: current.user.email,
       name: current.user.name,
       emailVerified: current.user.emailVerified,
+      twoFactorEnabled:
+        (current.user as { twoFactorEnabled?: boolean | null }).twoFactorEnabled === true,
       sessionId: current.session.id,
       activeBusinessId: current.session.activeOrganizationId ?? null,
     };
@@ -76,6 +78,14 @@ export class StaffAuthGuard implements CanActivate {
     }
     if (!roleHasPermissions(membership.role, required)) {
       throw forbidden('PERMISSION_DENIED', 'Your role does not allow this action.');
+    }
+    // A business that requires two-factor lets a member without it do nothing but set it up
+    // (the sign-in security calls are Better Auth's, and /admin/me has no permission).
+    if (!req.staff.twoFactorEnabled && (await this.store.requiresTwoFactor(businessId))) {
+      throw forbidden(
+        'TWO_FACTOR_REQUIRED',
+        'This business requires two-factor sign-in. Set it up under Sign-in security.',
+      );
     }
     req.tenant = {
       tenantId: businessId,

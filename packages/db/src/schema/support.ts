@@ -65,6 +65,15 @@ export const supportTicket = tenantTable(
     lastSeq: integer('last_seq').notNull().default(0),
     /** When the shopper last read the thread: while recent, they are not mailed a chat reply. */
     shopperSeenAt: at('shopper_seen_at'),
+    /**
+     * When the address was proven: by the shopper's own sign-in, or by the emailed code of a guest
+     * chat. Until then a guest chat shows no staff reply and is on no account.
+     */
+    emailVerifiedAt: at('email_verified_at'),
+    /** HMAC of the emailed code of a guest chat; cleared once used or after too many tries. */
+    verifyCodeHash: text('verify_code_hash'),
+    verifyExpiresAt: at('verify_expires_at'),
+    verifyAttempts: integer('verify_attempts').notNull().default(0),
     lastMessageAt: at('last_message_at').notNull().defaultNow(),
     createdAt: createdAt(),
     updatedAt: at('updated_at').notNull().defaultNow(),

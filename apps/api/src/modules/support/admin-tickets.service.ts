@@ -52,8 +52,8 @@ const summaryColumns = {
   name: supportTicket.name,
   email: supportTicket.email,
   // Written by a signed-in shopper, under their account's own address.
-  senderVerified: sql<boolean>`${supportTicket.customerId} is not null and (${supportTicket.email} is null
-    or coalesce(lower(${supportTicket.email}) = lower(${customer.email}), false))`,
+  senderVerified: sql<boolean>`${supportTicket.emailVerifiedAt} is not null or (${supportTicket.customerId} is not null and (${supportTicket.email} is null
+    or coalesce(lower(${supportTicket.email}) = lower(${customer.email}), false)))`,
   orderId: supportTicket.orderId,
   orderNumber: order.number,
   assigneeUserId: supportTicket.assigneeUserId,
@@ -300,6 +300,8 @@ export class AdminTicketsService {
     message?: string,
   ): Promise<void> {
     if (!ticket.email || ticket.email === ERASED_EMAIL) return;
+    // An unproven chat address is not told what staff wrote: it may belong to somebody else.
+    if (ticket.channel === 'chat' && ticket.emailVerifiedAt === null && step === 'replied') return;
     const [domain] = await tx
       .select({ host: tenantDomain.host })
       .from(tenantDomain)

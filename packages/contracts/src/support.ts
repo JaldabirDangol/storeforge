@@ -65,6 +65,11 @@ export const TicketCreated = z
      * whose link is only mailed to the address given.
      */
     token: z.string().optional(),
+    /**
+     * False for a guest's live chat: a code was mailed to the address, and no staff reply is shown
+     * until it is sent to `POST /store/support/tickets/{id}/verify`.
+     */
+    verified: z.boolean(),
   })
   .meta({ id: 'TicketCreated' });
 export type TicketCreated = z.infer<typeof TicketCreated>;
@@ -73,6 +78,16 @@ export const ShopperMessageWrite = z
   .object({ body: shopperText(SUPPORT_MESSAGE_MAX) })
   .meta({ id: 'ShopperMessageWrite' });
 export type ShopperMessageWrite = z.infer<typeof ShopperMessageWrite>;
+
+export const TicketVerify = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, 'Six digits'),
+  })
+  .meta({ id: 'TicketVerify' });
+export type TicketVerify = z.infer<typeof TicketVerify>;
 
 export const StoreSupportMessage = z
   .object({
@@ -101,6 +116,8 @@ export type StoreTicketSummary = z.infer<typeof StoreTicketSummary>;
 export const StoreTicket = StoreTicketSummary.extend({
   /** Internal notes are never among them. */
   messages: z.array(StoreSupportMessage),
+  /** False for a guest chat whose address is not yet proven: staff replies are held back. */
+  verified: z.boolean(),
 }).meta({ id: 'StoreTicket' });
 export type StoreTicket = z.infer<typeof StoreTicket>;
 

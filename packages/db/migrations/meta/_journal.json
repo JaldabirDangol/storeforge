@@ -288,6 +288,13 @@
       "when": 1797863951226,
       "tag": "0047_support",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797929538966,
+      "tag": "0048_chat_verification_and_required_two_factor",
+      "breakpoints": true
     }
   ]
 }

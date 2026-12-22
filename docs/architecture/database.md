@@ -241,6 +241,7 @@ Use stable Drizzle: pin `drizzle-orm` 0.45.4 and `drizzle-kit` 0.31.11 exactly, 
 
 - A live chat is a ticket of channel `chat`, so an unanswered chat is already in the inbox. Messages carry a per-ticket `seq`, handed out with the ticket row locked; the storefront polls with `?after=<seq>` (every 4 s for a chat). No new service.
 - Chat is offered only while `support_setting.chat_enabled` and a `support_presence` heartbeat of a current staff member is younger than 60 s.
+- Migration 0048 adds `support_ticket.email_verified_at`, `verify_code_hash`, `verify_expires_at` and `verify_attempts`. A guest's live chat starts unverified: a six-digit code (HMAC-hashed, 15 minutes, five tries) is mailed to the address, and until it is sent back the token holder is shown only their own messages, staff replies are not mailed, and the chat is on no shopper account (`theirs()` in `shopper-tickets.service.ts` requires the form channel or a verified address). Tickets of a signed-in shopper are verified at creation. Staff see an unproven sender as "Unverified sender".
 - A ticket link's token is an HMAC (with `BETTER_AUTH_SECRET`) of the ticket's random salt: it can be mailed again, and the database alone does not open a ticket.
 - Mail to a shopper never repeats what they typed, so the contact form cannot be used to mail text to a stranger.
 - The worker deletes `rate_limit` rows older than two days (grant: `SELECT`, `DELETE`).

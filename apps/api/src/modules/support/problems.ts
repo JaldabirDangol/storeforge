@@ -33,3 +33,4 @@ export const notAMember = () =>
   field('NOT_A_MEMBER', 'Only staff of this store can be assigned', 'assigneeUserId');
 export const orderUnknown = () => field('ORDER_UNKNOWN', 'No such order', 'orderNumber');
 export const answerRequired = () => field('ANSWER_REQUIRED', 'Write an answer first', 'answer');
+export const codeInvalid = () => field('CODE_INVALID', 'That code is wrong or has expired', 'code');

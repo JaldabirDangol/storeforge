@@ -63,6 +63,19 @@ export function renderSupportMail(
       ].join('\n'),
     };
   }
+  if (mail.step === 'verify') {
+    return {
+      to,
+      subject: `Your chat code ${mail.message ?? ''} | ${store}`.replace('  ', ' '),
+      text: [
+        `Your code to confirm your email address for the chat with ${store}:`,
+        '',
+        mail.message ?? '',
+        '',
+        'It works for 15 minutes. If you did not start a chat, ignore this email.',
+      ].join('\n'),
+    };
+  }
   const [subject, first] = {
     received: ['We have your message', `${store} has received your message.`],
     replied: ['New reply', `${store} has replied to you:`],
