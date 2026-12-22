@@ -4,6 +4,12 @@ One section per release, `## <version>`. The release workflow puts the section i
 
 ## Unreleased
 
+Offers on the storefront lists and cost price in the product editor. Listings, search, category and collection cards now state quantity tier, buy X get Y, bundle and spend-and-save offers as short conditional lines (at most two per card, never a changed price). Price filters, the price sort, the "on sale" filter and the price range now use the price after flash sales and product discounts, the same price the card shows; the offers are part of the list cache key, so an offer that starts, ends or is switched off shows on the next read with no catalog change. On the 10,000-product load seed the filtered, price-sorted lists cost about 20 to 30 ms more with three live offers. The variant dialog, the variants table and the create form have a cost price per variant, shown only to roles with `products:read` (the same roles as the cost in reports), and never on the storefront.
+
+- **Migrations:** none.
+- **Settings:** none.
+- **Manual steps:** none.
+
 Customer support: a Help page with a contact form that opens a ticket, linked to the shopper's order when it is theirs; a private ticket link by email (a guest's contact-form link goes only to the address given, and tickets whose address is unproven are marked "Unverified sender" to staff) and a Messages tab in the account; live chat (by polling) while staff are taking chats, with a ticket and email when they are not; a Support inbox with internal notes, assignment, priority and status; email notices to shoppers, assignees and the store; product questions answered and moderated by staff; and an FAQ page. Forms are rate limited, carry a hidden field against bots and refuse messages full of links. There is no chatbot. Deleting an account deletes its tickets, messages and questions. Staff can now mark an online payment that "needs a look" as resolved, with a note; until then it blocks account deletion. The worker removes expired rate limit counters.
 
 - **Migrations:** `0047_support`.

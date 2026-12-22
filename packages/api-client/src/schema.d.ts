@@ -4876,6 +4876,7 @@ export interface components {
       inStock: boolean;
       image: components['schemas']['StoreImage'] | null;
       sale?: components['schemas']['SaleBadge'];
+      deals?: components['schemas']['DealNote'][];
       brand: string | null;
       subcategory: string | null;
       summary: string | null;
@@ -4890,6 +4891,12 @@ export interface components {
       name: string;
       endsAt: string | null;
       remaining: number | null;
+    };
+    DealNote: {
+      /** @enum {string} */
+      kind: 'quantity_tier' | 'buy_x_get_y' | 'bundle' | 'order_discount';
+      name: string;
+      text: string;
     };
     ReviewSummary: {
       average: number;

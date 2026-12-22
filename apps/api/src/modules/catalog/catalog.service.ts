@@ -405,6 +405,22 @@ export class CatalogService {
     );
   }
 
+  /** These categories and all of their subcategories, inside the caller's transaction. */
+  async withDescendants(tx: TenantTx, categoryIds: readonly string[]): Promise<string[]> {
+    const all = await tx.select({ id: category.id, parentId: category.parentId }).from(category);
+    const out = new Set(categoryIds);
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const c of all) {
+        if (c.parentId && out.has(c.parentId) && !out.has(c.id)) {
+          out.add(c.id);
+          grew = true;
+        }
+      }
+    }
+    return [...out];
+  }
+
   /** What offers target: each product's brand and categories, parent categories included. */
   async pricingFacts(
     tx: TenantTx,

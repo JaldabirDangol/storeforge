@@ -69,7 +69,7 @@ describe('syncVariants', () => {
   it('gives a product without options its single row', () => {
     const rows = syncVariants(
       [],
-      [{ optionValues: { Size: 'S' }, sku: 'A', price: '5', compareAt: '' }],
+      [{ optionValues: { Size: 'S' }, sku: 'A', price: '5', compareAt: '', cost: '' }],
     );
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ optionValues: {}, sku: 'A', price: '5' });
@@ -110,6 +110,19 @@ describe('buildProductCreate', () => {
       compareAtPrice: null,
       optionValues: { Size: 'S' },
     });
+  });
+  it('sends a cost price in minor units only when one is typed, and refuses a bad one', () => {
+    const draft = valid();
+    draft.variants[0] = { ...draft.variants[0]!, cost: '800.25' };
+    const ok = buildProductCreate(draft, 'NPR');
+    expect(ok.ok).toBe(true);
+    if (!ok.ok) return;
+    expect(ok.body.variants[0]!.costPrice).toEqual({ amount: 80025, currency: 'NPR' });
+    expect('costPrice' in ok.body.variants[1]!).toBe(false);
+    draft.variants[1] = { ...draft.variants[1]!, cost: 'abc' };
+    const bad = buildProductCreate(draft, 'NPR');
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.errors.variants[1]?.cost).toBeTruthy();
   });
   it('reports a missing title, a bad price and a compare-at price that is not higher', () => {
     const draft = valid();

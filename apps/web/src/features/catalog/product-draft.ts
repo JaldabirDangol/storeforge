@@ -27,6 +27,8 @@ export interface VariantDraft {
   /** In major units as typed, e.g. "1250.50". */
   price: string;
   compareAt: string;
+  /** What a unit costs the business; empty for unknown. Staff only. */
+  cost: string;
 }
 
 export interface ProductDraft {
@@ -42,7 +44,7 @@ export interface ProductDraft {
 }
 
 export function emptyVariant(optionValues: Record<string, string> = {}): VariantDraft {
-  return { optionValues, sku: '', price: '', compareAt: '' };
+  return { optionValues, sku: '', price: '', compareAt: '', cost: '' };
 }
 
 export function emptyDraft(): ProductDraft {
@@ -126,7 +128,7 @@ export interface DraftErrors {
   description?: string;
   brand?: string;
   options: Record<number, { name?: string; values?: string }>;
-  variants: Record<number, { sku?: string; price?: string; compareAt?: string }>;
+  variants: Record<number, { sku?: string; price?: string; compareAt?: string; cost?: string }>;
   /** Problems with the variants as a whole (too many, none). */
   general?: string;
 }
@@ -186,7 +188,7 @@ export function buildProductCreate(draft: ProductDraft, currency: string): Build
   const skus = new Set<string>();
   const variants: ProductCreate['variants'] = [];
   draft.variants.forEach((variant, i) => {
-    const entry: { sku?: string; price?: string; compareAt?: string } = {};
+    const entry: { sku?: string; price?: string; compareAt?: string; cost?: string } = {};
     const price = parsePrice(variant.price, currency);
     if (variant.price.trim() === '') entry.price = 'Enter a price.';
     else if (price === null) entry.price = 'Enter an amount such as 1250 or 1250.50.';
@@ -198,18 +200,23 @@ export function buildProductCreate(draft: ProductDraft, currency: string): Build
         entry.compareAt = 'Must be higher than the price.';
       }
     }
+    const cost = variant.cost.trim() === '' ? null : parsePrice(variant.cost, currency);
+    if (variant.cost.trim() !== '' && cost === null) {
+      entry.cost = 'Enter an amount such as 800.';
+    }
     const sku = variant.sku.trim();
     if (sku) {
       if (!SKU_PATTERN.test(sku)) entry.sku = 'Use letters, digits and . _ / -, up to 64.';
       else if (skus.has(sku)) entry.sku = 'Two variants have this SKU.';
       skus.add(sku);
     }
-    if (entry.sku || entry.price || entry.compareAt) errors.variants[i] = entry;
+    if (entry.sku || entry.price || entry.compareAt || entry.cost) errors.variants[i] = entry;
     else if (price !== null) {
       variants.push({
         sku: sku || null,
         price: { amount: price, currency },
         compareAtPrice: compare === null ? null : { amount: compare, currency },
+        ...(cost === null ? {} : { costPrice: { amount: cost, currency } }),
         optionValues: variant.optionValues,
       });
     }
@@ -240,11 +247,16 @@ export function errorsFromApi(
   const errors: DraftErrors = { options: {}, variants: {} };
   for (const [path, code] of Object.entries(fields)) {
     const message = messageOf(code);
-    const variant = /^variants\[(\d+)\]\.(sku|price|compareAtPrice)/.exec(path);
+    const variant = /^variants\[(\d+)\]\.(sku|price|compareAtPrice|costPrice)/.exec(path);
     const option = /^options\[(\d+)\]\.(name|values)/.exec(path);
     if (variant) {
       const i = Number(variant[1]);
-      const key = variant[2] === 'compareAtPrice' ? 'compareAt' : (variant[2] as 'sku' | 'price');
+      const key =
+        variant[2] === 'compareAtPrice'
+          ? 'compareAt'
+          : variant[2] === 'costPrice'
+            ? 'cost'
+            : (variant[2] as 'sku' | 'price');
       errors.variants[i] = { ...errors.variants[i], [key]: message };
     } else if (option) {
       const i = Number(option[1]);

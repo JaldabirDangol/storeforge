@@ -56,6 +56,21 @@ describe('listing card details', () => {
   });
 });
 
+describe('listing card offers', () => {
+  it('states conditional offers without touching the price', async () => {
+    await show({
+      deals: [
+        { kind: 'buy_x_get_y', name: 'Third free', text: 'Buy 2, get 1 free' },
+        { kind: 'quantity_tier', name: 'Multi-buy', text: 'Buy 3+, save 10%' },
+      ],
+    });
+    expect(screen.getByText('Buy 2, get 1 free')).toBeTruthy();
+    expect(screen.getByText('Buy 3+, save 10%')).toBeTruthy();
+    expect(screen.queryByText(/% off/)).toBeNull();
+    expect(screen.getByText(/100/)).toBeTruthy();
+  });
+});
+
 describe('listing card actions', () => {
   it('saves to the wishlist and takes it off again', async () => {
     localStorage.clear();
