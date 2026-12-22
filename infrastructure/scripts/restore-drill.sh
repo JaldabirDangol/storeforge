@@ -31,7 +31,8 @@
 #       docker build -f infrastructure/docker/Dockerfile.web -t storeforge-web:local .
 #     --keep  leave the stack and the off-site container running afterwards
 #
-# Needs: docker with compose v2, curl, jq, openssl, ports 80 and 443 free on this machine.
+# Needs: docker with compose v2, curl, jq, openssl, ports 80 and 443 free on this machine
+# (or set SMOKE_HTTP_PORT and SMOKE_HTTPS_PORT to other ports).
 # Record each run in docs/operations/restore-log.md.
 # Exit codes: 0 every check passed, 1 a check failed, 2 usage error.
 
@@ -76,6 +77,8 @@ offsite_volume=storeforge-drill-offsite-data
 
 work="$(mktemp -d)"
 export COMPOSE_PROJECT_NAME=storeforge-drill
+http_port="${SMOKE_HTTP_PORT:-80}"
+https_port="${SMOKE_HTTPS_PORT:-443}"
 failures=0
 pass() { printf '  PASS  %s\n' "$*"; }
 fail() {
@@ -134,6 +137,9 @@ services:
   caddy:
     volumes:
       - $work/caddy-drill:/etc/caddy:ro
+    ports: !override
+      - '$http_port:80'
+      - '$https_port:443'
   worker:
     environment:
       # No real mail server in this drill; order emails fail to send and that is fine.
@@ -170,7 +176,7 @@ set_env BACKUP_S3_SECRET_KEY "$s3_secret"
 set_env BACKUP_S3_REGION "us-east-1"
 
 # --- HTTP helpers --------------------------------------------------------------------------
-resolve=(--resolve "$admin_host:443:127.0.0.1" --resolve "$store_host:443:127.0.0.1")
+resolve=(--connect-to "$admin_host:443:127.0.0.1:$https_port" --connect-to "$store_host:443:127.0.0.1:$https_port")
 fetch_ca() { dc exec -T caddy cat /data/caddy/pki/authorities/local/root.crt >"$work/root.crt"; }
 # api <jar> <origin-host> <method> <path> [curl args...]: prints the body, saves the code.
 api() {
