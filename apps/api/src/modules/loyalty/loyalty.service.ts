@@ -1,8 +1,14 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
-import type { LoyaltySettings, StoreLoyalty } from '@storeforge/contracts';
+import type {
+  AdminLoyaltyAccount,
+  LoyaltyAdjust,
+  LoyaltySettings,
+  StoreLoyalty,
+} from '@storeforge/contracts';
 import {
   auditLog,
   createTenantDb,
+  customer,
   loyaltyAccount,
   loyaltyEntry,
   loyaltyOrder,
@@ -19,8 +25,9 @@ import type { TenantContextOf } from '../../platform/auth/index.js';
 import { PG_POOL } from '../../platform/db/index.js';
 import { ShopperErasureHooks, type Shopper } from '../customers/index.js';
 import { hasDeliveredOrder } from './checkout.js';
-import { balanceOf, lockAccount } from './ledger.js';
+import { balanceOf, credit, debit, lockAccount } from './ledger.js';
 import { settle } from './orders.js';
+import * as problems from './problems.js';
 import { programOf, referralsOn } from './program.js';
 
 /** The shopper's points page, the store's rules, and account deletion. */
@@ -66,6 +73,94 @@ export class LoyaltyService implements OnModuleInit {
       });
       return input;
     });
+  }
+
+  /** A customer's balance and newest entries, for staff. */
+  account(ctx: TenantContextOf, customerId: string): Promise<AdminLoyaltyAccount> {
+    return this.tenantDb.run(ctx, async (tx) => {
+      await this.known(tx, customerId);
+      if (!(await programOf(tx)).enabled) return { enabled: false, balance: 0, entries: [] };
+      await settle(tx, ctx.tenantId, customerId);
+      return this.ledgerOf(tx, customerId);
+    });
+  }
+
+  /**
+   * Adds points to a customer or takes some off, with the reason kept in the ledger and the audit
+   * log. The account row is locked first, so two adjustments (or an adjustment and a checkout)
+   * cannot both spend the same points; the balance never goes below zero.
+   */
+  adjust(
+    ctx: TenantContextOf,
+    customerId: string,
+    input: LoyaltyAdjust,
+  ): Promise<AdminLoyaltyAccount> {
+    return this.tenantDb.run(ctx, async (tx) => {
+      await this.known(tx, customerId);
+      const program = await programOf(tx);
+      if (!program.enabled) throw problems.programOff();
+      // Locks the account and writes off what has expired, so the balance read is the real one.
+      await settle(tx, ctx.tenantId, customerId);
+      const balance = await balanceOf(tx, customerId);
+      const entry = {
+        tenantId: ctx.tenantId,
+        customerId,
+        type: 'adjust' as const,
+        note: input.reason,
+      };
+      if (input.points > 0) {
+        await credit(tx, {
+          ...entry,
+          points: input.points,
+          expiresAt:
+            program.expiryDays === null
+              ? null
+              : new Date(Date.now() + program.expiryDays * 86_400_000),
+        });
+      } else {
+        if (-input.points > balance) throw problems.adjustmentTooLarge(balance);
+        await debit(tx, { ...entry, points: -input.points });
+      }
+      await tx.insert(auditLog).values({
+        tenantId: ctx.tenantId,
+        actorUserId: ctx.userId,
+        action: 'loyalty.adjust',
+        entityType: 'customer',
+        entityId: customerId,
+        data: { points: input.points, reason: input.reason, balanceBefore: balance },
+      });
+      return this.ledgerOf(tx, customerId);
+    });
+  }
+
+  private async known(tx: TenantTx, customerId: string): Promise<void> {
+    const [row] = await tx
+      .select({ id: customer.id })
+      .from(customer)
+      .where(eq(customer.id, customerId));
+    if (!row) throw problems.customerNotFound();
+  }
+
+  private async ledgerOf(tx: TenantTx, customerId: string): Promise<AdminLoyaltyAccount> {
+    const entries = await tx
+      .select({ entry: loyaltyEntry, number: order.number })
+      .from(loyaltyEntry)
+      .leftJoin(order, eq(order.id, loyaltyEntry.orderId))
+      .where(eq(loyaltyEntry.customerId, customerId))
+      .orderBy(desc(loyaltyEntry.createdAt), desc(loyaltyEntry.id))
+      .limit(100);
+    return {
+      enabled: true,
+      balance: await balanceOf(tx, customerId),
+      entries: entries.map(({ entry, number }) => ({
+        type: entry.type,
+        points: entry.points,
+        orderNumber: number,
+        note: entry.note,
+        createdAt: entry.createdAt.toISOString(),
+        expiresAt: entry.points > 0 ? (entry.expiresAt?.toISOString() ?? null) : null,
+      })),
+    };
   }
 
   /** The signed-in shopper's points and referral code, brought up to date. */

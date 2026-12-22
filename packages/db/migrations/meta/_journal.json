@@ -288,6 +288,13 @@
       "when": 1797863951226,
       "tag": "0047_support",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797929496390,
+      "tag": "0049_loyalty_adjust",
+      "breakpoints": true
     }
   ]
 }
