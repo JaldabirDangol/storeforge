@@ -821,6 +821,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/loyalty/customers/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A customer’s points balance and newest ledger entries */
+    get: operations['AdminLoyalty_account'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/loyalty/customers/{id}/adjust': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Adds or takes off points, with a reason (owner and admin only) */
+    post: operations['AdminLoyalty_adjust'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/store/me/loyalty': {
     parameters: {
       query?: never;
@@ -1236,6 +1270,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/overview/refunds-owed': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Refunds still to send back, including payments that arrived after their order was cancelled */
+    get: operations['SalesOverview_refundsOwed'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/payments': {
     parameters: {
       query?: never;
@@ -1558,7 +1609,11 @@ export interface paths {
     /** Returns, newest first */
     get: operations['AdminReturns_list'];
     put?: never;
-    post?: never;
+    /**
+     * Files a return for a shopper who asked by phone or at the counter
+     * @description The order must be delivered and paid, inside the return window, with nothing waiting for an answer; each line is limited to what is left to return. The refund is capped later, when it is decided.
+     */
+    post: operations['AdminReturns_create'];
     delete?: never;
     options?: never;
     head?: never;
@@ -3058,6 +3113,7 @@ export interface components {
       | 'customers:read'
       | 'customers:export'
       | 'discounts:manage'
+      | 'loyalty:adjust'
       | 'support:handle'
       | 'team:manage'
       | 'settings:manage'
@@ -3716,6 +3772,24 @@ export interface components {
       referralMinSubtotal: number;
       referralLimit: number;
     };
+    AdminLoyaltyAccount: {
+      enabled: boolean;
+      balance: number;
+      entries: {
+        /** @enum {string} */
+        type: 'earn' | 'redeem' | 'restore' | 'reverse' | 'referral' | 'expire' | 'adjust';
+        points: number;
+        orderNumber: number | null;
+        note: string | null;
+        /** Format: date-time */
+        createdAt: string;
+        expiresAt: string | null;
+      }[];
+    };
+    LoyaltyAdjust: {
+      points: number;
+      reason: string;
+    };
     StoreLoyalty: {
       enabled: boolean;
       balance: number;
@@ -3728,7 +3802,7 @@ export interface components {
       } | null;
       entries: {
         /** @enum {string} */
-        type: 'earn' | 'redeem' | 'restore' | 'reverse' | 'referral' | 'expire';
+        type: 'earn' | 'redeem' | 'restore' | 'reverse' | 'referral' | 'expire' | 'adjust';
         points: number;
         orderNumber: number | null;
         /** Format: date-time */
@@ -3975,12 +4049,15 @@ export interface components {
       street: string;
       landmark: string | null;
       lines: {
+        /** Format: uuid */
+        id: string;
         productTitle: string;
         variantLabel: string | null;
         sku: string | null;
         unitPrice: components['schemas']['Price'];
         quantity: number;
         lineTotal: components['schemas']['Price'];
+        returnable: boolean;
       }[];
       subtotal: components['schemas']['Price'];
       discount: {
@@ -4208,6 +4285,23 @@ export interface components {
       revenue: components['schemas']['Price'];
       orders: number;
       averageOrder: components['schemas']['Price'] | null;
+    };
+    RefundsOwed: {
+      count: number;
+      late: number;
+      amount: components['schemas']['Price'];
+      items: {
+        /** Format: uuid */
+        refundId: string;
+        /** Format: uuid */
+        orderId: string;
+        orderNumber: number;
+        amount: components['schemas']['Price'];
+        reason: string | null;
+        late: boolean;
+        /** Format: date-time */
+        createdAt: string;
+      }[];
     };
     AdminPaymentPage: {
       data: components['schemas']['AdminPaymentAttempt'][];
@@ -4523,32 +4617,17 @@ export interface components {
         quantity: number;
       }[];
     };
-    AdminReturnPage: {
-      data: components['schemas']['AdminReturnSummary'][];
-      page: components['schemas']['PageInfo'];
-    };
-    AdminReturnSummary: {
-      /** Format: uuid */
-      id: string;
-      /** Format: uuid */
-      orderId: string;
-      orderNumber: number;
-      name: string;
-      /** @enum {string} */
-      status: 'requested' | 'approved' | 'rejected' | 'cancelled' | 'received' | 'completed';
+    StaffReturnCreate: {
       /** @enum {string} */
       reason: 'damaged' | 'wrong_item' | 'not_as_described' | 'changed_mind' | 'other';
-      /** Format: date-time */
-      createdAt: string;
-      itemCount: number;
-      value: components['schemas']['Price'];
-    };
-    ReturnPolicy: {
-      enabled: boolean;
-      windowDays: number;
-    };
-    ProductReturnEligibility: {
-      returnable: boolean;
+      details?: string;
+      items: {
+        /** Format: uuid */
+        orderLineId: string;
+        quantity: number;
+      }[];
+      /** Format: uuid */
+      orderId: string;
     };
     AdminReturn: {
       /** Format: uuid */
@@ -4591,6 +4670,33 @@ export interface components {
         paidAt: string | null;
         reference: string | null;
       } | null;
+    };
+    AdminReturnPage: {
+      data: components['schemas']['AdminReturnSummary'][];
+      page: components['schemas']['PageInfo'];
+    };
+    AdminReturnSummary: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      orderId: string;
+      orderNumber: number;
+      name: string;
+      /** @enum {string} */
+      status: 'requested' | 'approved' | 'rejected' | 'cancelled' | 'received' | 'completed';
+      /** @enum {string} */
+      reason: 'damaged' | 'wrong_item' | 'not_as_described' | 'changed_mind' | 'other';
+      /** Format: date-time */
+      createdAt: string;
+      itemCount: number;
+      value: components['schemas']['Price'];
+    };
+    ReturnPolicy: {
+      enabled: boolean;
+      windowDays: number;
+    };
+    ProductReturnEligibility: {
+      returnable: boolean;
     };
     ReturnDecision: {
       note?: string;
@@ -9217,6 +9323,126 @@ export interface operations {
       };
     };
   };
+  AdminLoyalty_account: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The points */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminLoyaltyAccount'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such customer in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminLoyalty_adjust: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LoyaltyAdjust'];
+      };
+    };
+    responses: {
+      /** @description The points now */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminLoyaltyAccount'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such customer in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   ShopperLoyalty_mine: {
     parameters: {
       query?: never;
@@ -11019,6 +11245,53 @@ export interface operations {
       };
     };
   };
+  SalesOverview_refundsOwed: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The refunds owed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RefundsOwed'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   AdminPayments_list: {
     parameters: {
       query?: {
@@ -12402,6 +12675,75 @@ export interface operations {
       };
       /** @description Missing permission or no active business */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminReturns_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StaffReturnCreate'];
+      };
+    };
+    responses: {
+      /** @description The return, waiting for approval */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminReturn'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such order in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description RETURN_NOT_ALLOWED: the order cannot be returned now */
+      409: {
         headers: {
           [name: string]: unknown;
         };

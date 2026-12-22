@@ -3,6 +3,9 @@ import { eq, sql } from 'drizzle-orm';
 import { ProblemException } from '../../platform/http/index.js';
 import { syncLoyalty } from '../loyalty/index.js';
 
+/** The reason of a refund for money that arrived after its order was cancelled. */
+export const LATE_PAYMENT_REASON = 'Paid after the order was cancelled';
+
 export interface RefundInput {
   tenantId: string;
   orderId: string;

@@ -48,6 +48,8 @@ interface Entry {
   points: number;
   orderId?: string | null;
   expiresAt?: Date | null;
+  /** Staff's reason, on an `adjust`. */
+  note?: string | null;
 }
 
 /** Gives points. The account must be locked. */
@@ -58,6 +60,7 @@ export async function credit(tx: TenantTx, entry: Entry): Promise<void> {
     ...entry,
     orderId: entry.orderId ?? null,
     expiresAt: entry.expiresAt ?? null,
+    note: entry.note ?? null,
     remaining: Math.max(0, entry.points - debt),
   });
 }
@@ -96,6 +99,7 @@ export async function debit(tx: TenantTx, entry: Entry): Promise<void> {
     points: -entry.points,
     orderId: entry.orderId ?? null,
     expiresAt: entry.type === 'redeem' ? earliest : null,
+    note: entry.note ?? null,
     remaining: 0,
   });
 }

@@ -12,6 +12,7 @@ const LABELS: Record<LoyaltyEntryType, string> = {
   reverse: 'Taken back',
   referral: 'Referral',
   expire: 'Expired',
+  adjust: 'Adjusted by the store',
 };
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { dateStyle: 'medium' });

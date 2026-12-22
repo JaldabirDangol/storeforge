@@ -29,6 +29,7 @@ const figures: SalesOverview = {
 
 const fakeApi = (result: Awaited<ReturnType<OverviewApi['sales']>>) => ({
   sales: vi.fn(async () => result),
+  refundsOwed: vi.fn(),
 });
 
 /** The text of the tile whose label is `label`. */

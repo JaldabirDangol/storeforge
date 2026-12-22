@@ -31,6 +31,7 @@ export const PERMISSIONS = [
   'customers:read',
   'customers:export',
   'discounts:manage',
+  'loyalty:adjust',
   'support:handle',
   'team:manage',
   'settings:manage',

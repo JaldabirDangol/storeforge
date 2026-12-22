@@ -31,6 +31,7 @@ export const LOYALTY_ENTRY_TYPES = [
   'reverse',
   'referral',
   'expire',
+  'adjust',
 ] as const;
 export type LoyaltyEntryType = (typeof LOYALTY_ENTRY_TYPES)[number];
 
@@ -103,6 +104,8 @@ export const loyaltyEntry = tenantTable(
     expiresAt: at('expires_at'),
     /** The order it came from; on a `referral`, the friend's order. */
     orderId: uuid('order_id'),
+    /** Why staff adjusted the balance (`adjust` only). */
+    note: text('note'),
     createdAt: createdAt(),
   },
   (t) => [
@@ -121,7 +124,7 @@ export const loyaltyEntry = tenantTable(
     }),
     check(
       'loyalty_entry_type_check',
-      sql`${t.type} IN ('earn', 'redeem', 'restore', 'reverse', 'referral', 'expire')`,
+      sql`${t.type} IN ('earn', 'redeem', 'restore', 'reverse', 'referral', 'expire', 'adjust')`,
     ),
     check(
       'loyalty_entry_points_check',

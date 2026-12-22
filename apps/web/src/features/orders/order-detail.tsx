@@ -16,6 +16,7 @@ import { ErrorMessage } from '../catalog/product-list';
 import { shortDate } from '../catalog/status';
 import { useResource } from '../catalog/use-resource';
 import { RETURN_STATUS } from '../returns/client';
+import { StaffReturnForm } from '../returns/staff-return-form';
 import { browserOrdersApi, type AdminOrder, type OrderAction, type OrdersApi } from './api';
 import { OrderPayments } from '../payments/order-payments';
 import { FulfillmentBadge, PaymentBadge } from './status';
@@ -157,6 +158,10 @@ export function OrderDetail({ orderId, api: injected }: { orderId: string; api?:
             ))}
           </ul>
         </section>
+      ) : null}
+
+      {order.status === 'fulfilled' && can('orders:fulfil') ? (
+        <StaffReturnForm orderId={order.id} lines={order.lines} onFiled={() => void reload()} />
       ) : null}
 
       <section aria-labelledby="items">

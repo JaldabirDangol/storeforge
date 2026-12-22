@@ -43,6 +43,23 @@ function fakeApi(permissions = ['customers:read']) {
         },
       ]),
     ),
+    points: vi.fn(async () =>
+      ok({
+        enabled: true,
+        balance: 40,
+        entries: [
+          {
+            type: 'adjust' as const,
+            points: 40,
+            orderNumber: null,
+            note: 'Goodwill',
+            createdAt: '2026-12-10T10:00:00.000Z',
+            expiresAt: null,
+          },
+        ],
+      }),
+    ),
+    adjustPoints: vi.fn(async () => ok({ enabled: true, balance: 35, entries: [] as never[] })),
   } satisfies CustomersApi;
 }
 
@@ -63,6 +80,25 @@ describe('dashboard customers', () => {
     expect(await screen.findByRole('heading', { name: 'Sita K' })).toBeTruthy();
     expect(await screen.findByText('#1042')).toBeTruthy();
     expect(screen.getByText('Guest')).toBeTruthy();
+  });
+
+  it('shows the points and the ledger, and lets only those with the permission adjust them', async () => {
+    const view = show('/admin/customers', <Detail customerId={sita.id} api={fakeApi()} />);
+    expect(await screen.findByText('40 points')).toBeTruthy();
+    expect(screen.getByText(/Adjusted by staff/)).toBeTruthy();
+    expect(screen.getByText(/Goodwill/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Adjust' })).toBeNull();
+    view.unmount();
+
+    const api = fakeApi(['customers:read', 'loyalty:adjust']);
+    show('/admin/customers', <Detail customerId={sita.id} api={api} />);
+    await userEvent.type(await screen.findByLabelText(/Points to add/), '-5');
+    await userEvent.type(screen.getByLabelText(/Reason/), 'Correction');
+    await userEvent.click(screen.getByRole('button', { name: 'Adjust' }));
+    await vi.waitFor(() =>
+      expect(api.adjustPoints).toHaveBeenCalledWith(sita.id, -5, 'Correction'),
+    );
+    expect(await screen.findByText('35 points')).toBeTruthy();
   });
 
   it('tells a role without access', async () => {

@@ -3,16 +3,19 @@ import { createApiClient, type ApiClient, type components } from '@storeforge/ap
 import { toResult, type ApiResult } from '../catalog/api';
 
 export type SalesOverview = components['schemas']['SalesOverview'];
+export type RefundsOwed = components['schemas']['RefundsOwed'];
 export type SalesPeriod = components['schemas']['SalesPeriod'];
 
 /** What the overview uses. Tests pass a fake with the same shape. */
 export interface OverviewApi {
   sales(): Promise<ApiResult<SalesOverview>>;
+  refundsOwed(): Promise<ApiResult<RefundsOwed>>;
 }
 
 export function createOverviewApi(client: ApiClient): OverviewApi {
   return {
     sales: () => toResult(() => client.GET('/api/v1/admin/overview/sales')),
+    refundsOwed: () => toResult(() => client.GET('/api/v1/admin/overview/refunds-owed')),
   };
 }
 

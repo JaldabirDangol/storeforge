@@ -1,18 +1,20 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { SalesOverview, SalesPeriod } from '@storeforge/contracts';
+import type { RefundsOwed, SalesOverview, SalesPeriod } from '@storeforge/contracts';
 import {
   createTenantDb,
   fulfillment,
   order,
   payment,
+  refund,
   tenantSettings,
   type TenantDb,
 } from '@storeforge/db';
-import { and, eq, gte, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, isNull, ne, sql } from 'drizzle-orm';
 import type pg from 'pg';
 import type { TenantContextOf } from '../../platform/auth/index.js';
 import { PG_POOL } from '../../platform/db/index.js';
 import { ProblemException } from '../../platform/http/index.js';
+import { LATE_PAYMENT_REASON } from './refunds.js';
 import { netTotal } from './return-refunds.js';
 
 /** Days in each period: today and the 29 before it. */
@@ -29,6 +31,47 @@ export class SalesOverviewService {
 
   constructor(@Inject(PG_POOL) pool: pg.Pool) {
     this.tenantDb = createTenantDb(pool);
+  }
+
+  /** Refunds recorded and not yet sent back, oldest first. */
+  refundsOwed(ctx: TenantContextOf): Promise<RefundsOwed> {
+    return this.tenantDb.run(ctx, async (tx) => {
+      const [settings] = await tx
+        .select({ currency: tenantSettings.currency })
+        .from(tenantSettings);
+      const currency = settings?.currency ?? 'NPR';
+      const owed = and(isNull(refund.paidAt), eq(refund.currency, currency));
+      const late = eq(refund.reason, LATE_PAYMENT_REASON);
+      const [sum] = await tx
+        .select({
+          amount: sql<string>`coalesce(sum(${refund.amount}), 0)::text`,
+          count: sql<number>`count(*)::int`,
+          late: sql<number>`(count(*) filter (where ${late}))::int`,
+        })
+        .from(refund)
+        .where(owed);
+      const rows = await tx
+        .select({ refund, number: order.number })
+        .from(refund)
+        .innerJoin(order, eq(order.id, refund.orderId))
+        .where(owed)
+        .orderBy(asc(refund.createdAt), asc(refund.id))
+        .limit(10);
+      return {
+        count: sum?.count ?? 0,
+        late: sum?.late ?? 0,
+        amount: { amount: toAmount(sum?.amount ?? '0'), currency },
+        items: rows.map(({ refund: r, number }) => ({
+          refundId: r.id,
+          orderId: r.orderId,
+          orderNumber: number,
+          amount: { amount: r.amount, currency: r.currency },
+          reason: r.reason,
+          late: r.reason === LATE_PAYMENT_REASON,
+          createdAt: r.createdAt.toISOString(),
+        })),
+      };
+    });
   }
 
   overview(ctx: TenantContextOf): Promise<SalesOverview> {

@@ -39,7 +39,7 @@ export const RETURN_PHOTOS = 'return-photos';
 
 /** Who is asking: the signed-in shopper, or a guest holding the order's link. */
 export type ReturnAccess = { tenantId: string; orderId: string } & (
-  { customerId: string } | { token: string }
+  { customerId: string } | { token: string } | { staffUserId: string }
 );
 
 type OrderRow = typeof order.$inferSelect;
@@ -62,7 +62,28 @@ export class ShopperReturnsService {
     );
   }
 
-  create(access: ReturnAccess, input: ReturnCreate): Promise<StoreOrderReturns> {
+  /**
+   * A return a member of staff files for a shopper who asked by phone or at the counter. The
+   * same checks apply as when the shopper files it, and the refund caps apply later, when the
+   * refund is decided.
+   */
+  createForShopper(
+    tenantId: string,
+    orderId: string,
+    staffUserId: string,
+    input: ReturnCreate,
+  ): Promise<string> {
+    return this.file({ tenantId, orderId, staffUserId }, input).then((made) => made.returnId);
+  }
+
+  async create(access: ReturnAccess, input: ReturnCreate): Promise<StoreOrderReturns> {
+    return (await this.file(access, input)).state;
+  }
+
+  private file(
+    access: ReturnAccess,
+    input: ReturnCreate,
+  ): Promise<{ returnId: string; state: StoreOrderReturns }> {
     const { tenantId, orderId } = access;
     return this.tenantDb.run({ tenantId }, async (tx) => {
       // The row lock makes two requests for one order take turns.
@@ -99,9 +120,17 @@ export class ShopperReturnsService {
         itemsAmount,
       });
       await tx.insert(returnItem).values(input.items.map((i) => ({ tenantId, returnId, ...i })));
-      await this.record(tx, tenantId, orderId, returnId, 'return.request', 'Return requested');
+      await this.record(
+        tx,
+        tenantId,
+        orderId,
+        returnId,
+        'return.request',
+        'staffUserId' in access ? 'Return requested by staff for the shopper' : 'Return requested',
+        'staffUserId' in access ? access.staffUserId : null,
+      );
       await queueReturnMail(tx, tenantId, { orderId, returnId, step: 'requested' });
-      return this.state(tx, row);
+      return { returnId, state: await this.state(tx, row) };
     });
   }
 
@@ -164,7 +193,9 @@ export class ShopperReturnsService {
   /** The order, if this shopper may see it; anything else looks like it does not exist. */
   private async open(tx: TenantTx, access: ReturnAccess, lock: boolean): Promise<OrderRow> {
     let mine;
-    if ('token' in access) {
+    if ('staffUserId' in access) {
+      mine = eq(order.id, access.orderId);
+    } else if ('token' in access) {
       if (!(await orderByToken(tx, access.orderId, access.token))) throw problems.orderNotFound();
       mine = eq(order.id, access.orderId);
     } else {
@@ -192,15 +223,22 @@ export class ShopperReturnsService {
     returnId: string,
     action: string,
     note: string,
+    staffUserId: string | null = null,
   ): Promise<void> {
-    await tx.insert(orderEvent).values({ tenantId, orderId, type: 'note', note });
+    await tx.insert(orderEvent).values({
+      tenantId,
+      orderId,
+      type: 'note',
+      note,
+      ...(staffUserId ? { actorUserId: staffUserId } : {}),
+    });
     await tx.insert(auditLog).values({
       tenantId,
-      actorUserId: null,
+      actorUserId: staffUserId,
       action,
       entityType: 'return',
       entityId: returnId,
-      data: { orderId, by: 'shopper' },
+      data: { orderId, by: staffUserId ? 'staff' : 'shopper' },
     });
   }
 

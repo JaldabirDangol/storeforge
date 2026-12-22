@@ -54,6 +54,7 @@ export const LoyaltyEntryType = z.enum([
   'reverse',
   'referral',
   'expire',
+  'adjust',
 ]);
 export type LoyaltyEntryType = z.infer<typeof LoyaltyEntryType>;
 
@@ -94,3 +95,48 @@ export const StoreLoyalty = z
   })
   .meta({ id: 'StoreLoyalty' });
 export type StoreLoyalty = z.infer<typeof StoreLoyalty>;
+
+/** What staff see of a customer's points, on the customer page. */
+export const AdminLoyaltyAccount = z
+  .object({
+    /** False when the store has no loyalty program; the rest is then empty. */
+    enabled: z.boolean(),
+    balance: z.number().int(),
+    /** The newest 100 entries, newest first. */
+    entries: z.array(
+      z.object({
+        type: LoyaltyEntryType,
+        points: z.number().int(),
+        /** The order it came from, if any. */
+        orderNumber: z.number().int().nullable(),
+        /** Staff's reason; only on an `adjust`. */
+        note: z.string().nullable(),
+        createdAt: z.iso.datetime(),
+        expiresAt: z.iso.datetime().nullable(),
+      }),
+    ),
+  })
+  .meta({ id: 'AdminLoyaltyAccount' });
+export type AdminLoyaltyAccount = z.infer<typeof AdminLoyaltyAccount>;
+
+/**
+ * Body of `POST /api/v1/admin/loyalty/customers/{id}/adjust`. Points are added when positive and
+ * taken off when negative; a balance is never taken below zero (422 `ADJUSTMENT_TOO_LARGE`).
+ */
+export const LoyaltyAdjust = z
+  .object({
+    points: z
+      .number()
+      .int()
+      .min(-1_000_000)
+      .max(1_000_000)
+      .refine((n) => n !== 0, 'Not zero'),
+    reason: z
+      .string()
+      .trim()
+      .min(3)
+      .max(300)
+      .regex(/^[^\p{Cc}]*$/u, 'No control characters'),
+  })
+  .meta({ id: 'LoyaltyAdjust' });
+export type LoyaltyAdjust = z.infer<typeof LoyaltyAdjust>;

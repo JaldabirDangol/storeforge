@@ -21,14 +21,14 @@ import {
   type TenantDb,
   type TenantTx,
 } from '@storeforge/db';
-import { and, asc, desc, eq, inArray, lt, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, lt, sql, type SQL } from 'drizzle-orm';
 import type pg from 'pg';
 import { z } from 'zod';
 import type { TenantContextOf } from '../../platform/auth/index.js';
 import { PG_POOL } from '../../platform/db/index.js';
 import { buildPage, cursorCodec } from '../../platform/http/index.js';
 import { queueNewOrderMail, queueOrderMail } from '../notifications/index.js';
-import { OrderCancellation, requestRefund } from '../orders/index.js';
+import { LATE_PAYMENT_REASON, OrderCancellation, requestRefund } from '../orders/index.js';
 import * as problems from './problems.js';
 import { PaymentProviders, type CheckResult } from './providers.js';
 
@@ -38,6 +38,15 @@ const MAX_ATTEMPTS = 10;
 const BATCH = 50;
 /** How long after an attempt expired an unanswered last check still holds back its order. */
 const LAST_CHECK_MS = 24 * 60 * 60_000;
+
+/**
+ * How long after an attempt expired the worker keeps asking the provider about it once it is
+ * closed. Money can still arrive on a closed attempt (a bank delay, a shopper who paid in another
+ * tab); a payment found inside this window is recorded and a refund is owed when its order was
+ * cancelled. After it, only a person re-checking the attempt can find a late payment. Closed
+ * attempts are asked every five minutes for the first day, then hourly.
+ */
+export const LATE_PAYMENT_WINDOW_DAYS = 7;
 
 const cursors = cursorCodec('admin.payments', z.uuid());
 
@@ -211,7 +220,25 @@ export class PaymentsService {
         .orderBy(sql`${paymentAttempt.checkedAt} asc nulls first`)
         .limit(BATCH),
     );
-    for (const { id } of due) {
+    const late = await this.tenantDb.run({ tenantId }, (tx) =>
+      tx
+        .select({ id: paymentAttempt.id })
+        .from(paymentAttempt)
+        .where(
+          and(
+            eq(paymentAttempt.status, 'closed'),
+            isNotNull(paymentAttempt.providerRef),
+            sql`${paymentAttempt.expiresAt} > now() - make_interval(days => ${LATE_PAYMENT_WINDOW_DAYS})`,
+            // Every five minutes for a day after it expired; hourly after that.
+            sql`(${paymentAttempt.checkedAt} is null or ${paymentAttempt.checkedAt} <
+              now() - case when ${paymentAttempt.expiresAt} > now() - interval '1 day'
+                then interval '4 minutes' else interval '1 hour' end)`,
+          ),
+        )
+        .orderBy(sql`${paymentAttempt.checkedAt} asc nulls first`)
+        .limit(BATCH),
+    );
+    for (const { id } of [...due, ...late]) {
       try {
         await this.check(tenantId, id);
       } catch (err) {
@@ -246,7 +273,7 @@ export class PaymentsService {
         });
       }
     }
-    return { checked: due.length, cancelled };
+    return { checked: due.length + late.length, cancelled };
   }
 
   /** Staff asking now. Another store's attempt is a 404. */
@@ -415,7 +442,13 @@ export class PaymentsService {
         })
         .where(eq(paymentAttempt.id, attemptId));
     /** An attempt a person has to look at stays one until it is paid. */
-    const keep = (status: Attempt['status']) => (attempt!.status === 'review' ? 'review' : status);
+    const keep = (status: Attempt['status']) =>
+      attempt!.status === 'review'
+        ? 'review'
+        : // Nothing reopens an attempt of a cancelled order: it is only watched for late money.
+          attempt!.status === 'closed' && locked.order.status === 'cancelled'
+          ? 'closed'
+          : status;
 
     switch (result.outcome) {
       case 'paid': {
@@ -494,7 +527,7 @@ export class PaymentsService {
         orderId,
         amount: attempt.amount,
         actorUserId: null,
-        reason: 'Paid after the order was cancelled',
+        reason: LATE_PAYMENT_REASON,
       });
       return;
     }

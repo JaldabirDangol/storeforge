@@ -127,6 +127,15 @@ export const ReturnCreate = z
   .meta({ id: 'ReturnCreate' });
 export type ReturnCreate = z.infer<typeof ReturnCreate>;
 
+/**
+ * Body of `POST /api/v1/admin/returns`: staff filing a return for a shopper who asked by phone or
+ * at the counter. The same rules apply as when the shopper files it.
+ */
+export const StaffReturnCreate = ReturnCreate.extend({ orderId: z.uuid() }).meta({
+  id: 'StaffReturnCreate',
+});
+export type StaffReturnCreate = z.infer<typeof StaffReturnCreate>;
+
 export const AdminReturnListQuery = PageQuery.extend({
   status: ReturnStatus.optional(),
 });

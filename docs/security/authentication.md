@@ -30,7 +30,7 @@ Two identity populations, two auth paths: staff use Better Auth with the organiz
 
 **Authorization model**
 
-1. Permissions are strings `resource:action`, declared by each module in code: `products:read`, `products:write`, `orders:read`, `orders:fulfil`, `orders:refund`, `payments:confirm`, `inventory:adjust`, `customers:read`, `customers:export`, `team:manage`, `settings:manage`, `billing:manage`.
+1. Permissions are strings `resource:action`, declared by each module in code: `products:read`, `products:write`, `orders:read`, `orders:fulfil`, `orders:refund`, `payments:confirm`, `inventory:adjust`, `customers:read`, `customers:export`, `loyalty:adjust` (owner and admin only), `team:manage`, `settings:manage`, `billing:manage`.
 2. Built-in roles map to permission sets: **Owner** (all, cannot be removed, ownership transfer only), **Admin** (all but billing and ownership), **Manager** (catalog, orders, inventory, customers, discounts), **Staff** (orders read and fulfil, inventory adjust, support).
 3. Custom roles (Phase 3) use Better Auth dynamic access control; a user can never grant a permission they do not hold.
 4. Each controller method carries `@RequirePermission('orders:refund')`. The guard resolves the member’s role in the current tenant and checks it before the handler runs.
