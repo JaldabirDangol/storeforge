@@ -85,12 +85,15 @@ export const AdminOrder = z
     landmark: z.string().nullable(),
     lines: z.array(
       z.object({
+        id: z.uuid(),
         productTitle: z.string(),
         variantLabel: z.string().nullable(),
         sku: z.string().nullable(),
         unitPrice: Price,
         quantity: z.number().int(),
         lineTotal: Price,
+        /** False for a product the store does not take back. */
+        returnable: z.boolean(),
       }),
     ),
     subtotal: Price,

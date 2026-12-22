@@ -17,6 +17,7 @@ import {
   ReturnPolicy,
   ReturnReceive,
   ReturnRefundRequest,
+  StaffReturnCreate,
 } from '@storeforge/contracts';
 import type { Response } from 'express';
 import { z } from 'zod';
@@ -27,6 +28,7 @@ import {
 } from '../../platform/auth/index.js';
 import { sendImage } from '../../platform/storage/index.js';
 import { AdminReturnsService } from './admin-returns.service.js';
+import { ShopperReturnsService } from './returns.service.js';
 import * as problems from './problems.js';
 
 const Id = z.uuid();
@@ -40,7 +42,34 @@ const STATE = { description: 'INVALID_RETURN_STATE or PAYMENT_NOT_RECEIVED' };
 @ApiTags('returns')
 @Controller('admin/returns')
 export class AdminReturnsController {
-  constructor(private readonly returns: AdminReturnsService) {}
+  constructor(
+    private readonly returns: AdminReturnsService,
+    private readonly filing: ShopperReturnsService,
+  ) {}
+
+  @Post()
+  @HttpCode(201)
+  @RequirePermission('orders:fulfil')
+  @ApiOperation({
+    summary: 'Files a return for a shopper who asked by phone or at the counter',
+    description:
+      'The order must be delivered and paid, inside the return window, with nothing waiting for an answer; each line is limited to what is left to return. The refund is capped later, when it is decided.',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'The return, waiting for approval',
+    standardSchema: AdminReturn,
+  })
+  @ApiNotFoundResponse({ description: 'No such order in this store' })
+  @ApiConflictResponse({ description: 'RETURN_NOT_ALLOWED: the order cannot be returned now' })
+  async create(
+    @CurrentTenant() tenant: TenantContextOf,
+    @Body({ schema: StaffReturnCreate }) body: StaffReturnCreate,
+  ) {
+    const { orderId, ...input } = body;
+    const id = await this.filing.createForShopper(tenant.tenantId, orderId, tenant.userId, input);
+    return this.returns.get(tenant, id);
+  }
 
   @Get()
   @RequirePermission('orders:read')
