@@ -17,6 +17,7 @@ import {
   useCollapsingHeader,
   useTheme,
 } from '@/ui';
+import { splitOffers } from '../checkout/offers';
 import { BagSkeleton } from './BagSkeleton';
 import { BagSuggestions } from './BagSuggestions';
 import { CartLineRow } from './CartLineRow';
@@ -53,6 +54,8 @@ export function BagScreen() {
   }
 
   const blocked = cart.lines.length > 0 && !cart.readyForCheckout;
+  const offers = splitOffers(cart.discounts);
+  const hasOffers = offers.deductions.length > 0 || cart.freeShipping;
   const canCheckout = cart.readyForCheckout && !readOnly && !bag.saving && hasLines;
 
   return (
@@ -146,8 +149,40 @@ export function BagScreen() {
               </Animated.View>
             </View>
           </View>
+          {offers.deductions.map((offer, i) => (
+            <View key={`${offer.kind}-${offer.name}-${i}`} style={styles.between}>
+              <Text variant="bodySm" tone="success" style={styles.grow} numberOfLines={1}>
+                {offer.name}
+              </Text>
+              <Text variant="bodySm" tone="success" tabular>
+                {`\u2212${formatMoney(offer.amount)}`}
+              </Text>
+            </View>
+          ))}
+          {cart.freeShipping ? (
+            <View style={styles.between}>
+              <Text variant="bodySm" tone="success" style={styles.grow}>
+                {offers.freeShipping[0]?.name ?? 'Free delivery'}
+              </Text>
+              <Text variant="bodySm" tone="success">
+                Free delivery
+              </Text>
+            </View>
+          ) : null}
+          {hasOffers ? (
+            <View style={styles.between} testID="bag-total">
+              <Text variant="labelSm" tone="secondary">
+                Total
+              </Text>
+              <Text variant="titleSm" tabular>
+                {formatMoney(cart.total)}
+              </Text>
+            </View>
+          ) : null}
           <Text variant="footnote" tone="muted">
-            Delivery and discounts are calculated at checkout.
+            {cart.freeShipping
+              ? 'Codes and points are applied at checkout.'
+              : 'Delivery, codes and points are calculated at checkout.'}
           </Text>
           <Button
             label="Checkout"
@@ -174,5 +209,6 @@ export function BagScreen() {
 
 const styles = StyleSheet.create({
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  grow: { flex: 1 },
   footer: { borderTopWidth: StyleSheet.hairlineWidth },
 });

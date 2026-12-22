@@ -34,6 +34,7 @@ import {
 import { payOrderHref } from '../payment/href';
 import { useOrder, useOrderToken } from './api';
 import { PAYMENT_LABELS, PROVIDER_NAMES, isOnlineMethod } from './constants';
+import { splitOffers } from './offers';
 import { Notice, SummaryRow } from './parts';
 
 /** How long a payment the provider has not confirmed is checked again, and how often. */
@@ -301,6 +302,7 @@ export function ConfirmationScreen() {
     );
   }
 
+  const offers = splitOffers(order.discounts, order.discount);
   const checking = polling && !pollOver && order.payment.status !== 'paid';
 
   return (
@@ -353,16 +355,25 @@ export function ConfirmationScreen() {
           ))}
           <View style={{ gap: spacing[1] }}>
             <SummaryRow label="Subtotal" value={formatMoney(order.subtotal)} />
-            {order.discount ? (
+            {offers.deductions.map((offer, i) => (
               <SummaryRow
-                label={`Discount (${order.discount.code})`}
-                value={`\u2212${formatMoney(order.discount.amount)}`}
+                key={`${offer.kind}-${offer.name}-${i}`}
+                label={offer.kind === 'code' ? `Discount (${offer.name})` : offer.name}
+                value={`\u2212${formatMoney(offer.amount)}`}
                 tone="success"
               />
-            ) : null}
+            ))}
             <SummaryRow
-              label={`Delivery (${order.delivery.rateName})`}
-              value={formatMoney(order.delivery.price)}
+              label={
+                offers.freeShipping[0]
+                  ? `Delivery (${offers.freeShipping[0].name})`
+                  : `Delivery (${order.delivery.rateName})`
+              }
+              value={
+                order.delivery.price.amount === 0 && offers.freeShipping.length > 0
+                  ? 'Free'
+                  : formatMoney(order.delivery.price)
+              }
             />
             <SummaryRow label="Total" value={formatMoney(order.total)} strong />
           </View>

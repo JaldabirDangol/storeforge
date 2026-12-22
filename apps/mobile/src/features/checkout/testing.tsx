@@ -52,6 +52,7 @@ export function line(overrides: Partial<CartLine> = {}): CartLine {
     unitPrice: NPR(120_000),
     compareAtPrice: null,
     lineTotal: NPR(240_000),
+    discount: null,
     status: 'ok',
     availableQuantity: null,
     ...overrides,
@@ -59,10 +60,14 @@ export function line(overrides: Partial<CartLine> = {}): CartLine {
 }
 
 export function cartOf(lines: CartLine[], overrides: Partial<Cart> = {}): Cart {
+  const subtotal = lines.reduce((n, l) => n + (l.lineTotal?.amount ?? 0), 0);
   return {
     lines,
     itemCount: lines.reduce((n, l) => n + l.quantity, 0),
-    subtotal: NPR(lines.reduce((n, l) => n + (l.lineTotal?.amount ?? 0), 0)),
+    subtotal: NPR(subtotal),
+    discounts: [],
+    freeShipping: false,
+    total: NPR(subtotal),
     readyForCheckout: lines.length > 0 && lines.every((l) => l.status === 'ok'),
     expiresAt: lines.length > 0 ? '2027-01-20T00:00:00.000Z' : null,
     ...overrides,
@@ -78,6 +83,8 @@ export function quoteOf(overrides: Partial<CheckoutQuote> = {}): CheckoutQuote {
     delivery: null,
     discount: null,
     discountError: null,
+    discounts: [],
+    freeShipping: false,
     total: NPR(240_000),
     paymentMethods: ['cod', 'khalti'],
     bankTransferInstructions: null,
@@ -112,6 +119,7 @@ export function orderOf(overrides: Partial<StoreOrder> = {}): StoreOrder {
     ],
     subtotal: NPR(240_000),
     discount: null,
+    discounts: [],
     delivery: { zoneName: 'Kathmandu valley', rateName: 'Standard', price: NPR(15_000) },
     total: NPR(255_000),
     fulfillment: null,

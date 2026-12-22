@@ -34,6 +34,7 @@ import { KeyValue, Section } from '../account/components/Card';
 import { OfflineBanner } from '../account/components/OfflineBanner';
 import { OrderReturnsSection } from '../returns/OrderReturnsSection';
 import { oneParam } from '../returns/routes';
+import { splitOffers } from '../checkout/offers';
 import { useCancelOrder, useOrder, useReorder, type OrderAccess, type ReorderResult } from './api';
 import { PAYMENT_METHOD, formatDate, orderState, paymentState, trackingSteps } from './status';
 
@@ -381,6 +382,7 @@ function PaymentDetails({ order }: { order: StoreOrder }) {
 
 function Lines({ order }: { order: StoreOrder }) {
   const { spacing, colors } = useTheme();
+  const offers = splitOffers(order.discounts, order.discount);
   return (
     <Section title={`Items (${order.lines.length})`}>
       {order.lines.map((line, i) => (
@@ -415,16 +417,25 @@ function Lines({ order }: { order: StoreOrder }) {
         </View>
       ))}
       <KeyValue label="Subtotal" value={formatMoney(order.subtotal)} />
-      {order.discount ? (
+      {offers.deductions.map((offer, i) => (
         <KeyValue
-          label={`Discount (${order.discount.code})`}
-          value={`−${formatMoney(order.discount.amount)}`}
+          key={`${offer.kind}-${offer.name}-${i}`}
+          label={offer.kind === 'code' ? `Discount (${offer.name})` : offer.name}
+          value={`\u2212${formatMoney(offer.amount)}`}
           tone="success"
         />
-      ) : null}
+      ))}
       <KeyValue
-        label={`Delivery (${order.delivery.rateName})`}
-        value={formatMoney(order.delivery.price)}
+        label={
+          offers.freeShipping[0]
+            ? `Delivery (${offers.freeShipping[0].name})`
+            : `Delivery (${order.delivery.rateName})`
+        }
+        value={
+          order.delivery.price.amount === 0 && offers.freeShipping.length > 0
+            ? 'Free'
+            : formatMoney(order.delivery.price)
+        }
       />
       <KeyValue label="Total" value={formatMoney(order.total)} strong />
     </Section>

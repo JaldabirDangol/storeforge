@@ -57,6 +57,7 @@ function order(overrides: Record<string, unknown> = {}) {
     ],
     subtotal: NPR(900_000),
     discount: null,
+    discounts: [],
     delivery: { zoneName: 'Kathmandu valley', rateName: 'Standard', price: NPR(15_000) },
     total: NPR(915_000),
     fulfillment: null,
@@ -104,6 +105,33 @@ describe('Order detail', () => {
     // A guest has no cancel or reorder.
     expect(screen.queryByTestId('order-cancel')).toBeNull();
     expect(screen.queryByTestId('order-again')).toBeNull();
+  });
+
+  it('shows each offer as a discount line and free delivery', async () => {
+    mockParams = { id: ORDER_ID, token: 'link-token-abc' };
+    calls = mockApi(({ path }) => {
+      if (path === `/api/v1/store/orders/${ORDER_ID}`)
+        return json(
+          order({
+            discount: { code: 'SAVE10', amount: NPR(50_000) },
+            discounts: [
+              { kind: 'product_discount', name: 'Festival sale', amount: NPR(90_000) },
+              { kind: 'code', name: 'SAVE10', amount: NPR(50_000) },
+              { kind: 'free_shipping', name: 'Free delivery', amount: NPR(15_000) },
+            ],
+            delivery: { zoneName: 'Kathmandu valley', rateName: 'Standard', price: NPR(0) },
+            total: NPR(760_000),
+          }),
+        );
+      if (path === `/api/v1/store/orders/${ORDER_ID}/returns`) return json(noReturns);
+      return undefined;
+    });
+    await show();
+    expect(await screen.findByLabelText('Festival sale, \u2212Rs 900')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Discount (SAVE10), \u2212Rs 500')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Delivery (Free delivery), Free')).toBeOnTheScreen();
+    // The code is listed once, not again from the older single `discount` field.
+    expect(screen.getAllByText('Discount (SAVE10)')).toHaveLength(1);
   });
 
   it('uses the token saved on this phone for a signed-out guest', async () => {
