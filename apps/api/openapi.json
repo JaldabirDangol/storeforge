@@ -4732,6 +4732,158 @@
         "tags": ["admin"]
       }
     },
+    "/api/v1/admin/loyalty/customers/{id}": {
+      "get": {
+        "operationId": "AdminLoyalty_account",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The points",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminLoyaltyAccount"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No staff session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing permission or no active business",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such customer in this store",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A customer’s points balance and newest ledger entries",
+        "tags": ["admin"]
+      }
+    },
+    "/api/v1/admin/loyalty/customers/{id}/adjust": {
+      "post": {
+        "operationId": "AdminLoyalty_adjust",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoyaltyAdjust"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The points now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminLoyaltyAccount"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No staff session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing permission or no active business",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such customer in this store",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Adds or takes off points, with a reason (owner and admin only)",
+        "tags": ["admin"]
+      }
+    },
     "/api/v1/store/me/loyalty": {
       "get": {
         "operationId": "ShopperLoyalty_mine",
@@ -7062,6 +7214,56 @@
         "tags": ["orders"]
       }
     },
+    "/api/v1/admin/overview/refunds-owed": {
+      "get": {
+        "operationId": "SalesOverview_refundsOwed",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The refunds owed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundsOwed"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No staff session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing permission or no active business",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Refunds still to send back, including payments that arrived after their order was cancelled",
+        "tags": ["orders"]
+      }
+    },
     "/api/v1/admin/payments": {
       "get": {
         "operationId": "AdminPayments_list",
@@ -8780,6 +8982,85 @@
       }
     },
     "/api/v1/admin/returns": {
+      "post": {
+        "description": "The order must be delivered and paid, inside the return window, with nothing waiting for an answer; each line is limited to what is left to return. The refund is capped later, when it is decided.",
+        "operationId": "AdminReturns_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffReturnCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The return, waiting for approval",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReturn"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No staff session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing permission or no active business",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such order in this store",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RETURN_NOT_ALLOWED: the order cannot be returned now",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Files a return for a shopper who asked by phone or at the counter",
+        "tags": ["returns"]
+      },
       "get": {
         "operationId": "AdminReturns_list",
         "parameters": [
@@ -16122,6 +16403,7 @@
           "customers:read",
           "customers:export",
           "discounts:manage",
+          "loyalty:adjust",
           "support:handle",
           "team:manage",
           "settings:manage",
@@ -19013,6 +19295,89 @@
         ],
         "additionalProperties": false
       },
+      "AdminLoyaltyAccount": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "balance": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": ["earn", "redeem", "restore", "reverse", "referral", "expire", "adjust"]
+                },
+                "points": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "orderNumber": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "note": {
+                  "type": ["string", "null"]
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "expiresAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": ["type", "points", "orderNumber", "note", "createdAt", "expiresAt"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["enabled", "balance", "entries"],
+        "additionalProperties": false
+      },
+      "LoyaltyAdjust": {
+        "type": "object",
+        "properties": {
+          "points": {
+            "type": "integer",
+            "minimum": -1000000,
+            "maximum": 1000000
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300,
+            "pattern": "^[^\\p{Cc}]*$"
+          }
+        },
+        "required": ["points", "reason"]
+      },
       "StoreLoyalty": {
         "type": "object",
         "properties": {
@@ -19070,7 +19435,7 @@
               "properties": {
                 "type": {
                   "type": "string",
-                  "enum": ["earn", "redeem", "restore", "reverse", "referral", "expire"]
+                  "enum": ["earn", "redeem", "restore", "reverse", "referral", "expire", "adjust"]
                 },
                 "points": {
                   "type": "integer",
@@ -20375,6 +20740,11 @@
             "items": {
               "type": "object",
               "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
                 "productTitle": {
                   "type": "string"
                 },
@@ -20394,15 +20764,20 @@
                 },
                 "lineTotal": {
                   "$ref": "#/components/schemas/Price"
+                },
+                "returnable": {
+                  "type": "boolean"
                 }
               },
               "required": [
+                "id",
                 "productTitle",
                 "variantLabel",
                 "sku",
                 "unitPrice",
                 "quantity",
-                "lineTotal"
+                "lineTotal",
+                "returnable"
               ],
               "additionalProperties": false
             }
@@ -21346,6 +21721,73 @@
           }
         },
         "required": ["from", "to", "revenue", "orders", "averageOrder"],
+        "additionalProperties": false
+      },
+      "RefundsOwed": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "late": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "amount": {
+            "$ref": "#/components/schemas/Price"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "refundId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "orderId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "orderNumber": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "amount": {
+                  "$ref": "#/components/schemas/Price"
+                },
+                "reason": {
+                  "type": ["string", "null"]
+                },
+                "late": {
+                  "type": "boolean"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                }
+              },
+              "required": [
+                "refundId",
+                "orderId",
+                "orderNumber",
+                "amount",
+                "reason",
+                "late",
+                "createdAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["count", "late", "amount", "items"],
         "additionalProperties": false
       },
       "AdminPaymentPage": {
@@ -22409,102 +22851,47 @@
         },
         "required": ["reason", "items"]
       },
-      "AdminReturnPage": {
+      "StaffReturnCreate": {
         "type": "object",
         "properties": {
-          "data": {
+          "reason": {
+            "type": "string",
+            "enum": ["damaged", "wrong_item", "not_as_described", "changed_mind", "other"]
+          },
+          "details": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "pattern": "^(?:[^\\p{Cc}]|[\\t\\n\\r])*$"
+          },
+          "items": {
+            "minItems": 1,
+            "maxItems": 100,
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/AdminReturnSummary"
+              "type": "object",
+              "properties": {
+                "orderLineId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000
+                }
+              },
+              "required": ["orderLineId", "quantity"]
             }
-          },
-          "page": {
-            "$ref": "#/components/schemas/PageInfo"
-          }
-        },
-        "required": ["data", "page"],
-        "additionalProperties": false
-      },
-      "AdminReturnSummary": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "orderId": {
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "orderNumber": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "name": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": ["requested", "approved", "rejected", "cancelled", "received", "completed"]
-          },
-          "reason": {
-            "type": "string",
-            "enum": ["damaged", "wrong_item", "not_as_described", "changed_mind", "other"]
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "itemCount": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "value": {
-            "$ref": "#/components/schemas/Price"
           }
         },
-        "required": [
-          "id",
-          "orderId",
-          "orderNumber",
-          "name",
-          "status",
-          "reason",
-          "createdAt",
-          "itemCount",
-          "value"
-        ],
-        "additionalProperties": false
-      },
-      "ReturnPolicy": {
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean"
-          },
-          "windowDays": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 365
-          }
-        },
-        "required": ["enabled", "windowDays"],
-        "additionalProperties": false
-      },
-      "ProductReturnEligibility": {
-        "type": "object",
-        "properties": {
-          "returnable": {
-            "type": "boolean"
-          }
-        },
-        "required": ["returnable"],
-        "additionalProperties": false
+        "required": ["reason", "items", "orderId"]
       },
       "AdminReturn": {
         "type": "object",
@@ -22704,6 +23091,103 @@
           "maxRefund",
           "refund"
         ],
+        "additionalProperties": false
+      },
+      "AdminReturnPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminReturnSummary"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": ["data", "page"],
+        "additionalProperties": false
+      },
+      "AdminReturnSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "orderNumber": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["requested", "approved", "rejected", "cancelled", "received", "completed"]
+          },
+          "reason": {
+            "type": "string",
+            "enum": ["damaged", "wrong_item", "not_as_described", "changed_mind", "other"]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "itemCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "value": {
+            "$ref": "#/components/schemas/Price"
+          }
+        },
+        "required": [
+          "id",
+          "orderId",
+          "orderNumber",
+          "name",
+          "status",
+          "reason",
+          "createdAt",
+          "itemCount",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "ReturnPolicy": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "windowDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365
+          }
+        },
+        "required": ["enabled", "windowDays"],
+        "additionalProperties": false
+      },
+      "ProductReturnEligibility": {
+        "type": "object",
+        "properties": {
+          "returnable": {
+            "type": "boolean"
+          }
+        },
+        "required": ["returnable"],
         "additionalProperties": false
       },
       "ReturnDecision": {

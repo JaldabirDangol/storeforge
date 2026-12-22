@@ -8,6 +8,7 @@ import pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PaymentsReconciler } from '../../src/modules/payments/index.js';
+import { LATE_PAYMENT_WINDOW_DAYS } from '../../src/modules/payments/payments.service.js';
 import { SHOPPER_SESSION_COOKIE } from '../../src/modules/customers/index.js';
 import { esewaSignature, rupees } from '../../src/modules/payments/providers.js';
 import { loadConfig } from '../../src/platform/config/index.js';
@@ -566,6 +567,151 @@ describe('expiry and reconciliation', () => {
     const view = await orderPayments(a.owner, o.id);
     expect(view.refunds).toMatchObject([{ amount: npr(TOTAL), canSend: true }]);
     expect(await stockOf(o.variantId)).toBe(5);
+  });
+});
+
+describe('payments that arrive after the order was cancelled', () => {
+  /** An order the worker cancelled, whose closed attempt the provider still has no money for. */
+  async function cancelledByExpiry(method: 'khalti' | 'esewa' = 'khalti') {
+    const o = await place(method);
+    must(await o.pay(), 200);
+    await age(o.id);
+    lookup = { status: 'Expired', http: 400 };
+    esewaStatus = { status: 'NOT_FOUND' };
+    await reconcile().expect(200);
+    await reconcile().expect(200);
+    expect((await o.seen()).status).toBe('cancelled');
+    const [attempt] = await o.attempts();
+    expect(attempt).toMatchObject({ status: 'closed' });
+    return { ...o, attemptId: attempt!.id };
+  }
+  /** Time passes: the closed attempt is due to be asked about again. */
+  const dueAgain = (attemptId: string, expiredAgo = '1 hour') =>
+    env.sql(
+      `update app.payment_attempt set checked_at = now() - interval '10 minutes',
+         expires_at = now() - interval '${expiredAgo}' where id = $1`,
+      [attemptId],
+    );
+  const lookups = () => sent.filter((r) => r.url.endsWith('/epayment/lookup/')).length;
+  const owed = async (actor: Actor = a.owner) =>
+    must(await api(env, actor, 'GET', '/overview/refunds-owed'), 200).body;
+
+  it('is found by the worker without anyone re-checking, and owes a refund once', async () => {
+    const o = await cancelledByExpiry();
+    const before = await owed();
+    await dueAgain(o.attemptId);
+    sent.length = 0;
+    lookup = { status: 'Completed' };
+    await reconcile().expect(200);
+    expect(lookups()).toBe(1);
+    expect((await o.attempts())[0]).toMatchObject({ status: 'completed' });
+    expect(await o.seen()).toMatchObject({ status: 'cancelled', payment: { status: 'paid' } });
+    expect((await orderPayments(a.owner, o.id)).refunds).toMatchObject([
+      { amount: npr(TOTAL), canSend: true },
+    ]);
+
+    // Asking again changes nothing.
+    await reconcile().expect(200);
+    must(await back(o.attemptId), 303);
+    expect(await count('app.refund where order_id = $1', o.id)).toBe(1);
+    expect(await stockOf(o.variantId)).toBe(5);
+
+    const view = await owed();
+    expect(view.count).toBe(before.count + 1);
+    expect(view.late).toBe(before.late + 1);
+    expect(view.items.length).toBeLessThanOrEqual(10);
+    // Oldest first: this one is listed only while fewer than ten wait before it.
+    const mine = view.items.find((i: { orderId: string }) => i.orderId === o.id);
+    if (mine) expect(mine).toMatchObject({ amount: npr(TOTAL), late: true });
+    expect(view.amount.currency).toBe('NPR');
+  });
+
+  it('works for eSewa too', async () => {
+    const o = await cancelledByExpiry('esewa');
+    await dueAgain(o.attemptId);
+    esewaStatus = { status: 'COMPLETE' };
+    await reconcile().expect(200);
+    expect(await count('app.refund where order_id = $1', o.id)).toBe(1);
+  });
+
+  it('stops asking once the window has passed, and between rounds', async () => {
+    const o = await cancelledByExpiry();
+    sent.length = 0;
+    lookup = { status: 'Completed' };
+    // Asked a moment ago, and expired recently: not yet due.
+    await env.sql(`update app.payment_attempt set checked_at = now() where id = $1`, [o.attemptId]);
+    await reconcile().expect(200);
+    expect(lookups()).toBe(0);
+    // Long past the window.
+    await dueAgain(o.attemptId, `${LATE_PAYMENT_WINDOW_DAYS + 1} days`);
+    await reconcile().expect(200);
+    expect(lookups()).toBe(0);
+    expect(await count('app.refund where order_id = $1', o.id)).toBe(0);
+    // Inside it, but past the first day: asked, though only hourly.
+    await dueAgain(o.attemptId, '3 days');
+    await env.sql(
+      `update app.payment_attempt set checked_at = now() - interval '30 minutes' where id = $1`,
+      [o.attemptId],
+    );
+    await reconcile().expect(200);
+    expect(lookups()).toBe(0);
+    await env.sql(
+      `update app.payment_attempt set checked_at = now() - interval '2 hours' where id = $1`,
+      [o.attemptId],
+    );
+    await reconcile().expect(200);
+    expect(lookups()).toBe(1);
+    expect(await count('app.refund where order_id = $1', o.id)).toBe(1);
+  });
+
+  it('does not reopen a closed attempt of a cancelled order', async () => {
+    const o = await cancelledByExpiry();
+    await dueAgain(o.attemptId);
+    lookup = { status: 'Pending' };
+    await reconcile().expect(200);
+    expect((await o.attempts())[0]).toMatchObject({ status: 'closed' });
+    expect(await count('app.refund where order_id = $1', o.id)).toBe(0);
+  });
+
+  it('records one refund when the callback, the worker and staff all find the money at once', async () => {
+    const o = await cancelledByExpiry();
+    await dueAgain(o.attemptId);
+    lookup = { status: 'Completed' };
+    const results = await Promise.all([
+      reconcile(),
+      reconcile(),
+      back(o.attemptId),
+      back(o.attemptId),
+      api(env, a.owner, 'POST', `/payments/${o.attemptId}/check`),
+      api(env, a.manager, 'POST', `/payments/${o.attemptId}/check`),
+    ]);
+    for (const r of results) expect([200, 303]).toContain(r.status);
+    expect(await count('app.refund where order_id = $1', o.id)).toBe(1);
+    expect(
+      await count(`app.order_event where order_id = $1 and type = 'payment_confirmed'`, o.id),
+    ).toBe(1);
+    expect((await o.attempts())[0]).toMatchObject({ status: 'completed' });
+  });
+
+  it('shows the refunds owed only to those who may send them, and only for their store', async () => {
+    const o = await cancelledByExpiry();
+    await dueAgain(o.attemptId);
+    lookup = { status: 'Completed' };
+    await reconcile().expect(200);
+    must(await api(env, a.manager, 'GET', '/overview/refunds-owed'), 200);
+    must(await api(env, a.staff, 'GET', '/overview/refunds-owed'), 403);
+    expect(await owed(b)).toMatchObject({ count: 0, late: 0, items: [] });
+    // Once sent, it is no longer owed.
+    const before = (await owed()).count;
+    const [r] = await env.sql<{ id: string }>('select id from app.refund where order_id = $1', [
+      o.id,
+    ]);
+    must(
+      await api(env, a.owner, 'POST', `/orders/${o.id}/refund/paid`, { reference: 'BANK1' }),
+      200,
+    );
+    expect(r).toBeDefined();
+    expect((await owed()).count).toBe(before - 1);
   });
 });
 

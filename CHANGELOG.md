@@ -4,6 +4,12 @@ One section per release, `## <version>`. The release workflow puts the section i
 
 ## Unreleased
 
+Gaps closed for staff. Staff can file a return for a shopper who asked by phone or at the counter, from the order page of a delivered order; it goes through the same checks as the shopper's own request (time window, units left, products that cannot be returned, one waiting return at a time) and the same refund caps later, and the history and audit log say who filed it. The customer page shows the customer's points balance and ledger, and owners and admins (the new permission `loyalty:adjust`) can add or take off points with a required reason; each adjustment is audited, the ledger keeps the reason, and a balance never goes below zero. The worker now keeps asking the provider about a closed payment attempt that has a provider reference for 7 days after it expired (every 5 minutes on the first day, then hourly), so a payment that arrives after its order was cancelled is found without anyone re-checking it, and a refund is recorded once. The dashboard overview shows a "Needs refund" notice for every refund still to be sent back, marking those for late payments. After the 7 days only a person re-checking the attempt on the Payments page finds a late payment.
+
+- **Migrations:** `0049_loyalty_adjust` (a points entry type `adjust` and a `note` column).
+- **Settings:** none. The order contract's lines now carry `id` and `returnable`.
+- **Manual steps:** none.
+
 Customer support: a Help page with a contact form that opens a ticket, linked to the shopper's order when it is theirs; a private ticket link by email (a guest's contact-form link goes only to the address given, and tickets whose address is unproven are marked "Unverified sender" to staff) and a Messages tab in the account; live chat (by polling) while staff are taking chats, with a ticket and email when they are not; a Support inbox with internal notes, assignment, priority and status; email notices to shoppers, assignees and the store; product questions answered and moderated by staff; and an FAQ page. Forms are rate limited, carry a hidden field against bots and refuse messages full of links. There is no chatbot. Deleting an account deletes its tickets, messages and questions. Staff can now mark an online payment that "needs a look" as resolved, with a note; until then it blocks account deletion. The worker removes expired rate limit counters.
 
 - **Migrations:** `0047_support`.

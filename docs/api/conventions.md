@@ -394,6 +394,10 @@ Code: `apps/api/src/modules/payments`, contracts in `packages/contracts/src/paym
 | `POST /admin/orders/{id}/refunds` | `orders:refund` | records money owed, never more than was paid |
 | `POST /admin/orders/{id}/refunds/{refundId}/send` | `orders:refund` | through Khalti's refund API |
 | `POST /admin/orders/{id}/refund/paid` | `orders:refund` | records that everything owed was sent some other way |
+| `POST /admin/returns` | `orders:fulfil` | `{ orderId, reason, details?, items }`: staff file a return for a shopper (phone, counter); same checks as the shopper's own request, 409 `RETURN_NOT_ALLOWED` when the order cannot be returned now |
+| `GET /admin/overview/refunds-owed` | `orders:refund` | refunds not yet sent back, oldest ten listed; `late` counts payments that arrived after their order was cancelled |
+| `GET /admin/loyalty/customers/{id}` | `customers:read` | a customer's points balance and the newest 100 ledger entries |
+| `POST /admin/loyalty/customers/{id}/adjust` | `loyalty:adjust` (owner, admin) | `{ points, reason }`; audited; 422 `ADJUSTMENT_TOO_LARGE` below zero, 409 `LOYALTY_OFF` when the store has no program |
 | `GET`, `PUT /admin/settings/payments` | `settings:manage` | which configured providers checkout offers |
 | `POST /internal/payments/reconcile` | internal network only | the worker's round for one store |
 

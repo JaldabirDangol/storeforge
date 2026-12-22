@@ -44,3 +44,30 @@ export const SalesOverview = z
   })
   .meta({ id: 'SalesOverview' });
 export type SalesOverview = z.infer<typeof SalesOverview>;
+
+/**
+ * Money owed back to shoppers and not yet sent: refunds of cancelled orders, of returns, and of
+ * payments that arrived after their order was cancelled. Needs `orders:refund`.
+ */
+export const RefundsOwed = z
+  .object({
+    count: z.number().int().min(0),
+    /** Of those, payments that arrived after their order was cancelled. */
+    late: z.number().int().min(0),
+    /** Refunds in the store's currency only, added up. */
+    amount: Price,
+    /** The oldest ten. */
+    items: z.array(
+      z.object({
+        refundId: z.uuid(),
+        orderId: z.uuid(),
+        orderNumber: z.number().int(),
+        amount: Price,
+        reason: z.string().nullable(),
+        late: z.boolean(),
+        createdAt: z.iso.datetime(),
+      }),
+    ),
+  })
+  .meta({ id: 'RefundsOwed' });
+export type RefundsOwed = z.infer<typeof RefundsOwed>;
