@@ -1,0 +1,17 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["<APPLE_TEAM_ID>.<IOS_BUNDLE_ID>"],
+        "components": [
+          { "/": "/p/*", "comment": "Product" },
+          { "/": "/products/*", "comment": "Product (old path)" },
+          { "/": "/c/*", "comment": "Category" },
+          { "/": "/collections/*", "comment": "Collection" },
+          { "/": "/orders/*", "comment": "Order (also the guest order link with #token)" },
+          { "/": "/account/orders/*", "comment": "Order in the account" }
+        ]
+      }
+    ]
+  }
+}

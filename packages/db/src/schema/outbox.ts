@@ -28,6 +28,8 @@ export const STOCK_MAIL_KINDS = ['low-stock'] as const;
 export const RETURN_MAIL_KINDS = ['return-update', 'return-new'] as const;
 /** Text messages (to a `+977` number); the worker sends these through the SMS provider. */
 export const SMS_KINDS = ['sms-code', 'sms-order', 'sms-notice'] as const;
+/** Push notifications to the shopper app's devices; the worker sends these through Expo. */
+export const PUSH_KINDS = ['push-order'] as const;
 /** Mail written for one business, under its tenant. */
 export const TENANT_OUTBOX_KINDS = [
   'invitation',
@@ -35,6 +37,7 @@ export const TENANT_OUTBOX_KINDS = [
   'shopper-delete-code',
   'shopper-account-notice',
   ...SMS_KINDS,
+  ...PUSH_KINDS,
   ...ORDER_MAIL_KINDS,
   ...STOCK_MAIL_KINDS,
   ...RETURN_MAIL_KINDS,
@@ -44,6 +47,7 @@ export type PlatformOutboxKind = (typeof PLATFORM_OUTBOX_KINDS)[number];
 export type TenantOutboxKind = (typeof TENANT_OUTBOX_KINDS)[number];
 export type OrderMailKind = (typeof ORDER_MAIL_KINDS)[number];
 export type SmsKind = (typeof SMS_KINDS)[number];
+export type PushKind = (typeof PUSH_KINDS)[number];
 export type OutboxKind = PlatformOutboxKind | TenantOutboxKind;
 export type OutboxStatus = 'pending' | 'sending' | 'sent' | 'dead';
 
@@ -55,6 +59,22 @@ export function isOrderMailKind(kind: string): kind is OrderMailKind {
 /** True for the kinds that are text messages. */
 export function isSmsKind(kind: string): kind is SmsKind {
   return (SMS_KINDS as readonly string[]).includes(kind);
+}
+
+/** True for the kinds that are push notifications. */
+export function isPushKind(kind: string): kind is PushKind {
+  return (PUSH_KINDS as readonly string[]).includes(kind);
+}
+
+/**
+ * What a push notification says. No personal data: it shows on a locked screen, and Expo and the
+ * platform's push service see it.
+ */
+export interface PushNotice {
+  title: string;
+  body: string;
+  /** Handed to the app when the notification is opened. */
+  data: { orderId: string };
 }
 
 /** A change to how a shopper signs in, told to the address or number the account already had. */
@@ -153,6 +173,8 @@ export interface OutboxPayload {
   change?: AccountChange;
   /** `sms-order`. */
   orderSms?: OrderSms;
+  /** `push-order`: the notice. `to` is then the customer id; the worker looks up the devices. */
+  push?: PushNotice;
   businessName?: string;
   /** The order (order mail kinds). */
   order?: OrderMail;

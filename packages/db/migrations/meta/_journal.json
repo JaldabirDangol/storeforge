@@ -267,6 +267,13 @@
       "when": 1797861825485,
       "tag": "0044_online_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797863542032,
+      "tag": "0048_shopper_push_tokens",
+      "breakpoints": true
     }
   ]
 }

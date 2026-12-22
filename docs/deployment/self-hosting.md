@@ -155,6 +155,8 @@ Every setting and secret lives in this one file; nothing is baked into the image
 | `DATABASE_URL`, `WORKER_DATABASE_URL`, `MIGRATION_DATABASE_URL`, `BACKUP_DATABASE_URL` | built from the passwords | Leave as they are. |
 | `BETTER_AUTH_SECRET` | generated | Signs staff sessions. Changing it signs every staff member out. |
 | `SMTP_*` | you | Outgoing email, sent by the worker only. Port 465 uses TLS from the start; any other port must offer STARTTLS. |
+| `SMS_DRIVER`, `SPARROW_SMS_*`, `SMS_*_LIMIT` | empty | Text messages; see [Text messages](#text-messages-optional). |
+| `PUSH_DRIVER`, `EXPO_ACCESS_TOKEN` | empty | Push notifications to the shopper app; see [Shopper app push notifications](#shopper-app-push-notifications-optional). |
 | `STORAGE_DRIVER` | `disk` | `disk` keeps uploads in the `media` volume. `s3` sends them to an S3-compatible bucket; see [Storing uploads in S3](#storing-uploads-in-s3). |
 | `BACKUP_*` | you, later | Off-site backups ([backup-and-restore.md](backup-and-restore.md)). `BACKUP_PASSWORD` is generated. |
 
@@ -219,6 +221,10 @@ An event holds the error type, its message with addresses, phone numbers, tokens
 Shoppers can sign in with a Nepali mobile number, and the store can text order updates, through [Sparrow SMS](https://docs.sparrowsms.com/). In `compose/.env` set `SMS_DRIVER=sparrow`, `SPARROW_SMS_TOKEN` and `SPARROW_SMS_FROM` (the token and sender identity from the Sparrow dashboard), allow this server's public IP address in the Sparrow account, and run `docker compose up -d`. Then sign in by phone once to check that the text arrives, and turn on order texts under store settings if wanted.
 
 Each text costs credit. `SMS_HOURLY_LIMIT` (default 100) and `SMS_DAILY_LIMIT` (default 500) cap what one store can send. Failures are logged by the worker (`docker compose logs worker`) without the number. Unset `SMS_DRIVER` to turn texts off; accounts that have only a phone number cannot sign in while it is off.
+
+## Shopper app push notifications (optional)
+
+The shopper app (on the api host, see `API_HOST`) can be told when staff confirm, ship, deliver or cancel an order, through [Expo's push service](https://docs.expo.dev/push-notifications/sending-notifications/). In `compose/.env` set `PUSH_DRIVER=expo`, and `EXPO_ACCESS_TOKEN` if the Expo project has enhanced push security on (the token from the project's access token settings; only the worker sees it), then run `docker compose up -d`. A notification says only the order number and what happened. Devices Expo reports as no longer registered are forgotten. Unset `PUSH_DRIVER` to turn it off; the app can still register devices.
 
 ## Troubleshooting
 

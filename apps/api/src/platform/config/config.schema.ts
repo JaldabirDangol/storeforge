@@ -89,6 +89,12 @@ function refuseLogDriverInProduction(
   }
 }
 
+/**
+ * Optional push notifications to the shopper app; off when PUSH_DRIVER is unset. `expo` sends
+ * them through Expo's push service. The api reads it to queue them, the worker to send them.
+ */
+const pushDriver = z.preprocess(emptyAsUnset, z.enum(['expo']).optional());
+
 /** Environment variables read by the api and the worker (architecture section 11). */
 export const EnvSchema = z
   .object({
@@ -116,6 +122,7 @@ export const EnvSchema = z
     /** The most texts one store may queue in an hour and in a day: the cost ceiling. */
     SMS_HOURLY_LIMIT: smsLimit(100),
     SMS_DAILY_LIMIT: smsLimit(500),
+    PUSH_DRIVER: pushDriver,
     /** Requests a minute one client address may make to `/store`. */
     RATE_LIMIT_STORE_PER_MINUTE: perMinute,
     /** Requests a minute one staff member may make to `/admin`. */
@@ -223,6 +230,8 @@ export interface AppConfig {
   payments?: PaymentsConfig;
   /** SMS_*; absent when text messages are off. The api queues them, the worker holds the keys. */
   sms?: { driver: 'sparrow' | 'log'; hourlyLimit: number; dailyLimit: number };
+  /** PUSH_DRIVER; absent when push notifications are off. The api queues them. */
+  push?: { driver: 'expo' };
 }
 
 export interface PaymentsConfig {
@@ -230,6 +239,13 @@ export interface PaymentsConfig {
   /** Secrets are never logged or sent to clients. */
   khalti?: { secretKey: string; mode: 'test' | 'live' };
   esewa?: { productCode: string; secretKey: string; mode: 'test' | 'live' };
+}
+
+/** How the worker sends a push notification. EXPO_ACCESS_TOKEN is never logged. */
+export interface PushSenderConfig {
+  driver: 'expo';
+  /** Set when the Expo project requires access tokens for push (enhanced push security). */
+  accessToken: string | undefined;
 }
 
 /** How the worker sends a text. SPARROW_SMS_TOKEN is never logged. */
@@ -317,6 +333,9 @@ export const WorkerEnvSchema = z
     SPARROW_SMS_FROM: z.preprocess(emptyAsUnset, z.string().trim().max(32).optional()),
     /** Only to point at another endpoint, for example in a test. */
     SPARROW_SMS_URL: z.preprocess(emptyAsUnset, z.url({ protocol: /^https?$/ }).optional()),
+    PUSH_DRIVER: pushDriver,
+    /** Optional, with PUSH_DRIVER=expo: an access token from the Expo project's settings. */
+    EXPO_ACCESS_TOKEN: z.preprocess(emptyAsUnset, z.string().trim().min(8).max(512).optional()),
   })
   .superRefine(refuseLogDriverInProduction)
   .superRefine((env, ctx) => {
@@ -375,4 +394,6 @@ export interface WorkerConfig {
   apiInternalUrl?: string;
   /** Absent when text messages are off. */
   sms?: SmsSenderConfig;
+  /** Absent when push notifications are off. */
+  push?: PushSenderConfig;
 }

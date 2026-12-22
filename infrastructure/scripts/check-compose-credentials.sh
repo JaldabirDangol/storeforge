@@ -27,6 +27,7 @@ declare -A allowed=(
   [BETTER_AUTH_SECRET]="api"
   [SMTP_PASSWORD]="worker"
   [SPARROW_SMS_TOKEN]="worker"
+  [EXPO_ACCESS_TOKEN]="worker"
   [BACKUP_PASSWORD]="restic restore-media"
   [BACKUP_S3_SECRET_KEY]="restic restore-media"
 )

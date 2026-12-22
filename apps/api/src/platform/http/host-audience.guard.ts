@@ -23,7 +23,8 @@ export function hostAudience(
  * mistake does not expose the dashboard api on a store host:
  *
  * - `admin/*` controllers answer only on the dashboard host, and on the api host (bearer tokens).
- * - `store/*` controllers never answer on the dashboard or api host; which other host is a store
+ * - `store/*` controllers never answer on the dashboard host. They answer on store hosts and on
+ *   the api host (native apps, which name the store in `X-Store-Id`); which host or id is a store
  *   is StoreTenantGuard's decision.
  * - Health and the internal TLS question answer on any host.
  *
@@ -43,7 +44,7 @@ export class HostAudienceGuard implements CanActivate {
       context.switchToHttp().getRequest<Request>().hostname,
       this.config,
     );
-    const allowed = area === 'admin' ? audience !== 'other' : audience === 'other';
+    const allowed = area === 'admin' ? audience !== 'other' : audience !== 'dashboard';
     if (!allowed) {
       // The same answer as an unknown route.
       throw new ProblemException({ status: 404, code: 'NOT_FOUND', title: 'Not Found' });

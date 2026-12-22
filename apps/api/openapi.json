@@ -466,10 +466,38 @@
     "/api/v1/store/cart": {
       "get": {
         "operationId": "Cart_get",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Cart-Token",
+            "in": "header",
+            "description": "Api host only (native apps): the cart token, in place of the `__Host-store_cart` cookie",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "The cart as it is now",
+            "headers": {
+              "X-Cart-Token": {
+                "description": "Api host only (native apps): the current cart token, to send on the next cart and checkout calls; empty when the cart is gone",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -504,10 +532,38 @@
       },
       "post": {
         "operationId": "Cart_create",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Cart-Token",
+            "in": "header",
+            "description": "Api host only (native apps): the cart token, in place of the `__Host-store_cart` cookie",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "201": {
             "description": "The cart as it is now",
+            "headers": {
+              "X-Cart-Token": {
+                "description": "Api host only (native apps): the current cart token, to send on the next cart and checkout calls; empty when the cart is gone",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -554,7 +610,27 @@
     "/api/v1/store/cart/items": {
       "post": {
         "operationId": "Cart_add",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Cart-Token",
+            "in": "header",
+            "description": "Api host only (native apps): the cart token, in place of the `__Host-store_cart` cookie",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -568,6 +644,14 @@
         "responses": {
           "201": {
             "description": "The cart as it is now",
+            "headers": {
+              "X-Cart-Token": {
+                "description": "Api host only (native apps): the current cart token, to send on the next cart and checkout calls; empty when the cart is gone",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -626,6 +710,25 @@
         "operationId": "Cart_update",
         "parameters": [
           {
+            "name": "X-Cart-Token",
+            "in": "header",
+            "description": "Api host only (native apps): the cart token, in place of the `__Host-store_cart` cookie",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "itemId",
             "required": true,
             "in": "path",
@@ -649,6 +752,14 @@
         "responses": {
           "200": {
             "description": "The cart as it is now",
+            "headers": {
+              "X-Cart-Token": {
+                "description": "Api host only (native apps): the current cart token, to send on the next cart and checkout calls; empty when the cart is gone",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -705,6 +816,25 @@
         "operationId": "Cart_remove",
         "parameters": [
           {
+            "name": "X-Cart-Token",
+            "in": "header",
+            "description": "Api host only (native apps): the cart token, in place of the `__Host-store_cart` cookie",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "itemId",
             "required": true,
             "in": "path",
@@ -718,6 +848,14 @@
         "responses": {
           "200": {
             "description": "The cart as it is now",
+            "headers": {
+              "X-Cart-Token": {
+                "description": "Api host only (native apps): the current cart token, to send on the next cart and checkout calls; empty when the cart is gone",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -764,7 +902,27 @@
     "/api/v1/store/checkout/quote": {
       "post": {
         "operationId": "Checkout_quote",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Cart-Token",
+            "in": "header",
+            "description": "Api host only (native apps): the cart token, in place of the `__Host-store_cart` cookie",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -825,6 +983,25 @@
       "post": {
         "operationId": "Checkout_place",
         "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Cart-Token",
+            "in": "header",
+            "description": "Api host only (native apps): the cart token, in place of the `__Host-store_cart` cookie",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "Idempotency-Key",
             "in": "header",
@@ -918,6 +1095,16 @@
         "operationId": "Checkout_view",
         "parameters": [
           {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "orderId",
             "required": true,
             "in": "path",
@@ -968,6 +1155,16 @@
       "get": {
         "operationId": "ShopperOrders_list",
         "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "limit",
             "required": false,
@@ -1041,6 +1238,16 @@
         "operationId": "ShopperOrders_get",
         "parameters": [
           {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "id",
             "required": true,
             "in": "path",
@@ -1101,6 +1308,16 @@
       "post": {
         "operationId": "ShopperOrders_cancel",
         "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "id",
             "required": true,
@@ -1173,6 +1390,16 @@
         "operationId": "ShopperOrders_reorder",
         "parameters": [
           {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "id",
             "required": true,
             "in": "path",
@@ -1181,11 +1408,28 @@
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
+          },
+          {
+            "name": "X-Cart-Token",
+            "in": "header",
+            "description": "Api host only (native apps): the cart token, in place of the `__Host-store_cart` cookie",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
             "description": "The bag, and what was left out",
+            "headers": {
+              "X-Cart-Token": {
+                "description": "Api host only (native apps): the current cart token, to send on the next cart and checkout calls; empty when the cart is gone",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3813,6 +4057,16 @@
         "operationId": "StoreMedia_get",
         "parameters": [
           {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "assetKey",
             "required": true,
             "in": "path",
@@ -4073,6 +4327,16 @@
       "get": {
         "operationId": "StoreContent_page",
         "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "slug",
             "required": true,
@@ -7132,6 +7396,16 @@
         "operationId": "StorePayments_pay",
         "parameters": [
           {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "orderId",
             "required": true,
             "in": "path",
@@ -7214,6 +7488,16 @@
         "operationId": "StorePayments_back",
         "parameters": [
           {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "attemptId",
             "required": true,
             "in": "path",
@@ -7257,6 +7541,16 @@
       "post": {
         "operationId": "ShopperPayments_pay",
         "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "id",
             "required": true,
@@ -7348,7 +7642,18 @@
     "/api/v1/store/activity": {
       "post": {
         "operationId": "Activity_record",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -7399,7 +7704,18 @@
       },
       "get": {
         "operationId": "Activity_state",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "The choice",
@@ -7437,7 +7753,18 @@
       },
       "put": {
         "operationId": "Activity_choose",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -7478,7 +7805,18 @@
       },
       "delete": {
         "operationId": "Activity_clear",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "204": {
             "description": "Forgotten"
@@ -7575,6 +7913,16 @@
         "operationId": "AccountReturns_view",
         "parameters": [
           {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "orderId",
             "required": true,
             "in": "path",
@@ -7643,6 +7991,16 @@
       "post": {
         "operationId": "AccountReturns_create",
         "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "orderId",
             "required": true,
@@ -7725,6 +8083,16 @@
         "operationId": "AccountReturns_cancel",
         "parameters": [
           {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "orderId",
             "required": true,
             "in": "path",
@@ -7805,6 +8173,16 @@
       "post": {
         "operationId": "AccountReturns_photo",
         "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "orderId",
             "required": true,
@@ -7904,6 +8282,16 @@
         "operationId": "GuestReturns_view",
         "parameters": [
           {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "orderId",
             "required": true,
             "in": "path",
@@ -7962,6 +8350,16 @@
       "post": {
         "operationId": "GuestReturns_create",
         "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "orderId",
             "required": true,
@@ -8034,6 +8432,16 @@
         "operationId": "GuestReturns_cancel",
         "parameters": [
           {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "orderId",
             "required": true,
             "in": "path",
@@ -8104,6 +8512,16 @@
       "post": {
         "operationId": "GuestReturns_photo",
         "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "orderId",
             "required": true,
@@ -9229,6 +9647,16 @@
         "operationId": "ShopperReviews_addPhoto",
         "parameters": [
           {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "slug",
             "required": true,
             "in": "path",
@@ -9315,6 +9743,16 @@
         "operationId": "ShopperReviews_removePhoto",
         "parameters": [
           {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "slug",
             "required": true,
             "in": "path",
@@ -9384,6 +9822,16 @@
         "operationId": "ShopperReviews_mine",
         "parameters": [
           {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "slug",
             "required": true,
             "in": "path",
@@ -9440,6 +9888,16 @@
       "put": {
         "operationId": "ShopperReviews_save",
         "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "slug",
             "required": true,
@@ -9752,6 +10210,16 @@
       "get": {
         "operationId": "StoreReviewPhotos_get",
         "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "assetKey",
             "required": true,
@@ -10892,6 +11360,16 @@
         "operationId": "StoreLogo_get",
         "parameters": [
           {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "assetKey",
             "required": true,
             "in": "path",
@@ -11270,7 +11748,18 @@
     "/api/v1/store/storefront": {
       "get": {
         "operationId": "Storefront_get",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "The store of this host",
@@ -11310,7 +11799,18 @@
     "/api/v1/store/home": {
       "get": {
         "operationId": "StorePages_home",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Home sections",
@@ -11351,6 +11851,16 @@
       "get": {
         "operationId": "StorePages_category",
         "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "slug",
             "required": true,
@@ -11556,6 +12066,16 @@
         "operationId": "StorePages_collection",
         "parameters": [
           {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "slug",
             "required": true,
             "in": "path",
@@ -11605,6 +12125,16 @@
         "operationId": "StorePages_product",
         "parameters": [
           {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "slug",
             "required": true,
             "in": "path",
@@ -11653,6 +12183,16 @@
       "get": {
         "operationId": "StorePages_suggest",
         "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "q",
             "required": false,
@@ -11704,6 +12244,16 @@
       "get": {
         "operationId": "StorePages_search",
         "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "limit",
             "required": false,
@@ -11911,7 +12461,18 @@
     "/api/v1/store/sitemap": {
       "get": {
         "operationId": "StorePages_sitemap",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Published slugs",
@@ -11952,6 +12513,16 @@
       "get": {
         "operationId": "StoreRecommendations_forPlacement",
         "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "placement",
             "required": true,
@@ -12031,6 +12602,16 @@
       "get": {
         "operationId": "StoreRecommendations_one",
         "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "strategy",
             "required": true,
@@ -12133,7 +12714,18 @@
     "/api/v1/store/auth/code": {
       "post": {
         "operationId": "ShopperAuth_code",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -12194,6 +12786,16 @@
       "post": {
         "operationId": "ShopperAuth_verify",
         "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "X-Client",
             "in": "header",
@@ -12273,7 +12875,18 @@
     "/api/v1/store/auth/methods": {
       "get": {
         "operationId": "ShopperAuth_methods",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "The ways",
@@ -12313,7 +12926,18 @@
     "/api/v1/store/auth/phone/code": {
       "post": {
         "operationId": "ShopperAuth_phoneCode",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -12384,6 +13008,16 @@
       "post": {
         "operationId": "ShopperAuth_phoneVerify",
         "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "X-Client",
             "in": "header",
@@ -12473,7 +13107,18 @@
     "/api/v1/store/auth/logout": {
       "post": {
         "operationId": "ShopperAuth_logout",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "204": {
             "description": "Signed out"
@@ -12506,7 +13151,18 @@
     "/api/v1/store/me": {
       "get": {
         "operationId": "ShopperMe_get",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "The profile",
@@ -12554,7 +13210,18 @@
       },
       "patch": {
         "operationId": "ShopperMe_update",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -12614,7 +13281,18 @@
     "/api/v1/store/me/addresses": {
       "get": {
         "operationId": "ShopperAccount_list",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "The addresses",
@@ -12662,7 +13340,18 @@
       },
       "post": {
         "operationId": "ShopperAccount_create",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -12734,6 +13423,16 @@
         "operationId": "ShopperAccount_update",
         "parameters": [
           {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "id",
             "required": true,
             "in": "path",
@@ -12803,6 +13502,16 @@
         "operationId": "ShopperAccount_remove",
         "parameters": [
           {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "id",
             "required": true,
             "in": "path",
@@ -12855,7 +13564,18 @@
     "/api/v1/store/me/wishlist": {
       "get": {
         "operationId": "ShopperAccount_saved",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Product slugs",
@@ -12903,7 +13623,18 @@
       },
       "post": {
         "operationId": "ShopperAccount_save",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -12965,6 +13696,16 @@
         "operationId": "ShopperAccount_unsave",
         "parameters": [
           {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "slug",
             "required": true,
             "in": "path",
@@ -13017,7 +13758,18 @@
     "/api/v1/store/me/sessions": {
       "get": {
         "operationId": "ShopperAccount_devices",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Live sessions",
@@ -13067,7 +13819,18 @@
     "/api/v1/store/me/sessions/sign-out-others": {
       "post": {
         "operationId": "ShopperAccount_signOutOthers",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "204": {
             "description": "Signed out"
@@ -13111,6 +13874,16 @@
       "delete": {
         "operationId": "ShopperAccount_signOut",
         "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "id",
             "required": true,
@@ -13164,7 +13937,18 @@
     "/api/v1/store/me/deletion/code": {
       "post": {
         "operationId": "ShopperAccount_deletionCode",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "202": {
             "description": "A code is on its way"
@@ -13227,7 +14011,18 @@
     "/api/v1/store/me/deletion": {
       "post": {
         "operationId": "ShopperAccount_delete",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -13310,7 +14105,18 @@
     "/api/v1/store/me/phone/code": {
       "post": {
         "operationId": "ShopperIdentity_phoneCode",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -13393,7 +14199,18 @@
     "/api/v1/store/me/phone": {
       "post": {
         "operationId": "ShopperIdentity_addPhone",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -13471,7 +14288,18 @@
       },
       "delete": {
         "operationId": "ShopperIdentity_removePhone",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "The profile",
@@ -13531,7 +14359,18 @@
     "/api/v1/store/me/email/code": {
       "post": {
         "operationId": "ShopperIdentity_emailCode",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -13604,7 +14443,18 @@
     "/api/v1/store/me/email": {
       "post": {
         "operationId": "ShopperIdentity_addEmail",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -13678,6 +14528,132 @@
           }
         },
         "summary": "Add an email address with the emailed code",
+        "tags": ["store"]
+      }
+    },
+    "/api/v1/store/me/push-tokens": {
+      "put": {
+        "operationId": "ShopperPush_register",
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushTokenRegister"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Registered; a token of another account moves here"
+          },
+          "401": {
+            "description": "No shopper session at this store",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The host is not a store of this install",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Register this device for push notifications (at most 10; the oldest goes first)",
+        "tags": ["store"]
+      },
+      "delete": {
+        "operationId": "ShopperPush_remove",
+        "parameters": [
+          {
+            "name": "X-Store-Id",
+            "in": "header",
+            "description": "Api host only (native apps): the id of the store. Ignored on a store host, which names its store",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushTokenRemove"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Removed, or was not registered to this shopper"
+          },
+          "401": {
+            "description": "No shopper session at this store",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The host is not a store of this install",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Stop push notifications to this device (call before signing out)",
         "tags": ["store"]
       }
     },
@@ -22495,6 +23471,32 @@
           }
         },
         "required": ["code"]
+      },
+      "PushTokenRegister": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^(?:ExponentPushToken|ExpoPushToken)\\[[A-Za-z0-9_-]+\\]$"
+          },
+          "platform": {
+            "type": "string",
+            "enum": ["ios", "android"]
+          }
+        },
+        "required": ["token", "platform"]
+      },
+      "PushTokenRemove": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^(?:ExponentPushToken|ExpoPushToken)\\[[A-Za-z0-9_-]+\\]$"
+          }
+        },
+        "required": ["token"]
       },
       "CustomerPage": {
         "type": "object",

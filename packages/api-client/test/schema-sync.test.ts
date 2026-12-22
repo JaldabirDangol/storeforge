@@ -16,5 +16,6 @@ describe('src/schema.d.ts', () => {
     const options = (await prettier.resolveConfig(filepath)) ?? {};
     const expected = await prettier.format(header + generated, { ...options, filepath });
     expect(await readFile(schemaFile, 'utf8')).toBe(expected);
-  });
+    // Generating and formatting the whole schema takes about 7 s on a CI runner.
+  }, 60_000);
 });
