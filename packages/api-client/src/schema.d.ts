@@ -1982,6 +1982,24 @@ export interface paths {
     patch: operations['Settings_update'];
     trace?: never;
   };
+  '/api/v1/admin/settings/security': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Sign-in rules for the whole business */
+    get: operations['Settings_security'];
+    /** Require two-factor sign-in of every staff member (owner with two-factor only) */
+    put: operations['Settings_setSecurity'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/settings/homepage': {
     parameters: {
       query?: never;
@@ -2374,6 +2392,40 @@ export interface paths {
     put?: never;
     /** Reply on a ticket */
     post: operations['StoreSupport_reply'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/support/tickets/{id}/verify': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Prove a guest chat’s email address with the mailed code */
+    post: operations['StoreSupport_verify'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/support/tickets/{id}/verify/resend': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mail a new code for a guest chat */
+    post: operations['StoreSupport_resend'];
     delete?: never;
     options?: never;
     head?: never;
@@ -3042,6 +3094,10 @@ export interface components {
       } | null;
       role: components['schemas']['StaffRole'] | null;
       permissions: components['schemas']['Permission'][];
+      twoFactor: {
+        enabled: boolean;
+        required: boolean;
+      };
     };
     /** @enum {string} */
     StaffRole: 'staff' | 'manager' | 'admin' | 'owner';
@@ -4763,6 +4819,9 @@ export interface components {
       }[];
       bankTransferInstructions?: string | null;
     };
+    SecurityPolicy: {
+      requireTwoFactor: boolean;
+    };
     Homepage: {
       sections: components['schemas']['HomeSection'][];
       custom: boolean;
@@ -4982,6 +5041,7 @@ export interface components {
       inStock: boolean;
       image: components['schemas']['StoreImage'] | null;
       sale?: components['schemas']['SaleBadge'];
+      deals?: components['schemas']['DealNote'][];
       brand: string | null;
       subcategory: string | null;
       summary: string | null;
@@ -4996,6 +5056,12 @@ export interface components {
       name: string;
       endsAt: string | null;
       remaining: number | null;
+    };
+    DealNote: {
+      /** @enum {string} */
+      kind: 'quantity_tier' | 'buy_x_get_y' | 'bundle' | 'order_discount';
+      name: string;
+      text: string;
     };
     ReviewSummary: {
       average: number;
@@ -5272,6 +5338,7 @@ export interface components {
       id: string;
       number: number;
       token?: string;
+      verified: boolean;
     };
     StoreTicket: {
       /** Format: uuid */
@@ -5288,6 +5355,7 @@ export interface components {
       /** Format: date-time */
       lastMessageAt: string;
       messages: components['schemas']['StoreSupportMessage'][];
+      verified: boolean;
     };
     StoreSupportMessage: {
       seq: number;
@@ -5299,6 +5367,9 @@ export interface components {
     };
     ShopperMessageWrite: {
       body: string;
+    };
+    TicketVerify: {
+      code: string;
     };
     StoreQuestionList: {
       items: {
@@ -14189,6 +14260,104 @@ export interface operations {
       };
     };
   };
+  Settings_security: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The rules */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SecurityPolicy'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Settings_setSecurity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SecurityPolicy'];
+      };
+    };
+    responses: {
+      /** @description The rules */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SecurityPolicy'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   Settings_getHomepage: {
     parameters: {
       query?: never;
@@ -15705,6 +15874,87 @@ export interface operations {
       };
       /** @description TICKET_CLOSED */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StoreSupport_verify: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description From the chat */
+        'x-ticket-token': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TicketVerify'];
+      };
+    };
+    responses: {
+      /** @description The ticket, now with staff replies */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreTicket'];
+        };
+      };
+      /** @description No such ticket for this link or shopper */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StoreSupport_resend: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description From the chat */
+        'x-ticket-token': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No such ticket for this link or shopper */
+      404: {
         headers: {
           [name: string]: unknown;
         };

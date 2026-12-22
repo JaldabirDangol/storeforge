@@ -129,6 +129,14 @@ export class StaffStore {
     return row?.currency ?? null;
   }
 
+  /** Whether the business makes two-factor sign-in compulsory for its staff. */
+  async requiresTwoFactor(organizationId: string): Promise<boolean> {
+    const [row] = await this.tenantDb.run({ tenantId: organizationId }, (tx) =>
+      tx.select({ on: tenantSettings.requireTwoFactor }).from(tenantSettings).limit(1),
+    );
+    return row?.on === true;
+  }
+
   /** True when `invitationId` is a pending, unexpired invitation to this address. */
   async isInvitationFor(invitationId: string, email: string): Promise<boolean> {
     if (!isUuid(invitationId)) return false;

@@ -41,6 +41,7 @@ export const supportError = (code: string): string =>
     CHAT_OFFLINE: 'Nobody is there to chat any more. Send a message instead.',
     TOO_MANY_OPEN_TICKETS: 'You already have many open tickets. Reply on one of them.',
     TOO_MANY_QUESTIONS: 'Your earlier questions are still waiting for an answer.',
+    CODE_INVALID: 'That code is wrong or has expired. Ask for a new one.',
     TICKET_CLOSED: 'This ticket is closed. Send a new message instead.',
     VALIDATION_FAILED: 'Check the fields. A message may hold at most 4 links.',
     NETWORK: 'No connection. Check your internet and try again.',
@@ -55,6 +56,10 @@ export const fetchTicket = (id: string, token: string, after: number) =>
   });
 export const replyToTicket = (id: string, token: string, body: string) =>
   send<StoreTicket>(`support/tickets/${encodeURIComponent(id)}/messages`, post({ body }, token));
+export const verifyTicketCode = (id: string, token: string, code: string) =>
+  send<StoreTicket>(`support/tickets/${encodeURIComponent(id)}/verify`, post({ code }, token));
+export const resendTicketCode = (id: string, token: string) =>
+  send<void>(`support/tickets/${encodeURIComponent(id)}/verify/resend`, post({}, token));
 export const fetchMyTickets = () => send<StoreTicketList>('me/tickets');
 export const fetchQuestions = (slug: string) =>
   send<StoreQuestionList>(`support/questions/${encodeURIComponent(slug)}`);

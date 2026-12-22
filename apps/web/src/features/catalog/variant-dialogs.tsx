@@ -20,6 +20,7 @@ interface FormErrors {
   sku?: string;
   price?: string;
   compareAt?: string;
+  cost?: string;
   options: Record<string, string>;
 }
 
@@ -28,6 +29,8 @@ export interface VariantDialogProps {
   /** The variant being edited; absent to add a new one. */
   variant?: ProductVariant | undefined;
   currency: string;
+  /** Show and change the cost price: only for staff who may see cost. */
+  showCost?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Called after the API accepted the change; the page reloads the product. */
@@ -38,7 +41,17 @@ export interface VariantDialogProps {
 
 /** Add a variant, or change one: SKU, prices and (when the product has options) its values. */
 export function VariantDialog(props: VariantDialogProps) {
-  const { product, variant, currency, open, onOpenChange, onSaved, onStale, etag } = props;
+  const {
+    product,
+    variant,
+    currency,
+    showCost = false,
+    open,
+    onOpenChange,
+    onSaved,
+    onStale,
+    etag,
+  } = props;
   const api = useCatalogApi();
   const adding = variant === undefined;
   const [values, setValues] = useState(() => selectedValues(variant, product.options));
@@ -48,6 +61,9 @@ export function VariantDialog(props: VariantDialogProps) {
   );
   const [compareAt, setCompareAt] = useState(
     variant?.compareAtPrice ? formatPriceInput(variant.compareAtPrice.amount, currency) : '',
+  );
+  const [cost, setCost] = useState(
+    variant?.costPrice ? formatPriceInput(variant.costPrice.amount, currency) : '',
   );
   const [errors, setErrors] = useState<FormErrors>({ options: {} });
   const [failure, setFailure] = useState<string | null>(null);
@@ -66,13 +82,21 @@ export function VariantDialog(props: VariantDialogProps) {
       else if (amount !== null && compare <= amount)
         next.compareAt = 'Must be higher than the price.';
     }
+    const costAmount = showCost && cost.trim() ? parsePrice(cost, currency) : null;
+    if (showCost && cost.trim() && costAmount === null) next.cost = 'Enter an amount such as 800.';
     if (sku.trim() && !SKU_PATTERN.test(sku.trim())) {
       next.sku = 'Use letters, digits and . _ / -, up to 64.';
     }
     for (const option of product.options) {
       if (!values[option.name]) next.options[option.name] = 'Choose a value.';
     }
-    if (next.price || next.compareAt || next.sku || Object.keys(next.options).length > 0) {
+    if (
+      next.price ||
+      next.compareAt ||
+      next.cost ||
+      next.sku ||
+      Object.keys(next.options).length > 0
+    ) {
       setErrors(next);
       return;
     }
@@ -80,6 +104,10 @@ export function VariantDialog(props: VariantDialogProps) {
     if (amount === null) return;
     const priceBody = { amount, currency };
     const compareBody = compare === null ? null : { amount: compare, currency };
+    // Without the right to see cost the field is never sent, so a saved cost stays as it is.
+    const costBody = !showCost
+      ? {}
+      : { costPrice: costAmount === null ? null : { amount: costAmount, currency } };
     setSaving(true);
     let result;
     if (adding) {
@@ -87,6 +115,7 @@ export function VariantDialog(props: VariantDialogProps) {
         sku: sku.trim() || null,
         price: priceBody,
         compareAtPrice: compareBody,
+        ...costBody,
         ...(product.options.length > 0 ? { optionValues: values } : {}),
       };
       result = await api.createVariant(product.id, body, etag);
@@ -95,6 +124,7 @@ export function VariantDialog(props: VariantDialogProps) {
         sku: sku.trim() || null,
         price: priceBody,
         compareAtPrice: compareBody,
+        ...costBody,
         ...(product.options.length > 0 ? { optionValues: values } : {}),
       };
       result = await api.updateVariant(product.id, variant.id, body, etag);
@@ -107,6 +137,7 @@ export function VariantDialog(props: VariantDialogProps) {
         if (path.startsWith('sku')) fieldErrors.sku = fieldMessage(code);
         else if (path.startsWith('price')) fieldErrors.price = fieldMessage(code);
         else if (path.startsWith('compareAtPrice')) fieldErrors.compareAt = fieldMessage(code);
+        else if (path.startsWith('costPrice')) fieldErrors.cost = fieldMessage(code);
       }
       if (result.code === 'SKU_TAKEN') fieldErrors.sku = result.message;
       setErrors(fieldErrors);
@@ -184,6 +215,17 @@ export function VariantDialog(props: VariantDialogProps) {
           helper="The earlier, higher price shown struck through. Leave empty for none."
           onChange={(e) => setCompareAt(e.target.value)}
         />
+        {showCost ? (
+          <Input
+            label={`Cost price (${currency})`}
+            inputMode="decimal"
+            value={cost}
+            disabled={saving}
+            error={errors.cost}
+            helper="What one unit costs you, for profit reports. Never shown to shoppers. Leave empty if unknown."
+            onChange={(e) => setCost(e.target.value)}
+          />
+        ) : null}
       </form>
     </Dialog>
   );

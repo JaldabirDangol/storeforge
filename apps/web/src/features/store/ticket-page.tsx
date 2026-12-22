@@ -3,11 +3,17 @@
  * signed-in shopper it belongs to. New messages are asked for every few seconds.
  */
 import type { StoreSupportMessage, StoreTicket } from '@storeforge/contracts';
-import { Banner, Button, Textarea } from '@storeforge/ui';
+import { Banner, Button, Input, Textarea } from '@storeforge/ui';
 import { Link, useLocation } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { RowsSkeleton } from './loading';
-import { fetchTicket, replyToTicket, supportError } from './support-client';
+import {
+  fetchTicket,
+  replyToTicket,
+  resendTicketCode,
+  supportError,
+  verifyTicketCode,
+} from './support-client';
 
 const CHAT_POLL_MS = 4000;
 const TICKET_POLL_MS = 30_000;
@@ -30,6 +36,7 @@ export function TicketPage({ ticketId }: { ticketId: string }) {
   const [ticket, setTicket] = useState<StoreTicket | null>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
   const last = useRef(0);
 
   const take = useCallback((next: StoreTicket) => {
@@ -55,6 +62,25 @@ export function TicketPage({ ticketId }: { ticketId: string }) {
     const timer = setInterval(() => !document.hidden && void poll(), every);
     return () => clearInterval(timer);
   }, [poll, every]);
+
+  async function confirm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const code = String(new FormData(event.currentTarget).get('code') ?? '').trim();
+    setBusy(true);
+    setError('');
+    setNotice('');
+    const reply = await verifyTicketCode(ticketId, token, code);
+    setBusy(false);
+    if (!reply.ok) return setError(supportError(reply.code));
+    take(reply.data);
+  }
+
+  async function resend() {
+    setError('');
+    const reply = await resendTicketCode(ticketId, token);
+    if (reply.ok) setNotice('A new code is on its way.');
+    else setError(supportError(reply.code));
+  }
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -111,6 +137,32 @@ export function TicketPage({ ticketId }: { ticketId: string }) {
         ))}
       </ol>
       {error ? <Banner tone="danger" title={error} live /> : null}
+      {ticket.verified ? null : (
+        <form onSubmit={(e) => void confirm(e)} className="flex flex-col gap-2">
+          <p>
+            We emailed a six-digit code to the address you gave. Enter it to read our replies, so
+            nobody else can read this chat in your name.
+          </p>
+          <Input
+            label="Code"
+            name="code"
+            required
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9]{6}"
+            maxLength={6}
+          />
+          {notice ? <p role="status">{notice}</p> : null}
+          <div className="flex gap-2">
+            <Button type="submit" loading={busy}>
+              Confirm
+            </Button>
+            <Button type="button" variant="secondary" onClick={() => void resend()}>
+              Send a new code
+            </Button>
+          </div>
+        </form>
+      )}
       {ticket.status === 'closed' ? (
         <p>
           This ticket is closed. <Link to="/support">Send a new message</Link>.
@@ -123,7 +175,7 @@ export function TicketPage({ ticketId }: { ticketId: string }) {
           </Button>
         </form>
       )}
-      {ticket.channel === 'chat' ? (
+      {ticket.channel === 'chat' && ticket.verified ? (
         <p className="text-sm text-text-secondary">
           You can leave this page. If we reply while you are away, we email you a link.
         </p>

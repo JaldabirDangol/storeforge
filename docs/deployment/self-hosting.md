@@ -117,7 +117,8 @@ It asks for:
 1. the dashboard host and the shop host;
 2. an email address for Let's Encrypt (certificate notices);
 3. the SMTP host, port, user name, password (typed hidden) and sender, for example `Shop Name <no-reply@example.com>`;
-4. after the stack is running: the owner's email, the owner's name and the shop name.
+4. optional extras, each skipped with Enter and then off: text messages (Sparrow SMS token and sender), Khalti (secret key, `test` or `live`), eSewa (product code, secret key, mode) and an error-monitoring DSN (Sentry or GlitchTip);
+5. after the stack is running: the owner's email, the owner's name and the shop name.
 
 Then it:
 
@@ -126,7 +127,7 @@ Then it:
 - pulls the images, starts PostgreSQL (its first start creates the database roles), runs the migrations, and starts Caddy, web, api and worker, waiting until each is healthy;
 - creates the business, its owner and the shop's domain in one transaction, and prints a **one-time link, valid for 1 hour**, where the owner sets a password. No password is printed or typed on the server.
 
-Every answer can also be given as a flag, for a scripted install (`./install.sh --help`). The SMTP password is then read from the `SMTP_PASSWORD` environment variable, never from a flag, so it does not end up in the process list:
+Every answer can also be given as a flag, for a scripted install (`./install.sh --help`). The SMTP password is then read from the `SMTP_PASSWORD` environment variable, never from a flag, so it does not end up in the process list. The optional extras work the same way: `--sms sparrow --sparrow-from SENDER`, `--khalti-mode`, `--esewa-product-code`, `--esewa-mode`, `--sentry-dsn` and `--sentry-environment` are flags, and their secrets come from `SPARROW_SMS_TOKEN`, `KHALTI_SECRET_KEY` and `ESEWA_SECRET_KEY`. A provider with only some of its values stays off (the installer says so). They are written only when `.env` is first created; later, edit `.env` and run `docker compose up -d`. Online payments are then switched on per provider in the dashboard under Settings.
 
 ```bash
 SMTP_PASSWORD='...' ./install.sh --yes \
@@ -155,6 +156,7 @@ Every setting and secret lives in this one file; nothing is baked into the image
 | `DATABASE_URL`, `WORKER_DATABASE_URL`, `MIGRATION_DATABASE_URL`, `BACKUP_DATABASE_URL` | built from the passwords | Leave as they are. |
 | `BETTER_AUTH_SECRET` | generated | Signs staff sessions. Changing it signs every staff member out. |
 | `SMTP_*` | you | Outgoing email, sent by the worker only. Port 465 uses TLS from the start; any other port must offer STARTTLS. |
+| `SMS_DRIVER`, `SPARROW_SMS_*`, `KHALTI_*`, `ESEWA_*`, `SENTRY_*` | empty | Optional text messages, online payments and error monitoring; each is off while blank. `install.sh` can set them; see the sections below. |
 | `STORAGE_DRIVER` | `disk` | `disk` keeps uploads in the `media` volume. `s3` sends them to an S3-compatible bucket; see [Storing uploads in S3](#storing-uploads-in-s3). |
 | `BACKUP_*` | you, later | Off-site backups ([backup-and-restore.md](backup-and-restore.md)). `BACKUP_PASSWORD` is generated. |
 

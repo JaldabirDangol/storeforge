@@ -263,3 +263,90 @@ describe('staff two-factor sign-in', () => {
     expect(await actions(other.userId, owner.businessId)).toEqual([]);
   });
 });
+
+describe('two-factor required for the whole business', () => {
+  let boss: Actor & { businessId: string };
+  let sibling: Actor & { businessId: string };
+  const put = (cookie: string, on: boolean) =>
+    env.call('PUT', '/api/v1/admin/settings/security', { cookie, body: { requireTwoFactor: on } });
+  const products = (cookie: string) => env.call('GET', '/api/v1/admin/orders', { cookie });
+  const audited = async (tenantId: string) =>
+    env.sql<{ data: { requireTwoFactor: boolean } }>(
+      `select data from app.audit_log where tenant_id = $1 and action = 'settings.require_two_factor' order by created_at, id`,
+      [tenantId],
+    );
+
+  beforeAll(async () => {
+    boss = await env.createOwner('boss@required-totp.test', 'Required shop');
+    sibling = await env.createOwner('boss@sibling-totp.test', 'Sibling shop');
+  }, 60_000);
+
+  it('is refused for the owner until the owner has two-factor, and for anyone but the owner', async () => {
+    const admin = await env.join(boss, 'admin@required-totp.test', 'admin', boss.businessId);
+    const r = await put(boss.cookie, true);
+    expect(r.status).toBe(409);
+    expect(r.body.code).toBe('OWNER_NEEDS_TWO_FACTOR');
+    const second = await enable(admin);
+    expect((await put(second.cookie, true)).status).toBe(403);
+    expect(await audited(boss.businessId)).toEqual([]);
+  });
+
+  it('locks members without it down to setting it up, and the owner can always get in', async () => {
+    const staff = await env.join(boss, 'plain@required-totp.test', 'staff', boss.businessId);
+    const manager = await env.join(boss, 'mgr@required-totp.test', 'manager', boss.businessId);
+    expect((await products(staff.cookie)).status).toBe(200);
+    const on = await enable(boss);
+    expect((await put(on.cookie, true)).status).toBe(200);
+    expect(
+      (await env.call('GET', '/api/v1/admin/settings/security', { cookie: on.cookie })).body,
+    ).toEqual({
+      requireTwoFactor: true,
+    });
+    expect((await audited(boss.businessId)).map((a) => a.data)).toEqual([
+      { requireTwoFactor: true },
+    ]);
+
+    // A session that already exists is stopped at its next call, with a code the dashboard reads.
+    const blocked = await products(staff.cookie);
+    expect(blocked.status).toBe(403);
+    expect(blocked.body.code).toBe('TWO_FACTOR_REQUIRED');
+    const info = await me(staff.cookie);
+    expect(info.status).toBe(200);
+    expect(info.body.twoFactor).toEqual({ enabled: false, required: true });
+    // Setting it up is still possible, and then everything is open again.
+    const done = await enable(manager);
+    expect((await products(done.cookie)).status).toBe(200);
+    expect((await me(done.cookie)).body.twoFactor).toEqual({ enabled: true, required: true });
+    expect((await products(on.cookie)).status).toBe(200);
+
+    // Another business is untouched.
+    expect((await me(sibling.cookie)).body.twoFactor).toEqual({ enabled: false, required: false });
+    expect((await products(sibling.cookie)).status).toBe(200);
+
+    // Switching it off is the owner's, audited, and frees the others.
+    expect((await put(on.cookie, false)).status).toBe(200);
+    expect((await products(staff.cookie)).status).toBe(200);
+    expect((await audited(boss.businessId)).map((a) => a.data)).toEqual([
+      { requireTwoFactor: true },
+      { requireTwoFactor: false },
+    ]);
+  });
+
+  it('lets an owner whose two-factor the operator reset enrol again', async () => {
+    const pool = env.app.get<pg.Pool>(PG_POOL);
+    const db = createDb(pool);
+    const reset = async () =>
+      expect(await resetTwoFactor(db, new StaffStore(db, pool), 'boss@required-totp.test')).toBe(
+        true,
+      );
+    await reset();
+    const first = await env.signIn('boss@required-totp.test');
+    const own = await enable({ ...boss, cookie: first.cookie } as Actor);
+    expect((await put(own.cookie, true)).status).toBe(200);
+    await reset();
+    const back = await env.signIn('boss@required-totp.test');
+    expect((await products(back.cookie)).body.code).toBe('TWO_FACTOR_REQUIRED');
+    const again = await enable({ ...boss, cookie: back.cookie } as Actor);
+    expect((await put(again.cookie, false)).status).toBe(200);
+  });
+});

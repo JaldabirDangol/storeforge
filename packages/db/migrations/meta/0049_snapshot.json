@@ -1,6 +1,6 @@
 {
-  "id": "9322ce0b-c28e-45ae-8953-bf4f47fdb199",
-  "prevId": "fff025ff-82b0-4dc0-9f8a-8b10dab73d58",
+  "id": "6e2c92fe-a761-4e82-a13a-dafd974049ac",
+  "prevId": "12a4a79d-309f-464f-b612-a3d480067150",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -7994,6 +7994,13 @@
           "notNull": true,
           "default": false
         },
+        "require_two_factor": {
+          "name": "require_two_factor",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "version": {
           "name": "version",
           "type": "integer",
@@ -11068,6 +11075,31 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "email_verified_at": {
+          "name": "email_verified_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verify_code_hash": {
+          "name": "verify_code_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verify_expires_at": {
+          "name": "verify_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verify_attempts": {
+          "name": "verify_attempts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
         },
         "last_message_at": {
           "name": "last_message_at",

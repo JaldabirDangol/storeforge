@@ -137,6 +137,36 @@ describe('ProductEdit', () => {
     expect(api.updateProduct).not.toHaveBeenCalled();
   });
 
+  it('edits the cost price of a variant and can clear it', async () => {
+    const updateVariant = vi.fn(async () => ok(product().variants[0]!));
+    renderScreen(
+      <ProductEdit productId={id} />,
+      fakeApi({ getProduct: getProduct(), updateVariant }),
+    );
+    await userEvent.click(await screen.findByRole('button', { name: /Edit\s*variant Size: S/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit variant' });
+    await userEvent.type(within(dialog).getByLabelText('Cost price (NPR)'), '800');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save variant' }));
+    await waitFor(() =>
+      expect(updateVariant).toHaveBeenCalledWith(
+        id,
+        product().variants[0]!.id,
+        expect.objectContaining({ costPrice: { amount: 80000, currency: 'NPR' } }),
+        '"3"',
+      ),
+    );
+  });
+
+  it('shows no cost column or field to a role that cannot read products', async () => {
+    renderScreen(
+      <ProductEdit productId={id} />,
+      fakeApi({ getProduct: getProduct() }, ROLES.staff),
+    );
+    await screen.findByText(/not available to your role/);
+    expect(screen.queryByLabelText(/Cost price/)).toBeNull();
+    expect(screen.queryByRole('columnheader', { name: 'Cost' })).toBeNull();
+  });
+
   it('publishes a draft', async () => {
     const publishProduct = vi.fn(async () => ok(product({ status: 'published' }), '"4"'));
     renderScreen(

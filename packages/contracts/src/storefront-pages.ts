@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { MAX_PRODUCT_OPTIONS, Price, ProductSpecification, Slug } from './catalog.js';
 import { PageInfo, PageQuery, sortParam } from './pagination.js';
-import { SaleBadge } from './promotions.js';
+import { DealNote, SaleBadge } from './promotions.js';
 import { ReviewSummary, StoreProductReviews } from './reviews.js';
 
 /**
@@ -54,6 +54,8 @@ export const StoreProductCard = z
     image: StoreImage.nullable(),
     /** Set while a sale or product discount lowers `priceFrom`. */
     sale: SaleBadge.optional(),
+    /** Offers with a condition (buy more, bundle, spend and save); they never change `priceFrom`. */
+    deals: z.array(DealNote).max(2).optional(),
   })
   .meta({ id: 'StoreProductCard' });
 export type StoreProductCard = z.infer<typeof StoreProductCard>;

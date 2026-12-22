@@ -4,6 +4,7 @@ import type { components } from '@storeforge/api-client';
 
 type AppliedOffer = components['schemas']['AppliedOffer'];
 type Sale = components['schemas']['SaleBadge'];
+type Deal = components['schemas']['DealNote'];
 
 /** One line per offer and code, for a summary of subtotal, discounts, delivery and total. */
 export function OfferLines({
@@ -79,5 +80,26 @@ export function SaleNote({ sale, className = '' }: { sale: Sale; className?: str
       ) : null}
       {sale.remaining === null ? null : ` · ${sale.remaining} left at this price`}
     </p>
+  );
+}
+
+/**
+ * Offers that need something more than buying one (a quantity, a bundle, a minimum spend). The
+ * text states the condition; the price above is never changed by them.
+ */
+export function DealNotes({ deals }: { deals?: readonly Deal[] | undefined }) {
+  if (!deals || deals.length === 0) return null;
+  return (
+    <ul className="m-0 flex list-none flex-col gap-xs p-0">
+      {deals.map((deal) => (
+        <li
+          key={`${deal.kind}-${deal.name}`}
+          className="font-mono text-mono-sm text-light-secondary"
+        >
+          <span className="sr-only">Offer: </span>
+          {deal.text}
+        </li>
+      ))}
+    </ul>
   );
 }

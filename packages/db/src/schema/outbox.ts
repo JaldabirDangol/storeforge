@@ -136,8 +136,8 @@ export interface ReturnMail {
 export interface SupportMail {
   storeName: string;
   number: number;
-  step: 'received' | 'replied' | 'resolved' | 'new' | 'shopper_reply' | 'assigned';
-  /** `replied`: what staff wrote. Staff mail: what the shopper wrote. */
+  step: 'received' | 'replied' | 'resolved' | 'new' | 'shopper_reply' | 'assigned' | 'verify';
+  /** `replied`: what staff wrote. Staff mail: what the shopper wrote. `verify`: the code. */
   message?: string;
   /** Staff mail only. */
   subject?: string;

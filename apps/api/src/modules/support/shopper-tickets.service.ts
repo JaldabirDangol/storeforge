@@ -18,8 +18,8 @@ import {
   type TenantDb,
   type TenantTx,
 } from '@storeforge/db';
-import { and, asc, desc, eq, gt, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
-import { randomBytes } from 'node:crypto';
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import type pg from 'pg';
 import { APP_CONFIG, type AppConfig } from '../../platform/config/index.js';
 import { PG_POOL } from '../../platform/db/index.js';
@@ -40,8 +40,30 @@ export interface TicketAccess {
   shopper: Shopper | null;
 }
 
-/** Their own tickets: on the account, or sent as a guest from its address. */
+/** How long a chat code works, and how many wrong tries it takes. */
+const CODE_MINUTES = 15;
+const CODE_TRIES = 5;
+
+/**
+ * Their own tickets: on the account, or sent as a guest from its address. A guest's live chat
+ * counts only once its address was proven by the emailed code: until then anybody may have typed
+ * the address, and it must not appear in that address's account.
+ */
 function theirs({ customerId, email }: Shopper): SQL {
+  return or(
+    eq(supportTicket.customerId, customerId),
+    email
+      ? and(
+          isNull(supportTicket.customerId),
+          eq(sql`lower(${supportTicket.email})`, email),
+          or(eq(supportTicket.channel, 'form'), isNotNull(supportTicket.emailVerifiedAt)),
+        )
+      : undefined,
+  )!;
+}
+
+/** Everything written from the account's address, proven or not: what erasure removes. */
+function writtenBy({ customerId, email }: Shopper): SQL {
   return or(
     eq(supportTicket.customerId, customerId),
     email
@@ -49,6 +71,10 @@ function theirs({ customerId, email }: Shopper): SQL {
       : undefined,
   )!;
 }
+
+/** A form ticket's link only ever went to its address; a chat needs the code, or an account. */
+export const isVerified = (t: Pick<Ticket, 'channel' | 'emailVerifiedAt'>): boolean =>
+  t.channel === 'form' || t.emailVerifiedAt !== null;
 
 const summaryColumns = {
   id: supportTicket.id,
@@ -90,7 +116,7 @@ export class ShopperTicketsService implements OnModuleInit {
     this.erasures.register({
       check: () => Promise.resolve(),
       erase: async (tx, shopper) => {
-        await tx.delete(supportTicket).where(theirs(shopper));
+        await tx.delete(supportTicket).where(writtenBy(shopper));
       },
     });
   }
@@ -155,6 +181,8 @@ export class ShopperTicketsService implements OnModuleInit {
           linkSalt: randomBytes(16).toString('hex'),
           lastMessageAt: new Date(),
           shopperSeenAt: input.channel === 'chat' ? new Date() : null,
+          // The account's own address is proven; a guest's chat is proven by the code below.
+          emailVerifiedAt: shopper ? new Date() : null,
         })
         .returning();
       await addMessage(tx, ticket!, { author: 'shopper', body: input.message });
@@ -172,6 +200,8 @@ export class ShopperTicketsService implements OnModuleInit {
       const token = ticketToken(this.config.authSecret, ticket!);
       const store = await supportStore(tx);
       const base = { storeName: store.name, number: ticket!.number };
+      const unproven = input.channel === 'chat' && !shopper && email;
+      if (unproven) await this.sendCode(tx, ticket!, email, store.name);
       // A chat is read on screen; it is mailed only when a reply finds the shopper gone.
       if (email && input.channel === 'form') {
         await queueSupportMail(tx, tenantId, 'support-shopper', {
@@ -187,9 +217,99 @@ export class ShopperTicketsService implements OnModuleInit {
         });
       }
       // A guest's address is unproven: the link of a form ticket goes there and nowhere else.
-      // A live chat is read on screen, so it has to be handed over; staff see it as unverified.
+      // A live chat is read on screen, so its token is handed over, but staff replies stay hidden
+      // until the emailed code has been sent back.
       const show = shopper !== null || input.channel === 'chat';
-      return { id: ticket!.id, number: ticket!.number, ...(show ? { token } : {}) };
+      return {
+        id: ticket!.id,
+        number: ticket!.number,
+        verified: isVerified(ticket!),
+        ...(show ? { token } : {}),
+      };
+    });
+  }
+
+  /** Proves the address of a guest chat with the mailed code. A wrong one counts against five. */
+  async verify(
+    tenantId: string,
+    id: string,
+    access: TicketAccess,
+    code: string,
+  ): Promise<StoreTicket> {
+    const outcome = await this.tenantDb.run({ tenantId }, async (tx) => {
+      const own = await this.allowed(tx, id, access);
+      const ticket = await lockTicket(tx, id);
+      if (isVerified(ticket)) return { ok: true as const, own };
+      const live =
+        ticket.verifyCodeHash !== null &&
+        ticket.verifyExpiresAt !== null &&
+        ticket.verifyExpiresAt.getTime() > Date.now() &&
+        ticket.verifyAttempts < CODE_TRIES;
+      if (live && this.codeMatches(ticket, code)) {
+        await tx
+          .update(supportTicket)
+          .set({
+            emailVerifiedAt: new Date(),
+            verifyCodeHash: null,
+            verifyExpiresAt: null,
+            verifyAttempts: 0,
+          })
+          .where(eq(supportTicket.id, id));
+        return { ok: true as const, own };
+      }
+      if (live) {
+        await tx
+          .update(supportTicket)
+          .set({ verifyAttempts: ticket.verifyAttempts + 1 })
+          .where(eq(supportTicket.id, id));
+      }
+      return { ok: false as const };
+    });
+    if (!outcome.ok) throw problems.codeInvalid();
+    return this.tenantDb.run({ tenantId }, (tx) => this.thread(tx, id, 0, outcome.own));
+  }
+
+  /** Mails a new code for a guest chat, replacing the old one. */
+  async resendCode(tenantId: string, id: string, access: TicketAccess): Promise<void> {
+    await this.tenantDb.run({ tenantId }, async (tx) => {
+      await this.allowed(tx, id, access);
+      const ticket = await lockTicket(tx, id);
+      if (isVerified(ticket) || !ticket.email) return;
+      const store = await supportStore(tx);
+      await this.sendCode(tx, ticket, ticket.email, store.name);
+    });
+  }
+
+  private codeHash(ticket: Pick<Ticket, 'tenantId' | 'id'>, code: string): string {
+    return createHmac('sha256', this.config.authSecret)
+      .update(`support-chat-code:${ticket.tenantId}:${ticket.id}:${code}`)
+      .digest('base64url');
+  }
+
+  private codeMatches(ticket: Ticket, code: string): boolean {
+    const expected = Buffer.from(ticket.verifyCodeHash ?? '');
+    const given = Buffer.from(this.codeHash(ticket, code));
+    return given.length === expected.length && timingSafeEqual(given, expected);
+  }
+
+  private async sendCode(
+    tx: TenantTx,
+    ticket: Ticket,
+    email: string,
+    storeName: string,
+  ): Promise<void> {
+    const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+    await tx
+      .update(supportTicket)
+      .set({
+        verifyCodeHash: this.codeHash(ticket, code),
+        verifyExpiresAt: new Date(Date.now() + CODE_MINUTES * 60_000),
+        verifyAttempts: 0,
+      })
+      .where(eq(supportTicket.id, ticket.id));
+    await queueSupportMail(tx, ticket.tenantId, 'support-shopper', {
+      to: email,
+      support: { storeName, number: ticket.number, step: 'verify', message: code },
     });
   }
 
@@ -260,10 +380,14 @@ export class ShopperTicketsService implements OnModuleInit {
     own: boolean,
   ): Promise<StoreTicket> {
     const [row] = await tx
-      .select(summaryColumns)
+      .select({
+        ...summaryColumns,
+        verified: sql<boolean>`${supportTicket.channel} = 'form' or ${supportTicket.emailVerifiedAt} is not null`,
+      })
       .from(supportTicket)
       .leftJoin(order, eq(order.id, supportTicket.orderId))
       .where(eq(supportTicket.id, id));
+    const verified = row!.verified;
     const messages = await tx
       .select({
         seq: supportMessage.seq,
@@ -276,13 +400,15 @@ export class ShopperTicketsService implements OnModuleInit {
         and(
           eq(supportMessage.ticketId, id),
           eq(supportMessage.internal, false),
-          inArray(supportMessage.author, ['shopper', 'staff']),
+          // Until the address is proven, whoever holds the chat's token sees only their own words.
+          inArray(supportMessage.author, verified ? ['shopper', 'staff'] : ['shopper']),
           gt(supportMessage.seq, after),
         ),
       )
       .orderBy(asc(supportMessage.seq));
     return {
       ...toSummary(row!),
+      verified,
       // An order is linked by the address given: to confirm that to a link holder would tell a
       // stranger whose orders that address placed.
       ...(own ? {} : { orderNumber: null }),
