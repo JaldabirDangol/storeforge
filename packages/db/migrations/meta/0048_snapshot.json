@@ -1,6 +1,6 @@
 {
-  "id": "2145b726-89a2-4d70-bcac-a6a624ea9bf9",
-  "prevId": "6e8403b2-cd8f-421a-8219-71c2af87eb11",
+  "id": "12a4a79d-309f-464f-b612-a3d480067150",
+  "prevId": "fff025ff-82b0-4dc0-9f8a-8b10dab73d58",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1587,166 +1587,6 @@
       },
       "isRLSEnabled": true
     },
-    "app.customer_push_token": {
-      "name": "customer_push_token",
-      "schema": "app",
-      "columns": {
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "customer_id": {
-          "name": "customer_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "token": {
-          "name": "token",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "platform": {
-          "name": "platform",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "customer_push_token_token_key": {
-          "name": "customer_push_token_token_key",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "token",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "customer_push_token_customer_idx": {
-          "name": "customer_push_token_customer_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "customer_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "customer_push_token_tenant_id_organization_id_fk": {
-          "name": "customer_push_token_tenant_id_organization_id_fk",
-          "tableFrom": "customer_push_token",
-          "tableTo": "organization",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "customer_push_token_customer_fk": {
-          "name": "customer_push_token_customer_fk",
-          "tableFrom": "customer_push_token",
-          "tableTo": "customer",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "tenant_id",
-            "customer_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "customer_push_token_pkey": {
-          "name": "customer_push_token_pkey",
-          "columns": [
-            "tenant_id",
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {
-        "tenant_isolation": {
-          "name": "tenant_isolation",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "app_user",
-            "app_worker"
-          ],
-          "using": "tenant_id = app.current_tenant_id()",
-          "withCheck": "tenant_id = app.current_tenant_id()"
-        }
-      },
-      "checkConstraints": {
-        "customer_push_token_token_check": {
-          "name": "customer_push_token_token_check",
-          "value": "\"app\".\"customer_push_token\".\"token\" ~ '^(ExponentPushToken|ExpoPushToken)\\[[A-Za-z0-9_-]+\\]$' AND char_length(\"app\".\"customer_push_token\".\"token\") <= 200"
-        },
-        "customer_push_token_platform_check": {
-          "name": "customer_push_token_platform_check",
-          "value": "\"app\".\"customer_push_token\".\"platform\" IN ('ios', 'android')"
-        }
-      },
-      "isRLSEnabled": true
-    },
     "app.customer_session": {
       "name": "customer_session",
       "schema": "app",
@@ -2164,6 +2004,19 @@
           "notNull": true,
           "default": true
         },
+        "per_customer_limit": {
+          "name": "per_customer_limit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "first_order_only": {
+          "name": "first_order_only",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -2263,7 +2116,11 @@
         },
         "discount_value_check": {
           "name": "discount_value_check",
-          "value": "(\"app\".\"discount\".\"type\" = 'percent' AND \"app\".\"discount\".\"percent_off\" IS NOT NULL AND \"app\".\"discount\".\"percent_off\" BETWEEN 1 AND 100 AND \"app\".\"discount\".\"amount_off\" IS NULL) OR (\"app\".\"discount\".\"type\" = 'fixed' AND \"app\".\"discount\".\"amount_off\" IS NOT NULL AND \"app\".\"discount\".\"amount_off\" BETWEEN 1 AND 9007199254740991 AND \"app\".\"discount\".\"percent_off\" IS NULL)"
+          "value": "(\"app\".\"discount\".\"type\" = 'percent' AND \"app\".\"discount\".\"percent_off\" IS NOT NULL AND \"app\".\"discount\".\"percent_off\" BETWEEN 1 AND 100 AND \"app\".\"discount\".\"amount_off\" IS NULL) OR (\"app\".\"discount\".\"type\" = 'fixed' AND \"app\".\"discount\".\"amount_off\" IS NOT NULL AND \"app\".\"discount\".\"amount_off\" BETWEEN 1 AND 9007199254740991 AND \"app\".\"discount\".\"percent_off\" IS NULL) OR (\"app\".\"discount\".\"type\" = 'free_shipping' AND \"app\".\"discount\".\"percent_off\" IS NULL AND \"app\".\"discount\".\"amount_off\" IS NULL)"
+        },
+        "discount_per_customer_check": {
+          "name": "discount_per_customer_check",
+          "value": "\"app\".\"discount\".\"per_customer_limit\" IS NULL OR \"app\".\"discount\".\"per_customer_limit\" >= 1"
         },
         "discount_currency_check": {
           "name": "discount_currency_check",
@@ -3166,6 +3023,579 @@
       },
       "isRLSEnabled": false
     },
+    "app.loyalty_account": {
+      "name": "loyalty_account",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "referral_code": {
+          "name": "referral_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "loyalty_account_tenant_id_organization_id_fk": {
+          "name": "loyalty_account_tenant_id_organization_id_fk",
+          "tableFrom": "loyalty_account",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "loyalty_account_customer_fk": {
+          "name": "loyalty_account_customer_fk",
+          "tableFrom": "loyalty_account",
+          "tableTo": "customer",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "customer_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "loyalty_account_pkey": {
+          "name": "loyalty_account_pkey",
+          "columns": [
+            "tenant_id",
+            "customer_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "loyalty_account_code_key": {
+          "name": "loyalty_account_code_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "tenant_id",
+            "referral_code"
+          ]
+        }
+      },
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "app.loyalty_entry": {
+      "name": "loyalty_entry",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "points": {
+          "name": "points",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "remaining": {
+          "name": "remaining",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "order_id": {
+          "name": "order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "loyalty_entry_customer_idx": {
+          "name": "loyalty_entry_customer_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "customer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "loyalty_entry_order_idx": {
+          "name": "loyalty_entry_order_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "order_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "loyalty_entry_tenant_id_organization_id_fk": {
+          "name": "loyalty_entry_tenant_id_organization_id_fk",
+          "tableFrom": "loyalty_entry",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "loyalty_entry_account_fk": {
+          "name": "loyalty_entry_account_fk",
+          "tableFrom": "loyalty_entry",
+          "tableTo": "loyalty_account",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "customer_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "customer_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "loyalty_entry_order_fk": {
+          "name": "loyalty_entry_order_fk",
+          "tableFrom": "loyalty_entry",
+          "tableTo": "order",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "order_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "loyalty_entry_pkey": {
+          "name": "loyalty_entry_pkey",
+          "columns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {
+        "loyalty_entry_type_check": {
+          "name": "loyalty_entry_type_check",
+          "value": "\"app\".\"loyalty_entry\".\"type\" IN ('earn', 'redeem', 'restore', 'reverse', 'referral', 'expire')"
+        },
+        "loyalty_entry_points_check": {
+          "name": "loyalty_entry_points_check",
+          "value": "\"app\".\"loyalty_entry\".\"points\" <> 0 AND \"app\".\"loyalty_entry\".\"remaining\" >= 0 AND \"app\".\"loyalty_entry\".\"remaining\" <= greatest(\"app\".\"loyalty_entry\".\"points\", 0)"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "app.loyalty_order": {
+      "name": "loyalty_order",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "order_id": {
+          "name": "order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "earn_points": {
+          "name": "earn_points",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hold_days": {
+          "name": "hold_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expiry_days": {
+          "name": "expiry_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "awarded_at": {
+          "name": "awarded_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "loyalty_order_customer_idx": {
+          "name": "loyalty_order_customer_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "customer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "loyalty_order_tenant_id_organization_id_fk": {
+          "name": "loyalty_order_tenant_id_organization_id_fk",
+          "tableFrom": "loyalty_order",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "loyalty_order_order_fk": {
+          "name": "loyalty_order_order_fk",
+          "tableFrom": "loyalty_order",
+          "tableTo": "order",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "order_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "loyalty_order_account_fk": {
+          "name": "loyalty_order_account_fk",
+          "tableFrom": "loyalty_order",
+          "tableTo": "loyalty_account",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "customer_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "customer_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "loyalty_order_pkey": {
+          "name": "loyalty_order_pkey",
+          "columns": [
+            "tenant_id",
+            "order_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {
+        "loyalty_order_values_check": {
+          "name": "loyalty_order_values_check",
+          "value": "\"app\".\"loyalty_order\".\"earn_points\" >= 0 AND \"app\".\"loyalty_order\".\"hold_days\" >= 0"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "app.loyalty_program": {
+      "name": "loyalty_program",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "enabled": {
+          "name": "enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "spend_per_point": {
+          "name": "spend_per_point",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "point_value": {
+          "name": "point_value",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "min_redeem_points": {
+          "name": "min_redeem_points",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "max_redeem_percent": {
+          "name": "max_redeem_percent",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expiry_days": {
+          "name": "expiry_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "referrals_enabled": {
+          "name": "referrals_enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "referrer_points": {
+          "name": "referrer_points",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "friend_points": {
+          "name": "friend_points",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "referral_min_subtotal": {
+          "name": "referral_min_subtotal",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "referral_limit": {
+          "name": "referral_limit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "loyalty_program_tenant_id_organization_id_fk": {
+          "name": "loyalty_program_tenant_id_organization_id_fk",
+          "tableFrom": "loyalty_program",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "loyalty_program_pkey": {
+          "name": "loyalty_program_pkey",
+          "columns": [
+            "tenant_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {
+        "loyalty_program_values_check": {
+          "name": "loyalty_program_values_check",
+          "value": "\"app\".\"loyalty_program\".\"spend_per_point\" >= 1 AND \"app\".\"loyalty_program\".\"point_value\" >= 1 AND \"app\".\"loyalty_program\".\"min_redeem_points\" >= 0 AND \"app\".\"loyalty_program\".\"max_redeem_percent\" BETWEEN 1 AND 100 AND (\"app\".\"loyalty_program\".\"expiry_days\" IS NULL OR \"app\".\"loyalty_program\".\"expiry_days\" BETWEEN 1 AND 3650) AND \"app\".\"loyalty_program\".\"referrer_points\" >= 0 AND \"app\".\"loyalty_program\".\"friend_points\" >= 0 AND \"app\".\"loyalty_program\".\"referral_min_subtotal\" >= 0 AND \"app\".\"loyalty_program\".\"referral_limit\" >= 1"
+        }
+      },
+      "isRLSEnabled": true
+    },
     "app.member": {
       "name": "member",
       "schema": "app",
@@ -3399,6 +3829,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "applied_discounts": {
+          "name": "applied_discounts",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
         },
         "delivery_amount": {
           "name": "delivery_amount",
@@ -3835,6 +4272,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "discount_amount": {
+          "name": "discount_amount",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
         "unit_cost": {
           "name": "unit_cost",
           "type": "bigint",
@@ -3974,6 +4417,10 @@
         "order_line_amounts_check": {
           "name": "order_line_amounts_check",
           "value": "\"app\".\"order_line\".\"quantity\" >= 1 AND \"app\".\"order_line\".\"unit_price\" >= 0 AND \"app\".\"order_line\".\"line_total\" = \"app\".\"order_line\".\"unit_price\" * \"app\".\"order_line\".\"quantity\" AND \"app\".\"order_line\".\"line_total\" <= 9007199254740991"
+        },
+        "order_line_discount_check": {
+          "name": "order_line_discount_check",
+          "value": "\"app\".\"order_line\".\"discount_amount\" IS NULL OR \"app\".\"order_line\".\"discount_amount\" BETWEEN 0 AND \"app\".\"order_line\".\"line_total\""
         }
       },
       "isRLSEnabled": true
@@ -4205,7 +4652,7 @@
       "checkConstraints": {
         "outbox_kind_check": {
           "name": "outbox_kind_check",
-          "value": "(\"app\".\"outbox\".\"tenant_id\" IS NULL AND \"app\".\"outbox\".\"kind\" IN ('verify-email', 'reset-password'))\n          OR (\"app\".\"outbox\".\"tenant_id\" IS NOT NULL AND \"app\".\"outbox\".\"kind\" IN ('invitation', 'shopper-code', 'shopper-delete-code', 'shopper-account-notice', 'sms-code', 'sms-order', 'sms-notice', 'push-order', 'order-placed', 'order-confirmed', 'order-shipped', 'order-tracking-updated', 'order-delivered', 'order-cancelled', 'order-payment-confirmed', 'order-new', 'low-stock', 'return-update', 'return-new'))"
+          "value": "(\"app\".\"outbox\".\"tenant_id\" IS NULL AND \"app\".\"outbox\".\"kind\" IN ('verify-email', 'reset-password'))\n          OR (\"app\".\"outbox\".\"tenant_id\" IS NOT NULL AND \"app\".\"outbox\".\"kind\" IN ('invitation', 'shopper-code', 'shopper-delete-code', 'shopper-account-notice', 'sms-code', 'sms-order', 'sms-notice', 'order-placed', 'order-confirmed', 'order-shipped', 'order-tracking-updated', 'order-delivered', 'order-cancelled', 'order-payment-confirmed', 'order-new', 'low-stock', 'return-update', 'return-new', 'support-shopper', 'support-staff'))"
         },
         "outbox_status_check": {
           "name": "outbox_status_check",
@@ -4620,7 +5067,7 @@
         },
         "payment_attempt_status_check": {
           "name": "payment_attempt_status_check",
-          "value": "\"app\".\"payment_attempt\".\"status\" IN ('open', 'completed', 'closed', 'review')"
+          "value": "\"app\".\"payment_attempt\".\"status\" IN ('open', 'completed', 'closed', 'review', 'resolved')"
         },
         "payment_attempt_amount_check": {
           "name": "payment_attempt_amount_check",
@@ -5839,6 +6286,301 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
+    },
+    "app.referral": {
+      "name": "referral",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "referrer_id": {
+          "name": "referrer_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "friend_id": {
+          "name": "friend_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "order_id": {
+          "name": "order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "referrer_points": {
+          "name": "referrer_points",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "friend_points": {
+          "name": "friend_points",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "min_subtotal": {
+          "name": "min_subtotal",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hold_days": {
+          "name": "hold_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expiry_days": {
+          "name": "expiry_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "referrer_awarded_at": {
+          "name": "referrer_awarded_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "friend_awarded_at": {
+          "name": "friend_awarded_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "voided_at": {
+          "name": "voided_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "phone_key": {
+          "name": "phone_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "address_key": {
+          "name": "address_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "referral_referrer_idx": {
+          "name": "referral_referrer_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "referrer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "referral_friend_key": {
+          "name": "referral_friend_key",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "friend_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"app\".\"referral\".\"voided_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "referral_phone_key": {
+          "name": "referral_phone_key",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "phone_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"app\".\"referral\".\"voided_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "referral_address_key": {
+          "name": "referral_address_key",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "address_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"app\".\"referral\".\"voided_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "referral_tenant_id_organization_id_fk": {
+          "name": "referral_tenant_id_organization_id_fk",
+          "tableFrom": "referral",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "referral_referrer_fk": {
+          "name": "referral_referrer_fk",
+          "tableFrom": "referral",
+          "tableTo": "customer",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "referrer_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "referral_friend_fk": {
+          "name": "referral_friend_fk",
+          "tableFrom": "referral",
+          "tableTo": "customer",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "friend_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "referral_order_fk": {
+          "name": "referral_order_fk",
+          "tableFrom": "referral",
+          "tableTo": "order",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "order_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "referral_pkey": {
+          "name": "referral_pkey",
+          "columns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "referral_order_key": {
+          "name": "referral_order_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "tenant_id",
+            "order_id"
+          ]
+        }
+      },
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {
+        "referral_values_check": {
+          "name": "referral_values_check",
+          "value": "\"app\".\"referral\".\"referrer_points\" >= 0 AND \"app\".\"referral\".\"friend_points\" >= 0 AND \"app\".\"referral\".\"hold_days\" >= 0 AND \"app\".\"referral\".\"referrer_id\" IS DISTINCT FROM \"app\".\"referral\".\"friend_id\" OR \"app\".\"referral\".\"referrer_id\" IS NULL"
+        }
+      },
+      "isRLSEnabled": true
     },
     "app.refund": {
       "name": "refund",
@@ -7241,6 +7983,13 @@
         },
         "sms_order_updates": {
           "name": "sms_order_updates",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "require_two_factor": {
+          "name": "require_two_factor",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -9628,6 +10377,1283 @@
         "review_photo_asset_check": {
           "name": "review_photo_asset_check",
           "value": "\"app\".\"review_photo\".\"asset_key\" ~ '^[0-9a-f]{32}$'"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "app.faq_entry": {
+      "name": "faq_entry",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "question": {
+          "name": "question",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "answer": {
+          "name": "answer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "published": {
+          "name": "published",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "faq_entry_tenant_id_organization_id_fk": {
+          "name": "faq_entry_tenant_id_organization_id_fk",
+          "tableFrom": "faq_entry",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "faq_entry_pkey": {
+          "name": "faq_entry_pkey",
+          "columns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {
+        "faq_entry_text_check": {
+          "name": "faq_entry_text_check",
+          "value": "char_length(\"app\".\"faq_entry\".\"question\") BETWEEN 1 AND 200 AND char_length(\"app\".\"faq_entry\".\"answer\") BETWEEN 1 AND 4000"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "app.product_question": {
+      "name": "product_question",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "author_name": {
+          "name": "author_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "answer": {
+          "name": "answer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "answered_by_user_id": {
+          "name": "answered_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "answered_at": {
+          "name": "answered_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "product_question_product_idx": {
+          "name": "product_question_product_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "product_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "product_question_recent_idx": {
+          "name": "product_question_recent_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "product_question_tenant_id_organization_id_fk": {
+          "name": "product_question_tenant_id_organization_id_fk",
+          "tableFrom": "product_question",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "product_question_product_fk": {
+          "name": "product_question_product_fk",
+          "tableFrom": "product_question",
+          "tableTo": "product",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "product_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "product_question_customer_fk": {
+          "name": "product_question_customer_fk",
+          "tableFrom": "product_question",
+          "tableTo": "customer",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "customer_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "product_question_pkey": {
+          "name": "product_question_pkey",
+          "columns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {
+        "product_question_status_check": {
+          "name": "product_question_status_check",
+          "value": "\"app\".\"product_question\".\"status\" IN ('pending', 'published', 'rejected')"
+        },
+        "product_question_published_check": {
+          "name": "product_question_published_check",
+          "value": "\"app\".\"product_question\".\"status\" <> 'published' OR \"app\".\"product_question\".\"answer\" IS NOT NULL"
+        },
+        "product_question_text_check": {
+          "name": "product_question_text_check",
+          "value": "char_length(\"app\".\"product_question\".\"author_name\") BETWEEN 1 AND 60 AND char_length(\"app\".\"product_question\".\"body\") BETWEEN 1 AND 500 AND char_length(coalesce(\"app\".\"product_question\".\"answer\", '-')) BETWEEN 1 AND 2000"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "app.support_message": {
+      "name": "support_message",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ticket_id": {
+          "name": "ticket_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "seq": {
+          "name": "seq",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "author": {
+          "name": "author",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "staff_user_id": {
+          "name": "staff_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "internal": {
+          "name": "internal",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "support_message_tenant_id_organization_id_fk": {
+          "name": "support_message_tenant_id_organization_id_fk",
+          "tableFrom": "support_message",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "support_message_ticket_fk": {
+          "name": "support_message_ticket_fk",
+          "tableFrom": "support_message",
+          "tableTo": "support_ticket",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "ticket_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "support_message_pkey": {
+          "name": "support_message_pkey",
+          "columns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "support_message_seq_key": {
+          "name": "support_message_seq_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "tenant_id",
+            "ticket_id",
+            "seq"
+          ]
+        }
+      },
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {
+        "support_message_author_check": {
+          "name": "support_message_author_check",
+          "value": "\"app\".\"support_message\".\"author\" IN ('shopper', 'staff', 'system')"
+        },
+        "support_message_internal_check": {
+          "name": "support_message_internal_check",
+          "value": "NOT \"app\".\"support_message\".\"internal\" OR \"app\".\"support_message\".\"author\" <> 'shopper'"
+        },
+        "support_message_body_check": {
+          "name": "support_message_body_check",
+          "value": "char_length(\"app\".\"support_message\".\"body\") BETWEEN 1 AND 4000"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "app.support_presence": {
+      "name": "support_presence",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "seen_at": {
+          "name": "seen_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "support_presence_tenant_id_organization_id_fk": {
+          "name": "support_presence_tenant_id_organization_id_fk",
+          "tableFrom": "support_presence",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "support_presence_pkey": {
+          "name": "support_presence_pkey",
+          "columns": [
+            "tenant_id",
+            "user_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "app.support_setting": {
+      "name": "support_setting",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "chat_enabled": {
+          "name": "chat_enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "support_setting_tenant_id_organization_id_fk": {
+          "name": "support_setting_tenant_id_organization_id_fk",
+          "tableFrom": "support_setting",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "support_setting_pkey": {
+          "name": "support_setting_pkey",
+          "columns": [
+            "tenant_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "app.support_ticket": {
+      "name": "support_ticket",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "number": {
+          "name": "number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "channel": {
+          "name": "channel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'form'"
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'open'"
+        },
+        "priority": {
+          "name": "priority",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'normal'"
+        },
+        "subject": {
+          "name": "subject",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "order_id": {
+          "name": "order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "assignee_user_id": {
+          "name": "assignee_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "link_salt": {
+          "name": "link_salt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_seq": {
+          "name": "last_seq",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "shopper_seen_at": {
+          "name": "shopper_seen_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email_verified_at": {
+          "name": "email_verified_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verify_code_hash": {
+          "name": "verify_code_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verify_expires_at": {
+          "name": "verify_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verify_attempts": {
+          "name": "verify_attempts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "last_message_at": {
+          "name": "last_message_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "support_ticket_recent_idx": {
+          "name": "support_ticket_recent_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "last_message_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "support_ticket_customer_idx": {
+          "name": "support_ticket_customer_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "customer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "support_ticket_email_idx": {
+          "name": "support_ticket_email_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "email",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "support_ticket_tenant_id_organization_id_fk": {
+          "name": "support_ticket_tenant_id_organization_id_fk",
+          "tableFrom": "support_ticket",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "support_ticket_customer_fk": {
+          "name": "support_ticket_customer_fk",
+          "tableFrom": "support_ticket",
+          "tableTo": "customer",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "customer_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "support_ticket_order_fk": {
+          "name": "support_ticket_order_fk",
+          "tableFrom": "support_ticket",
+          "tableTo": "order",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "order_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "support_ticket_pkey": {
+          "name": "support_ticket_pkey",
+          "columns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "support_ticket_number_key": {
+          "name": "support_ticket_number_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "tenant_id",
+            "number"
+          ]
+        }
+      },
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {
+        "support_ticket_channel_check": {
+          "name": "support_ticket_channel_check",
+          "value": "\"app\".\"support_ticket\".\"channel\" IN ('form', 'chat')"
+        },
+        "support_ticket_status_check": {
+          "name": "support_ticket_status_check",
+          "value": "\"app\".\"support_ticket\".\"status\" IN ('open', 'pending', 'resolved', 'closed')"
+        },
+        "support_ticket_priority_check": {
+          "name": "support_ticket_priority_check",
+          "value": "\"app\".\"support_ticket\".\"priority\" IN ('low', 'normal', 'high', 'urgent')"
+        },
+        "support_ticket_text_check": {
+          "name": "support_ticket_text_check",
+          "value": "char_length(\"app\".\"support_ticket\".\"subject\") BETWEEN 1 AND 150 AND char_length(\"app\".\"support_ticket\".\"name\") BETWEEN 1 AND 100 AND char_length(coalesce(\"app\".\"support_ticket\".\"email\", '-')) BETWEEN 1 AND 254"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "app.promotion": {
+      "name": "promotion",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "active": {
+          "name": "active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "starts_at": {
+          "name": "starts_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ends_at": {
+          "name": "ends_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "per_customer_limit": {
+          "name": "per_customer_limit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stock_limit": {
+          "name": "stock_limit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "units_sold": {
+          "name": "units_sold",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "currency": {
+          "name": "currency",
+          "type": "char(3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rules": {
+          "name": "rules",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "promotion_created_idx": {
+          "name": "promotion_created_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "promotion_live_idx": {
+          "name": "promotion_live_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "ends_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"app\".\"promotion\".\"active\"",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "promotion_tenant_id_organization_id_fk": {
+          "name": "promotion_tenant_id_organization_id_fk",
+          "tableFrom": "promotion",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "promotion_pkey": {
+          "name": "promotion_pkey",
+          "columns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {
+        "promotion_kind_check": {
+          "name": "promotion_kind_check",
+          "value": "\"app\".\"promotion\".\"kind\" IN ('flash_sale', 'product_discount', 'order_discount', 'quantity_tier', 'buy_x_get_y', 'bundle', 'free_shipping')"
+        },
+        "promotion_currency_check": {
+          "name": "promotion_currency_check",
+          "value": "\"app\".\"promotion\".\"currency\" ~ '^[A-Z]{3}$'"
+        },
+        "promotion_window_check": {
+          "name": "promotion_window_check",
+          "value": "\"app\".\"promotion\".\"starts_at\" IS NULL OR \"app\".\"promotion\".\"ends_at\" IS NULL OR \"app\".\"promotion\".\"ends_at\" > \"app\".\"promotion\".\"starts_at\""
+        },
+        "promotion_limit_check": {
+          "name": "promotion_limit_check",
+          "value": "(\"app\".\"promotion\".\"per_customer_limit\" IS NULL OR \"app\".\"promotion\".\"per_customer_limit\" >= 1) AND \"app\".\"promotion\".\"units_sold\" >= 0 AND (\"app\".\"promotion\".\"stock_limit\" IS NULL OR (\"app\".\"promotion\".\"stock_limit\" >= 1 AND \"app\".\"promotion\".\"units_sold\" <= \"app\".\"promotion\".\"stock_limit\"))"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "app.promotion_redemption": {
+      "name": "promotion_redemption",
+      "schema": "app",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "promotion_id": {
+          "name": "promotion_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "order_id": {
+          "name": "order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "units": {
+          "name": "units",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "amount": {
+          "name": "amount",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "released_at": {
+          "name": "released_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "promotion_redemption_promotion_idx": {
+          "name": "promotion_redemption_promotion_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "promotion_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "promotion_redemption_tenant_id_organization_id_fk": {
+          "name": "promotion_redemption_tenant_id_organization_id_fk",
+          "tableFrom": "promotion_redemption",
+          "tableTo": "organization",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "promotion_redemption_promotion_fk": {
+          "name": "promotion_redemption_promotion_fk",
+          "tableFrom": "promotion_redemption",
+          "tableTo": "promotion",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "promotion_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "promotion_redemption_order_fk": {
+          "name": "promotion_redemption_order_fk",
+          "tableFrom": "promotion_redemption",
+          "tableTo": "order",
+          "schemaTo": "app",
+          "columnsFrom": [
+            "tenant_id",
+            "order_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "promotion_redemption_pkey": {
+          "name": "promotion_redemption_pkey",
+          "columns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "promotion_redemption_order_key": {
+          "name": "promotion_redemption_order_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "tenant_id",
+            "order_id",
+            "promotion_id"
+          ]
+        }
+      },
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "app_user",
+            "app_worker"
+          ],
+          "using": "tenant_id = app.current_tenant_id()",
+          "withCheck": "tenant_id = app.current_tenant_id()"
+        }
+      },
+      "checkConstraints": {
+        "promotion_redemption_check": {
+          "name": "promotion_redemption_check",
+          "value": "\"app\".\"promotion_redemption\".\"units\" >= 0 AND \"app\".\"promotion_redemption\".\"amount\" >= 0"
         }
       },
       "isRLSEnabled": true

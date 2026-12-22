@@ -1,4 +1,5 @@
 import type { StoreProduct, StoreVariant } from '@storeforge/contracts';
+import { SaleNote } from './offers';
 import { Money, Spinner, Swap, formatMoney } from '@storeforge/ui';
 import { Link } from '@tanstack/react-router';
 import {
@@ -17,6 +18,7 @@ import { CompareToggle } from './compare-bar';
 import { ListingCard, SWATCHES } from './listing-card';
 import { ProductImage } from './product-image';
 import { Recommended } from './recommendations';
+import { Questions } from './questions';
 import { Reviews, Stars } from './reviews';
 
 const GALLERY_SIZES = '(min-width: 1024px) 660px, 100vw';
@@ -531,6 +533,7 @@ export function ProductView({
                   </s>
                 ) : null}
               </div>
+              {variant.sale ? <SaleNote sale={variant.sale} /> : null}
               <div className="flex items-center justify-between gap-md pt-xs">
                 <p role="status" className="font-mono text-mono-sm text-light-primary">
                   <Swap value={stockLine(variant)}>{stockLine(variant)}</Swap>
@@ -687,6 +690,7 @@ export function ProductView({
       </section>
 
       <Reviews slug={product.slug} reviews={product.reviews} />
+      <Questions slug={product.slug} />
 
       {product.related.length > 0 ? (
         <section aria-labelledby="related" className="max-w-[1360px] mx-auto px-md md:px-xl py-3xl">

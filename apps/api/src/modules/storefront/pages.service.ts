@@ -34,6 +34,7 @@ import {
 } from '../catalog/index.js';
 import { ContentService } from '../content/index.js';
 import { InventoryService } from '../inventory/index.js';
+import { PricingService, type UnitSale } from '../promotions/index.js';
 import { NOBODY, RecommendationsService, type Visitor } from '../recommendations/index.js';
 import { ReviewsService } from '../reviews/index.js';
 import { SearchService } from '../search/index.js';
@@ -66,7 +67,7 @@ const keyOf = (
 ): readonly [string | number, string] => [
   {
     publishedAt: p.publishedAt.toISOString(),
-    price: p.priceMin,
+    price: p.sortPrice ?? p.priceMin,
     title: p.title,
     rating: p.rating ?? 0,
     relevance: p.relevance ?? 0,
@@ -106,6 +107,7 @@ export class StorePagesService {
     private readonly recommendations: RecommendationsService,
     private readonly content: ContentService,
     private readonly searches: SearchService,
+    private readonly pricing: PricingService,
   ) {
     this.tenantDb = createTenantDb(pool);
   }
@@ -169,6 +171,10 @@ export class StorePagesService {
           const { slug, name } = found.collection;
           return { ...section, collection: { slug, name }, products: found.data };
         }
+        if (section.type === 'sale') {
+          const sales = await this.saleRows(tenantId, categories);
+          return sales.length > 0 ? { ...section, sales } : null;
+        }
         if (section.type !== 'products') return section;
         // A chosen category that is gone or empty drops the section.
         const candidates = section.category
@@ -187,6 +193,45 @@ export class StorePagesService {
       }),
     );
     return sections.filter((s) => s !== null);
+  }
+
+  /** The running flash sales with a few of their products, ending soonest first. */
+  private async saleRows(tenantId: string, categories: readonly PublishedCategory[]) {
+    const live = await this.tenantDb.run({ tenantId }, (tx) => this.pricing.flashSales(tx));
+    const rows = await Promise.all(
+      live.slice(0, 3).map(async ({ target, name, endsAt, remaining }) => {
+        const filter =
+          target.type === 'products'
+            ? { productIds: target.productIds }
+            : target.type === 'brands'
+              ? { brands: target.brands }
+              : target.type === 'categories'
+                ? {
+                    categoryIds: categories
+                      .filter((c) => target.categoryIds.includes(c.id))
+                      .flatMap((c) => withChildren(categories, c)),
+                  }
+                : {};
+        if (filter.categoryIds?.length === 0) return null;
+        const { items } = await this.catalog.publishedListing(tenantId, {
+          ...filter,
+          sort: { field: 'publishedAt', direction: 'desc' },
+          limit: STORE_RELATED_LIMIT,
+          count: false,
+        });
+        if (items.length === 0) return null;
+        const products = await this.homeCards(tenantId, items, categories);
+        return { name, endsAt, remaining, products };
+      }),
+    );
+    return rows.filter((r) => r !== null);
+  }
+
+  private salesOf(
+    tenantId: string,
+    items: readonly { key: string; productId: string; unitPrice: number }[],
+  ): Promise<Map<string, UnitSale>> {
+    return this.tenantDb.run({ tenantId }, (tx) => this.pricing.unitSales(tx, items));
   }
 
   async collection(tenantId: string, slug: string): Promise<StoreCollectionPage> {
@@ -243,13 +288,17 @@ export class StorePagesService {
     const offset = query.page && !query.cursor ? (query.page - 1) * query.limit : undefined;
     const children = categories.filter((c) => c.parentId === current.id);
     const chosen = children.filter((c) => query.category?.includes(c.slug));
+    const filters = await this.filtersOf(tenantId, query);
     const listing = await this.page(tenantId, visitor, query, {
       offset,
       categoryIds:
         chosen.length > 0 ? chosen.flatMap((c) => withChildren(categories, c)) : categoryIds,
-      ...(await this.filtersOf(tenantId, query)),
+      ...filters,
     });
-    const facets = await this.catalog.publishedFacets(tenantId, { categoryIds });
+    const facets = await this.catalog.publishedFacets(tenantId, {
+      categoryIds,
+      offers: filters.offers,
+    });
     return StoreCategoryPage.parse({
       category: {
         ...ref(current),
@@ -311,7 +360,11 @@ export class StorePagesService {
           maxPrice: query.maxPrice ?? typed.maxPrice,
         },
       );
-      facets = storeFacets(await this.catalog.publishedFacets(tenantId, match), top, categories);
+      facets = storeFacets(
+        await this.catalog.publishedFacets(tenantId, { ...match, offers: filters.offers }),
+        top,
+        categories,
+      );
       if (asTyped(query)) await this.searches.record(tenantId, query.q, listing.total);
     }
     return StoreSearchPage.parse({
@@ -333,6 +386,7 @@ export class StorePagesService {
       const match = await this.matchFor(tenantId, typed.text, categories);
       ({ items: products } = await this.catalog.publishedListing(tenantId, {
         ...match,
+        offers: await this.tenantDb.run({ tenantId }, (tx) => this.pricing.listingOffers(tx)),
         minPrice: typed.minPrice,
         maxPrice: typed.maxPrice,
         sort: { field: 'relevance', direction: 'desc' },
@@ -343,13 +397,17 @@ export class StorePagesService {
       named = categories.filter((c) => c.name.toLowerCase().includes(text));
     }
     const queries = await this.searches.popular(tenantId, q);
+    const sales = await this.salesOf(
+      tenantId,
+      products.map((p) => ({ key: p.id, productId: p.id, unitPrice: p.priceMin })),
+    );
     return StoreSearchSuggestions.parse({
       queries,
       categories: named.slice(0, STORE_SUGGEST_CATEGORIES).map(ref),
       products: products.map((p) => ({
         slug: p.slug,
         title: p.title,
-        priceFrom: { amount: p.priceMin, currency: p.currency },
+        priceFrom: { amount: sales.get(p.id)?.price ?? p.priceMin, currency: p.currency },
       })),
     });
   }
@@ -386,6 +444,10 @@ export class StorePagesService {
     );
     const related = await this.cardsOf(tenantId, similar);
     const images = await this.catalog.publishedImages(tenantId, [found.id]);
+    const sales = await this.salesOf(
+      tenantId,
+      found.variants.map((v) => ({ key: v.id, productId: found.id, unitPrice: v.price.amount })),
+    );
     return StoreProduct.parse({
       slug: found.slug,
       title: found.title,
@@ -400,8 +462,19 @@ export class StorePagesService {
       options: found.options,
       variants: found.variants.map((v) => {
         const units = stock.get(v.id) ?? 0;
+        const sale = sales.get(v.id);
         return {
           ...v,
+          ...(sale
+            ? {
+                price: { ...v.price, amount: sale.price },
+                compareAtPrice: {
+                  ...v.price,
+                  amount: Math.max(v.compareAtPrice?.amount ?? 0, v.price.amount),
+                },
+                sale: sale.badge,
+              }
+            : {}),
           inStock: units > 0,
           left: units > 0 && units <= LOW_STOCK_THRESHOLD ? units : null,
         };
@@ -465,6 +538,7 @@ export class StorePagesService {
       options.set(name, [...(options.get(name) ?? []), entry.slice(at + 1)]);
     }
     return {
+      offers: await this.tenantDb.run({ tenantId }, (tx) => this.pricing.listingOffers(tx)),
       onSale: query.onSale,
       minPrice: query.minPrice,
       maxPrice: query.maxPrice,
@@ -582,15 +656,28 @@ export class StorePagesService {
       tenantId,
       items.flatMap((p) => p.variantIds),
     );
+    const sales = await this.salesOf(
+      tenantId,
+      items.map((p) => ({ key: p.id, productId: p.id, unitPrice: p.priceMin })),
+    );
+    const deals = await this.tenantDb.run({ tenantId }, (tx) =>
+      this.pricing.dealNotes(
+        tx,
+        items.map((p) => p.id),
+      ),
+    );
     return items.map((p) => {
       const image = images.get(p.id)?.[0];
+      const sale = sales.get(p.id);
+      const was = sale ? Math.max(p.compareAtMin ?? 0, p.priceMin) : p.compareAtMin;
       return {
         slug: p.slug,
         title: p.title,
-        priceFrom: { amount: p.priceMin, currency: p.currency },
+        priceFrom: { amount: sale?.price ?? p.priceMin, currency: p.currency },
         priceVaries: p.priceMax !== p.priceMin,
-        compareAtPrice:
-          p.compareAtMin === null ? null : { amount: p.compareAtMin, currency: p.currency },
+        compareAtPrice: was === null ? null : { amount: was, currency: p.currency },
+        ...(sale ? { sale: sale.badge } : {}),
+        deals: deals.get(p.id) ?? [],
         inStock: p.variantIds.some((id) => (stock.get(id) ?? 0) > 0),
         image: image ? toStoreImage(image) : null,
       };

@@ -20,6 +20,7 @@ import { useResource } from '../catalog/use-resource';
 import { browserCustomersApi, type CustomerOrder, type CustomersApi } from './api';
 import { Missing, NoAccess } from './customer-list';
 import { Pager, useCursorTrail } from './pager';
+import { PointsPanel } from './points-panel';
 
 const COLUMNS = 5;
 
@@ -125,6 +126,14 @@ export function CustomerDetail({
           {customer.lastOrderAt ? shortDate(customer.lastOrderAt) : <Missing />}
         </Item>
       </dl>
+
+      {me.state.status === 'ready' ? (
+        <PointsPanel
+          customerId={customerId}
+          api={api}
+          canAdjust={(me.state.data.permissions as readonly string[]).includes('loyalty:adjust')}
+        />
+      ) : null}
 
       <h2 className="mb-2 text-lg font-medium">Orders</h2>
       <p className="mb-3 text-sm text-text-muted">

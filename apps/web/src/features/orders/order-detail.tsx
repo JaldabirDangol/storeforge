@@ -1,3 +1,4 @@
+import { OfferLines } from '../store/offers';
 import {
   Banner,
   Button,
@@ -15,6 +16,7 @@ import { ErrorMessage } from '../catalog/product-list';
 import { shortDate } from '../catalog/status';
 import { useResource } from '../catalog/use-resource';
 import { RETURN_STATUS } from '../returns/client';
+import { StaffReturnForm } from '../returns/staff-return-form';
 import { browserOrdersApi, type AdminOrder, type OrderAction, type OrdersApi } from './api';
 import { OrderPayments } from '../payments/order-payments';
 import { FulfillmentBadge, PaymentBadge } from './status';
@@ -158,6 +160,10 @@ export function OrderDetail({ orderId, api: injected }: { orderId: string; api?:
         </section>
       ) : null}
 
+      {order.status === 'fulfilled' && can('orders:fulfil') ? (
+        <StaffReturnForm orderId={order.id} lines={order.lines} onFiled={() => void reload()} />
+      ) : null}
+
       <section aria-labelledby="items">
         <h2 id="items" className="font-semibold">
           Items
@@ -178,14 +184,7 @@ export function OrderDetail({ orderId, api: injected }: { orderId: string; api?:
           <span>Subtotal</span>
           <Money value={order.subtotal} />
         </p>
-        {order.discount ? (
-          <p className="flex justify-between">
-            <span>Discount {order.discount.code}</span>
-            <span>
-              −<Money value={order.discount.amount} />
-            </span>
-          </p>
-        ) : null}
+        <OfferLines offers={order.discounts} />
         <p className="flex justify-between">
           <span>
             Delivery ({order.delivery.zoneName}, {order.delivery.rateName})

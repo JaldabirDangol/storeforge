@@ -58,7 +58,7 @@ export const PaymentSettingsUpdate = z
   .meta({ id: 'PaymentSettingsUpdate' });
 export type PaymentSettingsUpdate = z.infer<typeof PaymentSettingsUpdate>;
 
-export const PaymentAttemptStatus = z.enum(['open', 'completed', 'closed', 'review']);
+export const PaymentAttemptStatus = z.enum(['open', 'completed', 'closed', 'review', 'resolved']);
 export type PaymentAttemptStatus = z.infer<typeof PaymentAttemptStatus>;
 
 export const AdminPaymentAttempt = z
@@ -80,6 +80,14 @@ export const AdminPaymentAttempt = z
   })
   .meta({ id: 'AdminPaymentAttempt' });
 export type AdminPaymentAttempt = z.infer<typeof AdminPaymentAttempt>;
+
+export const PaymentResolveRequest = z
+  .object({
+    /** What was checked and done, for the record. */
+    note: text(300),
+  })
+  .meta({ id: 'PaymentResolveRequest' });
+export type PaymentResolveRequest = z.infer<typeof PaymentResolveRequest>;
 
 export const AdminPaymentListQuery = PageQuery.extend({ status: PaymentAttemptStatus.optional() });
 export type AdminPaymentListQuery = z.infer<typeof AdminPaymentListQuery>;

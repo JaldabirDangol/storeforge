@@ -2,7 +2,9 @@
 // One command for local development: `bun run local` (and `bun run local:reset`).
 //
 //   1. checks Node 26 and Docker
-//   2. creates the root .env if it is missing, or adds only the keys it lacks (never changes one)
+//   2. creates the root .env if it is missing, or adds only the keys it lacks (never changes one);
+//      a new .env also gets the optional extras (text messages, Khalti, eSewa, Sentry) you give
+//      at the prompt or in the environment, and they are off where left blank
 //   3. starts PostgreSQL, Mailpit and S3 storage and Caddy (HTTPS on 443, or on a free port,
 //      8443 by default, when 80 or 443 is taken by other software), moving to free host ports
 //      when the defaults are taken
@@ -94,6 +96,62 @@ function parseEnv(text) {
   }
   return out;
 }
+/**
+ * The optional integrations of a new .env: text messages, Khalti, eSewa and Sentry. A value
+ * already in the environment is used as it is; with a terminal, the rest is asked (Enter skips).
+ * Every one is off when blank. Only called when the .env does not exist yet.
+ */
+async function optionalSettings() {
+  const out = [];
+  const fromEnv = (name) => (process.env[name] ?? '').trim();
+  const rl =
+    process.stdin.isTTY && !args.has('--yes')
+      ? createInterface({ input: process.stdin, output: process.stdout })
+      : null;
+  const ask = async (name, question, fallback = '') => {
+    const given = fromEnv(name);
+    if (given || !rl) return given || fallback;
+    const answer = (await rl.question(`${question} (Enter to skip): `)).trim();
+    return answer || fallback;
+  };
+  if (rl) say('Optional extras for local development. Press Enter to skip any of them.');
+  let sms = fromEnv('SMS_DRIVER');
+  if (!sms && rl) {
+    const a = (
+      await rl.question(
+        'Text messages: "log" (codes in the worker log), "sparrow" (real) (Enter to skip): ',
+      )
+    ).trim();
+    sms = a === 'log' || a === 'sparrow' ? a : '';
+  }
+  if (sms === 'log') out.push(['SMS_DRIVER', 'log']);
+  else if (sms === 'sparrow') {
+    const token = await ask('SPARROW_SMS_TOKEN', 'Sparrow SMS token');
+    const from = await ask('SPARROW_SMS_FROM', 'Sparrow SMS sender identity');
+    if (token && from)
+      out.push(['SMS_DRIVER', 'sparrow'], ['SPARROW_SMS_TOKEN', token], ['SPARROW_SMS_FROM', from]);
+    else warn('Sparrow SMS needs a token and a sender identity: text messages stay off.');
+  }
+  const khalti = await ask('KHALTI_SECRET_KEY', 'Khalti test secret key');
+  if (khalti)
+    out.push(['KHALTI_SECRET_KEY', khalti], ['KHALTI_MODE', fromEnv('KHALTI_MODE') || 'test']);
+  const esewaCode = await ask('ESEWA_PRODUCT_CODE', 'eSewa product code (test: EPAYTEST)');
+  if (esewaCode) {
+    const key = await ask('ESEWA_SECRET_KEY', 'eSewa secret key');
+    if (key) {
+      out.push(
+        ['ESEWA_PRODUCT_CODE', esewaCode],
+        ['ESEWA_SECRET_KEY', key],
+        ['ESEWA_MODE', fromEnv('ESEWA_MODE') || 'test'],
+      );
+    } else warn('eSewa needs a product code and a secret key: eSewa stays off.');
+  }
+  const dsn = await ask('SENTRY_DSN', 'Sentry (or GlitchTip) DSN');
+  if (dsn) out.push(['SENTRY_DSN', dsn]);
+  rl?.close();
+  return out.filter(([, v]) => !/[\r\n]/.test(v));
+}
+
 const portOf = (url) => {
   try {
     return Number(new URL(url).port) || undefined;
@@ -191,6 +249,9 @@ if (!existing) {
     '# Database URLs point at the PostgreSQL container in infrastructure/compose/compose.dev.yml',
     '# and use its fixed dev passwords.',
     ...wanted.map(([k, v]) => `${k}=${v}`),
+    '',
+    '# Optional extras: blank or absent means off. See .env.example for what each one needs.',
+    ...(await optionalSettings()).map(([k, v]) => `${k}=${v}`),
     '',
   ];
   writeFileSync(envPath, lines.join('\n'), { mode: 0o600 });

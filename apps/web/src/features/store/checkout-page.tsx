@@ -1,3 +1,4 @@
+import { OfferLines } from './offers';
 import type { CheckoutQuote, CheckoutRequest, SavedAddress } from '@storeforge/contracts';
 import {
   Button,
@@ -15,6 +16,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { createAddress, fetchAddresses } from '../account/account-client';
 import { addressInput } from '../account/address-fields';
+import { forgetReferralCode, keptReferralCode } from '../loyalty/referral-code';
 import { analyticsLoaded } from './analytics';
 import { fetchCart } from './cart-client';
 import { NEPAL_PROVINCES } from './checkout-constants';
@@ -51,9 +53,22 @@ const DISCOUNT_REASONS: Record<string, string> = {
   expired: 'That code has expired.',
   used_up: 'That code has been used up.',
   below_minimum: 'Your order is below the minimum for that code.',
+  already_used: 'You have already used that code.',
+  not_first_order: 'That code is only for a first order.',
+  nothing_to_discount: 'That code takes nothing off this order.',
+};
+
+const REFERRAL_REASONS: Record<string, string> = {
+  disabled: 'This store has no referral program.',
+  sign_in: 'Sign in to use a referral code.',
+  unknown_code: 'That referral code does not exist.',
+  own_code: 'You cannot use your own code.',
+  not_first_order: 'Referral codes are for a first order only.',
+  below_minimum: 'Your order is below the minimum for a referral.',
 };
 
 const ERRORS: Record<string, string> = {
+  POINTS_NOT_REDEEMABLE: 'Your points changed. Check the summary and place the order again.',
   CART_EMPTY: 'Your bag is empty. The order may already have been placed.',
   ITEM_UNAVAILABLE: 'An item is no longer available. Check your bag.',
   INSUFFICIENT_STOCK: 'An item has less stock than you ordered. Check your bag.',
@@ -74,6 +89,19 @@ export function CheckoutPage() {
   const [chosen, setMethod] = useState<CheckoutRequest['paymentMethod']>('cod');
   const [typedCode, setTypedCode] = useState('');
   const [code, setCode] = useState('');
+  /** Points the shopper chose to spend; 0 for none. */
+  const [redeem, setRedeem] = useState(0);
+  const [typedReferral, setTypedReferral] = useState('');
+  const [referral, setReferral] = useState('');
+
+  // After mounting: the server render knows nothing of what the browser kept.
+  useEffect(() => {
+    const kept = keptReferralCode();
+    setTypedReferral(kept);
+    setReferral(kept);
+  }, []);
+  /** A guest's contact details once typed, for codes that depend on who is ordering. */
+  const [contact, setContact] = useState({ email: '', phone: '' });
   const [quote, setQuote] = useState<CheckoutQuote | null>();
   // The store may not offer the chosen method (cash on delivery can be switched off).
   const method = quote?.paymentMethods.includes(chosen)
@@ -125,6 +153,10 @@ export function CheckoutPage() {
         : {}),
       ...(rateId ? { rateId } : {}),
       ...(code ? { discountCode: code } : {}),
+      ...(redeem ? { redeemPoints: redeem } : {}),
+      ...(/^[A-Z0-9]{8}$/.test(referral) ? { referralCode: referral } : {}),
+      ...(code && contact.email ? { email: contact.email } : {}),
+      ...(code && contact.phone ? { phone: contact.phone } : {}),
     }).then((reply) => {
       if (call !== latest.current) return;
       setQuoting(false);
@@ -134,10 +166,13 @@ export function CheckoutPage() {
         return;
       }
       setQuote(reply.data);
+      // A discount or a smaller bag can lower what may be spent.
+      const usable = reply.data.loyalty;
+      if (redeem && usable && usable.points !== redeem) setRedeem(usable.maxPoints);
       const options = reply.data.deliveryOptions;
       if (!options.some((o) => o.rateId === rateId)) setRateId(options[0]?.rateId ?? '');
     });
-  }, [form.province, district, rateId, code]);
+  }, [form.province, district, rateId, code, contact, redeem, referral]);
 
   useEffect(refresh, [refresh]);
 
@@ -145,6 +180,12 @@ export function CheckoutPage() {
     value: form[name],
     onChange: (e: { target: { value: string } }) => setForm({ ...form, [name]: e.target.value }),
   });
+
+  const rememberContact = () => {
+    if (contact.email !== form.email || contact.phone !== form.phone) {
+      setContact({ email: form.email, phone: form.phone });
+    }
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -168,6 +209,8 @@ export function CheckoutPage() {
       rateId,
       paymentMethod: method,
       ...(quote.discount ? { discountCode: quote.discount.code } : {}),
+      ...(quote.loyalty?.points ? { redeemPoints: quote.loyalty.points } : {}),
+      ...(quote.referral && !quote.referral.refused ? { referralCode: quote.referral.code } : {}),
       expectedTotal: quote.total.amount,
     };
     const body = JSON.stringify(request);
@@ -177,6 +220,7 @@ export function CheckoutPage() {
       // The order is placed either way; a failure here only means the address is not kept.
       if (save && !savedId && signedIn) await createAddress(addressInput(form));
       void fetchCart();
+      if (request.referralCode) forgetReferralCode();
       if (isOnline(method)) {
         const { orderId, accessToken } = reply.data;
         keepOrderToken(orderId, accessToken);
@@ -250,11 +294,25 @@ export function CheckoutPage() {
       <section className="flex flex-col gap-3">
         <h2>Contact</h2>
         <Input label="Full name" autoComplete="name" required maxLength={120} {...field('name')} />
-        <Input label="Phone" type="tel" autoComplete="tel" required {...field('phone')} />
+        <Input
+          label="Phone"
+          type="tel"
+          autoComplete="tel"
+          required
+          {...field('phone')}
+          onBlur={rememberContact}
+        />
         {quote.accountEmail ? (
           <p>Order updates go to {quote.accountEmail}.</p>
         ) : (
-          <Input label="Email" type="email" autoComplete="email" required {...field('email')} />
+          <Input
+            label="Email"
+            type="email"
+            autoComplete="email"
+            required
+            {...field('email')}
+            onBlur={rememberContact}
+          />
         )}
       </section>
 
@@ -384,6 +442,43 @@ export function CheckoutPage() {
         ) : null}
       </section>
 
+      {quote.loyalty || quote.referral ? (
+        <section className="flex flex-col gap-2">
+          {quote.loyalty ? (
+            <>
+              <h2>Points</h2>
+              {quote.loyalty.maxPoints > 0 ? (
+                <Checkbox
+                  label={`Use ${quote.loyalty.maxPoints} of your ${quote.loyalty.balance} points`}
+                  checked={redeem > 0}
+                  onChange={(e) => setRedeem(e.target.checked ? quote.loyalty!.maxPoints : 0)}
+                />
+              ) : (
+                <p>You have {quote.loyalty.balance} points; none can be used on this order.</p>
+              )}
+              <p>This order earns {quote.loyalty.earnPoints} points once delivered.</p>
+            </>
+          ) : null}
+          <div className="flex items-end gap-2">
+            <Input
+              label="Referral code (first order)"
+              maxLength={8}
+              wrapperClassName="flex-1"
+              value={typedReferral}
+              onChange={(e) => setTypedReferral(e.target.value.toUpperCase())}
+            />
+            <Button onClick={() => setReferral(typedReferral.trim())}>Use code</Button>
+          </div>
+          {quote.referral ? (
+            <p role="status" className={quote.referral.refused ? 'text-danger' : 'text-success'}>
+              {quote.referral.refused
+                ? (REFERRAL_REASONS[quote.referral.refused] ?? 'That code cannot be used.')
+                : 'Referral code noted.'}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+
       <section className="flex flex-col gap-1">
         <h2>Summary</h2>
         <ul>
@@ -401,14 +496,7 @@ export function CheckoutPage() {
           <span>Subtotal</span>
           <Money value={quote.subtotal} />
         </p>
-        {quote.discount ? (
-          <p className="flex animate-enter justify-between">
-            <span>Discount {quote.discount.code}</span>
-            <span>
-              −<Money value={quote.discount.amount} />
-            </span>
-          </p>
-        ) : null}
+        <OfferLines offers={quote.discounts} className="animate-enter" />
         {quote.delivery ? (
           <p className="flex justify-between">
             <span>Delivery</span>

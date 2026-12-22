@@ -226,6 +226,7 @@ describe('quote and redeem, for cart and checkout', () => {
       code: d.code,
       amount: 200,
       currency: 'NPR',
+      freeShipping: false,
     });
     await expect(redeem(d.code, 1000, orderId)).rejects.toThrow();
     expect(await usedCount(d.id)).toBe(1);

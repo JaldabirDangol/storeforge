@@ -9,11 +9,14 @@ import {
   StoreThemeUpdate,
   Appearance,
   Menu,
+  SecurityPolicy,
 } from '@storeforge/contracts';
 import type { Response } from 'express';
 import {
+  CurrentStaff,
   CurrentTenant,
   RequirePermission,
+  type StaffPrincipal,
   type TenantContextOf,
 } from '../../platform/auth/index.js';
 import { etagOf } from './problems.js';
@@ -69,6 +72,28 @@ export class SettingsController {
     @Res({ passthrough: true }) res: Response,
   ) {
     return tagged(res, await this.settings.update(tenant, body, ifMatch));
+  }
+
+  @Get('security')
+  @RequirePermission('settings:manage')
+  @ApiOperation({ summary: 'Sign-in rules for the whole business' })
+  @ApiResponse({ status: 200, description: 'The rules', standardSchema: SecurityPolicy })
+  security(@CurrentTenant() tenant: TenantContextOf): Promise<SecurityPolicy> {
+    return this.settings.getSecurity(tenant);
+  }
+
+  @Put('security')
+  @RequirePermission('settings:manage')
+  @ApiOperation({
+    summary: 'Require two-factor sign-in of every staff member (owner with two-factor only)',
+  })
+  @ApiResponse({ status: 200, description: 'The rules', standardSchema: SecurityPolicy })
+  setSecurity(
+    @CurrentTenant() tenant: TenantContextOf,
+    @CurrentStaff() staff: StaffPrincipal,
+    @Body({ schema: SecurityPolicy }) body: SecurityPolicy,
+  ): Promise<SecurityPolicy> {
+    return this.settings.setSecurity(tenant, body, staff.twoFactorEnabled);
   }
 
   @Get('homepage')

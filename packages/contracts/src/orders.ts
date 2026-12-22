@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { Price } from './catalog.js';
+import { AppliedOffer } from './promotions.js';
 import { FulfillmentStatus, OrderFulfillment, PaymentMethod } from './checkout.js';
 import { PageQuery, pageOf } from './pagination.js';
 import { ReturnStatus } from './returns.js';
@@ -84,16 +85,22 @@ export const AdminOrder = z
     landmark: z.string().nullable(),
     lines: z.array(
       z.object({
+        id: z.uuid(),
         productTitle: z.string(),
         variantLabel: z.string().nullable(),
         sku: z.string().nullable(),
         unitPrice: Price,
         quantity: z.number().int(),
         lineTotal: Price,
+        /** False for a product the store does not take back. */
+        returnable: z.boolean(),
       }),
     ),
     subtotal: Price,
+    /** The code's part of the discount. */
     discount: z.object({ code: z.string(), amount: Price }).nullable(),
+    /** Every offer and code used. `free_shipping` entries are delivery waived, not part of the total. */
+    discounts: z.array(AppliedOffer),
     delivery: z.object({ zoneName: z.string(), rateName: z.string(), price: Price }),
     total: Price,
     payment: z.object({
@@ -189,7 +196,10 @@ export const OrderInvoice = z
       }),
     ),
     subtotal: Price,
+    /** The code's part of the discount. */
     discount: z.object({ code: z.string(), amount: Price }).nullable(),
+    /** Every offer and code used. `free_shipping` entries are delivery waived, not part of the total. */
+    discounts: z.array(AppliedOffer),
     delivery: z.object({ zoneName: z.string(), rateName: z.string(), price: Price }),
     total: Price,
     payment: z.object({

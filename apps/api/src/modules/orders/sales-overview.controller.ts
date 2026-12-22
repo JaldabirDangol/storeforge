@@ -1,6 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { SalesOverview } from '@storeforge/contracts';
+import { RefundsOwed, SalesOverview } from '@storeforge/contracts';
 import {
   CurrentTenant,
   RequirePermission,
@@ -21,5 +21,16 @@ export class SalesOverviewController {
   @ApiResponse({ status: 200, description: 'The key figures', standardSchema: SalesOverview })
   sales(@CurrentTenant() tenant: TenantContextOf) {
     return this.overview.overview(tenant);
+  }
+
+  @Get('refunds-owed')
+  @RequirePermission('orders:refund')
+  @ApiOperation({
+    summary:
+      'Refunds still to send back, including payments that arrived after their order was cancelled',
+  })
+  @ApiResponse({ status: 200, description: 'The refunds owed', standardSchema: RefundsOwed })
+  refundsOwed(@CurrentTenant() tenant: TenantContextOf) {
+    return this.overview.refundsOwed(tenant);
   }
 }

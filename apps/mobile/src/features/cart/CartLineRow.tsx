@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, FadeOutLeft, LinearTransition } from 'react-native-reanimated';
-import { mediaUrl, type CartLine } from '@/api';
+import { formatMoney, mediaUrl, type CartLine } from '@/api';
 import { Badge, Button, Icon, Price, QuantityStepper, Text, useTheme } from '@/ui';
 import { canChangeQuantity, lineName, lineNotice } from './line-status';
 
@@ -134,6 +134,12 @@ export function CartLineRow({
           </View>
         ) : line.unitPrice && line.compareAtPrice ? (
           <Price price={line.unitPrice} compareAt={line.compareAtPrice} size="sm" />
+        ) : null}
+
+        {line.discount && line.discount.amount > 0 ? (
+          <Text variant="footnote" tone="success" tabular>
+            Offer saves {formatMoney(line.discount)}
+          </Text>
         ) : null}
 
         {notice ? (

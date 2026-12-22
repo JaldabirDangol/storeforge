@@ -21,14 +21,14 @@ import {
   type TenantDb,
   type TenantTx,
 } from '@storeforge/db';
-import { and, asc, desc, eq, inArray, lt, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, lt, sql, type SQL } from 'drizzle-orm';
 import type pg from 'pg';
 import { z } from 'zod';
 import type { TenantContextOf } from '../../platform/auth/index.js';
 import { PG_POOL } from '../../platform/db/index.js';
 import { buildPage, cursorCodec } from '../../platform/http/index.js';
 import { queueNewOrderMail, queueOrderMail } from '../notifications/index.js';
-import { OrderCancellation, requestRefund } from '../orders/index.js';
+import { LATE_PAYMENT_REASON, OrderCancellation, requestRefund } from '../orders/index.js';
 import * as problems from './problems.js';
 import { PaymentProviders, type CheckResult } from './providers.js';
 
@@ -36,6 +36,17 @@ import { PaymentProviders, type CheckResult } from './providers.js';
 const MAX_ATTEMPTS = 10;
 /** Orders and attempts one reconciliation of a store looks at. */
 const BATCH = 50;
+/** How long after an attempt expired an unanswered last check still holds back its order. */
+const LAST_CHECK_MS = 24 * 60 * 60_000;
+
+/**
+ * How long after an attempt expired the worker keeps asking the provider about it once it is
+ * closed. Money can still arrive on a closed attempt (a bank delay, a shopper who paid in another
+ * tab); a payment found inside this window is recorded and a refund is owed when its order was
+ * cancelled. After it, only a person re-checking the attempt can find a late payment. Closed
+ * attempts are asked every five minutes for the first day, then hourly.
+ */
+export const LATE_PAYMENT_WINDOW_DAYS = 7;
 
 const cursors = cursorCodec('admin.payments', z.uuid());
 
@@ -160,6 +171,7 @@ export class PaymentsService {
     const attempt = await this.attempt(tenantId, attemptId);
     if (!attempt) return null;
     if (attempt.status === 'completed') return { orderId: attempt.orderId, state: 'paid' };
+    if (attempt.status === 'resolved') return this.settled(tenantId, attempt.orderId);
 
     if (!attempt.providerRef) {
       // Never reached the provider, or the answer was lost: after a while nothing will come.
@@ -170,9 +182,13 @@ export class PaymentsService {
     }
     const provider = this.providers.get(attempt.provider);
     if (!provider || provider.mode !== attempt.mode) {
+      // Nobody can be asked: once it has expired, it is for a person, who can then release it.
       await this.update(tenantId, attemptId, {
         checkedAt: new Date(),
         note: `${attempt.provider} (${attempt.mode}) is not set up on the server`,
+        ...(attempt.status === 'open' && attempt.expiresAt.getTime() < Date.now()
+          ? { status: 'review' as const }
+          : {}),
       });
       return { orderId: attempt.orderId, state: 'pending' };
     }
@@ -204,7 +220,25 @@ export class PaymentsService {
         .orderBy(sql`${paymentAttempt.checkedAt} asc nulls first`)
         .limit(BATCH),
     );
-    for (const { id } of due) {
+    const late = await this.tenantDb.run({ tenantId }, (tx) =>
+      tx
+        .select({ id: paymentAttempt.id })
+        .from(paymentAttempt)
+        .where(
+          and(
+            eq(paymentAttempt.status, 'closed'),
+            isNotNull(paymentAttempt.providerRef),
+            sql`${paymentAttempt.expiresAt} > now() - make_interval(days => ${LATE_PAYMENT_WINDOW_DAYS})`,
+            // Every five minutes for a day after it expired; hourly after that.
+            sql`(${paymentAttempt.checkedAt} is null or ${paymentAttempt.checkedAt} <
+              now() - case when ${paymentAttempt.expiresAt} > now() - interval '1 day'
+                then interval '4 minutes' else interval '1 hour' end)`,
+          ),
+        )
+        .orderBy(sql`${paymentAttempt.checkedAt} asc nulls first`)
+        .limit(BATCH),
+    );
+    for (const { id } of [...due, ...late]) {
       try {
         await this.check(tenantId, id);
       } catch (err) {
@@ -228,9 +262,18 @@ export class PaymentsService {
     );
     let cancelled = 0;
     for (const { id } of overdue) {
-      if (await this.expire(tenantId, id, before)) cancelled += 1;
+      try {
+        if (!(await this.lastCheck(tenantId, id))) continue;
+        if (await this.expire(tenantId, id, before)) cancelled += 1;
+      } catch (err) {
+        this.logger.error({
+          msg: 'order expiry failed',
+          orderId: id,
+          error: err instanceof Error ? err.message : 'unknown',
+        });
+      }
     }
-    return { checked: due.length, cancelled };
+    return { checked: due.length + late.length, cancelled };
   }
 
   /** Staff asking now. Another store's attempt is a 404. */
@@ -240,6 +283,49 @@ export class PaymentsService {
       this.attempts(tx, eq(paymentAttempt.id, attemptId), 1),
     );
     return row!;
+  }
+
+  /**
+   * Staff have dealt with an attempt that needed a person (checked with the provider, sent the
+   * money back there, or found nothing to do). It is not asked about again, and no longer holds
+   * the order or blocks account deletion.
+   */
+  async resolve(
+    ctx: TenantContextOf,
+    attemptId: string,
+    note: string,
+  ): Promise<AdminPaymentAttempt> {
+    return this.tenantDb.run(ctx, async (tx) => {
+      const [ref] = await tx
+        .select({ orderId: paymentAttempt.orderId })
+        .from(paymentAttempt)
+        .where(eq(paymentAttempt.id, attemptId));
+      if (!ref) throw problems.paymentNotFound();
+      await this.lock(tx, ref.orderId);
+      const [attempt] = await tx
+        .select()
+        .from(paymentAttempt)
+        .where(eq(paymentAttempt.id, attemptId));
+      if (attempt!.status !== 'review') throw problems.notInReview();
+      await tx
+        .update(paymentAttempt)
+        .set({
+          status: 'resolved',
+          note: `${attempt!.note ?? ''} Resolved: ${note}`.trim(),
+          updatedAt: new Date(),
+        })
+        .where(eq(paymentAttempt.id, attemptId));
+      await tx.insert(auditLog).values({
+        tenantId: ctx.tenantId,
+        actorUserId: ctx.userId,
+        action: 'payment.resolve',
+        entityType: 'order',
+        entityId: ref.orderId,
+        data: { attemptId, note },
+      });
+      const [row] = await this.attempts(tx, eq(paymentAttempt.id, attemptId), 1);
+      return row!;
+    });
   }
 
   list(ctx: TenantContextOf, query: AdminPaymentListQuery): Promise<Page<AdminPaymentAttempt>> {
@@ -340,6 +426,10 @@ export class PaymentsService {
       .where(eq(paymentAttempt.id, attemptId));
     const orderId = attempt!.orderId;
     if (attempt!.status === 'completed') return { orderId, state: 'paid' };
+    // Resolved by staff while the provider was being asked.
+    if (attempt!.status === 'resolved') {
+      return { orderId, state: locked.payment.status === 'paid' ? 'paid' : 'failed' };
+    }
 
     const set = (values: Partial<Attempt>) =>
       tx
@@ -352,7 +442,13 @@ export class PaymentsService {
         })
         .where(eq(paymentAttempt.id, attemptId));
     /** An attempt a person has to look at stays one until it is paid. */
-    const keep = (status: Attempt['status']) => (attempt!.status === 'review' ? 'review' : status);
+    const keep = (status: Attempt['status']) =>
+      attempt!.status === 'review'
+        ? 'review'
+        : // Nothing reopens an attempt of a cancelled order: it is only watched for late money.
+          attempt!.status === 'closed' && locked.order.status === 'cancelled'
+          ? 'closed'
+          : status;
 
     switch (result.outcome) {
       case 'paid': {
@@ -431,7 +527,7 @@ export class PaymentsService {
         orderId,
         amount: attempt.amount,
         actorUserId: null,
-        reason: 'Paid after the order was cancelled',
+        reason: LATE_PAYMENT_REASON,
       });
       return;
     }
@@ -451,6 +547,38 @@ export class PaymentsService {
         where a.tenant_id = ${order.tenantId} and a.order_id = ${order.id}
           and a.status in ('open', 'review'))`,
     );
+  }
+
+  /**
+   * Before an order is given up: its closed attempts are asked about once more, as money can
+   * arrive after the provider first knew nothing of it. False while the order must be kept.
+   */
+  private async lastCheck(tenantId: string, orderId: string): Promise<boolean> {
+    const closed = await this.tenantDb.run({ tenantId }, (tx) =>
+      tx
+        .select()
+        .from(paymentAttempt)
+        .where(and(eq(paymentAttempt.orderId, orderId), eq(paymentAttempt.status, 'closed'))),
+    );
+    let giveUp = true;
+    for (const attempt of closed) {
+      const provider = this.providers.get(attempt.provider);
+      if (!attempt.providerRef || !provider || provider.mode !== attempt.mode) continue;
+      const result = await provider.check({
+        providerRef: attempt.providerRef,
+        amount: attempt.amount,
+      });
+      await this.tenantDb.run({ tenantId }, (tx) => this.apply(tx, tenantId, attempt.id, result));
+      if (result.outcome !== 'unknown') continue;
+      giveUp = false;
+      if (attempt.expiresAt.getTime() < Date.now() - LAST_CHECK_MS) {
+        await this.update(tenantId, attempt.id, {
+          status: 'review',
+          note: 'No answer about this payment. Check it with the provider.',
+        });
+      }
+    }
+    return giveUp;
   }
 
   private async expire(tenantId: string, orderId: string, before: Date): Promise<boolean> {
@@ -481,6 +609,13 @@ export class PaymentsService {
       await queueOrderMail(tx, tenantId, orderId, 'order-cancelled');
       return true;
     });
+  }
+
+  private async settled(tenantId: string, orderId: string): Promise<Checked> {
+    const [row] = await this.tenantDb.run({ tenantId }, (tx) =>
+      tx.select({ status: payment.status }).from(payment).where(eq(payment.orderId, orderId)),
+    );
+    return { orderId, state: row?.status === 'paid' ? 'paid' : 'failed' };
   }
 
   private async lock(tx: TenantTx, orderId: string) {

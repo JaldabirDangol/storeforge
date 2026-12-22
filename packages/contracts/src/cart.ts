@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { Price } from './catalog.js';
+import { AppliedOffer } from './promotions.js';
 
 /**
  * The storefront cart (roadmap task 20). Requests name a variant and a quantity only; every price
@@ -64,6 +65,8 @@ export const CartLine = z
     unitPrice: Price.nullable(),
     compareAtPrice: Price.nullable(),
     lineTotal: Price.nullable(),
+    /** Taken off this line by automatic offers. */
+    discount: Price.nullable(),
     status: CartLineStatus,
     /** Units left, only when `status` is `insufficient_stock` or `out_of_stock`. */
     availableQuantity: z.number().int().nullable(),
@@ -82,6 +85,12 @@ export const Cart = z
      * currency. Delivery charges and discounts are added at checkout.
      */
     subtotal: Price,
+    /** Automatic offers on these items; codes are applied at checkout. */
+    discounts: z.array(AppliedOffer),
+    /** The order qualifies for free delivery. */
+    freeShipping: z.boolean(),
+    /** Subtotal less the offers. */
+    total: Price,
     /** True when there is at least one line and every line is `ok`. */
     readyForCheckout: z.boolean(),
     /** Null when there is no cart yet. */

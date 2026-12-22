@@ -3,13 +3,19 @@ export interface AmountLine {
   id: string;
   lineTotal: number;
   quantity: number;
+  /** This line's recorded share of the discount; null or absent on older orders. */
+  discountAmount?: number | null;
 }
 
 /**
  * What the shopper paid for each line: its total less its share of the order's discount. The
- * shares are taken cumulatively, so they add up to the discount exactly.
+ * share is the one recorded on the line; older orders have none, and there the shares are in
+ * proportion, taken cumulatively so they add up to the discount exactly.
  */
 export function paidPerLine(lines: readonly AmountLine[], discount: number): Map<string, number> {
+  if (lines.every((l) => l.discountAmount !== null && l.discountAmount !== undefined)) {
+    return new Map(lines.map((l) => [l.id, l.lineTotal - l.discountAmount!]));
+  }
   const subtotal = BigInt(lines.reduce((sum, l) => sum + l.lineTotal, 0));
   const upTo = (amount: bigint) => (subtotal === 0n ? 0n : (BigInt(discount) * amount) / subtotal);
   let seen = 0n;

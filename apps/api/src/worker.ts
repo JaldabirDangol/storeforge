@@ -12,6 +12,7 @@ import {
   initMonitoring,
   installCrashReporting,
 } from './platform/monitoring/index.js';
+import { RateLimitPruner } from './platform/rate-limit/prune.worker.js';
 import { createPushClient } from './platform/push/index.js';
 import { createSmsSender } from './platform/sms/index.js';
 import { OutboxWorker, createSmtpTransport, describeFailure } from './platform/mail/index.js';
@@ -21,7 +22,7 @@ import { OutboxWorker, createSmtpTransport, describeFailure } from './platform/m
  * app_worker (its DATABASE_URL) and delivers the outbox: staff and shopper auth mail, and the
  * shopper's order mail (rendered by the notifications module from the order copied into the row).
  * It also keeps the figures behind the recommendations up to date, and once a minute has the
- * api reconcile online payments.
+ * api reconcile online payments. Once an hour it removes expired rate limit counters.
  * SIGTERM or SIGINT lets the mail being sent finish, hands the rest of its batch back to the
  * queue, closes the SMTP and database connections and exits 0.
  */
@@ -71,6 +72,8 @@ function main(): void {
   const signals = new SignalsWorker(pool);
   worker.start();
   signals.start();
+  const pruner = new RateLimitPruner(pool);
+  pruner.start();
   const payments = config.apiInternalUrl
     ? new PaymentsReconciler(pool, config.apiInternalUrl)
     : undefined;
@@ -96,7 +99,7 @@ function main(): void {
       process.exit(1);
     }, STOP_TIMEOUT_MS);
     timeout.unref();
-    Promise.all([worker.stop(), signals.stop(), payments?.stop()])
+    Promise.all([worker.stop(), signals.stop(), pruner.stop(), payments?.stop()])
       .then(async () => {
         transport.close();
         await pool.end();

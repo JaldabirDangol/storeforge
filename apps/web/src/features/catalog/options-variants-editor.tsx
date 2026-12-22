@@ -41,6 +41,8 @@ export interface OptionsVariantsEditorProps {
   errors: DraftErrors;
   currency: string;
   disabled?: boolean;
+  /** Show the cost price column: only for staff who may see cost. */
+  showCost?: boolean;
   onChange: (next: { options: OptionDraft[]; variants: VariantDraft[] }) => void;
 }
 
@@ -54,6 +56,7 @@ export function OptionsVariantsEditor({
   errors,
   currency,
   disabled,
+  showCost = false,
   onChange,
 }: OptionsVariantsEditorProps) {
   const [bulkPrice, setBulkPrice] = useState('');
@@ -180,6 +183,7 @@ export function OptionsVariantsEditor({
               <TableHeaderCell>SKU</TableHeaderCell>
               <TableHeaderCell>Price ({currency})</TableHeaderCell>
               <TableHeaderCell>Compare-at ({currency})</TableHeaderCell>
+              {showCost ? <TableHeaderCell>Cost ({currency})</TableHeaderCell> : null}
             </TableRow>
           </TableHead>
           <TableBody>
@@ -226,6 +230,20 @@ export function OptionsVariantsEditor({
                       onChange={(e) => setVariant(i, { compareAt: e.target.value })}
                     />
                   </TableCell>
+                  {showCost ? (
+                    <TableCell className="py-2">
+                      <Input
+                        label={hidden(`Cost price for ${label}`)}
+                        wrapperClassName="gap-0"
+                        inputMode="decimal"
+                        value={variant.cost}
+                        disabled={disabled}
+                        error={rowErrors?.cost}
+                        className="min-w-28"
+                        onChange={(e) => setVariant(i, { cost: e.target.value })}
+                      />
+                    </TableCell>
+                  ) : null}
                 </TableRow>
               );
             })}

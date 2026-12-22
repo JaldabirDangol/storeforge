@@ -22,6 +22,7 @@ import type pg from 'pg';
 import { PG_POOL } from '../../platform/db/index.js';
 import { CatalogService, type PublishedImage, type SellableVariant } from '../catalog/index.js';
 import { InventoryService } from '../inventory/index.js';
+import { PricingService, type Price } from '../promotions/index.js';
 import { CART_TTL_SECONDS, hashCartToken, newCartToken } from './cart-token.js';
 import { cartLimit, insufficientStock, itemUnavailable, notFound } from './problems.js';
 
@@ -38,6 +39,9 @@ interface Snapshot {
   variants: Map<string, SellableVariant>;
   stock: Map<string, number>;
   currency: string;
+  /** The offers on the orderable lines, whose ids are `priced`, in the same order. */
+  price: Price;
+  priced: string[];
 }
 
 /** What a change did: the cart to show, and the token when a new cart was made. */
@@ -62,6 +66,7 @@ export class CartService {
     @Inject(PG_POOL) pool: pg.Pool,
     private readonly catalog: CatalogService,
     private readonly inventory: InventoryService,
+    private readonly pricing: PricingService,
   ) {
     this.tenantDb = createTenantDb(pool);
   }
@@ -77,7 +82,7 @@ export class CartService {
   /** The cart of `token`; an empty view (`expiresAt: null`) when there is none. Writes nothing. */
   async get(tenantId: string, token: string | null): Promise<Cart> {
     const snapshot = await this.tenantDb.run({ tenantId }, async (tx) =>
-      this.snapshot(tx, token ? await this.find(tx, token, false) : null),
+      this.snapshot(tx, tenantId, token ? await this.find(tx, token, false) : null),
     );
     return this.view(tenantId, snapshot);
   }
@@ -271,7 +276,7 @@ export class CartService {
         .set({ expiresAt, updatedAt: new Date() })
         .where(eq(cart.id, row.id))
         .returning();
-      return this.snapshot(tx, updated!);
+      return this.snapshot(tx, tenantId, updated!);
     });
     return { cart: await this.view(tenantId, snapshot), newToken };
   }
@@ -327,7 +332,7 @@ export class CartService {
     return settings.currency;
   }
 
-  private async snapshot(tx: TenantTx, row: CartRow | null): Promise<Snapshot> {
+  private async snapshot(tx: TenantTx, tenantId: string, row: CartRow | null): Promise<Snapshot> {
     const currency = await this.currency(tx);
     const items = row
       ? await tx
@@ -337,13 +342,31 @@ export class CartService {
           .orderBy(asc(cartItem.createdAt), asc(cartItem.id))
       : [];
     const ids = items.flatMap((i) => (i.variantId ? [i.variantId] : []));
-    return {
-      row,
-      items,
+    const variants = await this.catalog.sellableVariants(tx, ids);
+    const stock = await this.inventory.available(tx, ids);
+    let sum = 0;
+    const orderable = items.flatMap((item) => {
+      const variant = item.variantId ? variants.get(item.variantId) : undefined;
+      if (
+        !variant ||
+        variant.currency !== currency ||
+        (stock.get(variant.variantId) ?? 0) <= 0 ||
+        !Number.isSafeInteger(sum + variant.priceAmount * item.quantity)
+      ) {
+        return [];
+      }
+      sum += variant.priceAmount * item.quantity;
+      const { productId, priceAmount: unitPrice } = variant;
+      return [{ id: item.id, productId, unitPrice, quantity: item.quantity }];
+    });
+    const price = await this.pricing.price(tx, {
+      tenantId,
       currency,
-      variants: await this.catalog.sellableVariants(tx, ids),
-      stock: await this.inventory.available(tx, ids),
-    };
+      items: orderable,
+      delivery: null,
+      customer: { customerId: row?.customerId },
+    });
+    return { row, items, currency, variants, stock, price, priced: orderable.map((o) => o.id) };
   }
 
   private async view(tenantId: string, s: Snapshot): Promise<Cart> {
@@ -372,6 +395,7 @@ export class CartService {
           unitPrice: null,
           compareAtPrice: null,
           lineTotal: null,
+          discount: null,
           status: 'unavailable',
           availableQuantity: null,
         };
@@ -392,6 +416,7 @@ export class CartService {
         unitPrice: money(variant.priceAmount),
         compareAtPrice: variant.compareAtAmount === null ? null : money(variant.compareAtAmount),
         lineTotal: money(total),
+        discount: discountOf(s, item.id),
         status,
         availableQuantity: status === 'ok' ? null : available,
       };
@@ -400,10 +425,22 @@ export class CartService {
       lines,
       itemCount: lines.reduce((n, l) => n + l.quantity, 0),
       subtotal: money(subtotal),
+      // Delivery is not part of the cart, so only the flag says it will be free.
+      discounts: s.price.applied
+        .filter((a) => a.kind !== 'free_shipping')
+        .map((a) => ({ kind: a.kind, name: a.name, amount: money(a.amount) })),
+      freeShipping: s.price.freeShipping,
+      total: money(subtotal - s.price.discount),
       readyForCheckout: lines.length > 0 && lines.every((l) => l.status === 'ok'),
       expiresAt: s.row?.expiresAt.toISOString() ?? null,
     };
   }
+}
+
+function discountOf(s: Snapshot, itemId: string): CartLine['discount'] {
+  const at = s.priced.indexOf(itemId);
+  const amount = at < 0 ? 0 : s.price.lines[at]!.discount;
+  return amount > 0 ? { amount, currency: s.currency } : null;
 }
 
 /** The smallest WebP file of the product's main image. */

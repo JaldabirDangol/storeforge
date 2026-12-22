@@ -101,6 +101,7 @@ async function snapshot(
     subtotal: row.subtotal,
     discountCode: row.discountCode,
     discountAmount: row.discountAmount,
+    offers: row.appliedDiscounts.map(({ kind, name, amount }) => ({ kind, name, amount })),
     deliveryRateName: row.deliveryRateName,
     deliveryAmount: row.deliveryAmount,
     total: row.total,

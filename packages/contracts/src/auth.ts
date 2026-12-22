@@ -31,6 +31,8 @@ export const PERMISSIONS = [
   'customers:read',
   'customers:export',
   'discounts:manage',
+  'loyalty:adjust',
+  'support:handle',
   'team:manage',
   'settings:manage',
   'billing:manage',
@@ -58,8 +60,9 @@ export const ROLE_PERMISSIONS: Readonly<Record<StaffRole, readonly Permission[]>
     'customers:read',
     'customers:export',
     'discounts:manage',
+    'support:handle',
   ],
-  staff: ['orders:read', 'orders:fulfil', 'inventory:adjust'],
+  staff: ['orders:read', 'orders:fulfil', 'inventory:adjust', 'support:handle'],
 };
 
 /** Staff passwords: at least 10 characters (authentication.md, passwords). */
@@ -121,6 +124,17 @@ export const StaffMe = z
     role: StaffRole.nullable(),
     /** What that role may do; empty without an active business. */
     permissions: z.array(Permission),
+    /**
+     * `required`: the business insists on two-factor. Without `enabled`, every call but this one
+     * and the sign-in security calls is refused with 403 `TWO_FACTOR_REQUIRED`.
+     */
+    twoFactor: z.object({ enabled: z.boolean(), required: z.boolean() }),
   })
   .meta({ id: 'StaffMe' });
 export type StaffMe = z.infer<typeof StaffMe>;
+
+/** Business-wide sign-in rules, set by the owner. */
+export const SecurityPolicy = z
+  .object({ requireTwoFactor: z.boolean() })
+  .meta({ id: 'SecurityPolicy' });
+export type SecurityPolicy = z.infer<typeof SecurityPolicy>;

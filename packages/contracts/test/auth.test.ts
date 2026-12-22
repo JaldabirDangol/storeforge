@@ -26,6 +26,7 @@ describe('role to permission map', () => {
       'inventory:adjust',
       'orders:fulfil',
       'orders:read',
+      'support:handle',
     ]);
   });
 
@@ -59,15 +60,22 @@ describe('auth request contracts', () => {
       name: 'A',
       emailVerified: true,
     };
-    expect(StaffMe.safeParse({ user, business: null, role: null, permissions: [] }).success).toBe(
-      true,
-    );
+    expect(
+      StaffMe.safeParse({
+        user,
+        business: null,
+        role: null,
+        permissions: [],
+        twoFactor: { enabled: false, required: false },
+      }).success,
+    ).toBe(true);
     expect(
       StaffMe.safeParse({
         user,
         business: { id: user.id, name: 'Shop', slug: 'shop', currency: 'NPR' },
         role: 'staff',
         permissions: ['orders:read'],
+        twoFactor: { enabled: true, required: true },
       }).success,
     ).toBe(true);
   });

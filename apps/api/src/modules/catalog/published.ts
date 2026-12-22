@@ -45,6 +45,8 @@ export interface PublishedProductSummary {
   priceMax: number;
   /** The "was" amount of the cheapest variant. */
   compareAtMin: number | null;
+  /** The cheapest variant's price after live offers; only set when a price decides the listing. */
+  sortPrice?: number | undefined;
   currency: string;
   variantIds: string[];
   /** The average shown stars, 0 without reviews; only set when sorting by it. */
@@ -53,8 +55,27 @@ export interface PublishedProductSummary {
   relevance?: number | undefined;
 }
 
+/**
+ * An offer that lowers the price of one unit (a flash sale or product discount open to everyone),
+ * as the listing queries need it. Category targets must already include subcategories.
+ */
+export interface ListingOffer {
+  target:
+    | { type: 'all' }
+    | { type: 'products'; productIds: readonly string[] }
+    | { type: 'categories'; categoryIds: readonly string[] }
+    | { type: 'brands'; brands: readonly string[] };
+  value: { type: 'percent'; percentOff: number } | { type: 'fixed'; amountOff: number };
+}
+
 export interface ListingOptions extends SearchWords {
-  /** Only products with a variant below its "was" price. */
+  /**
+   * The live unit offers. With them the price filters, the price sort and `onSale` use the price
+   * after the best offer, as the cards show it. Part of the cache key: an offer that starts or
+   * ends changes the key, so a cached result is never served for the wrong offers.
+   */
+  offers?: readonly ListingOffer[] | undefined;
+  /** Only products with a variant below its "was" price, or one a live offer lowers. */
   onSale?: boolean | undefined;
   /** Any of these brands. */
   brands?: readonly string[] | undefined;
@@ -133,11 +154,42 @@ export function categoriesOfProduct(tx: TenantTx, productId: string) {
     .where(eq(productCategory.productId, productId));
 }
 
+/**
+ * What the best live offer takes off a unit of `price` (a SQL expression) of the product in the
+ * current query, never below zero: the same rounding as `offUnit` (percent rounds down).
+ */
+function offerOff(price: SQL, offers: readonly ListingOffer[] | undefined): SQL | undefined {
+  if (!offers || offers.length === 0) return undefined;
+  const parts = offers.map(({ target, value }) => {
+    const off =
+      value.type === 'percent'
+        ? sql`(${price} * ${value.percentOff}::bigint / 100)`
+        : sql`least(${price}, ${value.amountOff}::bigint)`;
+    const hit =
+      target.type === 'all'
+        ? sql`true`
+        : target.type === 'products'
+          ? sql`${product.id} = any(${sql.param([...target.productIds])}::uuid[])`
+          : target.type === 'categories'
+            ? inCategories(target.categoryIds)
+            : sql`lower(${product.brand}) = any(${sql.param(target.brands.map((b) => b.toLowerCase()))}::text[])`;
+    return sql`case when ${hit} then ${off} else 0::bigint end`;
+  });
+  return sql`greatest(0::bigint, ${sql.join(parts, sql`, `)})`;
+}
+
 function variantMatch(
-  opts: Pick<ListingOptions, 'onSale' | 'variantIds' | 'options'>,
+  opts: Pick<ListingOptions, 'onSale' | 'variantIds' | 'options' | 'offers'>,
 ): SQL | undefined {
   const conditions: SQL[] = [];
-  if (opts.onSale) conditions.push(sql`v.compare_at_amount > v.price_amount`);
+  if (opts.onSale) {
+    const cut = offerOff(sql`v.price_amount`, opts.offers);
+    conditions.push(
+      cut
+        ? sql`(v.compare_at_amount > v.price_amount or ${cut} > 0)`
+        : sql`v.compare_at_amount > v.price_amount`,
+    );
+  }
   if (opts.variantIds) {
     conditions.push(sql`v.id = any(${sql.param([...opts.variantIds])}::uuid[])`);
   }
@@ -158,13 +210,28 @@ function variantMatch(
 
 /** The cheapest and dearest variant of every product, and which products `opts` lets through. */
 function matching(tx: TenantTx, opts: Omit<ListingOptions, 'sort' | 'limit'>) {
-  const prices = tx
+  // With live offers the price is the one after the best offer. The product is joined only then.
+  const cut = offerOff(sql`${productVariant.priceAmount}`, opts.offers);
+  const own = sql<number>`min(${productVariant.priceAmount})`;
+  const priced = cut ? sql<number>`min(${productVariant.priceAmount} - ${cut})` : own;
+  const base = tx
     .select({
       productId: productVariant.productId,
-      min: sql<number>`min(${productVariant.priceAmount})`.mapWith(Number).as('min_price'),
+      min: priced.mapWith(Number).as('min_price'),
       max: sql<number>`max(${productVariant.priceAmount})`.mapWith(Number).as('max_price'),
     })
-    .from(productVariant)
+    .from(productVariant);
+  const prices = (
+    cut
+      ? base.innerJoin(
+          product,
+          and(
+            eq(product.tenantId, productVariant.tenantId),
+            eq(product.id, productVariant.productId),
+          ),
+        )
+      : base
+  )
     .groupBy(productVariant.productId)
     .as('prices');
   const where = and(
@@ -237,6 +304,7 @@ export async function publishedListing(
     slug: product.slug,
     title: product.title,
     publishedAt: product.publishedAt,
+    ...(byPrice ? { sortPrice: prices.min } : {}),
     ...(field === 'rating' ? { rating: stars.mapWith(Number) } : {}),
     ...(field === 'relevance' ? { relevance: score.mapWith(Number) } : {}),
   };
@@ -281,6 +349,7 @@ export async function publishedListing(
         // Set for every published product (the publish endpoint writes it).
         publishedAt: r.publishedAt ?? new Date(0),
         compareAtMin: own[0]?.compareAtAmount ?? null,
+        sortPrice: 'sortPrice' in r ? Number(r.sortPrice) : undefined,
         currency: own[0]!.currency,
         variantIds: own.map((v) => v.id),
       };
@@ -339,7 +408,7 @@ export async function publishedCardDetails(tx: TenantTx, productIds: readonly st
 }
 
 /** Which products are being filtered: a category's, or a search's. */
-export type FacetScope = Pick<ListingOptions, 'categoryIds' | keyof SearchWords>;
+export type FacetScope = Pick<ListingOptions, 'categoryIds' | 'offers' | keyof SearchWords>;
 
 /** Whether any published product matches the words. */
 export async function publishedHasMatch(tx: TenantTx, words: SearchWords): Promise<boolean> {
@@ -358,6 +427,7 @@ export async function publishedFacets(tx: TenantTx, within: FacetScope) {
     within.categoryIds ? inCategories(within.categoryIds) : undefined,
     ...wordConditions(within),
   );
+  const cutPrice = offerOff(sql`${productVariant.priceAmount}`, within.offers);
   const [range] = await tx
     .select({
       min: sql<number | null>`min(cheapest)::float8`,
@@ -367,7 +437,10 @@ export async function publishedFacets(tx: TenantTx, within: FacetScope) {
     .from(
       tx
         .select({
-          cheapest: sql<number>`min(${productVariant.priceAmount})`.as('cheapest'),
+          cheapest: (cutPrice
+            ? sql<number>`min(${productVariant.priceAmount} - ${cutPrice})`
+            : sql<number>`min(${productVariant.priceAmount})`
+          ).as('cheapest'),
           currency: sql<string>`min(${productVariant.currency})`.as('currency'),
         })
         .from(productVariant)
@@ -420,7 +493,14 @@ export async function publishedFacets(tx: TenantTx, within: FacetScope) {
       productVariant,
       and(eq(productVariant.tenantId, product.tenantId), eq(productVariant.productId, product.id)),
     )
-    .where(and(scope, sql`${productVariant.compareAtAmount} > ${productVariant.priceAmount}`))
+    .where(
+      and(
+        scope,
+        offerOff(sql`${productVariant.priceAmount}`, within.offers)
+          ? sql`(${productVariant.compareAtAmount} > ${productVariant.priceAmount} or ${offerOff(sql`${productVariant.priceAmount}`, within.offers)} > 0)`
+          : sql`${productVariant.compareAtAmount} > ${productVariant.priceAmount}`,
+      ),
+    )
     .limit(1);
   // Which categories each product is in, for the count beside each one.
   const memberships = await tx

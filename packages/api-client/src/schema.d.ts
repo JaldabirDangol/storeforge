@@ -803,6 +803,75 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/loyalty': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Loyalty points and referral rules */
+    get: operations['AdminLoyalty_get'];
+    /** Change the loyalty points and referral rules */
+    put: operations['AdminLoyalty_save'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/loyalty/customers/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A customer’s points balance and newest ledger entries */
+    get: operations['AdminLoyalty_account'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/loyalty/customers/{id}/adjust': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Adds or takes off points, with a reason (owner and admin only) */
+    post: operations['AdminLoyalty_adjust'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/me/loyalty': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The signed-in shopper’s points and referral code */
+    get: operations['ShopperLoyalty_mine'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/discounts': {
     parameters: {
       query?: never;
@@ -838,6 +907,43 @@ export interface paths {
     head?: never;
     /** Change a discount code */
     patch: operations['Discounts_update'];
+    trace?: never;
+  };
+  '/api/v1/admin/promotions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Automatic offers, newest first (cursor pagination) */
+    get: operations['Promotions_list'];
+    put?: never;
+    /** Create an offer */
+    post: operations['Promotions_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/promotions/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One offer */
+    get: operations['Promotions_get'];
+    /** Replace an offer's settings */
+    put: operations['Promotions_update'];
+    post?: never;
+    /** Delete an unused offer (409 once an order used it) */
+    delete: operations['Promotions_remove'];
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   '/api/v1/admin/orders': {
@@ -1164,6 +1270,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/overview/refunds-owed': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Refunds still to send back, including payments that arrived after their order was cancelled */
+    get: operations['SalesOverview_refundsOwed'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/payments': {
     parameters: {
       query?: never;
@@ -1192,6 +1315,23 @@ export interface paths {
     put?: never;
     /** Asks the provider about one payment attempt now */
     post: operations['AdminPayments_check'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/payments/{attemptId}/resolve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Closes a payment that needed a person, with a note of what was done */
+    post: operations['AdminPayments_resolve'];
     delete?: never;
     options?: never;
     head?: never;
@@ -1469,7 +1609,11 @@ export interface paths {
     /** Returns, newest first */
     get: operations['AdminReturns_list'];
     put?: never;
-    post?: never;
+    /**
+     * Files a return for a shopper who asked by phone or at the counter
+     * @description The order must be delivered and paid, inside the return window, with nothing waiting for an answer; each line is limited to what is left to return. The refund is capped later, when it is decided.
+     */
+    post: operations['AdminReturns_create'];
     delete?: never;
     options?: never;
     head?: never;
@@ -1838,6 +1982,24 @@ export interface paths {
     patch: operations['Settings_update'];
     trace?: never;
   };
+  '/api/v1/admin/settings/security': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Sign-in rules for the whole business */
+    get: operations['Settings_security'];
+    /** Require two-factor sign-in of every staff member (owner with two-factor only) */
+    put: operations['Settings_setSecurity'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/settings/homepage': {
     parameters: {
       query?: never;
@@ -2163,6 +2325,352 @@ export interface paths {
     put?: never;
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/support/status': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Whether somebody can chat right now */
+    get: operations['StoreSupport_status'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/support/tickets': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Send the contact form, or start a live chat */
+    post: operations['StoreSupport_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/support/tickets/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A ticket and its messages after `after`; poll this during a chat */
+    get: operations['StoreSupport_read'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/support/tickets/{id}/messages': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Reply on a ticket */
+    post: operations['StoreSupport_reply'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/support/tickets/{id}/verify': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Prove a guest chat’s email address with the mailed code */
+    post: operations['StoreSupport_verify'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/support/tickets/{id}/verify/resend': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mail a new code for a guest chat */
+    post: operations['StoreSupport_resend'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/support/questions/{slug}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Answered questions about a product */
+    get: operations['StoreSupport_questions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/support/faq': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The published FAQ */
+    get: operations['StoreSupport_faq'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/me/tickets': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The signed-in shopper’s tickets, newest activity first */
+    get: operations['ShopperSupport_mine'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/store/me/questions/{slug}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Ask about a product; shown once the store answers */
+    post: operations['ShopperSupport_ask'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/support/tickets': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Tickets and chats, newest activity first */
+    get: operations['AdminSupport_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/support/tickets/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A ticket with its thread, internal notes included */
+    get: operations['AdminSupport_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Status, priority, assignee or linked order */
+    patch: operations['AdminSupport_update'];
+    trace?: never;
+  };
+  '/api/v1/admin/support/tickets/{id}/messages': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Reply to the shopper, or add an internal note */
+    post: operations['AdminSupport_write'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/support/assignees': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Staff a ticket can be assigned to */
+    get: operations['AdminSupport_assignees'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/support/settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Whether live chat is on */
+    get: operations['AdminSupport_settings'];
+    /** Switches live chat on or off */
+    put: operations['AdminSupport_saveSettings'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/support/presence': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Heartbeat: this staff member is taking chats (send every 20 s) */
+    post: operations['AdminSupport_online'];
+    /** Stop taking chats */
+    delete: operations['AdminSupport_offline'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/support/questions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Product questions, newest first */
+    get: operations['AdminSupport_questions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/support/questions/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete a question */
+    delete: operations['AdminSupport_removeQuestion'];
+    options?: never;
+    head?: never;
+    /** Answer a question, publish or reject it */
+    patch: operations['AdminSupport_moderate'];
+    trace?: never;
+  };
+  '/api/v1/admin/support/faq': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The FAQ, hidden entries included */
+    get: operations['AdminSupport_faq'];
+    put?: never;
+    /** Add a FAQ entry */
+    post: operations['AdminSupport_createFaq'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/support/faq/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Rewrite a FAQ entry */
+    put: operations['AdminSupport_updateFaq'];
+    post?: never;
+    /** Delete a FAQ entry */
+    delete: operations['AdminSupport_removeFaq'];
     options?: never;
     head?: never;
     patch?: never;
@@ -2604,6 +3112,10 @@ export interface components {
       } | null;
       role: components['schemas']['StaffRole'] | null;
       permissions: components['schemas']['Permission'][];
+      twoFactor: {
+        enabled: boolean;
+        required: boolean;
+      };
     };
     /** @enum {string} */
     StaffRole: 'staff' | 'manager' | 'admin' | 'owner';
@@ -2619,6 +3131,8 @@ export interface components {
       | 'customers:read'
       | 'customers:export'
       | 'discounts:manage'
+      | 'loyalty:adjust'
+      | 'support:handle'
       | 'team:manage'
       | 'settings:manage'
       | 'billing:manage';
@@ -2711,6 +3225,9 @@ export interface components {
       lines: components['schemas']['CartLine'][];
       itemCount: number;
       subtotal: components['schemas']['Price'];
+      discounts: components['schemas']['AppliedOffer'][];
+      freeShipping: boolean;
+      total: components['schemas']['Price'];
       readyForCheckout: boolean;
       expiresAt: string | null;
     };
@@ -2731,9 +3248,15 @@ export interface components {
       unitPrice: components['schemas']['Price'] | null;
       compareAtPrice: components['schemas']['Price'] | null;
       lineTotal: components['schemas']['Price'] | null;
+      discount: components['schemas']['Price'] | null;
       /** @enum {string} */
       status: 'ok' | 'insufficient_stock' | 'out_of_stock' | 'unavailable';
       availableQuantity: number | null;
+    };
+    AppliedOffer: {
+      kind: string;
+      name: string;
+      amount: components['schemas']['Price'];
     };
     CartItemAdd: {
       /** Format: uuid */
@@ -2752,6 +3275,10 @@ export interface components {
       /** Format: uuid */
       rateId?: string;
       discountCode?: string;
+      redeemPoints?: number;
+      referralCode?: string;
+      email?: string;
+      phone?: string;
     };
     CheckoutQuote: {
       lines: components['schemas']['CartLine'][];
@@ -2764,11 +3291,33 @@ export interface components {
         amount: components['schemas']['Price'];
       } | null;
       discountError: string | null;
+      discounts: components['schemas']['AppliedOffer'][];
+      freeShipping: boolean;
       total: components['schemas']['Price'];
       paymentMethods: ('cod' | 'bank_transfer' | 'khalti' | 'esewa')[];
       bankTransferInstructions: string | null;
       accountEmail: string | null;
       signedIn: boolean;
+      loyalty?: {
+        balance: number;
+        maxPoints: number;
+        points: number;
+        amount: components['schemas']['Price'];
+        earnPoints: number;
+      } | null;
+      referral?: {
+        code: string;
+        refused:
+          | (
+              | 'disabled'
+              | 'sign_in'
+              | 'unknown_code'
+              | 'own_code'
+              | 'not_first_order'
+              | 'below_minimum'
+            )
+          | null;
+      } | null;
     };
     DeliveryOption: {
       /** Format: uuid */
@@ -2793,6 +3342,8 @@ export interface components {
       /** @enum {string} */
       paymentMethod: 'cod' | 'bank_transfer' | 'khalti' | 'esewa';
       discountCode?: string;
+      redeemPoints?: number;
+      referralCode?: string;
       expectedTotal?: number;
     };
     CheckoutResult: {
@@ -2829,6 +3380,7 @@ export interface components {
         code: string;
         amount: components['schemas']['Price'];
       } | null;
+      discounts: components['schemas']['AppliedOffer'][];
       delivery: {
         zoneName: string;
         rateName: string;
@@ -3225,6 +3777,65 @@ export interface components {
       data: components['schemas']['StockMovement'][];
       page: components['schemas']['PageInfo'];
     };
+    LoyaltySettings: {
+      enabled: boolean;
+      spendPerPoint: number;
+      pointValue: number;
+      minRedeemPoints: number;
+      maxRedeemPercent: number;
+      expiryDays: number | null;
+      referralsEnabled: boolean;
+      referrerPoints: number;
+      friendPoints: number;
+      referralMinSubtotal: number;
+      referralLimit: number;
+    };
+    AdminLoyaltyAccount: {
+      enabled: boolean;
+      balance: number;
+      entries: {
+        /** @enum {string} */
+        type: 'earn' | 'redeem' | 'restore' | 'reverse' | 'referral' | 'expire' | 'adjust';
+        points: number;
+        orderNumber: number | null;
+        note: string | null;
+        /** Format: date-time */
+        createdAt: string;
+        expiresAt: string | null;
+      }[];
+    };
+    LoyaltyAdjust: {
+      points: number;
+      reason: string;
+    };
+    StoreLoyalty: {
+      enabled: boolean;
+      balance: number;
+      value: components['schemas']['Price'] | null;
+      pendingPoints: number;
+      nextExpiry: {
+        points: number;
+        /** Format: date-time */
+        at: string;
+      } | null;
+      entries: {
+        /** @enum {string} */
+        type: 'earn' | 'redeem' | 'restore' | 'reverse' | 'referral' | 'expire' | 'adjust';
+        points: number;
+        orderNumber: number | null;
+        /** Format: date-time */
+        createdAt: string;
+        expiresAt: string | null;
+      }[];
+      referral: {
+        code: string | null;
+        referrerPoints: number;
+        friendPoints: number;
+        minSubtotal: components['schemas']['Price'];
+        rewarded: number;
+        pending: number;
+      } | null;
+    };
     DiscountPage: {
       data: components['schemas']['Discount'][];
       page: components['schemas']['PageInfo'];
@@ -3241,6 +3852,8 @@ export interface components {
       endsAt: string | null;
       usageLimit: number | null;
       usedCount: number;
+      perCustomerLimit: number | null;
+      firstOrderOnly: boolean;
       active: boolean;
       status: components['schemas']['DiscountStatus'];
       /** Format: date-time */
@@ -3249,7 +3862,7 @@ export interface components {
       updatedAt: string;
     };
     /** @enum {string} */
-    DiscountType: 'percent' | 'fixed';
+    DiscountType: 'percent' | 'fixed' | 'free_shipping';
     /** @enum {string} */
     DiscountStatus: 'active' | 'scheduled' | 'expired' | 'used_up' | 'disabled';
     DiscountCreate: {
@@ -3262,6 +3875,8 @@ export interface components {
       endsAt?: string | null;
       usageLimit?: number | null;
       active?: boolean;
+      perCustomerLimit?: number | null;
+      firstOrderOnly?: boolean;
     };
     DiscountCode: string;
     DiscountUpdate: {
@@ -3274,7 +3889,145 @@ export interface components {
       endsAt?: string | null;
       usageLimit?: number | null;
       active?: boolean;
+      perCustomerLimit?: number | null;
+      firstOrderOnly?: boolean;
     };
+    PromotionPage: {
+      data: components['schemas']['Promotion'][];
+      page: components['schemas']['PageInfo'];
+    };
+    Promotion: {
+      /** Format: uuid */
+      id: string;
+      status: components['schemas']['PromotionStatus'];
+      unitsSold: number;
+      settings: components['schemas']['PromotionInput'];
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    /** @enum {string} */
+    PromotionStatus: 'active' | 'scheduled' | 'expired' | 'sold_out' | 'disabled';
+    PromotionInput:
+      | {
+          name: string;
+          active: boolean;
+          startsAt: string | null;
+          /** Format: date-time */
+          endsAt: string;
+          perCustomerLimit: number | null;
+          /** @enum {string} */
+          kind: 'flash_sale';
+          target: components['schemas']['PromotionTarget'];
+          value: components['schemas']['PromotionValue'];
+          stockLimit: number | null;
+        }
+      | {
+          name: string;
+          active: boolean;
+          startsAt: string | null;
+          endsAt: string | null;
+          perCustomerLimit: number | null;
+          /** @enum {string} */
+          kind: 'product_discount';
+          target: components['schemas']['PromotionTarget'];
+          value: components['schemas']['PromotionValue'];
+        }
+      | {
+          name: string;
+          active: boolean;
+          startsAt: string | null;
+          endsAt: string | null;
+          perCustomerLimit: number | null;
+          /** @enum {string} */
+          kind: 'order_discount';
+          minimumSubtotal: components['schemas']['Price'] | null;
+          value: components['schemas']['PromotionValue'];
+        }
+      | {
+          name: string;
+          active: boolean;
+          startsAt: string | null;
+          endsAt: string | null;
+          perCustomerLimit: number | null;
+          /** @enum {string} */
+          kind: 'quantity_tier';
+          target: components['schemas']['PromotionTarget'];
+          tiers: {
+            minQuantity: number;
+            percentOff: number;
+          }[];
+        }
+      | {
+          name: string;
+          active: boolean;
+          startsAt: string | null;
+          endsAt: string | null;
+          perCustomerLimit: number | null;
+          /** @enum {string} */
+          kind: 'buy_x_get_y';
+          target: components['schemas']['PromotionTarget'];
+          buyQuantity: number;
+          getQuantity: number;
+          percentOff: number;
+        }
+      | {
+          name: string;
+          active: boolean;
+          startsAt: string | null;
+          endsAt: string | null;
+          perCustomerLimit: number | null;
+          /** @enum {string} */
+          kind: 'bundle';
+          items: {
+            /** Format: uuid */
+            productId: string;
+            quantity: number;
+          }[];
+          price: components['schemas']['Price'];
+        }
+      | {
+          name: string;
+          active: boolean;
+          startsAt: string | null;
+          endsAt: string | null;
+          perCustomerLimit: number | null;
+          /** @enum {string} */
+          kind: 'free_shipping';
+          minimumSubtotal: components['schemas']['Price'] | null;
+        };
+    PromotionTarget:
+      | {
+          /** @enum {string} */
+          type: 'all';
+        }
+      | {
+          /** @enum {string} */
+          type: 'products';
+          productIds: string[];
+        }
+      | {
+          /** @enum {string} */
+          type: 'categories';
+          categoryIds: string[];
+        }
+      | {
+          /** @enum {string} */
+          type: 'brands';
+          brands: string[];
+        };
+    PromotionValue:
+      | {
+          /** @enum {string} */
+          type: 'percent';
+          percentOff: number;
+        }
+      | {
+          /** @enum {string} */
+          type: 'fixed';
+          amountOff: components['schemas']['Price'];
+        };
     AdminOrderPage: {
       data: components['schemas']['AdminOrderSummary'][];
       page: components['schemas']['PageInfo'];
@@ -3314,18 +4067,22 @@ export interface components {
       street: string;
       landmark: string | null;
       lines: {
+        /** Format: uuid */
+        id: string;
         productTitle: string;
         variantLabel: string | null;
         sku: string | null;
         unitPrice: components['schemas']['Price'];
         quantity: number;
         lineTotal: components['schemas']['Price'];
+        returnable: boolean;
       }[];
       subtotal: components['schemas']['Price'];
       discount: {
         code: string;
         amount: components['schemas']['Price'];
       } | null;
+      discounts: components['schemas']['AppliedOffer'][];
       delivery: {
         zoneName: string;
         rateName: string;
@@ -3410,6 +4167,7 @@ export interface components {
         code: string;
         amount: components['schemas']['Price'];
       } | null;
+      discounts: components['schemas']['AppliedOffer'][];
       delivery: {
         zoneName: string;
         rateName: string;
@@ -3546,6 +4304,23 @@ export interface components {
       orders: number;
       averageOrder: components['schemas']['Price'] | null;
     };
+    RefundsOwed: {
+      count: number;
+      late: number;
+      amount: components['schemas']['Price'];
+      items: {
+        /** Format: uuid */
+        refundId: string;
+        /** Format: uuid */
+        orderId: string;
+        orderNumber: number;
+        amount: components['schemas']['Price'];
+        reason: string | null;
+        late: boolean;
+        /** Format: date-time */
+        createdAt: string;
+      }[];
+    };
     AdminPaymentPage: {
       data: components['schemas']['AdminPaymentAttempt'][];
       page: components['schemas']['PageInfo'];
@@ -3561,7 +4336,7 @@ export interface components {
       /** @enum {string} */
       mode: 'test' | 'live';
       /** @enum {string} */
-      status: 'open' | 'completed' | 'closed' | 'review';
+      status: 'open' | 'completed' | 'closed' | 'review' | 'resolved';
       providerStatus: string | null;
       providerRef: string | null;
       transactionId: string | null;
@@ -3570,6 +4345,9 @@ export interface components {
       /** Format: date-time */
       createdAt: string;
       checkedAt: string | null;
+    };
+    PaymentResolveRequest: {
+      note: string;
     };
     AdminOrderPayments: {
       attempts: components['schemas']['AdminPaymentAttempt'][];
@@ -3857,32 +4635,17 @@ export interface components {
         quantity: number;
       }[];
     };
-    AdminReturnPage: {
-      data: components['schemas']['AdminReturnSummary'][];
-      page: components['schemas']['PageInfo'];
-    };
-    AdminReturnSummary: {
-      /** Format: uuid */
-      id: string;
-      /** Format: uuid */
-      orderId: string;
-      orderNumber: number;
-      name: string;
-      /** @enum {string} */
-      status: 'requested' | 'approved' | 'rejected' | 'cancelled' | 'received' | 'completed';
+    StaffReturnCreate: {
       /** @enum {string} */
       reason: 'damaged' | 'wrong_item' | 'not_as_described' | 'changed_mind' | 'other';
-      /** Format: date-time */
-      createdAt: string;
-      itemCount: number;
-      value: components['schemas']['Price'];
-    };
-    ReturnPolicy: {
-      enabled: boolean;
-      windowDays: number;
-    };
-    ProductReturnEligibility: {
-      returnable: boolean;
+      details?: string;
+      items: {
+        /** Format: uuid */
+        orderLineId: string;
+        quantity: number;
+      }[];
+      /** Format: uuid */
+      orderId: string;
     };
     AdminReturn: {
       /** Format: uuid */
@@ -3925,6 +4688,33 @@ export interface components {
         paidAt: string | null;
         reference: string | null;
       } | null;
+    };
+    AdminReturnPage: {
+      data: components['schemas']['AdminReturnSummary'][];
+      page: components['schemas']['PageInfo'];
+    };
+    AdminReturnSummary: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      orderId: string;
+      orderNumber: number;
+      name: string;
+      /** @enum {string} */
+      status: 'requested' | 'approved' | 'rejected' | 'cancelled' | 'received' | 'completed';
+      /** @enum {string} */
+      reason: 'damaged' | 'wrong_item' | 'not_as_described' | 'changed_mind' | 'other';
+      /** Format: date-time */
+      createdAt: string;
+      itemCount: number;
+      value: components['schemas']['Price'];
+    };
+    ReturnPolicy: {
+      enabled: boolean;
+      windowDays: number;
+    };
+    ProductReturnEligibility: {
+      returnable: boolean;
     };
     ReturnDecision: {
       note?: string;
@@ -4047,6 +4837,9 @@ export interface components {
       }[];
       bankTransferInstructions?: string | null;
     };
+    SecurityPolicy: {
+      requireTwoFactor: boolean;
+    };
     Homepage: {
       sections: components['schemas']['HomeSection'][];
       custom: boolean;
@@ -4099,6 +4892,13 @@ export interface components {
           text: string | null;
           linkLabel: string | null;
           href: string | null;
+        }
+      | {
+          id: string;
+          hidden: boolean;
+          /** @enum {string} */
+          type: 'sale';
+          title: string | null;
         }
       | {
           id: string;
@@ -4258,6 +5058,8 @@ export interface components {
       compareAtPrice: components['schemas']['Price'] | null;
       inStock: boolean;
       image: components['schemas']['StoreImage'] | null;
+      sale?: components['schemas']['SaleBadge'];
+      deals?: components['schemas']['DealNote'][];
       brand: string | null;
       subcategory: string | null;
       summary: string | null;
@@ -4267,6 +5069,17 @@ export interface components {
       }[];
       quickAddVariantId: string | null;
       rating: components['schemas']['ReviewSummary'] | null;
+    };
+    SaleBadge: {
+      name: string;
+      endsAt: string | null;
+      remaining: number | null;
+    };
+    DealNote: {
+      /** @enum {string} */
+      kind: 'quantity_tier' | 'buy_x_get_y' | 'bundle' | 'order_discount';
+      name: string;
+      text: string;
     };
     ReviewSummary: {
       average: number;
@@ -4319,6 +5132,19 @@ export interface components {
           text: string | null;
           linkLabel: string | null;
           href: string | null;
+        }
+      | {
+          id: string;
+          /** @enum {string} */
+          type: 'sale';
+          title: string | null;
+          sales: {
+            name: string;
+            /** Format: date-time */
+            endsAt: string;
+            remaining: number | null;
+            products: components['schemas']['StoreListingCard'][];
+          }[];
         }
       | {
           id: string;
@@ -4403,6 +5229,7 @@ export interface components {
       values: string[];
       price: components['schemas']['Price'];
       compareAtPrice: components['schemas']['Price'] | null;
+      sale?: components['schemas']['SaleBadge'];
       inStock: boolean;
       left: number | null;
     };
@@ -4505,6 +5332,216 @@ export interface components {
         | 'new';
       title: string;
       products: components['schemas']['StoreListingCard'][];
+    };
+    StoreSupportStatus: {
+      /** @enum {string} */
+      chat: 'off' | 'offline' | 'online';
+    };
+    TicketCreate: {
+      /**
+       * @default form
+       * @enum {string}
+       */
+      channel: 'form' | 'chat';
+      name: string;
+      /** Format: email */
+      email?: string;
+      subject?: string;
+      message: string;
+      orderNumber?: number;
+      website?: string;
+    };
+    TicketCreated: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      token?: string;
+      verified: boolean;
+    };
+    StoreTicket: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      subject: string;
+      /** @enum {string} */
+      status: 'open' | 'pending' | 'resolved' | 'closed';
+      /** @enum {string} */
+      channel: 'form' | 'chat';
+      orderNumber: number | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      lastMessageAt: string;
+      messages: components['schemas']['StoreSupportMessage'][];
+      verified: boolean;
+    };
+    StoreSupportMessage: {
+      seq: number;
+      /** @enum {string} */
+      author: 'shopper' | 'staff';
+      body: string;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    ShopperMessageWrite: {
+      body: string;
+    };
+    TicketVerify: {
+      code: string;
+    };
+    StoreQuestionList: {
+      items: {
+        authorName: string;
+        body: string;
+        answer: string;
+        /** Format: date-time */
+        createdAt: string;
+      }[];
+    };
+    FaqList: {
+      items: components['schemas']['FaqEntry'][];
+    };
+    FaqEntry: {
+      question: string;
+      answer: string;
+      position: number;
+      published: boolean;
+      /** Format: uuid */
+      id: string;
+    };
+    StoreTicketList: {
+      items: components['schemas']['StoreTicketSummary'][];
+    };
+    StoreTicketSummary: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      subject: string;
+      /** @enum {string} */
+      status: 'open' | 'pending' | 'resolved' | 'closed';
+      /** @enum {string} */
+      channel: 'form' | 'chat';
+      orderNumber: number | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      lastMessageAt: string;
+    };
+    QuestionWrite: {
+      authorName: string;
+      body: string;
+    };
+    AdminTicketPage: {
+      data: components['schemas']['AdminTicketSummary'][];
+      page: components['schemas']['PageInfo'];
+    };
+    AdminTicketSummary: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      subject: string;
+      /** @enum {string} */
+      status: 'open' | 'pending' | 'resolved' | 'closed';
+      /** @enum {string} */
+      channel: 'form' | 'chat';
+      orderNumber: number | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      lastMessageAt: string;
+      /** @enum {string} */
+      priority: 'low' | 'normal' | 'high' | 'urgent';
+      name: string;
+      email: string | null;
+      senderVerified: boolean;
+      orderId: string | null;
+      assigneeUserId: string | null;
+      assigneeName: string | null;
+    };
+    AdminTicket: {
+      /** Format: uuid */
+      id: string;
+      number: number;
+      subject: string;
+      /** @enum {string} */
+      status: 'open' | 'pending' | 'resolved' | 'closed';
+      /** @enum {string} */
+      channel: 'form' | 'chat';
+      orderNumber: number | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      lastMessageAt: string;
+      /** @enum {string} */
+      priority: 'low' | 'normal' | 'high' | 'urgent';
+      name: string;
+      email: string | null;
+      senderVerified: boolean;
+      orderId: string | null;
+      assigneeUserId: string | null;
+      assigneeName: string | null;
+      messages: components['schemas']['AdminSupportMessage'][];
+    };
+    AdminSupportMessage: {
+      seq: number;
+      /** @enum {string} */
+      author: 'shopper' | 'staff' | 'system';
+      staffName: string | null;
+      body: string;
+      internal: boolean;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    AdminMessageWrite: {
+      body: string;
+      /** @default false */
+      internal: boolean;
+    };
+    AdminTicketUpdate: {
+      /** @enum {string} */
+      status?: 'open' | 'pending' | 'resolved' | 'closed';
+      /** @enum {string} */
+      priority?: 'low' | 'normal' | 'high' | 'urgent';
+      assigneeUserId?: string | null;
+      orderNumber?: number | null;
+    };
+    SupportAssigneeList: {
+      items: {
+        /** Format: uuid */
+        userId: string;
+        name: string;
+      }[];
+    };
+    SupportSettings: {
+      chatEnabled: boolean;
+    };
+    AdminQuestionPage: {
+      data: components['schemas']['AdminQuestion'][];
+      page: components['schemas']['PageInfo'];
+    };
+    AdminQuestion: {
+      /** Format: uuid */
+      id: string;
+      productTitle: string;
+      productSlug: components['schemas']['Slug'];
+      authorName: string;
+      body: string;
+      answer: string | null;
+      /** @enum {string} */
+      status: 'pending' | 'published' | 'rejected';
+      /** Format: date-time */
+      createdAt: string;
+    };
+    QuestionModeration: {
+      answer?: string;
+      /** @enum {string} */
+      status?: 'pending' | 'published' | 'rejected';
+    };
+    FaqWrite: {
+      question: string;
+      answer: string;
+      position: number;
+      published: boolean;
     };
     ShopperCodeRequest: {
       email: string;
@@ -8283,6 +9320,274 @@ export interface operations {
       };
     };
   };
+  AdminLoyalty_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The rules */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LoyaltySettings'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminLoyalty_save: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LoyaltySettings'];
+      };
+    };
+    responses: {
+      /** @description The rules */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LoyaltySettings'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminLoyalty_account: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The points */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminLoyaltyAccount'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such customer in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminLoyalty_adjust: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LoyaltyAdjust'];
+      };
+    };
+    responses: {
+      /** @description The points now */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminLoyaltyAccount'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such customer in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ShopperLoyalty_mine: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The points */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreLoyalty'];
+        };
+      };
+      /** @description No shopper session at this store */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   Discounts_list: {
     parameters: {
       query?: {
@@ -8542,6 +9847,283 @@ export interface operations {
         };
       };
       /** @description No such discount code in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Promotions_list: {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of offers */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PromotionPage'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Promotions_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PromotionInput'];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Promotion'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Promotions_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The offer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Promotion'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such offer in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Promotions_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PromotionInput'];
+      };
+    };
+    responses: {
+      /** @description The updated offer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Promotion'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such offer in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Promotions_remove: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such offer in this store */
       404: {
         headers: {
           [name: string]: unknown;
@@ -9761,12 +11343,59 @@ export interface operations {
       };
     };
   };
+  SalesOverview_refundsOwed: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The refunds owed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RefundsOwed'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   AdminPayments_list: {
     parameters: {
       query?: {
         limit?: number;
         cursor?: string;
-        status?: 'open' | 'completed' | 'closed' | 'review';
+        status?: 'open' | 'completed' | 'closed' | 'review' | 'resolved';
       };
       header?: never;
       path?: never;
@@ -9852,6 +11481,77 @@ export interface operations {
       };
       /** @description No such payment in this store */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminPayments_resolve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        attemptId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PaymentResolveRequest'];
+      };
+    };
+    responses: {
+      /** @description The attempt */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminPaymentAttempt'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such payment in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description PAYMENT_NOT_IN_REVIEW */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -11116,6 +12816,75 @@ export interface operations {
       };
       /** @description Missing permission or no active business */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminReturns_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StaffReturnCreate'];
+      };
+    };
+    responses: {
+      /** @description The return, waiting for approval */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminReturn'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such order in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description RETURN_NOT_ALLOWED: the order cannot be returned now */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -12647,6 +14416,104 @@ export interface operations {
       };
     };
   };
+  Settings_security: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The rules */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SecurityPolicy'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  Settings_setSecurity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SecurityPolicy'];
+      };
+    };
+    responses: {
+      /** @description The rules */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SecurityPolicy'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   Settings_getHomepage: {
     parameters: {
       query?: never;
@@ -14006,6 +15873,1309 @@ export interface operations {
       };
       /** @description Too many requests from this address */
       429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StoreSupport_status: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The state */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreSupportStatus'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StoreSupport_create: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TicketCreate'];
+      };
+    };
+    responses: {
+      /** @description The ticket */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TicketCreated'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description CHAT_OFFLINE, TOO_MANY_OPEN_TICKETS */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StoreSupport_read: {
+    parameters: {
+      query?: {
+        after?: number;
+      };
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+        /** @description From the ticket link */
+        'x-ticket-token'?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The ticket */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreTicket'];
+        };
+      };
+      /** @description No such ticket for this link or shopper */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StoreSupport_reply: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+        /** @description From the ticket link */
+        'x-ticket-token'?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ShopperMessageWrite'];
+      };
+    };
+    responses: {
+      /** @description The new messages */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreTicket'];
+        };
+      };
+      /** @description No such ticket for this link or shopper */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description TICKET_CLOSED */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StoreSupport_verify: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+        /** @description From the chat */
+        'x-ticket-token': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TicketVerify'];
+      };
+    };
+    responses: {
+      /** @description The ticket, now with staff replies */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreTicket'];
+        };
+      };
+      /** @description No such ticket for this link or shopper */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StoreSupport_resend: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+        /** @description From the chat */
+        'x-ticket-token': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No such ticket for this link or shopper */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StoreSupport_questions: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
+      path: {
+        slug: components['schemas']['Slug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Questions */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreQuestionList'];
+        };
+      };
+      /** @description No such published product */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StoreSupport_faq: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Entries */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FaqList'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ShopperSupport_mine: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Tickets */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreTicketList'];
+        };
+      };
+      /** @description No shopper session at this store */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The host is not a store of this install */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ShopperSupport_ask: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Api host only (native apps): the id of the store. Ignored on a store host, which names its store */
+        'X-Store-Id'?: string;
+      };
+      path: {
+        slug: components['schemas']['Slug'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['QuestionWrite'];
+      };
+    };
+    responses: {
+      /** @description No shopper session at this store */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such published product */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description TOO_MANY_QUESTIONS */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminSupport_list: {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        status?: 'open' | 'pending' | 'resolved' | 'closed';
+        priority?: 'low' | 'normal' | 'high' | 'urgent';
+        channel?: 'form' | 'chat';
+        assignee?: 'me' | 'none';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of tickets */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminTicketPage'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminSupport_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The ticket */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminTicket'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such ticket in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminSupport_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminTicketUpdate'];
+      };
+    };
+    responses: {
+      /** @description The ticket */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminTicket'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such ticket in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminSupport_write: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminMessageWrite'];
+      };
+    };
+    responses: {
+      /** @description The ticket */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminTicket'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such ticket in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminSupport_assignees: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Staff */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SupportAssigneeList'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminSupport_settings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SupportSettings'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminSupport_saveSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SupportSettings'];
+      };
+    };
+    responses: {
+      /** @description Settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SupportSettings'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminSupport_online: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminSupport_offline: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminSupport_questions: {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        status?: 'pending' | 'published' | 'rejected';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminQuestionPage'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminSupport_removeQuestion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such question in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminSupport_moderate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['QuestionModeration'];
+      };
+    };
+    responses: {
+      /** @description The question */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminQuestion'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such question in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminSupport_faq: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Entries */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FaqList'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminSupport_createFaq: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FaqWrite'];
+      };
+    };
+    responses: {
+      /** @description The entry */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FaqEntry'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminSupport_updateFaq: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FaqWrite'];
+      };
+    };
+    responses: {
+      /** @description The entry */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FaqEntry'];
+        };
+      };
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such entry in this store */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Problem details (RFC 9457) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdminSupport_removeFaq: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No staff session */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Missing permission or no active business */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such entry in this store */
+      404: {
         headers: {
           [name: string]: unknown;
         };

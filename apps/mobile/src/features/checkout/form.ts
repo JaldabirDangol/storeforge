@@ -67,6 +67,8 @@ export function buildQuoteRequest(input: {
   district: string;
   rateId: string | null;
   discountCode: string;
+  redeemPoints?: number | null;
+  referralCode?: string;
 }): CheckoutQuoteRequest {
   const district = input.district.trim();
   const code = input.discountCode.trim();
@@ -74,6 +76,8 @@ export function buildQuoteRequest(input: {
     ...(isProvince(input.province) && district ? { province: input.province, district } : {}),
     ...(input.rateId ? { rateId: input.rateId } : {}),
     ...(code ? { discountCode: code } : {}),
+    ...(input.redeemPoints && input.redeemPoints > 0 ? { redeemPoints: input.redeemPoints } : {}),
+    ...(input.referralCode?.trim() ? { referralCode: input.referralCode.trim() } : {}),
   };
 }
 
@@ -116,6 +120,9 @@ export function buildCheckoutRequest(
     rateId,
     paymentMethod: method,
     ...(quote.discount ? { discountCode: quote.discount.code } : {}),
+    // Only what the quote accepted: the points it applied, a referral code it did not refuse.
+    ...(quote.loyalty && quote.loyalty.points > 0 ? { redeemPoints: quote.loyalty.points } : {}),
+    ...(quote.referral && !quote.referral.refused ? { referralCode: quote.referral.code } : {}),
     expectedTotal: quote.total.amount,
   };
 }

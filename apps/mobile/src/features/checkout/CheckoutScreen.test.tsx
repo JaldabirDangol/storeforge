@@ -32,6 +32,8 @@ const ORDER = '7a1b2c3d-0000-4000-8000-0000000000f1';
 
 /** The quote as the server would answer it: options for Kathmandu, a code, a total. */
 let deliveryPrice = 15_000;
+let offers = false;
+let loyaltyOn = false;
 function quoteFor(body: CheckoutQuoteRequest, signedIn = false) {
   const options =
     body.province && body.district
@@ -46,12 +48,44 @@ function quoteFor(body: CheckoutQuoteRequest, signedIn = false) {
       : [];
   const delivery = body.rateId === RATE && options.length > 0 ? NPR(deliveryPrice) : null;
   const discount = body.discountCode === 'SAVE10' ? { code: 'SAVE10', amount: NPR(24_000) } : null;
+  const redeemed = Math.min(body.redeemPoints ?? 0, 500);
+  const referral = body.referralCode
+    ? {
+        code: body.referralCode,
+        refused: body.referralCode === 'OWNCODE1' ? ('own_code' as const) : null,
+      }
+    : null;
   return quoteOf({
+    ...(loyaltyOn
+      ? {
+          loyalty: {
+            balance: 800,
+            maxPoints: 500,
+            points: redeemed,
+            amount: NPR(redeemed * 10),
+            earnPoints: 24,
+          },
+        }
+      : {}),
+    ...(referral ? { referral } : {}),
+    ...(offers
+      ? {
+          discounts: [
+            { kind: 'product_discount', name: 'Festival 10% off', amount: NPR(24_000) },
+            ...(delivery
+              ? [{ kind: 'free_shipping', name: 'Free delivery', amount: NPR(deliveryPrice) }]
+              : []),
+          ],
+          freeShipping: true,
+        }
+      : {}),
     deliveryOptions: options,
     delivery,
     discount,
     discountError: body.discountCode && !discount ? 'expired' : null,
-    total: NPR(240_000 - (discount?.amount.amount ?? 0) + (delivery?.amount ?? 0)),
+    total: offers
+      ? NPR(240_000 - 24_000)
+      : NPR(240_000 - (discount?.amount.amount ?? 0) - redeemed * 10 + (delivery?.amount ?? 0)),
     signedIn,
     accountEmail: signedIn ? 'sita@example.com' : null,
   });
@@ -73,6 +107,9 @@ function checkoutApi(extra?: (call: Call) => Response | undefined) {
           lines: [],
           itemCount: 0,
           subtotal: NPR(0),
+          discounts: [],
+          freeShipping: false,
+          total: NPR(0),
           readyForCheckout: false,
           expiresAt: null,
         });
@@ -102,6 +139,8 @@ beforeEach(() => {
   resetPurchaseTest();
   guestOrders.resetForTests();
   deliveryPrice = 15_000;
+  offers = false;
+  loyaltyOn = false;
   placeAnswer = () => json({ orderId: ORDER, number: 1042, accessToken: 'order-token' }, 201);
 });
 
@@ -274,6 +313,53 @@ describe('CheckoutScreen', () => {
     expect(await screen.findByText('Code SAVE10 applied')).toBeOnTheScreen();
     expect(screen.getByLabelText('Discount (SAVE10): −Rs 240')).toBeOnTheScreen();
     expect(screen.getByLabelText('Total: Rs 2,160')).toBeOnTheScreen();
+  });
+
+  it('lists every offer and free delivery from the quote, with the new total', async () => {
+    offers = true;
+    checkoutApi();
+    await renderInApp(<CheckoutScreen />);
+    await screen.findByLabelText('Full name');
+    await fillGuestForm();
+    expect(await screen.findByLabelText('Festival 10% off: \u2212Rs 240')).toBeOnTheScreen();
+    expect(await screen.findByLabelText('Delivery (Free delivery): Free')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Total: Rs 2,160')).toBeOnTheScreen();
+  });
+
+  it('uses loyalty points when asked and sends them with the order', async () => {
+    loyaltyOn = true;
+    const calls = checkoutApi();
+    await renderInApp(<CheckoutScreen />);
+    await screen.findByLabelText('Full name');
+    expect(await screen.findByText(/You have 800 points/)).toBeOnTheScreen();
+    expect(screen.getByText('Use up to 500 points')).toBeOnTheScreen();
+    await fireEvent(screen.getByLabelText('Use loyalty points'), 'valueChange', true);
+    await waitFor(() => expect(quotes(calls)).toContainEqual({ redeemPoints: 500 }));
+    expect(await screen.findByText(/Using 500 points/)).toBeOnTheScreen();
+
+    await fillGuestForm();
+    await fireEvent.press(await screen.findByRole('button', { name: /Place order/ }));
+    await waitFor(() => expect(places(calls)).toHaveLength(1));
+    expect(places(calls)[0]!.body).toMatchObject({ redeemPoints: 500 });
+  });
+
+  it('sends a referral code to the quote, explains a refusal and sends only an accepted one', async () => {
+    const calls = checkoutApi();
+    await renderInApp(<CheckoutScreen />);
+    await screen.findByLabelText('Full name');
+    await fireEvent.changeText(screen.getByLabelText("Friend's code"), 'OWNCODE1');
+    await fireEvent.press(screen.getByRole('button', { name: 'Apply referral code' }));
+    expect(await screen.findByText('You cannot use your own referral code.')).toBeOnTheScreen();
+    expect(quotes(calls)).toContainEqual({ referralCode: 'OWNCODE1' });
+
+    await fireEvent.changeText(screen.getByLabelText("Friend's code"), 'FRIEND12');
+    await fireEvent.press(screen.getByRole('button', { name: 'Apply referral code' }));
+    expect(await screen.findByText('Referral code FRIEND12 applied')).toBeOnTheScreen();
+
+    await fillGuestForm();
+    await fireEvent.press(await screen.findByRole('button', { name: /Place order/ }));
+    await waitFor(() => expect(places(calls)).toHaveLength(1));
+    expect(places(calls)[0]!.body).toMatchObject({ referralCode: 'FRIEND12' });
   });
 
   it('offers sign-in but lets a guest check out, and sends the bag when it needs attention', async () => {

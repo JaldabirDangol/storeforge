@@ -6,7 +6,9 @@ import { CatalogModule } from './modules/catalog/index.js';
 import { ContentModule } from './modules/content/index.js';
 import { CustomersModule } from './modules/customers/index.js';
 import { DiscountsModule } from './modules/discounts/index.js';
+import { PromotionsModule } from './modules/promotions/index.js';
 import { InventoryModule } from './modules/inventory/index.js';
+import { LoyaltyModule } from './modules/loyalty/index.js';
 import { OrdersModule } from './modules/orders/index.js';
 import { PaymentsModule } from './modules/payments/index.js';
 import { RecommendationsModule } from './modules/recommendations/index.js';
@@ -14,6 +16,7 @@ import { ReturnsModule } from './modules/returns/index.js';
 import { ReviewsModule } from './modules/reviews/index.js';
 import { SearchModule } from './modules/search/index.js';
 import { SettingsModule } from './modules/settings/index.js';
+import { SupportModule } from './modules/support/index.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { StorefrontModule } from './modules/storefront/storefront.module.js';
 import { StaffAuthModule } from './platform/auth/index.js';
@@ -50,7 +53,9 @@ export class AppModule {
         CatalogModule,
         ContentModule,
         InventoryModule,
+        LoyaltyModule,
         DiscountsModule,
+        PromotionsModule,
         OrdersModule,
         PaymentsModule,
         RecommendationsModule,
@@ -59,6 +64,7 @@ export class AppModule {
         SearchModule,
         SettingsModule,
         StorefrontModule,
+        SupportModule,
         CustomersModule,
       ],
     };

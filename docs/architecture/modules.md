@@ -54,7 +54,7 @@ Rules that keep it acyclic:
 
 
 
-**Built: `payments`** (`apps/api/src/modules/payments`): Khalti, eSewa and refunds. Unlike the diagram, payments depends on orders (to cancel an unpaid one), not the reverse; checkout and returns use it. The worker only schedules reconciliation by calling the api, which alone holds the provider secrets.
+**Built: `payments`** (`apps/api/src/modules/payments`): Khalti, eSewa and refunds. Unlike the diagram, payments depends on orders (to cancel an unpaid one), not the reverse; checkout and returns use it. The worker only schedules reconciliation by calling the api, which alone holds the provider secrets. Late payments: a closed attempt with a provider reference is asked about for `LATE_PAYMENT_WINDOW_DAYS` (7) after it expired, every 5 minutes on the first day and hourly after, and never reopened when its order is cancelled; money found there completes the attempt under the order lock and records one refund (reason `Paid after the order was cancelled`), which the dashboard overview lists as "Needs refund". Beyond the window only a staff re-check finds it.
 
 **Built so far: `notifications`, order mail (Phase 2, task 26).** `apps/api/src/modules/notifications` holds the shopper's order mail. Checkout and orders call `queueOrderMail(tx, tenantId, orderId, kind)` inside the transaction that changes the order; it copies the order into an outbox row, which is the "outbox event" of the diagram above. The worker renders those rows with `renderOrderMail` (plain text, fixed templates) through `renderOutboxMail`, which hands every other kind to the platform's `renderMail`, so `platform/mail` still knows nothing about orders. Seven mails: order received (with the 30-day status link), confirmed, out for delivery (courier and tracking number), new delivery details (only when they changed), delivered, cancelled (never with the staff reason) and payment received. Staff notes send nothing. Later status mail has no status link, because only a hash of the link's token is stored; it points the shopper to the confirmation mail.
 
@@ -100,4 +100,23 @@ Checkout computes `subtotal` from its own prices, never from the client. The car
 - Returns are off until the store turns them on. Whether a line can be returned is copied onto `order_line` when it is bought.
 - Return and review photos are re-encoded to one WebP file. Return photos are served to staff only; review photos are public while the review is shown.
 - The sales report and the overview subtract refunds (of returns, and parts staff gave back) from revenue, on the day the order was placed. Profit on goods also leaves out the cost of units put back into stock. Best and worst sellers still count returned units.
+
+
+## Promotions
+
+`modules/promotions` owns automatic offers and the price evaluation. `evaluate.ts` is the pure rules; `PricingService` loads what is running, applies the discount code through `discounts`, asks other `DiscountSources`, and at checkout counts what was used (`record`) and gives it back on cancel (`releaseOffers`, then `releaseDiscounts`). Cart, checkout, orders and storefront use it; it depends on `catalog` and `discounts` only, and reads the `order` table to count a customer's earlier orders.
+
+A new discount source (loyalty points, referral credit) implements `DiscountSource` and calls `DiscountSources.register` when its module starts.
+
+Checkout locks offers with a stock or customer limit first, then takes stock, then locks the discount code. Cancelling follows the same order.
+
+## Loyalty
+
+`modules/loyalty` owns points and referrals. Points are spent as a `DiscountSource` of the price evaluation (kind `loyalty`): after offers and the code, part of the order's discount and of each line's share, given back by `releaseDiscounts` on cancel. Checkout also calls `quoteLoyalty` and `recordLoyalty`; `requestRefund` and finishing a return call `syncLoyalty` in their transaction. The module imports `customers` and `promotions`.
+
+- Tables: `loyalty_program`, `loyalty_account`, `loyalty_entry` (ledger), `loyalty_order` (what an order will earn, fixed when placed) and `referral`.
+- Every ledger change holds the account row lock, so two orders cannot spend the same points.
+- There is no timer: what has become due or expired is written when the account is next read or spent from, with dates computed from the delivery, so reading late changes nothing.
+- The goods refunded decide what is taken back: a return's refund counts up to the value of its items, any other refund in full. An order paid wholly without money goes by the returned units.
+- Address matching in referrals is by the written address, so two households that write only a ward number can be taken for one; that costs them the reward, never the order.
 

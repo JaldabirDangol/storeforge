@@ -1,4 +1,5 @@
 /** The bag's lines and total, shared by the drawer and the bag page. */
+import { OfferLines } from './offers';
 import type { Cart, CartLine } from '@storeforge/contracts';
 import { Button, Money, Swap, buttonVariants, leave, useListMotion } from '@storeforge/ui';
 import { Link } from '@tanstack/react-router';
@@ -221,7 +222,18 @@ export function BagTotal({ bag, onLeave }: { bag: Bag; onLeave?: () => void }) {
           </Swap>
         </span>
       </p>
-      <p className="text-sm text-text-secondary">Delivery is added at checkout.</p>
+      {cart.discounts.length > 0 ? (
+        <>
+          <OfferLines offers={cart.discounts} />
+          <p className="flex justify-between text-lg font-semibold">
+            <span>After offers</span>
+            <Money value={cart.total} />
+          </p>
+        </>
+      ) : null}
+      <p className="text-sm text-text-secondary">
+        {cart.freeShipping ? 'Delivery is free.' : 'Delivery is added at checkout.'}
+      </p>
       {cart.readyForCheckout ? (
         <Link
           to="/checkout"

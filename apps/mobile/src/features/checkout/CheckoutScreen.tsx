@@ -74,6 +74,7 @@ import {
   type FormField,
 } from './form';
 import { guestOrders } from './guest-orders';
+import { referralReason, splitOffers } from './offers';
 import { Notice, RadioRow, Section, SelectField, SummaryRow } from './parts';
 
 /** Waits this long after the last keystroke in District before asking for delivery options. */
@@ -134,6 +135,9 @@ export function CheckoutScreen() {
   const [chosenMethod, setChosenMethod] = useState<PaymentMethod | null>(null);
   const [typedCode, setTypedCode] = useState('');
   const [code, setCode] = useState('');
+  const [typedReferral, setTypedReferral] = useState('');
+  const [referralCode, setReferralCode] = useState('');
+  const [redeemPoints, setRedeemPoints] = useState<number | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
   const [saveAddress, setSaveAddress] = useState(false);
   const [sheet, setSheet] = useState<'province' | 'address' | null>(null);
@@ -162,8 +166,10 @@ export function CheckoutScreen() {
         district: quoteDistrict,
         rateId,
         discountCode: code,
+        redeemPoints,
+        referralCode,
       }),
-    [form.province, quoteDistrict, rateId, code],
+    [form.province, quoteDistrict, rateId, code, redeemPoints, referralCode],
   );
   const quoteQuery = useQuery<CheckoutQuote>({
     queryKey: checkoutKeys.quote(quoteRequest, signedIn),
@@ -250,6 +256,14 @@ export function CheckoutScreen() {
   const applyCode = () => {
     setCode(typedCode.trim());
     setFailure(null);
+  };
+  const applyReferral = () => {
+    setReferralCode(typedReferral.trim());
+    setFailure(null);
+  };
+  const removeReferral = () => {
+    setReferralCode('');
+    setTypedReferral('');
   };
   const removeCode = () => {
     setCode('');
@@ -402,6 +416,7 @@ export function CheckoutScreen() {
   const codeError =
     failure?.discountError ?? (settled && code ? discountReason(quote.discountError) : null);
   const applyingCode = quoting && code !== '' && code !== (quote.discount?.code ?? '');
+  const offers = splitOffers(quote.discounts, quote.discount);
   const contact = storefront.data?.contact;
   const sectionLayout =
     (name: SectionName) => (event: { nativeEvent: { layout: { y: number } } }) => {
@@ -697,6 +712,78 @@ export function CheckoutScreen() {
             )}
           </Section>
 
+          {quote.loyalty && (quote.loyalty.balance > 0 || redeemPoints) ? (
+            <Section title="Loyalty points">
+              <Text variant="bodySm" tone="secondary" tabular>
+                You have {quote.loyalty.balance} points.
+                {quote.loyalty.earnPoints > 0
+                  ? ` This order earns ${quote.loyalty.earnPoints} once delivered.`
+                  : ''}
+              </Text>
+              {quote.loyalty.maxPoints > 0 || redeemPoints ? (
+                <View style={[styles.between, { gap: spacing[3], minHeight: 44 }]}>
+                  <Text variant="body" style={styles.fill}>
+                    {redeemPoints && quote.loyalty.points > 0
+                      ? `Using ${quote.loyalty.points} points (\u2212${formatMoney(quote.loyalty.amount)})`
+                      : `Use up to ${quote.loyalty.maxPoints} points`}
+                  </Text>
+                  <Switch
+                    value={redeemPoints !== null}
+                    onValueChange={(on) => {
+                      setRedeemPoints(on ? Math.max(1, quote.loyalty?.maxPoints ?? 0) : null);
+                      setFailure(null);
+                    }}
+                    accessibilityLabel="Use loyalty points"
+                    trackColor={{ true: colors.accent, false: colors.borderStrong }}
+                  />
+                </View>
+              ) : (
+                <Text variant="footnote" tone="muted">
+                  Points cannot be used on this order yet.
+                </Text>
+              )}
+            </Section>
+          ) : null}
+
+          <Section title="Referral code">
+            {quote.referral && !quote.referral.refused ? (
+              <Notice tone="success" title={`Referral code ${quote.referral.code} applied`}>
+                <Button
+                  label="Remove referral code"
+                  variant="ghost"
+                  size="md"
+                  onPress={removeReferral}
+                  style={{ alignSelf: 'flex-start', marginStart: -spacing[5] }}
+                />
+              </Notice>
+            ) : (
+              <View style={[styles.codeRow, { gap: spacing[2] }]}>
+                <View style={styles.fill}>
+                  <TextField
+                    label="Friend's code"
+                    value={typedReferral}
+                    onChangeText={setTypedReferral}
+                    autoCapitalize="characters"
+                    autoCorrect={false}
+                    maxLength={8}
+                    returnKeyType="done"
+                    onSubmitEditing={applyReferral}
+                    error={settled && referralCode ? referralReason(quote.referral?.refused) : null}
+                  />
+                </View>
+                <View style={{ paddingTop: 24 }}>
+                  <Button
+                    label="Apply"
+                    variant="secondary"
+                    disabled={!typedReferral.trim()}
+                    onPress={applyReferral}
+                    accessibilityLabel="Apply referral code"
+                  />
+                </View>
+              </View>
+            )}
+          </Section>
+
           <Section title="Payment" step={4} onLayout={sectionLayout('payment')}>
             <View accessibilityRole="radiogroup" style={{ gap: spacing[2] }}>
               {quote.paymentMethods.map((m) => (
@@ -774,16 +861,26 @@ export function CheckoutScreen() {
               accessibilityState={{ busy: quoting }}
             >
               <SummaryRow label="Subtotal" value={formatMoney(quote.subtotal)} />
-              {quote.discount ? (
+              {offers.deductions.map((offer, i) => (
                 <SummaryRow
-                  label={`Discount (${quote.discount.code})`}
-                  value={`\u2212${formatMoney(quote.discount.amount)}`}
+                  key={`${offer.kind}-${offer.name}-${i}`}
+                  label={offer.kind === 'code' ? `Discount (${offer.name})` : offer.name}
+                  value={`\u2212${formatMoney(offer.amount)}`}
                   tone="success"
                 />
-              ) : null}
+              ))}
               <SummaryRow
-                label="Delivery"
-                value={quote.delivery ? formatMoney(quote.delivery) : 'Choose an option'}
+                label={
+                  offers.freeShipping[0] ? `Delivery (${offers.freeShipping[0].name})` : 'Delivery'
+                }
+                value={
+                  quote.freeShipping && quote.delivery
+                    ? 'Free'
+                    : quote.delivery
+                      ? formatMoney(quote.delivery)
+                      : 'Choose an option'
+                }
+                {...(quote.freeShipping && quote.delivery ? { tone: 'success' as const } : {})}
               />
               <SummaryRow label="Total" value={formatMoney(quote.total)} strong />
             </View>

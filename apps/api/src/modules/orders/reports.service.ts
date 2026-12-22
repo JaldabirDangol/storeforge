@@ -78,9 +78,10 @@ export class ReportsService {
       const revenue = byDay.reduce((n, d) => n + BigInt(d.revenue), 0n).toString();
       const dayMap = new Map(byDay.map((d) => [d.date, d]));
 
-      // Each line's share of its order's discount is in proportion to its total.
-      const share = sql`${orderLine.lineTotal}::numeric - case when ${order.subtotal} = 0 then 0
-        else ${order.discountAmount}::numeric * ${orderLine.lineTotal} / ${order.subtotal} end`;
+      // Each line's recorded share of its order's discount; in proportion on older orders.
+      const share = sql`${orderLine.lineTotal}::numeric - coalesce(${orderLine.discountAmount},
+        case when ${order.subtotal} = 0 then 0
+          else ${order.discountAmount}::numeric * ${orderLine.lineTotal} / ${order.subtotal} end)`;
       const costed = sql`${orderLine.unitCost} is not null`;
       const [goods] = await tx
         .select({
@@ -267,8 +268,9 @@ export class ReportsService {
     const { rows } = await tx.execute<{ sales: string; cost: string }>(sql`
       select round(coalesce(sum(
                least(f.amount, rr.items_amount)::numeric / nullif(rr.items_amount, 0)
-               * (${orderLine.lineTotal}::numeric - case when ${order.subtotal} = 0 then 0
-                    else ${order.discountAmount}::numeric * ${orderLine.lineTotal} / ${order.subtotal} end)
+               * (${orderLine.lineTotal}::numeric - coalesce(${orderLine.discountAmount},
+                    case when ${order.subtotal} = 0 then 0
+                      else ${order.discountAmount}::numeric * ${orderLine.lineTotal} / ${order.subtotal} end))
                * ri.quantity / ${orderLine.quantity}), 0))::text as sales,
              coalesce(sum(${orderLine.unitCost}::numeric * ri.quantity)
                filter (where ri.disposition = 'restock'), 0)::text as cost

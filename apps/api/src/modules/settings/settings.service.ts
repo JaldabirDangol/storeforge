@@ -9,6 +9,7 @@ import {
   DEFAULT_APPEARANCE,
   DEFAULT_MENU,
   Menu,
+  type SecurityPolicy,
 } from '@storeforge/contracts';
 import type {
   StoreDeliveryZone,
@@ -33,6 +34,7 @@ import { z } from 'zod';
 import type { TenantContextOf } from '../../platform/auth/index.js';
 import { APP_CONFIG, type AppConfig } from '../../platform/config/index.js';
 import { PG_POOL } from '../../platform/db/index.js';
+import { ProblemException } from '../../platform/http/index.js';
 import {
   StorageService,
   decodeImageUpload,
@@ -140,6 +142,59 @@ export class SettingsService {
     const [row] = await this.tenantDb.run(ctx, (tx) => tx.select().from(tenantSettings));
     if (!row) throw conflict('STORE_NOT_CONFIGURED', 'The store has no settings yet');
     return { body: toSettings(row, !!this.config.sms), version: row.version };
+  }
+
+  async getSecurity(ctx: TenantContextOf): Promise<SecurityPolicy> {
+    const [row] = await this.tenantDb.run(ctx, (tx) =>
+      tx.select({ on: tenantSettings.requireTwoFactor }).from(tenantSettings),
+    );
+    return { requireTwoFactor: row?.on === true };
+  }
+
+  /**
+   * Makes two-factor compulsory for every member, or not. Only the owner may, and only with
+   * two-factor on themselves: so the person who can switch it off can always sign in.
+   */
+  async setSecurity(
+    ctx: TenantContextOf,
+    input: SecurityPolicy,
+    ownerHasTwoFactor: boolean,
+  ): Promise<SecurityPolicy> {
+    if (ctx.role !== 'owner') {
+      throw new ProblemException({
+        status: 403,
+        code: 'OWNER_ONLY',
+        title: 'Forbidden',
+        detail: 'Only an owner changes the sign-in rules.',
+      });
+    }
+    if (input.requireTwoFactor && !ownerHasTwoFactor) {
+      throw conflict(
+        'OWNER_NEEDS_TWO_FACTOR',
+        'Set up two-factor sign-in for your own account first',
+        'Otherwise you could lock yourself out.',
+      );
+    }
+    return this.tenantDb.run(ctx, async (tx) => {
+      const [before] = await tx
+        .select({ on: tenantSettings.requireTwoFactor })
+        .from(tenantSettings);
+      if (!before) throw conflict('STORE_NOT_CONFIGURED', 'The store has no settings yet');
+      if (before.on !== input.requireTwoFactor) {
+        await tx
+          .update(tenantSettings)
+          .set({
+            requireTwoFactor: input.requireTwoFactor,
+            version: sql`${tenantSettings.version} + 1`,
+            updatedAt: new Date(),
+          })
+          .where(eq(tenantSettings.tenantId, ctx.tenantId));
+        await audit(tx, ctx, 'settings.require_two_factor', 'tenant_settings', ctx.tenantId, {
+          requireTwoFactor: input.requireTwoFactor,
+        });
+      }
+      return input;
+    });
   }
 
   async update(
