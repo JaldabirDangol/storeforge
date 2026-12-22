@@ -109,11 +109,32 @@ describe('BagScreen', () => {
     expect(screen.getByText('Subtotal (3 items)')).toBeOnTheScreen();
     expect(screen.getByText('Rs 6,900')).toBeOnTheScreen();
     expect(
-      screen.getByText('Delivery and discounts are calculated at checkout.'),
+      screen.getByText('Delivery, codes and points are calculated at checkout.'),
     ).toBeOnTheScreen();
+    expect(screen.queryByTestId('bag-total')).toBeNull();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Checkout' }));
     expect(router.push).toHaveBeenCalledWith('/checkout');
+  });
+
+  it('shows applied offers, free delivery and the new total as the API sends them', async () => {
+    current = cartOf([{ ...kurta, discount: NPR(24_000) }, shawl], {
+      discounts: [
+        { kind: 'product_discount', name: 'Festival 10% off', amount: NPR(24_000) },
+        { kind: 'free_shipping', name: 'Free delivery over Rs 5,000', amount: NPR(15_000) },
+      ],
+      freeShipping: true,
+      total: NPR(666_000),
+    });
+    cartApi();
+    await renderInApp(<BagScreen />);
+    expect(await screen.findByText('Festival 10% off')).toBeOnTheScreen();
+    expect(screen.getByText('\u2212Rs 240')).toBeOnTheScreen();
+    expect(screen.getByText('Offer saves Rs 240')).toBeOnTheScreen();
+    expect(screen.getByText('Free delivery over Rs 5,000')).toBeOnTheScreen();
+    expect(screen.getByText('Free delivery')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('bag-total')).getByText('Rs 6,660')).toBeOnTheScreen();
+    expect(screen.getByText('Codes and points are applied at checkout.')).toBeOnTheScreen();
   });
 
   it('changes a quantity through the API and shows its new total', async () => {

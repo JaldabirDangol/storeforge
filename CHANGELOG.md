@@ -8,6 +8,8 @@ Gaps closed for staff. Staff can file a return for a shopper who asked by phone 
 
 Shopper app for iPhone and Android (`apps/mobile`, Expo SDK 58): browsing, search, product pages, bag, checkout with cash on delivery, bank transfer, Khalti and eSewa, order tracking, returns, addresses, wishlist, sign-in by email or phone code, account deletion, push notifications for order updates, deep links, optional biometric unlock and offline viewing of the bag and wishlist. The app talks to the api host with a bearer token: every `/api/v1/store/*` route now answers there with the `X-Store-Id` header, and the cart token travels in the `X-Cart-Token` header instead of a cookie. Shoppers can register Expo push tokens; the worker sends order status pushes when turned on. Not yet tried on a real device.
 
+Shopper app brought up to the promotions, loyalty and referral contracts: the bag lists automatic offers, free delivery and the new total; each bag line shows what an offer saves; checkout lists every offer and shows delivery as free when waived, lets a signed-in shopper spend loyalty points, and takes a friend's referral code (both only as the quote allows); order details and the confirmation list each discount line. Test fixtures were updated to the new cart, quote and order shapes.
+
 - **Migrations:** `0048_shopper_push_tokens`.
 - **Settings:** optional `PUSH_DRIVER` (api and worker) and `EXPO_ACCESS_TOKEN` (worker only); see [self-hosting](docs/deployment/self-hosting.md).
 - **Manual steps:** none for the server. Universal and app links need the files in `apps/mobile/app-links/` served on the store host under `/.well-known/` (not done).
