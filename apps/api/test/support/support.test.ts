@@ -245,8 +245,8 @@ describe('the contact form and its thread', () => {
     const sent = must(await send(buyer, { orderNumber: order!.number }), 201).body;
     const unmatched = must(await send(address(), { orderNumber: order!.number }), 201).body;
     // Matched or not, the answer is the same, and neither hands out the link.
-    expect(Object.keys(sent).sort()).toEqual(['id', 'number']);
-    expect(Object.keys(unmatched).sort()).toEqual(['id', 'number']);
+    expect(Object.keys(sent).sort()).toEqual(['id', 'number', 'verified']);
+    expect(Object.keys(unmatched).sort()).toEqual(['id', 'number', 'verified']);
     const mine = await open(buyer, { orderNumber: order!.number });
     // A link holder is not told which address placed which order; staff are warned.
     expect(must(await read(mine), 200).body.orderNumber).toBeNull();
@@ -292,7 +292,7 @@ describe('spam controls', () => {
       }),
       201,
     );
-    expect(Object.keys(dropped.body as object).sort()).toEqual(['id', 'number']);
+    expect(Object.keys(dropped.body as object).sort()).toEqual(['id', 'number', 'verified']);
     expect(await count()).toBe(before);
     const links = Array.from({ length: 6 }, (_, i) => `http://spam${i}.test`).join(' ');
     must(
@@ -325,6 +325,24 @@ describe('spam controls', () => {
     expect(must(await send(), 409).body.code).toBe('TOO_MANY_OPEN_TICKETS');
   });
 });
+
+/** The code mailed for a guest chat. */
+const codeOf = async (to: string) =>
+  (
+    await env.sql<{ code: string }>(
+      `select payload->'support'->>'message' as code from app.outbox
+        where payload->>'to' = $1 and payload->'support'->>'step' = 'verify' order by id desc limit 1`,
+      [to],
+    )
+  )[0]!.code;
+const confirm = async (t: Made, to: string) =>
+  must(
+    await store('POST', `/support/tickets/${t.id}/verify`, {
+      ...link(t),
+      body: { code: await codeOf(to) },
+    }),
+    200,
+  );
 
 describe('live chat', () => {
   const chat = () =>
@@ -360,6 +378,8 @@ describe('live chat', () => {
     // The caller holds a chat's token, so staff are told the address is unproven.
     expect(must(await staff('GET', `/tickets/${t.id}`), 200).body.senderVerified).toBe(false);
     expect(must(await read(t), 200).body.orderNumber).toBeNull();
+    must(await staff('POST', `/tickets/${t.id}/verify`), 404);
+    await confirm(t, 'chat@support.test');
     const before = (await mails('chat@support.test')).length;
     must(await staff('POST', `/tickets/${t.id}/messages`, { body: 'Yes, hello' }), 200);
     expect(await mails('chat@support.test')).toHaveLength(before);
@@ -370,6 +390,93 @@ describe('live chat', () => {
     );
     must(await staff('POST', `/tickets/${t.id}/messages`, { body: 'Still there?' }), 200);
     expect((await mails('chat@support.test')).at(-1)).toMatchObject({ message: 'Still there?' });
+  });
+});
+
+describe('guest chat address proof', () => {
+  const guest = 'victim@support.test';
+  beforeAll(async () => {
+    must(await api(env, a.owner, 'PUT', '/support/settings', { chatEnabled: true }), 200);
+    must(await staff('POST', '/presence'), 204);
+  });
+  const start = async (email: string) =>
+    must(
+      await store('POST', '/support/tickets', {
+        body: { channel: 'chat', name: 'Mallory', email, message: 'hi' },
+      }),
+      201,
+    ).body as Made & { verified: boolean };
+
+  it('holds staff replies and the account list back until the emailed code is sent', async () => {
+    const t = await start(guest);
+    expect(t.verified).toBe(false);
+    expect((await mails(guest)).at(-1)).toMatchObject({ kind: 'support-shopper', step: 'verify' });
+    must(await staff('POST', `/tickets/${t.id}/messages`, { body: 'Your parcel is late' }), 200);
+    // No reply is read, and none is mailed, while the address is unproven.
+    const held = must(await read(t), 200).body;
+    expect(held.verified).toBe(false);
+    expect(held.messages.map((m: { author: string }) => m.author)).toEqual(['shopper']);
+    expect((await mails(guest)).filter((m) => m.step === 'replied')).toHaveLength(0);
+    // The real owner of the address signs in: the unproven chat is not on their account.
+    const cookie = await signIn(guest);
+    expect(must(await store('GET', '/me/tickets', { cookie }), 200).body.items).toEqual([]);
+    must(await store('GET', `/support/tickets/${t.id}`, { cookie }), 404);
+
+    const wrong = await store('POST', `/support/tickets/${t.id}/verify`, {
+      ...link(t),
+      body: { code: '000000' === (await codeOf(guest)) ? '111111' : '000000' },
+    });
+    expect(must(wrong, 422).body.code).toBe('CODE_INVALID');
+    must(await store('POST', `/support/tickets/${t.id}/verify`, { body: { code: '123456' } }), 404);
+    const done = await confirm(t, guest);
+    expect(done.body.verified).toBe(true);
+    expect(done.body.messages.map((m: { author: string }) => m.author)).toEqual([
+      'shopper',
+      'staff',
+    ]);
+    expect(must(await store('GET', '/me/tickets', { cookie }), 200).body.items).toHaveLength(1);
+    expect(must(await staff('GET', `/tickets/${t.id}`), 200).body.senderVerified).toBe(true);
+  });
+
+  it('ends a code after five wrong tries and a resend gives a new one', async () => {
+    const t = await start('five@support.test');
+    const good = await codeOf('five@support.test');
+    const bad = good === '999999' ? '999998' : '999999';
+    for (let i = 0; i < 5; i += 1) {
+      must(
+        await store('POST', `/support/tickets/${t.id}/verify`, { ...link(t), body: { code: bad } }),
+        422,
+      );
+    }
+    must(
+      await store('POST', `/support/tickets/${t.id}/verify`, { ...link(t), body: { code: good } }),
+      422,
+    );
+    must(await store('POST', `/support/tickets/${t.id}/verify/resend`, link(t)), 204);
+    expect((await confirm(t, 'five@support.test')).body.verified).toBe(true);
+  });
+
+  it('does not accept a code for a chat of another store', async () => {
+    const t = await start('cross@support.test');
+    const r = await store(
+      'POST',
+      `/support/tickets/${t.id}/verify`,
+      { ...link(t), body: { code: await codeOf('cross@support.test') } },
+      hostB,
+    );
+    must(r, 404);
+  });
+
+  it('keeps a signed-in shopper’s chat verified at once', async () => {
+    const cookie = await signIn('member@support.test');
+    const r = must(
+      await store('POST', '/support/tickets', {
+        cookie,
+        body: { channel: 'chat', name: 'M', message: 'hello' },
+      }),
+      201,
+    ).body;
+    expect(r.verified).toBe(true);
   });
 });
 

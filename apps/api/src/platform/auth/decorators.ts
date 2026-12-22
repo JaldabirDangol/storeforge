@@ -34,6 +34,7 @@ export interface StaffPrincipal {
   email: string;
   name: string;
   emailVerified: boolean;
+  twoFactorEnabled: boolean;
   sessionId: string;
   activeBusinessId: string | null;
 }

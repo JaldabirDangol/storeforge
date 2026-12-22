@@ -33,6 +33,7 @@ import {
   TicketCreate,
   TicketCreated,
   TicketPollQuery,
+  TicketVerify,
   type TicketCreateData,
 } from '@storeforge/contracts';
 import { uuidv7 } from '@storeforge/db';
@@ -62,6 +63,9 @@ const TICKET_STORE_LIMIT: RateLimitRule = {
   max: 200,
   windowSeconds: 3600,
 };
+/** Codes and wrong tries on one chat. */
+const VERIFY_LIMIT: RateLimitRule = { name: 'support-verify', max: 20, windowSeconds: 900 };
+const RESEND_LIMIT: RateLimitRule = { name: 'support-resend', max: 3, windowSeconds: 900 };
 const MESSAGE_LIMIT: RateLimitRule = { name: 'support-message', max: 40, windowSeconds: 600 };
 const QUESTION_LIMIT: RateLimitRule = { name: 'support-question', max: 10, windowSeconds: 86_400 };
 
@@ -106,6 +110,7 @@ export class StoreSupportController {
       return {
         id: uuidv7(),
         number: randomInt(1, 1000),
+        verified: body.channel !== 'chat',
         // As a real guest is answered.
         ...(body.channel === 'chat' ? { token: randomBytes(32).toString('base64url') } : {}),
       };
@@ -160,6 +165,51 @@ export class StoreSupportController {
     );
     const shopper = await this.sessions.identify(store.tenantId, req);
     return this.tickets.reply(store.tenantId, id, { token, shopper }, body.body);
+  }
+
+  @Post('tickets/:id/verify')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @ApiHeader({ name: TICKET_TOKEN_HEADER, required: true, description: 'From the chat' })
+  @ApiOperation({ summary: 'Prove a guest chat’s email address with the mailed code' })
+  @ApiResponse({
+    status: 200,
+    description: 'The ticket, now with staff replies',
+    standardSchema: StoreTicket,
+  })
+  @ApiNotFoundResponse({ description: 'No such ticket for this link or shopper' })
+  async verify(
+    @CurrentStore() store: StoreContext,
+    @Param('id', { schema: Id }) id: string,
+    @Body({ schema: TicketVerify }) body: TicketVerify,
+    @Headers(TICKET_TOKEN_HEADER) token: string | undefined,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StoreTicket> {
+    await this.limits.consume(VERIFY_LIMIT, `${store.tenantId}|${id}`, (seconds) =>
+      res.setHeader('Retry-After', seconds),
+    );
+    const shopper = await this.sessions.identify(store.tenantId, req);
+    return this.tickets.verify(store.tenantId, id, { token, shopper }, body.code);
+  }
+
+  @Post('tickets/:id/verify/resend')
+  @HttpCode(204)
+  @ApiHeader({ name: TICKET_TOKEN_HEADER, required: true, description: 'From the chat' })
+  @ApiOperation({ summary: 'Mail a new code for a guest chat' })
+  @ApiNotFoundResponse({ description: 'No such ticket for this link or shopper' })
+  async resend(
+    @CurrentStore() store: StoreContext,
+    @Param('id', { schema: Id }) id: string,
+    @Headers(TICKET_TOKEN_HEADER) token: string | undefined,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    await this.limits.consume(RESEND_LIMIT, `${store.tenantId}|${id}`, (seconds) =>
+      res.setHeader('Retry-After', seconds),
+    );
+    const shopper = await this.sessions.identify(store.tenantId, req);
+    await this.tickets.resendCode(store.tenantId, id, { token, shopper });
   }
 
   @Get('questions/:slug')

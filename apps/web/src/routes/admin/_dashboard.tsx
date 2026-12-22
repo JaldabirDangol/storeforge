@@ -1,6 +1,7 @@
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router';
 import { AdminShell } from '../../features/admin/admin-shell';
 import { DashboardError } from '../../features/admin/dashboard-error';
+import { RequiredTwoFactorGate } from '../../features/security/required-two-factor-gate';
 import { loadStaffSession } from '../../features/auth/session';
 
 /**
@@ -24,6 +25,7 @@ function DashboardLayout() {
   const { staff, preferences } = Route.useRouteContext();
   return (
     <AdminShell staff={staff} preferences={preferences}>
+      <RequiredTwoFactorGate enabled={staff.user.twoFactorEnabled === true} />
       <Outlet />
     </AdminShell>
   );

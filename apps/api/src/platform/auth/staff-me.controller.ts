@@ -31,15 +31,23 @@ export class StaffMeController {
     const business = membership && businessId ? await this.store.business(businessId) : undefined;
     if (!membership || !business || !isStaffRole(membership.role)) {
       // No active business, or the user was removed from it: the dashboard shows the picker.
-      return { user, business: null, role: null, permissions: [] };
+      return {
+        user,
+        business: null,
+        role: null,
+        permissions: [],
+        twoFactor: { enabled: staff.twoFactorEnabled, required: false },
+      };
     }
     // The currency is here, not behind settings:manage: everyone who sees or types a price needs it.
     const currency = await this.store.currency(business.id);
+    const required = await this.store.requiresTwoFactor(business.id);
     return {
       user,
       business: { ...business, currency },
       role: membership.role,
       permissions: permissionsOf(membership.role),
+      twoFactor: { enabled: staff.twoFactorEnabled, required },
     };
   }
 }
