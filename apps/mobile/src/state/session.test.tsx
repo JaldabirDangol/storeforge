@@ -129,6 +129,6 @@ describe('SessionProvider', () => {
     expect(calls.some((c) => c.path === '/api/v1/store/auth/logout')).toBe(true);
     expect(tokens.session()).toBeNull();
     // The cart token went with the session; the guest cart fetched after sign-out sent a new one.
-    expect(tokens.cart()).toBe('cart-abc');
+    await waitFor(() => expect(tokens.cart()).toBe('cart-abc'));
   });
 });
