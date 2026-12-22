@@ -41,6 +41,8 @@ api_image="${1:-storeforge-api:local}"
 web_image="${2:-storeforge-web:local}"
 
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck source=infrastructure/scripts/smoke-test-lib.sh
+source "$repo_root/infrastructure/scripts/smoke-test-lib.sh"
 version=0.0.0-smoke
 owner=local
 admin_host=admin.storeforge.test
@@ -77,8 +79,9 @@ cleanup() {
 trap cleanup EXIT
 
 echo "==> Packaging a release folder ($version)"
-"$repo_root/infrastructure/scripts/package-release.sh" "$version" "$owner" "$work/out" >/dev/null
-tar -xzf "$work/out/storeforge-$version.tar.gz" -C "$work"
+# package-release.sh needs release notes for the version; smoke_package writes test ones.
+smoke_skeleton "$work"
+smoke_package "$work" "$version" "$owner" any additive all
 for image in api web; do
   src="$api_image"
   [[ "$image" == web ]] && src="$web_image"
@@ -106,9 +109,6 @@ services:
       # No real mail server in this test; nothing is sent during the checks.
       SMTP_REQUIRE_TLS: 'false'
   restic:
-    volumes:
-      - $work/repo:/repo
-  restore-media:
     volumes:
       - $work/repo:/repo
 EOF
@@ -236,8 +236,7 @@ probe() { db "select coalesce(obj_description('app.organization'::regclass), 'no
 # A release package and images for a later version; its api image carries one more migration.
 next_release() { # version migration-sql
   local v="$1" ctx="$work/image-$1"
-  "$repo_root/infrastructure/scripts/package-release.sh" "$v" "$owner" "$work/out" >/dev/null
-  tar -xzf "$work/out/storeforge-$v.tar.gz" -C "$work"
+  smoke_package "$work" "$v" "$owner" any none
   mkdir -p "$ctx"
   printf '%s\n' "$2" >"$ctx/probe.sql"
   # Each probe is dated after the one before, or drizzle would skip it as already applied.

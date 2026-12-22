@@ -28,8 +28,8 @@ declare -A allowed=(
   [SMTP_PASSWORD]="worker"
   [SPARROW_SMS_TOKEN]="worker"
   [EXPO_ACCESS_TOKEN]="worker"
-  [BACKUP_PASSWORD]="restic restore-media"
-  [BACKUP_S3_SECRET_KEY]="restic restore-media"
+  [BACKUP_PASSWORD]="restic"
+  [BACKUP_S3_SECRET_KEY]="restic"
 )
 
 for name in "${!allowed[@]}"; do

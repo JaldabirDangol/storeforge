@@ -122,6 +122,18 @@ jobs:
       - name: Check shell scripts
         run: shellcheck infrastructure/scripts/*.sh infrastructure/compose/postgres-init/*.sh
 
+      # Format of every release's notes; next.md must also list every migration that no
+      # release lists yet (docs/releases/README.md).
+      - name: Check release notes
+        run: |
+          status=0
+          for notes in docs/releases/*.md; do
+            [[ "$(basename -- "$notes")" == README.md ]] && continue
+            infrastructure/scripts/check-release-notes.sh "$notes" --format-only || status=1
+          done
+          infrastructure/scripts/check-release-notes.sh docs/releases/next.md || status=1
+          exit "$status"
+
   e2e:
     name: Browser journeys, security and accessibility
     runs-on: ubuntu-24.04

@@ -16,11 +16,17 @@
 # The tarball unpacks to one folder, laid out so the relative paths in compose.yml
 # (../caddy, ./postgres-init, DB_SQL_DIR=./db-sql) work unchanged:
 #   storeforge-<version>/
-#     VERSION, MIN_UPGRADE_FROM, CHANGELOG.md, README.md
+#     VERSION, MIN_UPGRADE_FROM, README.md, RELEASE-NOTES.md, CHANGELOG.md
 #     compose/compose.yml, compose/.env.example, compose/postgres-init/, compose/db-sql/
 #     caddy/Caddyfile, caddy/snippets/, caddy/sites/*.example
-#     scripts/*.sh   (all but package-release.sh, check-compose-credentials.sh and
-#                    smoke-test-production.sh, which need a repository checkout)
+#     scripts/*.sh   (all but package-release.sh, check-compose-credentials.sh,
+#                    check-release-notes.sh, restore-drill.sh and the smoke-test-*.sh
+#                    scripts, which need a repository checkout)
+#
+# RELEASE-NOTES.md is docs/releases/<version>.md, front matter included (upgrade_from
+# says which installs can upgrade straight to this release). Packaging stops unless
+# check-release-notes.sh passes on it, including that it lists every migration no
+# earlier release listed. See docs/releases/README.md.
 #
 # compose/.env.example is the repository's .env.example with IMAGE_OWNER, IMAGE_TAG
 # and DB_SQL_DIR filled in for this release. If any of those lines has moved or been
@@ -76,14 +82,23 @@ else
   sha_cmd=(shasum -a 256)
 fi
 
+notes="$repo_root/docs/releases/$version.md"
 for path in "$infra/compose/compose.yml" "$infra/compose/postgres-init" \
   "$repo_root/packages/db/sql" "$repo_root/.env.example" \
-  "$infra/caddy/Caddyfile" "$infra/caddy/snippets" "$infra/caddy/sites"; do
+  "$infra/caddy/Caddyfile" "$infra/caddy/snippets" "$infra/caddy/sites" "$notes" \
+  "$repo_root/CHANGELOG.md"; do
   if [[ ! -e "$path" ]]; then
     echo "package-release: missing ${path#"$repo_root"/}" >&2
     exit 66
   fi
 done
+
+# The release notes must be complete before anything is built: format, version, and
+# every migration since the last release listed.
+if ! "$script_dir/check-release-notes.sh" "$notes" --version "$version"; then
+  echo "package-release: fix docs/releases/$version.md first (docs/releases/README.md)" >&2
+  exit 65
+fi
 
 name="storeforge-$version"
 staging="$(mktemp -d)"
@@ -140,16 +155,25 @@ fi
 # scripts/: every operator script; the packaging and CI-only checks stay out.
 for script in "$infra"/scripts/*.sh; do
   case "$(basename -- "$script")" in
-    package-release.sh | check-compose-credentials.sh | smoke-test-production.sh) continue ;;
+    package-release.sh | check-compose-credentials.sh | check-release-notes.sh | \
+      smoke-test-*.sh | restore-drill.sh) continue ;;
   esac
   cp -p "$script" "$pkg/scripts/"
 done
 shopt -u nullglob
 
 printf '%s\n' "$version" >"$pkg/VERSION"
-# The oldest release that can upgrade straight to this one. Raise it when a release
-# needs an intermediate step, and say so in CHANGELOG.md.
-printf '%s\n' 0.0.0 >"$pkg/MIN_UPGRADE_FROM"
+# The oldest release that can upgrade straight to this one: the notes' upgrade_from
+# ('any' means no minimum). upgrade.sh checks it. Raise it in the release notes when a
+# release needs an intermediate step.
+min_from="$(sed -n '2,/^---$/s/^upgrade_from:[[:space:]]*//p' "$notes" | head -n 1)"
+[[ -n "$min_from" ]] || {
+  echo "package-release: $notes has no upgrade_from" >&2
+  exit 65
+}
+if [[ "$min_from" == any ]]; then min_from=0.0.0; fi
+printf '%s\n' "$min_from" >"$pkg/MIN_UPGRADE_FROM"
+cp -p "$notes" "$pkg/RELEASE-NOTES.md"
 cp -p "$repo_root/CHANGELOG.md" "$pkg/CHANGELOG.md"
 cat >"$pkg/README.md" <<EOF
 # storeforge $version
@@ -161,7 +185,7 @@ Install:
 
     cd $name/scripts && ./install.sh
 
-Upgrade an existing install: ./$name/scripts/upgrade.sh <install folder>
+Read RELEASE-NOTES.md before upgrading. Upgrade an existing install: ./$name/scripts/upgrade.sh <install folder>
 
 Full guide: docs/deployment/self-hosting.md in the storeforge repository.
 EOF

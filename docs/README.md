@@ -67,8 +67,10 @@ Copied word for word from the owner. Where they and the approved design differ, 
 
 - [Deployment architecture](deployment/architecture.md): containers, hosts, cookies, Caddy
 - [Self-hosting guide](deployment/self-hosting.md): install on your own VPS
-- [Backup and restore](deployment/backup-and-restore.md)
-- [Upgrades](deployment/upgrades.md)
+- [Backup and restore](deployment/backup-and-restore.md): backups, restore, restore drill (built; drill passed on one machine)
+- [Restore log](operations/restore-log.md): result of every restore drill
+- [Upgrades](deployment/upgrades.md): upgrade.sh, migrations on start, rollback
+- [Release notes](releases/README.md): format, `next.md` and the release check
 - [Staging deploy from CI](deployment/staging.md): workflow, server setup, GitHub secrets (built, not yet run)
 
 ## Development

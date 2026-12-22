@@ -2,7 +2,15 @@
 
 One section per release, `## <version>`. The release workflow puts the section into the GitHub release notes and refuses to release a version that has none. Every section states the migrations, the `.env` changes, the manual steps and the oldest version that can upgrade directly.
 
+The text that ships with a release is the hand-written, format-checked [docs/releases/<version>.md](docs/releases/README.md) (`upgrade.sh` reads it on every server); `next.md` there collects it while the release is open. Keep both in step: a change that adds a migration or a `.env` setting gets its entry in `next.md` as well as here, and `infrastructure/scripts/check-release-notes.sh docs/releases/next.md` (CI runs it) fails when a migration is missing.
+
 ## Unreleased
+
+Operations: uploaded files are restored together with the database (staged first, swapped in, the previous files kept aside), every dump has a manifest of row counts that `restore.sh` compares with the restored database, and `restore-drill.sh` proves backup and restore on one machine. Release notes have a fixed format that CI and the release workflow check, and the package carries them as `RELEASE-NOTES.md`. `upgrade.sh` reads them, shows what to do before upgrading, refuses a version below `upgrade_from`, adds new settings with their defaults, takes a local dump when off-site backups are not set up, and prints the migrations the new images will apply (`migrate --status`) before anything is changed. The migrator checks the plan before drizzle runs and refuses a migration that would be skipped silently.
+
+- **Migrations:** none.
+- **Settings:** none. New `.env` lines the new release needs are added by `upgrade.sh`.
+- **Manual steps:** `compose.yml` no longer has the `restore-media` service; `media-files` replaces it. A compose file of your own must not use `restore-media` with the new `restore.sh`.
 
 Shopper app for iPhone and Android (`apps/mobile`, Expo SDK 58): browsing, search, product pages, bag, checkout with cash on delivery, bank transfer, Khalti and eSewa, order tracking, returns, addresses, wishlist, sign-in by email or phone code, account deletion, push notifications for order updates, deep links, optional biometric unlock and offline viewing of the bag and wishlist. The app talks to the api host with a bearer token: every `/api/v1/store/*` route now answers there with the `X-Store-Id` header, and the cart token travels in the `X-Cart-Token` header instead of a cookie. Shoppers can register Expo push tokens; the worker sends order status pushes when turned on. Not yet tried on a real device.
 

@@ -14,9 +14,10 @@ Each customer runs one Docker Compose file on one VPS they own: their domain, th
 | `web` | Node 26, `node .output/server/index.mjs` | edge | Non-root user, read-only root filesystem, no database credentials |
 | `api` | Node 26, `node dist/main.js` | edge, internal | Non-root, read-only root filesystem, connects as `app_user` |
 | `worker` | Same image as api, `node dist/worker.js` | internal | Jobs, outbox, emails; no published port |
-| `migrate` | Same image as api, `node dist/migrate.js` | internal | Runs before `api` and `worker` on every `up`; also `docker compose run --rm migrate`. Connects as `app_owner` |
+| `migrate` | Same image as api, `node dist/migrate.js` | internal | Runs on every `docker compose up` before api and worker start, then exits; also `docker compose run --rm migrate` (`--status` shows the plan without applying). Connects as `app_migrate`, works as `app_owner` |
 | `postgres` | PostgreSQL 18 | internal | No published port; data on the `pgdata` volume |
-| `backup` | Small image with `pg_dump` and restic | internal | Nightly schedule, see Backups |
+| `backup`, `restic` | One-off containers: `pg_dump` (PostgreSQL 18 image) and restic | internal | Run nightly by `backup.sh` from cron, see Backups |
+| `media-files` | One-off container that puts uploaded files back during a restore | none | Run by `restore.sh` only |
 | `otel`, `grafana` | Profile `observability` | internal | Optional; off by default so a small shop does not run it |
 
 Two networks keep the database unreachable from outside: `edge` joins Caddy to web and api, and `internal` joins api and worker to PostgreSQL. Volumes: `pgdata`, `caddy_data` (certificates), `media` (uploaded files, mounted in api), `backups`.
@@ -108,10 +109,11 @@ The Content Security Policy is set by the web app, because it needs per-request 
 
 - Nightly `pg_dump -Fc` to the `backups` volume, then an encrypted restic copy to off-site S3-compatible storage. Retention: 14 daily and 8 weekly snapshots.
 - The `media` volume (uploaded files) is synced to the same off-site repository, so product images come back with the data.
-- `scripts/restore.sh <snapshot>` stops api and worker, restores into a fresh database, runs `migrate`, and starts the services again.
-- A restore drill runs monthly on a scratch VPS, and its result goes into `docs/operations/restore-log.md`. A backup counts as working only after a restore from it has succeeded.
+- Each dump has a manifest of row counts taken from the same database snapshot. The uploaded files (`media` volume) go into the same restic snapshot as the dump.
+- `scripts/restore.sh <snapshot>` stages the uploaded files, stops api and worker, keeps the current database under another name, restores the dump into a fresh one, swaps the files, runs `migrate`, starts the services again and compares row counts with the manifest.
+- A restore drill runs monthly on a scratch VPS (and `infrastructure/scripts/restore-drill.sh` on one machine after any change to the backup path), and its result goes into `docs/operations/restore-log.md`. A backup counts as working only after a restore from it has succeeded.
 
-**Upgrades.** Run the new release's `scripts/upgrade.sh`, which backs up, installs the new files, migrates and restarts (see [upgrades.md](upgrades.md)). Migrations follow expand-then-contract: a release only adds columns and tables, and removal waits for the next release, so the old api keeps working while the new one starts. Rolling back means returning to the previous tag, which is safe only because migrations in a release are additive.
+**Upgrades.** Unpack the new release folder and run its `scripts/upgrade.sh <install folder>`: it reads the release notes, backs up, installs the new files over the install (the folder and its `.env` keep their paths), migrates and restarts ([upgrades.md](upgrades.md)). `docker compose up` itself applies migrations before the new api starts. Migrations follow expand-then-contract: a release only adds columns and tables, and removal waits for the next release, so the old api keeps working while the new one starts. Rolling back means returning to the previous tag, which is safe only because migrations in a release are additive.
 
 **Customer install, step by step**
 
