@@ -1,6 +1,6 @@
 /** The Stitch "Product Card (Refined)", used wherever the storefront lists products. */
 import type { StoreListingCard } from '@storeforge/contracts';
-import { SaleNote } from './offers';
+import { DealNotes, SaleNote } from './offers';
 import { Money, Spinner, formatMoney } from '@storeforge/ui';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
@@ -242,6 +242,7 @@ export function ListingCard({
           </p>
         </div>
         {card.sale ? <SaleNote sale={card.sale} /> : null}
+        <DealNotes deals={card.deals} />
 
         {/* A short card drops the row when there is neither a colour to pick nor bad news. */}
         <div

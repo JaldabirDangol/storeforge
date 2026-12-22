@@ -24378,6 +24378,13 @@
           "sale": {
             "$ref": "#/components/schemas/SaleBadge"
           },
+          "deals": {
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DealNote"
+            }
+          },
           "brand": {
             "type": ["string", "null"]
           },
@@ -24478,6 +24485,23 @@
           }
         },
         "required": ["name", "endsAt", "remaining"],
+        "additionalProperties": false
+      },
+      "DealNote": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["quantity_tier", "buy_x_get_y", "bundle", "order_discount"]
+          },
+          "name": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": ["kind", "name", "text"],
         "additionalProperties": false
       },
       "ReviewSummary": {

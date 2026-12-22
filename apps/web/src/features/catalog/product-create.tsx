@@ -102,6 +102,7 @@ export function ProductCreate() {
             errors={errors}
             currency={access.currency}
             disabled={saving}
+            showCost
             onChange={patch}
           />
         </div>

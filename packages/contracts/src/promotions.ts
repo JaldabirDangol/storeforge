@@ -181,3 +181,17 @@ export const SaleBadge = z
   })
   .meta({ id: 'SaleBadge' });
 export type SaleBadge = z.infer<typeof SaleBadge>;
+
+/**
+ * An offer a product can take part in that does not change its listed price: a quantity tier,
+ * buy X get Y, a bundle or a spend-and-save order discount. `text` states the condition, so the
+ * card never suggests a price that only holds when it is met.
+ */
+export const DealNote = z
+  .object({
+    kind: z.enum(['quantity_tier', 'buy_x_get_y', 'bundle', 'order_discount']),
+    name: z.string(),
+    text: z.string(),
+  })
+  .meta({ id: 'DealNote' });
+export type DealNote = z.infer<typeof DealNote>;

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { SaleBadge } from '@storeforge/contracts';
+import type { DealNote, SaleBadge } from '@storeforge/contracts';
 import {
   order,
   promotion,
@@ -9,8 +9,9 @@ import {
   type OrderDiscountSnapshot,
   type TenantTx,
 } from '@storeforge/db';
+import { formatMoney } from '@storeforge/ui/money';
 import { and, asc, eq, gt, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
-import { CatalogService } from '../catalog/index.js';
+import { CatalogService, type ListingOffer } from '../catalog/index.js';
 import {
   DiscountsService,
   identityMatch,
@@ -18,7 +19,15 @@ import {
   type DiscountOrder,
   type DiscountQuote,
 } from '../discounts/index.js';
-import { applyOffers, deduct, remainingOf, unitOffer, type Priced, type Rule } from './evaluate.js';
+import {
+  applyOffers,
+  deduct,
+  matches,
+  remainingOf,
+  unitOffer,
+  type Priced,
+  type Rule,
+} from './evaluate.js';
 import { offersChanged } from './problems.js';
 import { remainingUnits, toSettings, type PromotionRow } from './rows.js';
 import { DiscountSources, type DiscountSourceContext } from './sources.js';
@@ -299,6 +308,100 @@ export class PricingService {
           remaining,
         },
       });
+    }
+    return out;
+  }
+
+  /**
+   * The offers that lower the price of one unit for everyone (flash sales and product discounts),
+   * for the listing queries. Subcategory targets are expanded. Empty without any.
+   */
+  async listingOffers(tx: TenantTx): Promise<ListingOffer[]> {
+    const rows = await this.live(tx, await this.currency(tx), false);
+    const rules = await this.allowed(
+      tx,
+      rows.filter((r) => r.kind === 'flash_sale' || r.kind === 'product_discount'),
+      undefined,
+    );
+    const out: ListingOffer[] = [];
+    for (const { settings } of rules) {
+      if (settings.kind !== 'flash_sale' && settings.kind !== 'product_discount') continue;
+      const { target, value } = settings;
+      out.push({
+        target:
+          target.type === 'categories'
+            ? {
+                type: 'categories',
+                categoryIds: await this.catalog.withDescendants(tx, target.categoryIds),
+              }
+            : target,
+        value:
+          value.type === 'percent' ? value : { type: 'fixed', amountOff: value.amountOff.amount },
+      });
+    }
+    return out;
+  }
+
+  /**
+   * The conditional offers each product takes part in (quantity tier, buy X get Y, bundle, spend
+   * and save), as short honest lines, at most two per product. Products without any are missing.
+   */
+  async dealNotes(tx: TenantTx, productIds: readonly string[]): Promise<Map<string, DealNote[]>> {
+    const out = new Map<string, DealNote[]>();
+    if (productIds.length === 0) return out;
+    const currency = await this.currency(tx);
+    const rows = await this.live(tx, currency, false);
+    const rules = await this.allowed(
+      tx,
+      rows.filter((r) =>
+        ['quantity_tier', 'buy_x_get_y', 'bundle', 'order_discount'].includes(r.kind),
+      ),
+      undefined,
+    );
+    if (rules.length === 0) return out;
+    const facts = await this.catalog.pricingFacts(tx, productIds);
+    const money = (amount: number) => formatMoney({ amount, currency });
+    const order = ['bundle', 'buy_x_get_y', 'quantity_tier', 'order_discount'];
+    for (const productId of new Set(productIds)) {
+      const line = {
+        productId,
+        brand: facts.get(productId)?.brand ?? null,
+        categoryIds: facts.get(productId)?.categoryIds ?? [],
+      };
+      const notes: DealNote[] = [];
+      for (const { settings: s } of rules) {
+        if (s.kind === 'quantity_tier' && matches(line, s.target)) {
+          const tiers = [...s.tiers].sort((a, b) => a.minQuantity - b.minQuantity);
+          notes.push({
+            kind: s.kind,
+            name: s.name,
+            text: tiers.map((t) => `Buy ${t.minQuantity}+, save ${t.percentOff}%`).join(' · '),
+          });
+        } else if (s.kind === 'buy_x_get_y' && matches(line, s.target)) {
+          const get = s.percentOff === 100 ? 'free' : `at ${s.percentOff}% off`;
+          notes.push({
+            kind: s.kind,
+            name: s.name,
+            text: `Buy ${s.buyQuantity}, get ${s.getQuantity} ${get}`,
+          });
+        } else if (s.kind === 'bundle' && s.items.some((i) => i.productId === productId)) {
+          const count = s.items.reduce((n, i) => n + i.quantity, 0);
+          notes.push({
+            kind: s.kind,
+            name: s.name,
+            text: `Bundle: ${count} items together for ${money(s.price.amount)}`,
+          });
+        } else if (s.kind === 'order_discount') {
+          const off =
+            s.value.type === 'percent' ? `${s.value.percentOff}%` : money(s.value.amountOff.amount);
+          const min = s.minimumSubtotal
+            ? ` on orders over ${money(s.minimumSubtotal.amount)}`
+            : ' on your order';
+          notes.push({ kind: s.kind, name: s.name, text: `Save ${off}${min}` });
+        }
+      }
+      notes.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+      if (notes.length > 0) out.set(productId, notes.slice(0, 2));
     }
     return out;
   }

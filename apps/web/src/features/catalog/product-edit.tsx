@@ -105,6 +105,7 @@ export function ProductEdit({ productId }: { productId: string }) {
       product={state.data}
       etag={state.etag ?? `"${state.data.version}"`}
       canWrite={access.canWrite}
+      showCost={access.canRead}
       storeCurrency={access.currency}
       readOnly={access.status === 'ready' && !access.canWrite}
       crumbs={crumbs(state.data.title)}
@@ -133,6 +134,7 @@ function Editor({
   product,
   etag,
   canWrite,
+  showCost,
   storeCurrency,
   readOnly,
   crumbs,
@@ -142,6 +144,8 @@ function Editor({
   product: Product;
   etag: string;
   canWrite: boolean;
+  /** Cost price is for roles that may read the catalog's costs (products:read). */
+  showCost: boolean;
   storeCurrency: string;
   /** Known to be read-only (not merely still loading), so the page can say so. */
   readOnly: boolean;
@@ -368,6 +372,7 @@ function Editor({
             <VariantsSection
               product={product}
               canWrite={canWrite}
+              showCost={showCost}
               onAdd={() => setVariantDialog({})}
               onEdit={(variant) => setVariantDialog({ variant })}
               onDelete={setDeleting}
@@ -485,6 +490,7 @@ function Editor({
           product={product}
           variant={variantDialog.variant}
           currency={currency}
+          showCost={showCost}
           etag={etag}
           onOpenChange={(open) => !open && setVariantDialog(null)}
           onSaved={() => void reload()}
@@ -573,12 +579,14 @@ function OptionsSection({
 function VariantsSection({
   product,
   canWrite,
+  showCost,
   onAdd,
   onEdit,
   onDelete,
 }: {
   product: Product;
   canWrite: boolean;
+  showCost: boolean;
   onAdd: () => void;
   onEdit: (variant: ProductVariant) => void;
   onDelete: (variant: ProductVariant) => void;
@@ -595,6 +603,7 @@ function VariantsSection({
             <TableHeaderCell>Variant</TableHeaderCell>
             <TableHeaderCell>SKU</TableHeaderCell>
             <TableHeaderCell align="right">Price</TableHeaderCell>
+            {showCost ? <TableHeaderCell align="right">Cost</TableHeaderCell> : null}
             <TableHeaderCell>
               <span className="sr-only">Actions</span>
             </TableHeaderCell>
@@ -608,6 +617,11 @@ function VariantsSection({
               <TableCell numeric>
                 <Money value={variant.price} compareAt={variant.compareAtPrice} />
               </TableCell>
+              {showCost ? (
+                <TableCell numeric>
+                  {variant.costPrice ? <Money value={variant.costPrice} /> : 'Not set'}
+                </TableCell>
+              ) : null}
               <TableCell align="right">
                 {canWrite ? (
                   <span className="inline-flex gap-1">
