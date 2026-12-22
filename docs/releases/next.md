@@ -17,6 +17,7 @@ First release: `scripts/install.sh` writes `compose/.env` from `.env.example`. E
 - Text messages: `SMS_DRIVER`, `SPARROW_SMS_TOKEN`, `SPARROW_SMS_FROM`, `SMS_HOURLY_LIMIT`, `SMS_DAILY_LIMIT`.
 - Shopper app push notifications: `PUSH_DRIVER`, `EXPO_ACCESS_TOKEN`.
 - Error monitoring and limits: `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `RATE_LIMIT_STORE_PER_MINUTE`, `RATE_LIMIT_ADMIN_PER_MINUTE`.
+- Installer flags for the optional settings above: `--sms`, `--sparrow-from`, `--khalti-mode`, `--esewa-product-code`, `--esewa-mode`, `--sentry-dsn`, `--sentry-environment`.
 - Backups: `BACKUP_REPOSITORY`, `BACKUP_PASSWORD`, `BACKUP_S3_*`, `BACKUP_LOCAL_KEEP_DAYS`.
 
 ## Database changes
@@ -59,7 +60,12 @@ First release: `scripts/install.sh` writes `compose/.env` from `.env.example`. E
 - `0042_returns`: return requests, policy, exclusions, photos and review photos; drops the one-refund-per-order unique constraint, so an order can have several refunds.
 - `0043_search`: search vector, `pg_trgm` extension (in the standard `postgres` image), synonyms and search terms.
 - `0044_online_payments`: payment attempts for Khalti and eSewa, provider refund state, payment methods per store.
-- `0048_shopper_push_tokens`: Expo push tokens of the shopper app.
+- `0045_promotions`: promotions and their redemptions, per-customer and first-order limits on discount codes, applied discounts on orders.
+- `0046_loyalty_referrals`: loyalty programme, points accounts and entries, referrals.
+- `0047_support`: support tickets and messages, FAQ, product questions, staff presence.
+- `0048_chat_verification_and_required_two_factor`: email check for guest chat, store setting to require two-factor sign-in.
+- `0049_loyalty_adjust`: manual loyalty point adjustments with a note.
+- `0050_shopper_push_tokens`: Expo push tokens of the shopper app.
 
 ## What's new
 
@@ -74,6 +80,7 @@ First release: `scripts/install.sh` writes `compose/.env` from `.env.example`. E
 - Overview page with four tiles from real order data.
 - Production install with Docker Compose and Caddy (automatic HTTPS), backup and restore scripts (database and uploaded files), `upgrade.sh`.
 - Online payments with Khalti and eSewa, refunds and a Payments page; optional text messages and phone sign-in through Sparrow SMS.
+- Promotions, loyalty points and referrals, a support chat with FAQ and product questions.
 - Returns with photos, better search, recommendations, reviews, collections, text pages, bulk tools and reports, optional two-factor sign-in for staff.
 - Shopper app for iPhone and Android (`apps/mobile`) with push notifications, not yet tried on a real device.
 

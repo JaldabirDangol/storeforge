@@ -18,7 +18,7 @@ Shopper app for iPhone and Android (`apps/mobile`, Expo SDK 58): browsing, searc
 
 Shopper app brought up to the promotions, loyalty and referral contracts: the bag lists automatic offers, free delivery and the new total; each bag line shows what an offer saves; checkout lists every offer and shows delivery as free when waived, lets a signed-in shopper spend loyalty points, and takes a friend's referral code (both only as the quote allows); order details and the confirmation list each discount line. Test fixtures were updated to the new cart, quote and order shapes.
 
-- **Migrations:** `0048_shopper_push_tokens`.
+- **Migrations:** `0050_shopper_push_tokens`.
 - **Settings:** optional `PUSH_DRIVER` (api and worker) and `EXPO_ACCESS_TOKEN` (worker only); see [self-hosting](docs/deployment/self-hosting.md).
 - **Manual steps:** none for the server. Universal and app links need the files in `apps/mobile/app-links/` served on the store host under `/.well-known/` (not done).
 
